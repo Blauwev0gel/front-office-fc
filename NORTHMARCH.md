@@ -1,0 +1,55 @@
+# NORTHMARCH — Leidend document
+
+Dit is het enige leidende document voor het spel. Alles wat gebouwd wordt, moet hierop terug te voeren zijn. Oudere documenten en code staan alleen nog in de git-geschiedenis.
+
+## 1. Kern
+Richt een voetbalclub op, bouw een instituut, laat geschiedenis na. Je bent **voorzitter, geen trainer**. Een levende voetbalwereld en zelfstandige mensen zorgen voor kansen en beperkingen. Elke belangrijke beslissing heeft een oorzaak, een afweging, iemand die hem uitvoert, een uitgesteld resultaat en zichtbaar bewijs. Geen gegarandeerd succes, geen verplicht klikwerk.
+
+## 2. Product
+Retro voetbalmanagement: leesbare tekst, mobiel eerst, clubkleuren, portretten, ranglijsten en een krant. Single player, offline speelbaar, geen betaalde AI nodig. Inspiratie (als lens, niet kopiëren): de wereld van managementspellen, de mensen van Crusader Kings, lokale clubgevoel.
+
+## 3. Start en rol
+- Richt een ledenclub op in de laagste divisie: naam, plaats, kleuren, oprichtingsprioriteiten met afwegingen, startmiddelen.
+- Vier portefeuilles: **Voetbal, Jeugd, Commercie, Financiën**. Per hoofd twee kandidaten bij de start.
+- De voorzitter stelt doelen, benoemt leiders, verdeelt middelen, laat onderzoek doen, roept overleg bijeen, keurt uitzonderlijke verplichtingen goed en vertegenwoordigt de club.
+- De trainer kiest team en tactiek, de technisch directeur haalt spelers. De voorzitter kiest niet zelf spelers.
+
+## 4. Drie lussen (één gedeelde staat)
+- **Week:** inbox en nieuws lezen, wedstrijd en club bekijken, eventueel ingrijpen, Doorgaan.
+- **Strategisch:** ambitie kiezen, werk uitzetten, opties vergelijken, delegeren, mijlpalen volgen, bijsturen.
+- **Carrière:** seizoensbudget, transferperiodes, sportieve race, clubontwikkeling, ALV, groeiende identiteit en geschiedenis.
+
+Geen actiepunten-quotum: tijd, capaciteit, geld en bevoegdheid zijn de grenzen. Rustige weken mogen. Geen kunstmatig drama.
+
+## 5. Systemen
+- **Voetbal:** wedstrijd- en transfersimulatie; doel is vijf divisies van zestien plus een beker. Alle weken worden gesimuleerd; de transferperiode stopt alleen bij echte uitzonderingen.
+- **Financiën:** kas, gedateerde inkomsten/uitgaven, verplichtingen, bestemde fondsen, reserve en prognose. Simpele weergave, detail optioneel. Geen automatisch lenen.
+- **Organisatie:** bezetting, capaciteit en kwaliteit van rollen; personeel werkt zelfstandig via doorlopende plannen.
+- **Ontwikkeling:** faciliteiten leveren alleen iets op als ze bemand en nodig zijn; haalbaarheid, vergunning, financiering, ledeninstemming, mijlpalen en onderhoud.
+- **Mensen:** kwaliteit, filosofie, ambitie, relatie en herinneringen. Clubidentiteit groeit door wat je doet; cultuur is iets anders dan reputatie.
+- **Bestuur:** de leden zijn eigenaar, jaarlijkse verkiezing, instemming voor grote projecten, geloofwaardig falen en herstel.
+- **Wereld:** andere clubs en lokale partners handelen met beperkte middelen.
+
+## 6. Informatie en scherm
+Eén hub; Doorgaan is altijd beschikbaar met duidelijke standaardkeuzes. Beslissingen komen van mensen met een naam. Rapporten en nieuws zijn gescheiden. Een dossier koppelt oorzaak, opties, besluit, mijlpalen en uitkomst. Afdelingsknoppen zitten in de afdelingstegel. **Geen nieuw scherm zonder echte beslissing of nuttig bewijs.** Wekelijkse krant vat voetbal en club samen, geen verplichte pop-up. De wedstrijd is zichtbaar, maar geen tactisch speelveld.
+
+## 7. Voortgang en falen
+Geen vaste upgradeladder, geen highscore, geen gegarandeerde promotie. Succes kan lokale identiteit, een jeugdpad, financiële gezondheid of sportief succes zijn. Degradatie, afgewezen projecten, mislukte transfers, financiële nood en wegstemming op de ALV zijn echte uitkomsten. Geen willekeurige reset of redding; wel geloofwaardige herstructurering.
+
+## 8. Techniek
+Eén staat, één klok, seeded random, commando's via één ingang, een financieel grootboek, typed events en opslaanbare dossiers. Eén HTML-bestand als product. UI leest alleen en stuurt commando's. Geen tweede engine, geen herschrijving zonder reden.
+
+## 9. Bouwvolgorde
+1. **Eerste verticale plak:** oprichting → budget → sponsor verlengt (of alternatief) → initiatief van de voorzitter → gedateerde effecten op kas en capaciteit → een seizoen voetbal → ALV.
+2. Voetbal- en jeugdpad.
+3. Organisatie die meegroeit.
+4. Infrastructuur en bestuur.
+5. Identiteit en externe wereld.
+
+Elke fase is speelbaar en getest; vroeg laten spelen door een mens.
+
+## 10. Werkafspraken
+- Dit document is leidend. Wijzigingen hier vastleggen, niet in losse bestanden.
+- Status eerlijk benoemen: Ontworpen → Gebouwd → Getest → Gespeeld → Gevalideerd.
+- Geen zware CI, extra tooling of nieuwe documenten zonder toestemming van de eigenaar.
+- Zuinig werken: klein, gericht, geen onnodige analyses.

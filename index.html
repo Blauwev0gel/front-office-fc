@@ -205,6 +205,8 @@ input{background:#0a1430;border:2px solid var(--line);color:#fff;padding:5px;wid
 .office-outcome{padding:2px 0 7px 38px;overflow-wrap:anywhere}
 .office-home :focus-visible,.go:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
 @media(max-width:360px){.office-crests{gap:1px}.office-phase{display:block}.office-phase span{display:block}.tb-s{font-size:15px}.go span{font-size:12px}}
+
+.office-fixture-preview{margin-top:0;margin-bottom:3px}.office-fixture-preview>summary{list-style:none;cursor:pointer;color:var(--txt)}.office-fixture-preview>summary::-webkit-details-marker{display:none}.office-fixture-preview[open] .chev{transform:rotate(90deg)}.office-fixture-preview .office-matchline{min-height:44px;padding:5px 0}.office-fixture-preview[open]>div:last-child{margin-bottom:5px}.office-fixture{font-size:20px}.office-phase{gap:2px 6px;padding-bottom:4px}.office-phase b{font-size:18px}.office-money{gap:0 8px;font-size:16px;padding-top:2px}.office-money .office-link{min-height:28px;padding:2px 0}.office-home .panel h3{line-height:1.2}
 </style>
 </head>
 <body>
@@ -1825,7 +1827,7 @@ function render(){
 function renderTop(){
   const c=myClub(), pos=leaguePos(c.id), played=S.L[c.div].tab[c.id].p;
   document.documentElement.style.setProperty('--c1',c.col[0]); document.documentElement.style.setProperty('--c2',c.col[1]);
-  $('#top').innerHTML=`<div class="tb-l" data-a="club" data-x="${c.id}">${badge(c,30)}<div><div class="tb-n">${esc(c.name)}</div><div class="tb-s">${DIVN[c.div]}${played?' · '+pos+ord(pos):' · Pre-season'} · ${dateStr(S.year,S.week)}</div></div></div>
+  $('#top').innerHTML=`<div class="tb-l" data-a="club" data-x="${c.id}">${badge(c,30)}<div><div class="tb-n">${esc(c.name)}</div><div class="tb-s">${DIVN[c.div]}${played?' · '+pos+ord(pos):''} · ${dateStr(S.year,S.week)}</div></div></div>
   <div class="tb-r"><div><small>CLUB</small> <b class="${S.my.cash<0?'bad':''}">${money(S.my.cash)}</b></div><div><small>YOU</small> <b>${money(S.my.wealth)}</b></div></div><button class="menu" data-a="menu">☰</button>`;
 }
 function ord(n){ const s=['th','st','nd','rd'],v=n%100; return s[(v-20)%10]||s[v]||s[0]; }
@@ -1859,8 +1861,8 @@ function officeMatch(nm){
  const edge=teamRating(c).overall-teamRating(opp).overall+(home?2.6:-2.6),verdict=edge>6?'Clear favourites':edge>2?'Slight favourites':edge>-2?'Evenly matched':edge>-6?'Underdogs':'Long shots';
  const form=x=>x.form.length?formStr(x.form):'<span class="dim">Not played</span>';
  const detail='<div class="small">Us: '+form(c)+' · Them: '+form(opp)+'</div><div class="small dim">'+verdict+(nm.comp==='L'&&S.L[opp.div].tab[opp.id].p?' · Opponent '+leaguePos(opp.id)+ord(leaguePos(opp.id)):'')+'</div>'+boxSelect(nm,home,opp);
- const fixture='<div class="office-matchline"><div class="office-crests">'+badge(c,now?38:26)+badge(opp,now?38:26)+'</div><div class="grow"><div class="'+(now?'big':'office-fixture')+'">'+esc(opp.name)+'</div><div class="small">'+(home?'HOME':'AWAY')+' · '+esc(comp)+(derby?' · <b class="warn">DERBY</b>':'')+'</div><div class="small '+(now?'hi':'dim')+'">'+(now?'MATCH THIS WEEK':'In '+delta+' week'+(delta===1?'':'s')+' · '+dateStr(S.year,nm.w))+'</div></div></div>';
- return fixture+(now?detail+(my.dressing?'<div class="note">You will address the players before kick-off.</div>':'<button class="btn sm" data-a="dressing">Give a pre-match speech</button><div class="small dim">Charisma '+Math.round(owner().sk.cha)+' · proud managers dislike it</div>'):officeMore('Match preview',detail));
+ const fixture='<div class="office-matchline"><div class="office-crests">'+badge(c,now?38:26)+badge(opp,now?38:26)+'</div><div class="grow"><div class="'+(now?'big':'office-fixture')+'">'+esc(opp.name)+'</div><div class="small '+(now?'hi':'dim')+'">'+(now?'MATCH THIS WEEK · '+(home?'HOME':'AWAY')+' · '+esc(comp):(home?'Home':'Away')+' · in '+delta+' wk'+(nm.comp==='C'?' · '+esc(comp):'') )+(derby?' · <b class="warn">DERBY</b>':'')+'</div></div>'+(!now?'<span class="chev" aria-hidden="true">›</span>':'')+'</div>';
+ return now?fixture+detail+(my.dressing?'<div class="note">You will address the players before kick-off.</div>':'<button class="btn sm" data-a="dressing">Give a pre-match speech</button><div class="small dim">Charisma '+Math.round(owner().sk.cha)+' · proud managers dislike it</div>'):'<details class="office-fixture-preview"><summary aria-label="Match preview: '+esc(opp.name)+'">'+fixture+'</summary><div class="small dim">'+esc(comp)+' · '+dateStr(S.year,nm.w)+'</div>'+detail+'</details>';
 }
 function vOffice(){
  const my=S.my,c=myClub(),pend=officeDecisions(),nm=nextMatch(),proj=projectedWeekly(),agm=my.pending.includes('agm'),win=inWindow(S.week),t=S.L[c.div].tab[c.id];
@@ -1872,10 +1874,10 @@ function vOffice(){
  if(risk)w+='<div class="office-risk '+(my.cash<0||my.admin?'bad':'warn')+'"><b>'+risk+'</b> · '+money(proj)+'/wk forecast</div>';
  w+=officeMatch(nm);
  if(last){const r=last.res,home=r.h===c.id,opp=S.C[home?r.a:r.h],gf=home?r.hg:r.ag,ga=home?r.ag:r.hg;w+='<div class="office-result small">Last: <b class="'+(gf>ga?'good':gf<ga?'bad':'dim')+'">'+gf+'–'+ga+'</b> '+esc(opp.name)+' · '+t.pts+' pts / '+t.p+' played</div>';}
- w+='<div class="office-money small">'+(S.t>0&&Object.keys(my.weekFin).length?'<span>Last week <b class="'+(weeklyNet()<0?'bad':'good')+'">'+money(weeklyNet())+'</b></span>':'')+'<span>Typical week <b class="'+(proj<0?'bad':'good')+'">'+money(proj)+'</b></span>'+(win?'<span>Transfer budget left <b>'+money(Math.max(0,my.budget.transfer-my.spentT))+'</b></span>':'')+officeLink('sub','Finances','club','fin')+'</div>';
+ w+='<div class="office-money small">'+(S.t>0&&Object.keys(my.weekFin).length?'<span>Last week <b class="'+(weeklyNet()<0?'bad':'good')+'">'+money(weeklyNet())+'</b></span>':'')+'<span>Forecast <b class="'+(proj<0?'bad':'good')+'">'+money(proj)+'/wk</b></span>'+(win?'<span>Transfers left <b>'+money(Math.max(0,my.budget.transfer-my.spentT))+'</b></span>':'')+officeLink('sub','Money','club','fin')+'</div>';
  const week=sec('THIS WEEK',w,'W'+S.week);
  const due=pend.filter(m=>m.exp<=S.t).length,n=Math.min(4,Math.max(2,pend.filter(officeUrgent).length)),rest=pend.slice(n);
- const decisions=pend.length?sec('AWAITING YOUR DECISION',(due?'<div class="small warn">'+due+' due now. Unanswered decisions use their default.</div>':'')+pend.slice(0,n).map(msgRow).join('')+(rest.length?officeMore('Show '+rest.length+' more decision'+(rest.length===1?'':'s'),rest.map(msgRow).join('')):'')+officeLink('inbox','All messages'),String(pend.length)):'';
+ const decisions=pend.length?sec('AWAITING YOUR DECISION',(due?'<div class="small warn">'+due+' due now. Unanswered decisions use their default.</div>':'')+pend.slice(0,n).map(msgRow).join('')+(rest.length?officeMore('Show '+rest.length+' more decision'+(rest.length===1?'':'s'),rest.map(msgRow).join('')):'') ,String(pend.length)):'';
  let h=pend.some(officeUrgent)?decisions+week:week+decisions;
  const news=S.news[0];if(news)h+=sec('THE GAZETTE','<div class="paper-teaser click" data-a="paper" data-x="0"><div class="pt-h">'+esc(news.head.h)+'</div><div class="pt-b">'+esc(news.head.b)+'</div><div class="dim small">Read edition › · '+dateStr(news.y,news.w)+'</div></div>');
  const slots=agendaSlots(),items=my.agenda.map(a=>{const A=AGENDA[a.k],p=a.tgt&&S.P[a.tgt];return A?'<div class="row"><div class="grow"><b>'+esc(A.n)+(p?': '+esc(pname(p)):'')+'</b><div class="dim small">'+a.left+' wk left · '+Math.round(agendaChance(a)*100)+'% success</div>'+bar(a.tot-a.left,a.tot)+'</div><button class="btn xs ghost" data-a="dropAgenda" data-x="'+a.id+'" aria-label="Cancel pursuit">✕</button></div>':'';}).join('');

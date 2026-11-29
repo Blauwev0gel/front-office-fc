@@ -82,7 +82,7 @@ function staffWeekly(){
     const opts=PLANS[r].filter(p=>(!my.done[p.k]||p.rep)&&(!p.req||p.req())&&!my.plans.some(x=>x.k===p.k&&x.st==='active')&&!my.inbox.some(m=>!m.done&&m.tpl==='plan'&&m.ctx.k===p.k));
     if(!opts.length) continue;
     const P=pick(opts), cost=planCost(P);
-    const disc=Math.max(5000,my.cash*0.05);
+    const disc=Math.min(Math.max(5000,my.cash*0.05),my.budget.projects!=null?projLeft():Infinity);
     const fdObj=staff('finance')&&my.cash<cost*4&&r!=='finance';
     if(my.auto[r]==='free'&&cost<=disc&&!fdObj&&my.cash>cost) startPlan(r,P.k);
     else queueEvent('plan',{dept:r,k:P.k,cost,fdObj});

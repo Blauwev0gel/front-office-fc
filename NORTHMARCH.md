@@ -119,3 +119,10 @@ Zelfde stijl, andere ordening (`src/17_ux.js`, CSS in `shell.html`).
 - **Aankomst:** Home toont bovenaan "Since last week": uitslag, stijging/daling, fans, geld, nieuwe beslissingen en de krantenkop.
 - **De Gazette als echte krant:** de kop is een wedstrijdverslag (hattrick, late winnaar, derbyheld, vernedering, bekerglorie) met doelpuntenmakers, publiek, een citaat van de trainer naar karakter en man of the match; brievenrubriek van supporters (spiegelt stemming en onvervulde verwachtingen); column van een familielid dat columnist is; speciale edities (derbydag, halve finale, bekerfinale, slotdag). De weekovergang geeft feiten, de krant duiding — de kop staat als link in beide.
 - **Getest (licht):** 70 weken via de echte flow (snelle en kijkmodus, inclusief seizoenswissel en AVA): geen fouten; ~30% van de weken blijft staan, de rest sluit vanzelf.
+
+## 18. Northmarch V.3 — Inbox centraal, projectbudget, tijd boven geld (november 2026) — Gebouwd, Getest
+`src/19_inbox_budget.js`.
+- **Inbox als hart van Home** (direct onder de wedstrijd): eerst alle openstaande beslissingen (gemarkeerd DECIDE, met resterende tijd), daarna de nieuwste berichten; link naar het volledige archief. Nav-stip toont beslissingen of ongelezen berichten.
+- **Projectbudget per seizoen** (op de AVA vastgesteld, aanpasbaar onder Club › Money): één pot voor opdrachten, afdelingsprojecten en bouwaanvragen. Afdelingshoofden starten zelf alleen projecten binnen wat er over is; daarboven komt een voorstel met het resterende budget erbij. Opdrachtscherm en Your moves tonen wat er nog over is, plus kas en verwachte week.
+- **Tijd boven geld:** de meeste opdrachten zijn gratis maar kosten weken en afdelingscapaciteit (en vertragen routinewerk): dossier, open dag, screening, open trials, kostenreview, regio uitkammen, sponsor najagen, speler laten scouten. Alleen marketingcampagne en renovatie kosten geld (uit het projectbudget).
+- **Getest (licht):** budget wordt correct verbruikt en per seizoen gereset, opdrachten respecteren het budget, 70 weken via de echte flow zonder fouten.

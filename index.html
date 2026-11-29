@@ -174,6 +174,7 @@ input{background:#0a1430;border:2px solid var(--line);color:#fff;padding:5px;wid
 #toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:#000;border:2px solid var(--hi);color:#fff;padding:6px 12px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%}
 #toast.show{opacity:1}
 @media (min-width:700px){ html,body{font-size:21px} }
+.acad-tabs,.acad-groups{flex-wrap:wrap;overflow:visible}.acad-tabs button,.acad-groups button{flex:1 0 auto;min-height:38px;padding:6px 7px}.acad-teamnav{flex-wrap:wrap}.acad-teamnav .btn{min-height:34px}.acad-squad td:first-child{max-width:124px;overflow-wrap:anywhere}.acad-tabs button:focus-visible,.acad-groups button:focus-visible{outline:2px solid var(--hi);outline-offset:1px}
 </style>
 </head>
 <body>
@@ -1776,6 +1777,7 @@ function vOffice(){
   // gazette
   const n=S.news[0];
   if(n) h+=sec('THE GAZETTE',`<div class="paper-teaser click" data-a="paper" data-x="0"><div class="pt-h">${esc(n.head.h)}</div><div class="pt-b">${esc(n.head.b)}</div><div class="dim small">Tap to read · ${dateStr(n.y,n.w)}</div></div>`);
+  if(my.org?.academyUI?.brief&&S.t-my.org.academyUI.brief.t<=4){const b=my.org.academyUI.brief;h+=sec('ACADEMY DISPATCH',`<div class="row click" data-a="academyOpen" data-x="home"><div class="grow"><b>${esc(b.title)}</b><div class="small dim">${esc(b.body)}</div></div><span class="chev">›</span></div>`);}
   // staff room
   h+=sec('THE STAFF ROOM',my.log.slice(0,7).map(l=>{ const s=S.my.staff[l.dept]&&S.P[S.my.staff[l.dept]]; return `<div class="log">${s?face(s,22):'<span class="ph"></span>'}<div><span class="tag t-${l.dept}">${DEPTN[l.dept]||''}</span> ${esc(l.txt)} <span class="dim small">wk ${l.w}</span></div></div>`; }).join('')||'<div class="dim">Quiet so far.</div>',`<span class="lnk" data-a="sub" data-x="club" data-y="staff">Staff ›</span>`);
   // inbox
@@ -1817,6 +1819,12 @@ function vStaff(){
   const fr=my.friction||0;
   h+=sec('HOW THE CLUB IS RUN',`<div class="dim small">Each department head works on their own initiative within the mandate you set. "Free hand" lets them act and report; "Consult me" brings their bigger moves to your desk. Bigger teams cost more but do more.</div>${staff('manager')&&staff('dof')?`<div class="kv"><span>Manager ↔ DoF</span><b class="${fr<-15?'bad':fr>10?'good':''}">${fr<-25?'At war':fr<-10?'Strained':fr>10?'Close':'Working'}</b></div>`:''}`);
   for(const r of ROLES){
+    if(r==='youth'){const y=staff('youth');h+=sec('YOUTH ACADEMY',`<div class="row"><div class="grow">${y?esc(pname(y)):'Head of Youth vacant'}<div class="small dim">Coaching, recruitment, development and pathways</div></div><button class="btn sm" data-a="academyOpen" data-x="department">Open department ›</button></div>`);continue;}
+    h+=sec(DEPTN[r].toUpperCase()+' · '+ROLEN[r],staffDepartmentBody(r));
+  }
+  return h;
+}
+function staffDepartmentBody(r){const my=S.my;ensureDevelopment();
     const s=staff(r);
     let body='';
     if(!s){ body=`<div class="vac">VACANT</div><button class="btn" data-a="hire" data-x="${r}">Hire a ${ROLEN[r]}</button>`; }
@@ -1830,15 +1838,14 @@ function vStaff(){
       if(pls.length) body+=pls.map(p=>`<div class="small">${p.st==='done'?'✔':'⚙'} ${esc(p.n)} ${p.st==='active'?bar(p.tot-p.left,p.tot)+` ${p.left}wk`:''}</div>`).join('');
       body+=`<div class="small dim">Wage ${money(s.wage)}/wk · contract ${s.con} yr · capacity ${deptCapacity(r)} project${deptCapacity(r)>1?'s':''}</div>`;
     }
-    h+=sec(DEPTN[r].toUpperCase()+' · '+ROLEN[r],body);
-  }
-  return h;
+return body;
 }
 function vFac(){
   const my=S.my,c=myClub(); let h='';
   if(my.projects.length) h+=sec('UNDER CONSTRUCTION',my.projects.map(p=>`<div><b>${FAC[p.fac].n} → Lv ${p.lvl}</b> ${bar(p.tot-p.left,p.tot)} ${p.left} wk · ${money(p.cost/p.tot)}/wk</div>`).join(''));
   if(my.planning.length) h+=sec('PLANNING APPLICATIONS',my.planning.map(a=>`<div>${FAC[a.fac].n} Lv ${a.lvl}: council decides in ${a.left} wk</div>`).join(''));
   for(const k in FAC){
+    if(k==='academy'){h+=sec('YOUTH ACADEMY',`<div class="row"><div class="grow">Level ${c.fac.academy} · Academy facilities<div class="small dim">Construction and youth investment are managed in the Academy department.</div></div><button class="btn sm" data-a="academyOpen" data-x="department">Open ›</button></div>`);continue;}
     const F=FAC[k], lvl=c.fac[k];
     const nxt=lvl+1; const why=canStartProject(k);
     let act='';
@@ -2082,7 +2089,7 @@ function showPlayer(id){
   let h=mhead(esc(pname(p)),POSN[p.pos]+' · '+age(p)+' · '+(c?esc(c.name):'Free agent'));
   h+=`<div class="mbody"><div class="kv"><span>Ability</span><b class="${abCls(est)}">${mine?est:'~'+est} ${c?stars(est,c.div):''}</b><span>Potential (scouts)</span><b>${mine?(staff('youth')||staff('manager')?'~'+Math.round(p.pot+(hrand(p.id+'pp')*2-1)*(22-skillOf('manager'))*0.4):'?'):'~'+scoutPot(p)}</b><span>Personality</span><b>${p.pers}</b><span>Morale</span><b>${moodIcon(p.mor)} ${Math.round(p.mor)}</b><span>Wage</span><b>${money(p.wage)}/wk</b><span>Contract</span><b>${p.con} yr</b><span>Value</span><b>${money(valueFor(p))}</b><span>This season</span><b>${p.sApps} apps, ${p.sGls} gls</b><span>Career</span><b>${p.apps} apps, ${p.gls} gls</b>${mine?`<span>For us</span><b>${p.ca} apps, ${p.cg} gls</b>`:''}</div>${p.loc?'<div>⌂ Local lad</div>':''}${p.yth?'<div>✦ Academy graduate</div>':''}${p.kin?'<div class="warn">Your own flesh and blood.</div>':''}`;
   if(p.loan)h+='<div class="warn">On loan from '+esc(S.C[p.loan.parent].name)+' until season end</div>'; if(p.path)h+='<h4>Player journey</h4>'+p.path.map(x=>'<div class="small">'+x.year+' · '+esc(x.text)+'</div>').join(''); if(mine){ h+=`<h4>Chairman's word to the DoF</h4><div class="ctl"><button class="btn sm ${p.flag==='keep'?'on':''}" data-a="pflag" data-x="${id}" data-y="keep">Untouchable</button><button class="btn sm ${!p.flag||p.flag==='unhappy'?'on':''}" data-a="pflag" data-x="${id}" data-y="">DoF decides</button><button class="btn sm ${p.flag==='list'?'on':''}" data-a="pflag" data-x="${id}" data-y="list">Sell him</button></div><div class="ctl"><button class="btn sm ghost" data-a="encourage" data-x="${id}" ${p.enc>S.t?'disabled':''}>Have a word (morale)</button></div>`; }
-  h+='</div>'; openModal(h);
+  if(p.academyOrigin===S.my.club)h+=academyFollowButton(p.id);h+='</div>'; openModal(h);
 }
 function showClub(id){
   const c=S.C[id]; if(!c) return; const o=S.P[c.own], m=S.P[c.mgr];
@@ -2219,7 +2226,7 @@ function showMenu(){
 function saveLabel(){ return myClub().name+' · '+seasonLabel(S.year)+' wk '+S.week+' · '+DIVN[myClub().div]; }
 function saveTo(key){ try{ const data=JSON.stringify({label:saveLabel(),packed:packSave(JSON.stringify(S)),codec:'nm-lzw1'}); localStorage.setItem(key,data); return true; }catch(e){ toast('Save failed (storage full?)'); return false; } }
 function autosave(){ if(S&&S.my&&!S.my.gameOver) saveTo('nm_chatgpt_auto'); }
-function loadState(obj){ if(!obj||!obj.my||!obj.C||!obj.P||!obj.PL||!obj.L||!obj.C[obj.my.club]||!obj.P[obj.my.owner]||!Number.isFinite(obj.my.cash))throw Error('Invalid save'); S=obj; ensureDevelopment(); ensureOrg(); ensureYouthWorld(); delete S.label; UI.tab='office'; UI.div=null; S.opt=S.opt||{speed:3,quick:false}; render(); }
+function loadState(obj){ if(!obj||!obj.my||!obj.C||!obj.P||!obj.PL||!obj.L||!obj.C[obj.my.club]||!obj.P[obj.my.owner]||!Number.isFinite(obj.my.cash))throw Error('Invalid save'); S=obj; ensureDevelopment(); ensureOrg(); ensureYouthWorld(); UI.acadView='home';UI.acadTeamPage='summary'; ensureAcademyView(); delete S.label; UI.tab='office'; UI.div=null; S.opt=S.opt||{speed:3,quick:false}; render(); }
 function loadFrom(key){ try{ const r=localStorage.getItem(key); if(!r){ toast('Nothing saved there.'); return false; } const parsed=JSON.parse(r);loadState(parsed.codec==='nm-lzw1'?JSON.parse(unpackSave(parsed.packed)):parsed); return true; }catch(e){ toast('Load failed.'); return false; } }
 function showHelp(){
   openModal(mhead('HOW TO PLAY')+`<div class="mbody help">
@@ -2383,7 +2390,7 @@ function beginGame(){
   for(const r of ROLES) appointStaff(r,W.picks[r]);
   for(const r of ROLES) for(const id of S.setupCands[r]) if(id!==W.picks[r]) delete S.P[id];
   delete S.setupCands;
-  setupSeason(); sponsorRenewal(); politicsSeason(); ensureOrg(); ensureYouthWorld();
+  setupSeason(); sponsorRenewal(); politicsSeason(); ensureOrg(); ensureYouthWorld(); UI.acadView='home';UI.acadTeamPage='summary'; ensureAcademyView();
   const c=myClub(), o=owner(), cf=S.P[S.my.board[0]];
   S.my.budget.wage=Math.round(Math.max(playerWages(c)*1.08,S.my.budget.wage)/100)*100;
   pushInbox({id:uid('m'),kind:'info',from:cf.id,title:'Welcome, Chairman',body:'Well, '+o.fn+', we have done it: '+c.name+' exist, and we start in '+DIVN[3]+'. You hold 70% of the shares; '+pname(cf)+' and '+pname(S.P[S.my.board[1]])+' hold 15% each. The manager picks the team, the Director of Football signs players, and each department works within the mandate you give it. Your job is the big picture: money, people, the town, the future. Check your Agenda, keep an eye on the Staff Room, and press CONTINUE when you are ready. The summer transfer window runs until week 5.',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:3});
@@ -2462,7 +2469,7 @@ function orgHire(k,initial=false){
 }
 function orgYouth(a){
  const o=S.my.org,c=myClub(),h=skillOf('youth'),sc=orgSpecialist('yscout');const q=divLevel(c.div)-10+c.fac.academy*2+(h-10)*0.5+(sc?sc.skill/5:0);
- const p=genPlayer(q,pick(POS),{age:a,yth:true,loc:S.my.man.youth.focus==='local'||chance(.65),pot:q+ri(5,20)+S.my.mods.youthQ+(hasPartnership('schools')?1.5:0)});
+ const p=genPlayer(q,pick(POS),{age:a,yth:true,loc:S.my.man.youth.focus==='local'||chance(.65),pot:q+ri(5,20)+S.my.mods.youthQ+(S.my.man.youth.focus==='regional'?1.5:0)+(hasPartnership('schools')?1.5:0)});
  delete S.PL[p.id];p.club=null;p.wage=0;p.con=0;p.academyOrigin=c.id;p.yApps=0;p.yGls=0;p.seasonApps=0;p.seasonGls=0;p.group=orgGroup(a);p.path=[{year:S.year,text:'Recruited into '+p.group+(sc?' by '+pname(sc):' by academy staff')}];p.coach=orgSpecialist('coach')?.id||null;o.youth[p.id]=p;return p;
 }
 function archiveAcademyPlayer(p,why){if(p.academyOrigin!==S.my.club||!S.my.org)return;S.my.org.archive[p.id]={...p,path:[...(p.path||[]),{year:S.year,text:why}]};}
@@ -2471,11 +2478,11 @@ function youthIntake(){
  for(const p of Object.values(o.youth)){
   const a=age(p)+1;const next=orgGroup(a);if(next!==p.group){p.group=next;p.path.push({year:S.year+1,text:'Moved to '+next});}
   if(a>=18){
-   const ready=!!h&&p.ab>=divLevel(c.div)-9&&squadPlayers(c).length<28&&playerWages(c)+Math.max(60,wageFor(p.ab)*.55)<=S.my.budget.wage;
+   const fast=S.my.man.youth.focus==='fast'&&p.pot>=divLevel(c.div)+5;const ready=!!h&&p.ab>=divLevel(c.div)-(fast?11:9)&&squadPlayers(c).length<28&&playerWages(c)+Math.max(60,wageFor(p.ab)*.55)<=S.my.budget.wage;
    if(ready){delete o.youth[p.id];p.wage=Math.max(60,Math.round(wageFor(p.ab)*.55/10)*10);p.con=3;p.path.push({year:S.year+1,text:'Signed first professional contract'});S.PL[p.id]=p;addToClub(p,c);p.joined=S.year+1;o.metrics.graduates++;slog('youth',pname(p)+' promoted to the first team');addTimeline(pname(p)+' graduated from the academy.');}
    else if(a>=21||p.pot<divLevel(c.div)-8){delete o.youth[p.id];p.path.push({year:S.year+1,text:'Released by the academy'});if(a>=18&&p.ab>=25){S.PL[p.id]=p;p.wage=wageFor(p.ab);S.fa.push(p.id);}else archiveAcademyPlayer(p,'Left academy football');}
   }
-  p.seasonApps=0;p.seasonGls=0;
+  p.lastYouthSeason={year:S.year,apps:p.seasonApps,goals:p.seasonGls,ability:p.ab,gain:p.devBase==null?null:p.ab-p.devBase};p.devBase=p.ab;p.seasonApps=0;p.seasonGls=0;
  }
  const n=h?Math.min(14,7+c.fac.academy+Math.max(0,orgPeople('yscout').length-1)+(hasPartnership('schools')?1:0)):0;for(let i=0;i<n&&Object.keys(o.youth).length<125;i++){const p=orgYouth(11);p.pos=POS[i%4];p.group='U13';p.path[0].year=S.year+1;}
  inform('youth','Academy intake & progression',Object.keys(o.youth).length+' young players in development. '+o.metrics.graduates+' career graduates. See Club › Academy.',2);
@@ -2504,7 +2511,7 @@ function scoutingWeek(){
  for(const [id,r] of Object.entries(o.reports))if(!S.PL[id]||S.PL[id].club===c.id||S.t-r.t>24)delete o.reports[id];
 }
 function organisationWeek(){
- const o=S.my.org,c=myClub();scoutingWeek();academyWeek();
+ const o=S.my.org,c=myClub();scoutingWeek();academyWeek();academyWeeklyBrief();
  for(const id of o.staff.slice()){const p=S.P[id];if(!p||!p.alive||p.role!=='specialist')continue;const k=p.specialty,lead=staff(ORG_ROLES[k].dept);if(!lead)continue;
   if(k==='analyst'&&S.week%4===0){const losses=c.form.filter(x=>x==='L').length;p.assignment='Review of '+losses+' recent defeats';if(losses>=3)c.coh=Math.min(100,c.coh+1);}
   if(k==='physio'){const injured=squadPlayers(c).filter(x=>x.inj>1);p.assignment='Rehabilitation: '+injured.length+' players';if(injured.length&&chance(p.skill/40))injured.sort((a,b)=>b.inj-a.inj)[0].inj--;}
@@ -2517,12 +2524,11 @@ function organisationWeek(){
  for(const p of squadPlayers(c)){if(p.academyOrigin===c.id&&p.ca>0&&!p.debutRecorded){p.debutRecorded=true;o.metrics.debuts++;p.path.push({year:S.year,text:'First-team debut'});addTimeline(pname(p)+' made his first-team debut.');}}
 }
 function orgDepartmentPanel(r){ensureOrg();const entries=Object.entries(ORG_ROLES).filter(([k,d])=>d.dept===r);return '<h4>Specialist team</h4>'+entries.map(([k,d])=>'<div class="small"><b>'+d.n+'</b>'+orgPeople(k).map(p=>'<div class="row"><span class="lnk" data-a="person" data-x="'+p.id+'">'+esc(pname(p))+'</span><span class="dim">'+esc(p.assignment)+' · '+money(p.wage)+'/wk</span></div>').join('')+'<button class="btn xs" data-a="orgHire" data-x="'+k+'" '+(orgPeople(k).length>=1+myClub().fac.academy||availableCash()<d.w*12?'disabled':'')+'>Recruit specialist (~'+money(d.w*(1+(3-myClub().div)*.35))+'/wk)</button></div>').join('');}
-function oldVAcademy(){ensureOrg();const o=S.my.org;let h=sec('ACADEMY PIPELINE','<div class="kv"><span>Young players</span><b>'+Object.keys(o.youth).length+'</b><span>Graduates</span><b>'+o.metrics.graduates+'</b><span>Senior debuts</span><b>'+o.metrics.debuts+'</b><span>Weekly academy operations</span><b>'+money(academyCost())+'</b></div><div class="dim small">The academy staff select, train and promote players. Coaches and facilities affect development.</div>');for(const g of AGE_GROUPS){const ps=Object.values(o.youth).filter(p=>p.group===g);h+=sec(g,'<table class="tbl"><tr><th>Name</th><th>Age</th><th>Pos</th><th>Apps</th><th>Goals</th></tr>'+ps.map(p=>'<tr class="click" data-a="academyPlayer" data-x="'+p.id+'"><td>'+esc(pname(p))+'</td><td>'+age(p)+'</td><td>'+p.pos+'</td><td>'+p.seasonApps+'</td><td>'+p.seasonGls+'</td></tr>').join('')+'</table>',String(ps.length));}h+=sec('YOUTH RESULTS',o.matches.slice(0,12).map(m=>'<div class="row"><span>'+m.group+' · '+esc(m.opp)+'</span><b>'+m.gf+'–'+m.ga+'</b></div>').join('')||'Fixtures begin in week 6.');h+=sec('ACADEMY ALUMNI',Object.values(S.PL).filter(p=>p.academyOrigin===myClub().id).concat(Object.values(o.archive)).slice(-30).map(p=>'<div class="row click" data-a="academyPlayer" data-x="'+p.id+'"><span>'+esc(pname(p))+'</span><span>'+p.apps+' senior apps</span></div>').join('')||'No graduates yet.');return h;}
+
 function vScouting(){ensureOrg();const o=S.my.org;let h=sec('TECHNICAL DIRECTOR', '<div class="dim small">Scouts produce reports throughout the season. The DoF recruits from these reports during transfer windows.</div>'+orgPeople('scout').map(p=>'<div class="row"><b>'+esc(pname(p))+'</b><span>'+esc(p.assignment)+'</span></div>').join('')+'<div class="ctl">'+['local','regional'].map(k=>'<button class="btn sm '+(o.regions===k?'on':'')+'" data-a="scoutRegion" data-x="'+k+'">'+cap(k)+'</button>').join('')+'</div>');h+=sec('SQUAD PLANNING',squadNeeds(myClub()).map(n=>'<div class="row">'+POSN[n.pos]+' · '+n.why+'<b>Gap '+Math.round(n.gap)+'</b></div>').join('')||'No urgent needs.');h+=sec('SCOUT REPORTS',Object.values(o.reports).sort((a,b)=>b.t-a.t).slice(0,60).map(r=>{const p=S.PL[r.pid];return p?'<div class="row click" data-a="player" data-x="'+p.id+'"><div class="grow"><b>'+esc(pname(p))+'</b><div class="small">'+p.pos+' · '+age(p)+' · '+esc(pname(S.P[r.scout]))+' · '+r.confidence+'% confidence</div></div><b>~'+r.est+' / '+r.pot+'</b></div>':'';}).join('')||'Scouts are preparing their first reports.');return h;}
 ACT.orgHire=d=>{ensureOrg();toast(orgHire(d.x)?'Specialist appointed.':'Recruitment unavailable.');render();};
 ACT.scoutRegion=d=>{ensureOrg();if(['local','regional'].includes(d.x))S.my.org.regions=d.x;render();};
-ACT.academyPlayer=d=>{const p=S.my.org.youth[d.x]||S.PL[d.x]||S.my.org.archive[d.x]||rivalYouthById(d.x);if(!p)return;if(S.PL[d.x]){showPlayer(d.x);return;}openModal(mhead(esc(pname(p)),p.group+' · '+age(p)+' · '+p.pos)+'<div class="mbody"><div class="kv"><span>Youth appearances</span><b>'+p.yApps+'</b><span>Goals</span><b>'+p.yGls+'</b><span>Coach</span><b>'+esc(pname(S.P[p.coach]))+'</b><span>Ability</span><b>'+Math.round(p.ab)+'</b><span>Estimated potential</span><b>~'+Math.round(p.pot+(hrand(p.id)*2-1)*5)+'</b></div><h4>Journey</h4>'+p.path.map(x=>'<div>'+x.year+' · '+esc(x.text)+'</div>').join('')+'</div>');};
-
+ACT.academyPlayer=d=>showAcademyPlayer(d.x);
 
 /* NORTHMARCH V3: persistent national youth world, regional leagues, loans */
 const YW_SIZE=8;
@@ -2562,10 +2568,10 @@ function youthFixture(l,g,h,a){
  if(h===S.my.club||a===S.my.club){const home=h===S.my.club,o=S.my.org;o.matches.unshift({year:S.year,week:S.week,group:g,opp:S.C[home?a:h].name,gf:home?gf:ga,ga:home?ga:gf,players:(home?H:A).map(p=>p.id),walkover:!played});if(o.matches.length>100)o.matches.pop();}
 }
 function academyWeek(){
- ensureYouthWorld();const o=S.my.org,w=o.world,c=myClub(),h=staff('youth'),coaches=orgPeople('coach');for(const p of Object.values(o.youth)){if(p.inj>0)p.inj--;p.coach=coaches.length?coaches[hash(p.id)%coaches.length].id:h?.id||null;}
+ ensureYouthWorld();ensureAcademyView();const o=S.my.org,w=o.world,c=myClub(),h=staff('youth'),coaches=orgPeople('coach');for(const p of Object.values(o.youth)){if(p.inj>0)p.inj--;p.coach=academyCoach(p.group)?.id||null;if(p.devBase==null)p.devBase=p.ab;}
  for(const ys of Object.values(w.clubs))for(const p of ys)if(p.inj>0)p.inj--;
  const r=YW_WEEKS.indexOf(S.week);if(r>=0)for(const l of w.leagues){if(l.played.includes(r))continue;for(const g of AGE_GROUPS)for(const [a,b] of l.fix[r])youthFixture(l,g,a,b);l.played.push(r);}
- if(S.week%4===0){for(const p of Object.values(o.youth)){if(p.inj>0)continue;const skill=S.P[p.coach]?.skill||3,load=Math.max(1,Object.keys(o.youth).length/(Math.max(1,coaches.length)*30));p.ab=clamp(p.ab+(p.pot-p.ab)*(.036+c.fac.academy*.006+skill*.001)*(p.seasonApps?1.1:.75)/load*rf(.7,1.3),10,p.pot);}
+ if(S.week%4===0){for(const p of Object.values(o.youth)){if(p.inj>0)continue;const skill=S.P[p.coach]?.skill||3,load=Math.max(1,Object.keys(o.youth).length/(Math.max(1,coaches.length)*30));const before=p.ab;p.ab=clamp(p.ab+(p.pot-p.ab)*(.036+c.fac.academy*.006+skill*.001)*(p.seasonApps?1.1:.75)/load*rf(.7,1.3),10,p.pot);p.devLast=p.ab-before;p.devYear=S.year;}
  for(const [id,ys] of Object.entries(w.clubs)){const cl=S.C[id];for(const p of ys){if(p.inj>0)continue;p.ab=Math.round(clamp(p.ab+(p.pot-p.ab)*(.035+cl.fac.academy*.009)*(p.seasonApps?1.1:.75)*rf(.7,1.3),10,p.pot)*10)/10;}}}
 }
 function archiveYouthSeason(){const w=S.my.org.world,l=youthLeague(S.my.club);if(!l)return;w.champions=w.champions||[];for(const league of w.leagues)for(const group of AGE_GROUPS){const id=youthTable(league,group)[0];w.champions.push({year:S.year,league:league.id,group,club:id,pts:league.tabs[group][id].pts});}for(const g of AGE_GROUPS){const ranking=youthTable(l,g),t=l.tabs[g][S.my.club];w.history.push({year:S.year,g,pos:ranking.indexOf(S.my.club)+1,champ:S.C[ranking[0]].name,p:t.p,pts:t.pts});if(ranking[0]===S.my.club&&t.p===14){addTimeline(g+' academy won regional youth league.');wire(2,myClub().name+' '+g+' crowned youth champions','');}}}
@@ -2590,13 +2596,16 @@ function loanWeek(){
 function returnLoans(){
  const w=S.my.org.world,c=myClub();for(const [id,l] of Object.entries(w.loans)){const p=S.PL[id];if(p){const apps=p.apps-l.apps;removeFromClub(p);addToClub(p,c);p.joined=l.joined;delete p.loan;p.path.push({year:S.year,text:'Returned from '+S.C[l.club].name+' after '+apps+' appearances'});w.loanHistory.push({id,n:pname(p),year:S.year,club:S.C[l.club].name,apps});w.metrics.loanReturns++;}delete w.loans[id];}
 }
-function vAcademy(){ensureOrg();ensureYouthWorld();const o=S.my.org,w=o.world,l=youthLeague(S.my.club),g=w.view||'U18';let h=oldVAcademy();const tabs='<div class="ctl">'+AGE_GROUPS.map(x=>'<button class="btn xs '+(x===g?'on':'')+'" data-a="yGroup" data-x="'+x+'">'+x+'</button>').join('')+'</div>';let x=sec('REGIONAL YOUTH LEAGUES',tabs+'<div class="dim small">Eight clubs, home & away · '+YW_LINEUP[g]+'-a-side · 14 fixtures</div><table class="tbl"><tr><th>Club</th><th>P</th><th>GD</th><th>Pts</th></tr>'+youthTable(l,g).map(id=>{const t=l.tabs[g][id];return '<tr class="click '+(id===S.my.club?'good':'')+'" data-a="yRival" data-x="'+id+'"><td>'+esc(S.C[id].name)+'</td><td>'+t.p+'</td><td>'+sign(t.gf-t.ga)+'</td><td>'+t.pts+'</td></tr>';}).join('')+'</table>');
- x+=sec('FIXTURES & RESULTS · '+g,l.fix.map((round,i)=>{const m=round.find(a=>a.includes(S.my.club)),r=l.results.find(r=>r.g===g&&r.w===YW_WEEKS[i]&&(r.h===S.my.club||r.a===S.my.club));return '<div class="row"><span>W'+YW_WEEKS[i]+' · '+esc(S.C[m[0]===S.my.club?m[1]:m[0]].name)+(m[0]===S.my.club?' (H)':' (A)')+'</span><b>'+(r?(r.h===S.my.club?r.gf+'–'+r.ga:r.ga+'–'+r.gf)+(r.walkover?' WO':''):'—')+'</b></div>';}).join(''));
- x+=sec('DEVELOPMENT LOANS','<div class="ctl">'+['balanced','keep'].map(k=>'<button class="btn sm '+(o.academyPolicy===k?'on':'')+'" data-a="loanPolicy" data-x="'+k+'">'+(k==='keep'?'Keep at home':'Allow loans')+'</button>').join('')+'</div>'+Object.entries(w.loans).map(([id,l])=>'<div class="row click" data-a="player" data-x="'+id+'">'+esc(pname(S.PL[id]))+' · '+esc(S.C[l.club].name)+'<b>'+(S.PL[id].apps-l.apps)+' apps</b></div>').join('')+(Object.keys(w.loans).length?'':'<div class="dim">No current loans</div>')+w.loanHistory.slice(-6).reverse().map(l=>'<div class="small">'+l.year+' · '+esc(l.n)+' · '+esc(l.club)+' · '+l.apps+' apps</div>').join(''));
- x+=sec('ACADEMY HONOURS',w.history.slice(-10).reverse().map(t=>'<div class="row">'+t.year+' · '+t.g+'<b>'+t.pos+'/8 · '+t.pts+' pts</b></div>').join('')||'No completed youth seasons yet.');return x+h;}
-ACT.yGroup=d=>{if(AGE_GROUPS.includes(d.x))S.my.org.world.view=d.x;render();};
+function vAcademy(){
+ ensureOrg();ensureYouthWorld();ensureAcademyView();
+ const views=[['home','Overview'],['teams','Teams'],['pathways','Pathways'],['department','Department'],['history','History']];
+ const selected=views.some(x=>x[0]===UI.acadView)?UI.acadView:'home';
+ let h='<div class="subtabs acad-tabs" aria-label="Academy navigation">'+views.map(([k,n])=>'<button data-a="academyView" data-x="'+k+'" class="'+(selected===k?'on':'')+'" aria-pressed="'+(selected===k)+'">'+n+'</button>').join('')+'</div>';
+ return h+({home:academyHome,teams:academyTeamPage,pathways:academyPathways,department:academyDepartment,history:academyHistory}[selected])();
+}
+ACT.yGroup=d=>{if(AGE_GROUPS.includes(d.x)){S.my.org.world.view=d.x;UI.acadView='teams';UI.acadRival=null;UI.acadTeamPage='summary';}render();};
 ACT.loanPolicy=d=>{if(['balanced','keep'].includes(d.x))S.my.org.academyPolicy=d.x;render();};
-ACT.yRival=d=>{const g=S.my.org.world.view||'U18',c=S.C[d.x];if(!c)return;openModal(mhead(esc(c.name)+' · '+g,'Youth squad')+'<div class="mbody">'+youthRoster(c.id,g).map(p=>'<div class="row click" data-a="academyPlayer" data-x="'+p.id+'">'+esc(pname(p))+' · '+age(p)+' · '+p.pos+'<b>'+p.seasonApps+' apps · '+p.seasonGls+' gls</b></div>').join('')+'</div>');};
+ACT.yRival=d=>{const g=S.my.org.world.view||'U18',c=S.C[d.x];if(!c)return;UI.acadRival=c.id;UI.acadView='teams';UI.acadTeamPage='summary';render();};
 
 
 /* Synchronous compact saves; exported JSON remains readable and legacy saves load. */
@@ -2611,6 +2620,121 @@ function unpackSave(data){
  for(let i=1;i<data.length;i++){const k=data.charCodeAt(i)-32;let entry=k<128&&k>=0?String.fromCharCode(k):dict[k];if(entry===undefined&&k===next)entry=w+w[0];if(entry===undefined)throw Error('Invalid compressed save code');out.push(entry);if(next<32768)dict[next++]=w+entry[0];w=entry;}
  return decodeURIComponent(out.join(''));
 }
+
+
+/* NORTHMARCH V4 — native academy department, progressive disclosure */
+function ensureAcademyView(){
+ const o=S.my.org;if(!o)return;
+ o.academyUI=o.academyUI||{follow:[],brief:null,seen:{},target:2};
+ o.academyUI.follow=o.academyUI.follow||[];o.academyUI.seen=o.academyUI.seen||{};
+ if(!AGE_GROUPS.includes(o.world.view))o.world.view='U18';
+}
+function academyCoach(g){const cs=orgPeople('coach');return cs.length?cs[AGE_GROUPS.indexOf(g)%cs.length]:staff('youth');}
+function acadPotential(p){const coach=academyCoach(p.group),error=Math.max(2,8-(coach?.skill||5)*.25);return Math.round(p.pot+(hrand(p.id+'acadpot')*2-1)*error);}
+function acadGet(id){return S.my.org.youth[id]||S.PL[id]||S.my.org.archive[id]||rivalYouthById(id);}
+function acadOwn(p){return !!p&&p.academyOrigin===S.my.club;}
+function acadProspects(ps){return ps.slice().sort((a,b)=>acadPotential(b)-acadPotential(a)||b.ab-a.ab);}
+function academyFollowButton(id){ensureAcademyView();const on=S.my.org.academyUI.follow.includes(id);return '<button class="btn sm '+(on?'on':'ghost')+'" data-a="academyFollow" data-x="'+id+'">'+(on?'★ Following — unfollow':'☆ Follow this player')+'</button>';}
+function acadStatus(p){if(S.my.org.youth[p.id])return p.group;if(S.my.org.archive[p.id])return 'Former player';if(p.loan)return 'On loan · '+S.C[p.loan.club].name;if(p.club)return S.C[p.club]?.mine?'First team':S.C[p.club]?.name||'Elsewhere';return 'Free agent';}
+function acadPlayerRow(p,details=''){return '<div class="row click" data-a="academyPlayer" data-x="'+p.id+'"><div class="grow"><b>'+esc(pname(p))+(S.my.org.academyUI.follow.includes(p.id)?' ★':'')+'</b><div class="small dim">'+age(p)+' · '+esc(p.pos)+' · '+esc(details||acadStatus(p))+'</div></div><span class="chev">›</span></div>';}
+function acadBtn(view,label){return '<button class="btn sm" data-a="academyView" data-x="'+view+'">'+label+' ›</button>';}
+function acadHealth(){
+ const o=S.my.org,n=Object.keys(o.youth).length,co=orgPeople('coach'),sc=orgPeople('yscout'),h=staff('youth'),l=youthLeague(S.my.club),load=n/Math.max(1,co.length),short=AGE_GROUPS.filter(g=>youthRoster(S.my.club,g).length<YW_LINEUP[g]);
+ return {n,co,sc,h,l,load,short,inj:Object.values(o.youth).filter(p=>p.inj>0).length};
+}
+function academyRunCost(){const h=staff('youth'),c=myClub(),level=c.fac.academy;const upkeep=Math.round(sum(FAC.academy.cost.slice(1,level+1))*0.0022*S.my.mods.upkeep);const people=(h?.wage||0)+hcCost('youth')+sum(orgPeople('coach').concat(orgPeople('yscout')),p=>p.wage);return {people,ops:academyCost(),upkeep,total:people+academyCost()+upkeep+(hasPartnership('schools')?PARTNERS.schools.wk:0)};}
+function academyAdvice(){
+ const a=acadHealth(),c=myClub();
+ if(!a.h)return {title:'Head of Youth vacancy',body:'Appoint leadership to restore intake and professional-contract decisions.',dest:'department'};
+ if(a.short.length)return {title:'Thin age-group squads',body:a.short.join(', ')+' below full match format. Recruitment and annual intake need time.',dest:'teams'};
+ if(a.load>30)return {title:'Coaching capacity stretched',body:Math.round(a.load)+' players per coach; development slows above 30. Recruit coaches to relieve workload.',dest:'department'};
+ if(!a.sc.length)return {title:'No youth scout',body:'Intake loses specialist scouting input. Build the recruitment team.',dest:'department'};
+ if(projectedWeekly()<0)return {title:'Watch operating costs',body:'Club forecast '+money(projectedWeekly())+'/wk. Review investment before expanding.',dest:'department'};
+ return {title:'Focus on the player pathway',body:'Current academy facility level '+c.fac.academy+'. Follow prospects and review upcoming professional contracts.',dest:'pathways'};
+}
+function academyHome(){
+ const o=S.my.org,a=acadHealth(),h=a.h,c=myClub(),w=o.world,cost=academyRunCost(),ad=academyAdvice();
+ const next=YW_WEEKS.find(x=>x>=S.week);const curr=a.l?.tabs;
+ let out=sec('THE ACADEMY',`<div class="staff-h">${h?face(h,52):badge(c,48)}<div class="grow"><div class="big">${h?esc(pname(h)):'Leadership vacant'}</div><div class="small dim">Head of Youth · ${h?MANDATES.youth.focus.opts[S.my.man.youth.focus]:'Recruit a head of department'}</div><div class="small">${a.co.length} coaches · ${a.sc.length} scouts · facilities L${c.fac.academy}</div></div>${acadBtn('department','Department')}</div><div class="kv"><span>Academy players</span><b>${a.n}</b><span>Graduates / senior debuts</span><b>${o.metrics.graduates} / ${o.metrics.debuts}</b><span>Current loans</span><b>${Object.keys(w.loans).length}</b><span>Direct weekly cost*</span><b>${money(cost.total)}</b></div><div class="small dim">*People, operations, academy upkeep and schools agreement; excludes construction and loan wages.</div>`);
+ out+=sec('HEAD OF YOUTH BRIEF',`<div class="row"><div class="grow"><b>${esc(ad.title)}</b><div class="small dim">${esc(ad.body)}</div></div>${acadBtn(ad.dest,'Review')}</div>`+(o.academyUI.brief?'<div class="small">'+esc(o.academyUI.brief.title)+' · '+esc(o.academyUI.brief.body)+'</div>':''));
+ out+=sec('YOUR TEAMS',AGE_GROUPS.map(g=>{const ps=youthRoster(c.id,g),t=curr[g][c.id],p=youthTable(a.l,g).indexOf(c.id)+1;return '<div class="row click" data-a="yGroup" data-x="'+g+'"><div class="grow"><b>'+g+'</b><div class="small dim">'+ps.length+' players · '+(t.p?p+ord(p)+' in league':'Preseason')+'</div></div><span class="small">'+(t.p?t.pts+' pts':next?'W'+next:'Season complete')+'</span><span class="chev">›</span></div>';}).join(''));
+ const following=o.academyUI.follow.map(acadGet).filter(Boolean);
+ const ps=following.length?following.slice(0,3):acadProspects(Object.values(o.youth)).slice(0,3);
+ out+=sec(following.length?'PLAYERS YOU FOLLOW':'PROSPECT WATCH',ps.map(p=>acadPlayerRow(p,acadStatus(p)+' · '+(o.youth[p.id]?'~'+acadPotential(p)+' potential':p.apps+' senior apps'))).join('')||'<div class="dim">No current prospects.</div>', '<span class="lnk" data-a="academyView" data-x="pathways">Pathways ›</span>');
+ return out;
+}
+function academyMatchLine(l,g,id,i){const pair=l.fix[i].find(m=>m.includes(id)),r=l.results.find(m=>m.g===g&&m.w===YW_WEEKS[i]&&(m.h===id||m.a===id)),opp=pair[0]===id?pair[1]:pair[0],home=pair[0]===id;return '<div class="row"><div class="grow">W'+YW_WEEKS[i]+' · '+esc(S.C[opp].name)+' <span class="dim">'+(home?'H':'A')+'</span></div><b>'+(r?(r.h===id?r.gf+'–'+r.ga:r.ga+'–'+r.gf)+(r.walkover?' WO':''):'—')+'</b></div>';}
+function academyTeamPage(){
+ const o=S.my.org,w=o.world,g=w.view,c=S.C[UI.acadRival]||myClub(),mine=c.mine,l=youthLeague(c.id),ps=youthRoster(c.id,g),t=l.tabs[g][c.id],pos=youthTable(l,g).indexOf(c.id)+1,coach=mine?academyCoach(g):null,sub=UI.acadTeamPage||'summary';
+ let h='<div class="subtabs acad-groups">'+AGE_GROUPS.map(k=>'<button class="'+(k===g?'on':'')+'" data-a="yGroup" data-x="'+k+'">'+k+'</button>').join('')+'</div>';
+ h+=sec(esc(c.name.toUpperCase())+' · '+g,`<div class="staff-h">${badge(c,46)}<div class="grow"><div class="big">${t.p?pos+ord(pos)+' in regional league':'Season not started'}</div><div class="small dim">${ps.length} players · ${YW_LINEUP[g]}-a-side · ${t.p}/14 played</div>${mine?(coach?'<div class="small click" data-a="person" data-x="'+coach.id+'">Coach: '+esc(pname(coach))+' · skill '+coach.skill+'</div>':'<div class="warn small">No assigned coach</div>'):'<div class="small dim">Rival academy · coaching staff not individually modelled</div>'}</div></div><div class="ctl acad-teamnav">${[['summary','Team'],['squad','Squad'],['league','League'],['fixtures','Fixtures']].map(([k,n])=>'<button class="btn xs '+(sub===k?'on':'')+'" data-a="academyTeamTab" data-x="'+k+'">'+n+'</button>').join('')}</div>`+(!mine?'<button class="btn xs ghost" data-a="academyOurTeam">← Our '+g+'</button>':''));
+ if(sub==='summary'){
+  const next=YW_WEEKS.findIndex(x=>x>=S.week&&!l.played.includes(YW_WEEKS.indexOf(x)));const recent=l.results.filter(r=>r.g===g&&(r.h===c.id||r.a===c.id)).slice(-3).reverse();
+  h+=sec('MATCHDAY',next>=0?(()=>{const pair=l.fix[next].find(m=>m.includes(c.id)),opp=S.C[pair[0]===c.id?pair[1]:pair[0]];return '<div class="nm"><div class="nm-t">'+badge(c,36)+'<b>'+(pair[0]===c.id?'HOME':'AWAY')+'</b>'+badge(opp,36)+'</div><div class="nm-i"><div class="big">'+esc(opp.name)+'</div><div>Week '+YW_WEEKS[next]+' · Regional youth league</div></div></div>';})():'<div class="dim">No remaining league fixtures.</div>');
+  h+=sec('SEASON FORM','<div class="kv"><span>Won · Drawn · Lost</span><b>'+t.w+' · '+t.d+' · '+t.l+'</b><span>Goals for / against</span><b>'+t.gf+' / '+t.ga+'</b></div>'+recent.map(r=>academyMatchLine(l,g,c.id,YW_WEEKS.indexOf(r.w))).join(''));
+  const top=acadProspects(ps).slice(0,3);
+  h+=sec('TALENT & DEVELOPMENT',top.map(p=>acadPlayerRow(p,(mine?'~'+acadPotential(p)+' pot · ':'')+p.seasonApps+' apps · '+p.seasonGls+' goals')).join('')||'<div class="dim">No players in this age group.</div>');
+  const nextGroup=ps.filter(p=>orgGroup(age(p)+1)!==g).length,inj=ps.filter(p=>p.inj>0).length;
+  h+=sec('COACHING NOTES','<div class="kv"><span>Injured</span><b>'+inj+'</b><span>Move to next age group at season end</span><b>'+nextGroup+'</b></div>'+(ps.length<YW_LINEUP[g]?'<div class="warn">Squad is below full match size. Walkovers are possible.</div>':'<div class="dim small">Selection and development remain with the coaches.</div>'));
+ }else if(sub==='squad'){
+  h+=sec('SQUAD', '<table class="tbl sq acad-squad"><tr><th>Name</th><th>Age</th><th>Pos</th><th>Ab</th><th>Apps</th></tr>'+ps.slice().sort((a,b)=>POS.indexOf(a.pos)-POS.indexOf(b.pos)||b.ab-a.ab).map(p=>'<tr class="click" data-a="academyPlayer" data-x="'+p.id+'"><td>'+esc(p.fn[0]+'. '+p.ln)+(o.academyUI.follow.includes(p.id)?' ★':'')+(p.inj>0?' +':'')+'</td><td>'+age(p)+'</td><td>'+p.pos+'</td><td>~'+(mine?Math.round(p.ab):Math.round(p.ab/5)*5)+'</td><td>'+p.seasonApps+'</td></tr>').join('')+'</table>',String(ps.length));
+ }else if(sub==='league'){
+  h+=sec('REGIONAL TABLE','<table class="tbl"><tr><th>Club</th><th>P</th><th>GD</th><th>Pts</th></tr>'+youthTable(l,g).map(id=>{const q=l.tabs[g][id];return '<tr class="click '+(id===S.my.club?'good':'')+'" data-a="yRival" data-x="'+id+'"><td>'+esc(S.C[id].name)+'</td><td>'+q.p+'</td><td>'+sign(q.gf-q.ga)+'</td><td>'+q.pts+'</td></tr>';}).join('')+'</table><div class="small dim">Select a club to explore its '+g+' team.</div>');
+ }else{
+  h+=sec('FIXTURES & RESULTS',l.fix.map((_,i)=>academyMatchLine(l,g,c.id,i)).join(''));
+ }
+ return h;
+}
+function academyPathways(){
+ const o=S.my.org,w=o.world,ps=Object.values(o.youth),f=o.academyUI.follow.map(acadGet).filter(Boolean),c=myClub();
+ let h=sec('THE PATHWAY','<div class="small dim">Players are assessed by the Head of Youth and DoF. Professional contracts depend on readiness, space and the wage budget. Loans develop non-starters without giving up ownership.</div><div class="kv"><span>Graduates</span><b>'+o.metrics.graduates+'</b><span>Senior debuts</span><b>'+o.metrics.debuts+'</b><span>Completed loans</span><b>'+w.metrics.loanReturns+'</b></div>');
+ h+=sec('FOLLOWING',f.map(p=>acadPlayerRow(p,acadStatus(p))).join('')||'<div class="dim">Open a player profile and choose Follow to track his career.</div>');
+ const near=acadProspects(ps.filter(p=>age(p)>=17)).slice(0,8);
+ h+=sec('APPROACHING SENIOR FOOTBALL',near.map(p=>acadPlayerRow(p,'~'+Math.round(p.ab)+' now · ~'+acadPotential(p)+' potential'+(p.ab>=divLevel(c.div)-9?' · near senior standard':''))).join('')||'<div class="dim">No current players aged 17 or older.</div>');
+ h+=sec('DEVELOPMENT LOANS','<div class="ctl">'+['balanced','keep'].map(k=>'<button class="btn sm '+(o.academyPolicy===k?'on':'')+'" data-a="loanPolicy" data-x="'+k+'">'+(k==='keep'?'Keep at home':'Allow loans')+'</button>').join('')+'</div>'+Object.entries(w.loans).map(([id,l])=>{const p=S.PL[id];return p?acadPlayerRow(p,S.C[l.club].name+' · '+(p.apps-l.apps)+' apps · '+money(l.wage)+'/wk our share'):'';}).join('')+(Object.keys(w.loans).length?'':'<div class="dim">No current loans.</div>'));
+ const alumni=Object.values(S.PL).filter(p=>acadOwn(p)&&p.club===c.id).sort((a,b)=>b.ca-a.ca).slice(0,5);
+ h+=sec('OUR FIRST TEAM GRADUATES',alumni.map(p=>acadPlayerRow(p,p.ca+' appearances for us')).join('')||'<div class="dim">No graduates in the senior squad.</div>','<span class="lnk" data-a="academyView" data-x="history">All alumni ›</span>');
+ return h;
+}
+function academyDepartment(){
+ const o=S.my.org,a=acadHealth(),c=myClub(),cost=academyRunCost(),F=FAC.academy,lvl=c.fac.academy,nxt=lvl+1,why=canStartProject('academy'),p=S.my.projects.find(p=>p.fac==='academy');
+ let h=sec('LEADERSHIP & MANDATE',staffDepartmentBody('youth'));
+ h+=sec('FOOTBALL COORDINATION', ['dof','manager'].map(r=>{const p=staff(r);return '<div class="row '+(p?'click':'')+'" '+(p?'data-a="person" data-x="'+p.id+'"':'')+'>'+(p?face(p,30):'')+'<div class="grow"><b>'+esc(p? pname(p):'Vacant')+'</b><div class="small dim">'+ROLEN[r]+' · '+(r==='dof'?'professional contracts & loans':'first-team development')+'</div></div></div>';}).join('')+'<div class="small dim">Loans require both department heads. Senior selection remains the manager’s responsibility.</div>');
+ h+=sec('CAPACITY & RUNNING COST','<div class="kv"><span>Players per specialist coach</span><b>'+Math.round(a.load)+'</b><span>Head / specialist / team wages</span><b>'+money(cost.people)+'/wk</b><span>Academy operations</span><b>'+money(cost.ops)+'/wk</b><span>Estimated academy upkeep</span><b>'+money(cost.upkeep)+'/wk</b><span>Direct total</span><b>'+money(cost.total)+'/wk</b><span>Club weekly forecast</span><b>'+money(projectedWeekly())+'</b></div><div class="small dim">Development slows when coaching load exceeds 30 players per coach. School agreement is included in direct total if active.</div>');
+ let act=p?'<div>'+bar(p.tot-p.left,p.tot)+' '+p.left+' weeks remaining · '+money(p.cost/p.tot)+'/wk</div>':nxt>F.max?'<div class="dim">Maximum level</div>':why==='planning'?'<button class="btn sm" data-a="planning" data-x="academy">Apply for permission</button>':why?'<div class="warn">'+esc(why)+'</div>':'<button class="btn sm" data-a="build" data-x="academy">Build level '+nxt+' · '+money(projectCost('academy',nxt))+'</button>';
+ h+=sec('ACADEMY GROUNDS','<div class="pips">'+Array.from({length:F.max},(_,i)=>'<i class="'+(i<lvl?'on':'')+'"></i>').join('')+'</div><div class="small">Level '+lvl+' · '+esc(F.desc)+'</div>'+act);
+ const school=PARTNERS.schools,aSchool=o&&S.my.partners?.schools;
+ h+=sec('YOUTH RECRUITMENT','<div class="kv"><span>Focus</span><b>'+MANDATES.youth.focus.opts[S.my.man.youth.focus]+'</b><span>Named youth scouts</span><b>'+a.sc.length+'</b><span>Schools partnership</span><b>'+(hasPartnership('schools')?'Active · '+(aSchool.until-S.t)+' wk':'Not active')+'</b></div><div class="dim small">Local roots favours local players; regional scouting improves estimated intake potential; fast-track makes exceptional older prospects eligible slightly earlier in ability. Coaches still judge readiness.</div>'+(!hasPartnership('schools')&&!(aSchool?.retry>S.t)?'<button class="btn sm" data-a="partner" data-x="schools" '+(!a.h||availableCash()<school.fee+school.wk*8?'disabled':'')+'>Negotiate schools agreement · '+money(school.fee)+'</button>':aSchool?.retry>S.t?'<div class="dim small">Negotiations reopen in '+(aSchool.retry-S.t)+' weeks.</div>':''));
+ return h;
+}
+function academyHistory(){
+ const o=S.my.org,w=o.world;const y=UI.acadHistoryYear||S.year-1,years=[...new Set(w.history.map(x=>x.year))].reverse(),actual=years.includes(y)?y:years[0];let h=sec('YOUTH HONOURS',(years.length?'<label class="sel"><span>Season</span><select data-a="academyYear">'+years.map(v=>'<option value="'+v+'" '+(v===actual?'selected':'')+'>'+seasonLabel(v)+'</option>').join('')+'</select></label>':'<div class="dim">First youth season under way.</div>')+w.history.filter(x=>x.year===actual).map(x=>'<div class="row"><div class="grow">'+x.g+'<div class="small dim">Winner: '+esc(x.champ)+'</div></div><b>'+x.pos+'/8 · '+x.pts+' pts</b></div>').join(''));
+ const all=[...Object.values(S.PL).filter(acadOwn),...Object.values(o.archive)].filter((p,i,arr)=>arr.findIndex(q=>q.id===p.id)===i);const filter=UI.acadAlumniFilter||'all';const list=all.filter(p=>filter==='first'?p.club===S.my.club:filter==='elsewhere'?!!p.club&&p.club!==S.my.club:filter==='former'?!!o.archive[p.id]||!p.club:true).sort((a,b)=>(b.apps||0)-(a.apps||0));const page= Math.min(UI.acadAlumniPage||0,Math.max(0,Math.ceil(list.length/15)-1));
+ h+=sec('WHERE ARE THEY NOW?','<div class="ctl">'+[['all','All'],['first','First team'],['elsewhere','Elsewhere'],['former','Former / free']].map(([k,n])=>'<button class="btn xs '+(filter===k?'on':'')+'" data-a="academyAlumniFilter" data-x="'+k+'">'+n+'</button>').join('')+'</div>'+list.slice(page*15,page*15+15).map(p=>acadPlayerRow(p,acadStatus(p)+' · '+(p.apps||0)+' senior apps')).join('')+(list.length?'':'<div class="dim">No matching alumni.</div>')+'<div class="ctl"><button class="btn xs ghost" data-a="academyAlumniPage" data-x="-1" '+(page===0?'disabled':'')+'>Previous</button><span class="small dim">'+(page+1)+' / '+Math.max(1,Math.ceil(list.length/15))+'</span><button class="btn xs ghost" data-a="academyAlumniPage" data-x="1" '+((page+1)*15>=list.length?'disabled':'')+'>Next</button></div>');
+ h+=sec('LOAN HISTORY',w.loanHistory.slice(-12).reverse().map(l=>'<div class="row click" data-a="academyPlayer" data-x="'+l.id+'"><div class="grow">'+esc(l.n)+'<div class="small dim">'+l.year+' · '+esc(l.club)+'</div></div><b>'+l.apps+' apps</b></div>').join('')||'<div class="dim">No completed spells.</div>');return h;
+}
+function showAcademyPlayer(id){
+ ensureAcademyView();const p=acadGet(id);if(!p)return;if(S.PL[id]){showPlayer(id);return;}
+ const own=acadOwn(p),arch=!!S.my.org.archive[id],coach=own&&!arch?academyCoach(p.group):null,base=p.devBase,gain=base==null?null:p.ab-base;
+ let h=mhead(esc(pname(p)),(arch?'Former academy player':p.group)+' · '+age(p)+' · '+p.pos)+'<div class="mbody"><div class="kv"><span>Ability</span><b>~'+(own?Math.round(p.ab):Math.round(p.ab/5)*5)+'</b><span>Estimated potential</span><b>~'+(own?acadPotential(p):Math.round(p.pot/5)*5)+'</b><span>Current season</span><b>'+p.seasonApps+' apps · '+p.seasonGls+' goals</b><span>Youth career</span><b>'+p.yApps+' apps · '+p.yGls+' goals</b>';
+ if(own&&!arch)h+='<span>Coach</span><b>'+esc(pname(coach))+'</b><span>Development this season</span><b>'+(gain==null?'Not yet recorded':(gain>=0?'+':'')+gain.toFixed(1))+'</b><span>Availability</span><b>'+(p.inj>0?p.inj+' weeks injured':'Available')+'</b>';
+ h+='</div>'+(own?academyFollowButton(id):'')+'<h4>Player journey</h4>'+((p.path||[]).map(x=>'<div class="small">'+x.year+' · '+esc(x.text)+'</div>').join('')||'<div class="dim">No recorded milestones.</div>')+'</div>';openModal(h);
+}
+function academyWeeklyBrief(){
+ ensureAcademyView();const o=S.my.org,a=o.academyUI;
+ if(S.week%4!==0||!staff('youth'))return;
+ const ps=Object.values(o.youth),candidate=ps.filter(p=>p.devBase!=null&&p.ab-p.devBase>=4&&!a.seen[p.id+'growth'+S.year]).sort((x,y)=>(y.ab-y.devBase)-(x.ab-x.devBase))[0];
+ if(candidate){const gain=(candidate.ab-candidate.devBase).toFixed(1);const title=pname(candidate)+' making progress',body=candidate.group+' · ability +'+gain+' since the start of recorded season development.';a.seen[candidate.id+'growth'+S.year]=true;a.brief={t:S.t,title,body};slog('youth',title+': '+body);wire(2,title,body,'football');if(a.follow.includes(candidate.id))inform('youth',title,body,2);return;}
+ if(S.week%12===0){const d=academyAdvice();a.brief={t:S.t,title:d.title,body:d.body};slog('youth',d.title+': '+d.body);}
+}
+ACT.academyOpen=d=>{UI.tab='club';UI.sub.club='academy';UI.acadView=['home','teams','pathways','department','history'].includes(d.x)?d.x:'home';UI.acadRival=null;UI.acadTeamPage='summary';window.scrollTo(0,0);closeModal();render();};
+ACT.academyView=d=>{if(!['home','teams','pathways','department','history'].includes(d.x))return;UI.acadView=d.x;if(d.x==='teams'){UI.acadRival=null;UI.acadTeamPage='summary';}window.scrollTo(0,0);render();};
+ACT.academyTeamTab=d=>{if(['summary','squad','league','fixtures'].includes(d.x))UI.acadTeamPage=d.x;render();};
+ACT.academyOurTeam=()=>{UI.acadRival=null;UI.acadTeamPage='summary';render();};
+ACT.academyFollow=d=>{ensureAcademyView();const p=acadGet(d.x);if(!acadOwn(p))return;const a=S.my.org.academyUI;const i=a.follow.indexOf(d.x);if(i>=0)a.follow.splice(i,1);else a.follow.push(d.x);showAcademyPlayer(d.x);render();};
+ACT.academyYear=(d,el)=>{UI.acadHistoryYear=+el.value;render();};
+ACT.academyAlumniFilter=d=>{if(['all','first','elsewhere','former'].includes(d.x)){UI.acadAlumniFilter=d.x;UI.acadAlumniPage=0;}render();};
+ACT.academyAlumniPage=d=>{UI.acadAlumniPage=Math.max(0,(UI.acadAlumniPage||0)+(+d.x));render();};
 
 </script>
 </body>

@@ -69,7 +69,7 @@ const PLANS={
 };
 function planScale(){ const d=myClub().div; return 1+(3-d)*0.7; }
 function planCost(p){ return Math.round(p.cost*planScale()*(ceoStyle('controller')?0.85:1)/500)*500; }
-function deptCapacity(r){ return 1+(S.my.hc[r]>=2?1:0)+(skillOf(r)>=15?1:0)+(S.my.mods.cap||0)+(ceoStyle('delegator')&&r!=='ceo'?1:0); }
+function deptCapacity(r){ return 1+((S.my.org?orgLvl(r)>=3:S.my.hc[r]>=2)?1:0)+(skillOf(r)>=15?1:0)+(S.my.mods.cap||0)+(ceoStyle('delegator')&&r!=='ceo'?1:0); }
 function staffWeekly(){
   const my=S.my;
   for(const pl of my.plans){ if(pl.st!=='active') continue; pl.left--; if(pl.left<=0){ pl.st='done'; const P=PLANS[pl.dept].find(x=>x.k===pl.k); P.fx(); my.done[pl.k]=(my.done[pl.k]||0)+1; if(pl.dept==='commercial') idnAdd('commerce',2); slog(pl.dept,'Completed: '+P.n+'.'); const s=staff(pl.dept); if(s) addMem(s,3,'Chairman backed my plans',true); } }
@@ -135,7 +135,7 @@ function worldWeekly(){
   if(my.secrets>0&&chance(0.02*my.secrets)&&!evOnCd('dig')){ queueEvent('dig',{}); setCd('dig',25); }
   // supporters
   if(my.protest>0) my.protest--;
-  if(my.sh.fans<28&&chance(0.12)&&!my.protest){ my.protest=4; wire(3,'Fans protest outside '+c.name+' ground','Banners demand change in the boardroom.'); for(const id of my.board) addMem(S.P[id],-3,'Fan protests',true); }
+  if(my.sh.fans<28&&chance(0.12*(1-(my.org?Math.min(0.6,pw('community','Supporter Liaison')*0.5+my.org.links.sup/300):0)))&&!my.protest){ my.protest=4; wire(3,'Fans protest outside '+c.name+' ground','Banners demand change in the boardroom.'); for(const id of my.board) addMem(S.P[id],-3,'Fan protests',true); }
   if(my.sh.fans<35&&!evOnCd('trust')&&chance(0.05)){ queueEvent('trustDemand',{}); setCd('trust',40); }
   // board members' ambitions
   for(const id of my.board){ const b=S.P[id]; if(!b||!b.alive) continue; const op=opinion(b);
@@ -249,7 +249,7 @@ function projectsTick(){
   for(const p of my.projects.slice()){
     const inst=Math.round(p.cost/p.tot); book('Construction',-inst); p.paid+=inst; p.left--;
     if(p.fac==='stadium'&&p.left===Math.floor(p.tot/2)&&!evOnCd('residents')){ queueEvent('residents',{}); setCd('residents',20); }
-    if(p.left<=0){ c.fac[p.fac]=p.lvl; my.projects=my.projects.filter(x=>x!==p); inform('finance','Completed: '+FAC[p.fac].n,FAC[p.fac].n+' now at level '+p.lvl+'.'+(p.fac==='stadium'?' Capacity: '+facCap(c).toLocaleString()+'.':''),3);
+    if(p.left<=0){ if(p.paid<p.cost){ book('Construction',-(p.cost-p.paid)); p.paid=p.cost; } c.fac[p.fac]=p.lvl; my.projects=my.projects.filter(x=>x!==p); inform('finance','Completed: '+FAC[p.fac].n,FAC[p.fac].n+' now at level '+p.lvl+'.'+(p.fac==='stadium'?' Capacity: '+facCap(c).toLocaleString()+'.':''),3);
       wire(p.fac==='stadium'?3:1,c.name+' open new '+FAC[p.fac].n.toLowerCase(),'Level '+p.lvl+'.'); if(p.fac==='stadium'||p.lvl>=4) addTimeline('Opened: '+FAC[p.fac].n+' level '+p.lvl+'.'); prestige(p.fac==='stadium'?6:2); c.rep=clamp(c.rep+(p.fac==='stadium'?1:0.5),1,99); }
   }
   for(const a of my.planning.slice()){

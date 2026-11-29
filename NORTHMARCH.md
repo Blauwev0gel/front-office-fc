@@ -71,3 +71,17 @@ Uitbreiding in `src/10_deep.js` en `src/11_ui_deep.js`; oude saves worden automa
 - **Dynastie:** levensambities per voorzitter, kinderen met eigen doelen en carrières, erfrecht (gekozen/oudste/verdeling), legitimiteit, betwiste testamenten, broedertwist, emeritus.
 - **Verhalen:** kroniek met lopende verhaallijnen, beloftes die gehouden of gebroken worden, jubilea en "uit het archief" in de krant.
 - **Getest:** simulaties tot 35 seizoenen en drie generaties zonder fouten.
+
+## 13. Northmarch III (november 2026) — Gebouwd, Getest
+De club is nu een organisatie van mensen. Nieuwe code in `src/12_org.js` en `src/13_ui_org.js`; bestaande saves worden gemigreerd.
+- **Acht afdelingen** (First Team, Football Operations, Academy, Medical & Sports Science, Commercial, Finance, Operations, Community), elk met een hoofd, eigen medewerkers met specialisme, dagboek, KPI's en seizoenshistorie. Structuur per afdeling: Niet opgericht → Vrijwilligers → Parttime → Professioneel → Elite (max. staf, vaardigheidsplafond, opstartkosten, vereiste clubstatus). Elke club bouwt zo een eigen structuur.
+- **Autonomie:** hoofden werven zelf (ook bekende oud-medewerkers), laten mensen gaan bij inkrimping, stellen projecten voor en vragen alleen bij grote stappen om een upgrade. Bij rood staat Finance een wervingsstop af. Interne promotie bij vacatures; medewerkers groeien, vertrekken naar grotere clubs en komen soms terug.
+- **Scouting:** scouts met regio en opdracht (behoeftepositie, jeugd, algemeen) schrijven doorlopend rapporten met schatting, potentie, zekerheid en advies. De TD tekent alleen spelers die de afdeling kent (plus vrije spelers); scouts houden een trefferscore bij en worden ontslagen na te veel missers.
+- **Academy:** blijvende jeugdspelers vanaf 12 in U14/U16/U18 (afhankelijk van het academyniveau), jeugdtrainers per leeftijdsgroep, mentoren uit de selectie, jeugdcompetitie en Youth Cup, beurzen op 16, profcontracten, vrijlatingen, uitleen, reserveteam vanaf niveau 4. Spelers houden een volledige carrièrehistorie (academy → debuut → aanvoerder → transfer → terugkeer → trainer). Overzicht "Where are they now?".
+- **Medisch:** blessurepreventie en herstel door fysio's, sportwetenschappers en clubarts; dilemma trainer vs. medische staf over vroegtijdig terughalen.
+- **Operations:** staat van faciliteiten vervalt en wordt onderhouden; slechte staat kost capaciteit, trainingseffect en reparaties; grondsman verbetert het veld (thuisvoordeel); stadionmanager versnelt bouw en matchdays. All-seater-regel nu echt toegepast.
+- **Community:** banden met scholen, amateurclubs en supporters; voedt de lokale jeugdinstroom, fans, gemeente en minder protesten.
+- **Commercial:** sponsorpijplijn (lead → gesprek → voorstel → getekend), partnerverlengingen, winkelmanager voor merchandise.
+- **Finance:** kasprognose met waarschuwingen, investeringsbeoordeling, kostenbeheersing door accountants.
+- **UI:** Club › "Club org" (afdelingskaarten + volledig afdelingsscherm: wie, taken, wat ze doen, problemen, prestaties, structuur, dagboek) en Club › "Academy".
+- **Getest:** korte rooktest van 3 seizoenen met alle schermen en afdelingsschermen gerenderd: geen fouten. Balans bijgesteld (doorstroom academy, sponsorpijplijn, onderhoud).

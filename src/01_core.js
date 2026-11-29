@@ -94,7 +94,7 @@ const FAC={
  shop:{n:'Club Shop',max:3,cost:[0,30000,110000,350000],wk:[0,4,8,14],desc:'Merchandise income. Depends on reputation and the commercial team.'},
  hospitality:{n:'Hospitality Suites',max:3,cost:[0,80000,300000,900000],wk:[0,8,14,22],req:{stadium:3},desc:'Matchday corporate income. Requires a decent stadium.'}
 };
-const facCap=c=>FAC.stadium.cap[c.fac.stadium];
+const facCap=c=>Math.round(FAC.stadium.cap[c.fac.stadium]*(c.mine&&S.my&&S.my.org?condCapMul():1)*(S.rules&&S.rules.allSeater&&c.div<=1?0.85:1));
 
 /* ---------- businesses (personal wealth) ---------- */
 const BIZ={

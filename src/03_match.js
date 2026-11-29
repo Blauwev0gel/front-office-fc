@@ -23,7 +23,7 @@ function leaguePos(cid){ const c=S.C[cid]; return sortedTable(c.div).indexOf(cid
 function pickXI(c){
   const m=S.P[c.mgr]; const f=FORMS[(m&&m.form)||'4-4-2'];
   const youthBias=c.mine&&S.my.man.manager.obj==='youth';
-  const pool=squadPlayers(c).filter(p=>p.inj<=0);
+  const pool=squadPlayers(c).filter(p=>p.inj<=0&&!p.loan);
   const score=p=>p.ab+(p.mor-60)/12+p.form+(youthBias&&age(p)<=21?5:0)+(m&&m.phil==='youth'&&age(p)<=21?1.5:0);
   const used=new Set(), xi={GK:[],DF:[],MF:[],FW:[]};
   for(const pos of POS){ const c2=pool.filter(p=>p.pos===pos).sort((a,b)=>score(b)-score(a)); for(const p of c2){ if(xi[pos].length>=f[pos]) break; xi[pos].push(p); used.add(p.id);} }
@@ -56,7 +56,7 @@ const C_MISC=['A crunching tackle from %P. The crowd roar.','%P goes into the bo
 function simMatch(hid,aid,o={}){
   const H=S.C[hid],A=S.C[aid];
   const rh=teamRating(H), ra=teamRating(A);
-  const homeAdv=o.neutral?0:2.6+(H.mine&&S.my.sh.fans>75?0.8:0);
+  const homeAdv=o.neutral?0:2.6+(H.mine&&S.my.sh.fans>75?0.8:0)+(H.mine?pitchBonus():0);
   const derby=H.rival===aid||A.rival===hid;
   let lh=1.35*Math.exp(((rh.att-ra.def)+(rh.mods-ra.mods)+homeAdv)*0.055);
   let la=1.35*Math.exp(((ra.att-rh.def)+(ra.mods-rh.mods)-homeAdv)*0.055);
@@ -76,8 +76,8 @@ function simMatch(hid,aid,o={}){
   for(const [team,sgn,club] of [[xh,res,H],[xa,-res,A]]){
     for(const p of team){
       p.mor=clamp(p.mor+sgn*5+ri(-2,2),5,100); p.form=clamp(p.form*0.6+sgn*0.6+gauss()*0.6,-3,3);
-      const injP=0.012*(club.mine?S.my.mods.inj*(1-club.fac.medical*0.12)*(1-(club.fac.training-1)*0.04):1);
-      if(chance(injP)){ p.inj=ri(1,8)*(club.mine&&club.fac.medical>=2?0.7:1)|0||1; if(club.mine) S.my.injNews=(S.my.injNews||[]).concat(p.id); }
+      const injP=0.012*(club.mine?S.my.mods.inj*(1-club.fac.medical*0.12)*(1-(club.fac.training-1)*0.04)*medPrev()*(p.reinj?4:1):1); if(p.reinj) p.reinj=0;
+      if(chance(injP)){ p.inj=ri(1,8)*(club.mine&&club.fac.medical>=2?0.7:1)*(club.mine?medDuration():1)|0||1; if(club.mine) S.my.injNews=(S.my.injNews||[]).concat(p.id); }
     }
   }
   if(H.mine||A.mine){

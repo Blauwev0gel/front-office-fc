@@ -128,8 +128,8 @@ function spark(arr){ if(!arr||arr.length<2) return ''; const mn=Math.min(0,...ar
 /* ================= CLUB ================= */
 function vClub(){
   const t=UI.sub.club;
-  let h=subtabs('club',[['squad','Squad'],['staff','Staff'],['grow','Growth'],['fac','Grounds'],['fin','Money'],['hist','History']]);
-  h+={squad:vSquad,staff:vStaff,grow:vGrowth,fac:vFac,fin:vFin,hist:vHist}[t]();
+  let h=subtabs('club',[['squad','Squad'],['staff','Club org'],['acad','Academy'],['grow','Growth'],['fac','Grounds'],['fin','Money'],['hist','History']]);
+  h+={squad:vSquad,staff:vStaff,acad:vAcademy,grow:vGrowth,fac:vFac,fin:vFin,hist:vHist}[t]();
   return h;
 }
 function vSquad(){
@@ -139,7 +139,7 @@ function vSquad(){
   let h=sec('THE SQUAD',`<div class="kv"><span>Manager's shape</span><b>${m?m.form+' · '+m.style:'—'}</b><span>Team strength</span><b>${r.overall.toFixed(1)} <span class="dim">(${rk}${ord(rk)} of 16)</span></b><span>Cohesion</span><b>${Math.round(c.coh)}</b><span>Wage bill</span><b>${money(playerWages(c))}/wk <span class="dim">of ${money(S.my.budget.wage)}</span></b></div><div class="dim small">The manager picks the team and the Director of Football runs recruitment. You set policy: mark players as untouchable or available.</div>`);
   for(const pos of POS){
     const ps=squadPlayers(c).filter(p=>p.pos===pos).sort((a,b)=>b.ab-a.ab);
-    h+=sec(POSN[pos].toUpperCase()+'S',`<table class="tbl sq"><tr><th></th><th>Name</th><th>Age</th><th>Abil</th><th>Mor</th><th>£/w</th><th>Yr</th></tr>${ps.map(p=>`<tr class="click" data-a="player" data-x="${p.id}"><td>${xi.has(p.id)?'<i class="xi">XI</i>':''}</td><td>${esc(p.fn[0]+'. '+p.ln)}${p.loc?' <i class="ic" title="Local">⌂</i>':''}${p.yth?' <i class="ic" title="Academy">✦</i>':''}${p.inj>0?` <i class="bad">+${p.inj}</i>`:''}${p.flag==='keep'?' <i class="ic">🔒</i>':p.flag==='list'||p.flag==='unhappy'?' <i class="bad">⇄</i>':''}</td><td>${age(p)}</td><td class="${abCls(p.ab)}">${Math.round(p.ab)}</td><td>${moodIcon(p.mor)}</td><td>${money(p.wage).replace('£','')}</td><td>${p.con}</td></tr>`).join('')}</table>`,ps.length+'');
+    h+=sec(POSN[pos].toUpperCase()+'S',`<table class="tbl sq"><tr><th></th><th>Name</th><th>Age</th><th>Abil</th><th>Mor</th><th>£/w</th><th>Yr</th></tr>${ps.map(p=>`<tr class="click" data-a="player" data-x="${p.id}"><td>${xi.has(p.id)?'<i class="xi">XI</i>':''}</td><td>${S.my.org&&S.my.org.captain===p.id?'<i class="xi">C</i> ':''}${esc(p.fn[0]+'. '+p.ln)}${p.loan?' <i class="dim">loan</i>':''}${p.loc?' <i class="ic" title="Local">⌂</i>':''}${p.yth?' <i class="ic" title="Academy">✦</i>':''}${p.inj>0?` <i class="bad">+${p.inj}</i>`:''}${p.flag==='keep'?' <i class="ic">🔒</i>':p.flag==='list'||p.flag==='unhappy'?' <i class="bad">⇄</i>':''}</td><td>${age(p)}</td><td class="${abCls(p.ab)}">${Math.round(p.ab)}</td><td>${moodIcon(p.mor)}</td><td>${money(p.wage).replace('£','')}</td><td>${p.con}</td></tr>`).join('')}</table>`,ps.length+'');
   }
   return h;
 }

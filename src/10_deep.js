@@ -94,7 +94,7 @@ function legendPerson(pl,L){
   const sk=clamp(Math.round(5+(pl.ab-35)/7+(pl.pers==='Leader'?3:0)+(pl.pers==='Professional'?2:0)+rf(-2,2)),3,18);
   const p=newPerson({fn:pl.fn,ln:pl.ln,sex:'m',born:pl.born,role:'none',skill:sk,traits:[pl.pers==='Leader'?'Charming':pl.pers==='Temperamental'?'Temperamental':pl.pers==='Loyal'?'Loyal':'Diligent',pick(Object.keys(TRAITS))],extra:{job:pl.pers==='Leader'||pl.pers==='Professional'?'manager':'youth',legendPid:pl.id,phil:null}});
   p.phil=pick(PHIL[p.job].opts); if(p.job==='manager'){ p.form=pick(Object.keys(FORMS)); p.style=pick(['attacking','balanced','defensive']); }
-  p.title='Club legend'; p.base=15; addPerm(p,15,L.apps+' games for the club');
+  p.title=L.apps>=100?'Club legend':'Former academy graduate'; if(pl.hist) p.hist=pl.hist.slice(-12); p.base=15; addPerm(p,15,L.apps+' games for the club');
   phist(p,'Retired after '+L.apps+' appearances and '+L.gls+' goals for '+myClub().name);
   return p;
 }

@@ -52,9 +52,9 @@ function showWeek(R,afterMatch){
   if(R.money&&R.money.notable){ L('vp-h','THE BOOKS'); L('vp-c',(R.money.net>=0?'+':'')+money(R.money.net)+' this week'+(R.money.cats.length?' · '+R.money.cats.join(' · '):'')); }
   if(R.world.length&&!R.quiet){ L('vp-h','ELSEWHERE'); for(const w of R.world.slice(0,WO)) L('vp-c',esc(w)); }
   if(R.desk.length){ L('vp-h','ON YOUR DESK'); for(const d of R.desk.slice(0,4)) L('vp-d'+(d.dec?' dec':''),(d.dec?'▶ ':'')+esc(d.t),d.id); }
-  const stay=big;
+  const stay=true;
   const head=`<div class="vp-top"><span>${dateStr(R.from.y,R.from.w)}</span><span class="vp-arrow">▶</span><span class="vp-now">${dateStr(R.to.y,R.to.w)}</span></div><div class="vp-ph">Week ${Math.min(R.to.w,46)} of 46 · ${esc(weekPhase(R.to.y,R.to.w))}${R.fans?` · supporters ${R.fans>0?'+':''}${R.fans}`:''}</div>`;
-  const foot=`<div class="vp-foot">${!big?'<div class="small dim vp-hint">Tap to hold</div>':''}${R.paper?`<button class="vp-paper" data-a="wkPaper"><b>THE GAZETTE</b> ${esc(R.paper)}</button>`:''}<div class="vp-btns"><button class="btn sm ghost" data-a="wkClose">To the office</button><button class="btn sm" data-a="wkNext">Next week ▶</button></div></div>`;
+  const foot=`<div class="vp-foot">${R.paper?`<button class="vp-paper" data-a="wkPaper"><b>THE GAZETTE</b> ${esc(R.paper)}</button>`:''}<div class="vp-btns"><button class="btn sm ghost" data-a="wkClose">To the office</button><button class="btn sm" data-a="wkNext">Next week ▶</button></div></div>`;
   openModal(`<div class="vp" data-a="wkSkip">${head}<div class="vp-body" id="vpb"></div>${foot}</div>`,'weekm');
   const body=$('#vpb'); let i=0;
   UI.wk={done:false,stay,timer:null,lines,R};
@@ -152,5 +152,5 @@ function enrichPaper(){
 }
 (function(){
   const _sp=showPaper; showPaper=function(i){ _sp(i); const n=S.news[i]; if(!n) return; const mast=$('#modal .mast'); if(mast&&n.special) mast.insertAdjacentHTML('afterend',`<div class="special">★ ${esc(n.special)} ★</div>`); const cols=$('#modal .cols'); if(!cols) return; let x=''; if(n.letter) x+=`<div class="story letter"><h2>LETTERS</h2><p>${esc(n.letter.t)}</p><p class="sig">— ${esc(n.letter.n)}</p></div>`; if(n.column) x+=`<div class="story"><h2>THE ${esc(n.column.who.split(' ').slice(-1)[0].toUpperCase())} COLUMN</h2><p><i>${esc(n.column.t)}</i></p><p class="sig">— ${esc(n.column.who)}</p></div>`; if(x) cols.insertAdjacentHTML('beforeend',x); };
-  const _sm=showMenu; showMenu=function(){ _sm(); const b=$('#modal .mbody'); if(!b) return; const w=(S.opt.week)||'auto'; const html=`<h4>Weekly summary</h4><div class="ctl">${[['auto','Smart'],['brief','Always brief'],['off','Off']].map(([k,n])=>`<button class="btn sm ${w===k?'on':''}" data-a="optWeek" data-x="${k}">${n}</button>`).join('')}</div><div class="small dim">Smart: quiet weeks flash past; big weeks wait for you. Tap the summary to skip it.</div>`; const g=[...b.querySelectorAll('h4')].find(h=>h.textContent==='Game'); if(g) g.insertAdjacentHTML('beforebegin',html); else b.insertAdjacentHTML('beforeend',html); };
+  const _sm=showMenu; showMenu=function(){ _sm(); const b=$('#modal .mbody'); if(!b) return; const w=(S.opt.week)||'auto'; const html=`<h4>Weekly summary</h4><div class="ctl">${[['auto','Full'],['brief','Short'],['off','Off']].map(([k,n])=>`<button class="btn sm ${w===k?'on':''}" data-a="optWeek" data-x="${k}">${n}</button>`).join('')}</div><div class="small dim">The summary always waits until you close it. Short shows only the essentials. Tap to show all lines at once.</div>`; const g=[...b.querySelectorAll('h4')].find(h=>h.textContent==='Game'); if(g) g.insertAdjacentHTML('beforebegin',html); else b.insertAdjacentHTML('beforeend',html); };
 })();

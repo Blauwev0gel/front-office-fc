@@ -61,7 +61,7 @@ function render(){
 function renderTop(){
   const c=myClub(), pos=leaguePos(c.id);
   document.documentElement.style.setProperty('--c1',c.col[0]); document.documentElement.style.setProperty('--c2',c.col[1]);
-  $('#top').innerHTML=`<div class="tb-l" data-a="club" data-x="${c.id}">${badge(c,30)}<div><div class="tb-n">${esc(c.name)}</div><div class="tb-s">${DIVN[c.div]} · ${pos}${ord(pos)} · ${dateStr(S.year,S.week)}</div></div></div>
+  $('#top').innerHTML=`<div class="tb-l" data-a="club" data-x="${c.id}">${badge(c,30)}<div><div class="tb-n">${esc(c.name)}</div><div class="tb-s">${DIVN[c.div]} · ${pos}${ord(pos)}</div><div class="tb-d">WEEK ${Math.min(S.week,46)}/46 · ${dateStr(S.year,S.week)}</div></div></div>
   <div class="tb-r"><div><small>CLUB</small> <b class="${S.my.cash<0?'bad':''}">${money(S.my.cash)}</b></div><div><small>YOU</small> <b>${money(S.my.wealth)}</b></div></div><button class="menu" data-a="menu">☰</button>`;
 }
 function ord(n){ const s=['th','st','nd','rd'],v=n%100; return s[(v-20)%10]||s[v]||s[0]; }

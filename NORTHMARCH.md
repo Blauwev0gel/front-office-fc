@@ -136,3 +136,13 @@ Zelfde stijl, andere ordening (`src/17_ux.js`, CSS in `shell.html`).
 - **Wedstrijdkaart:** grote badges, VS, kanssignaal (bolletjes), max. twee inzetten met icoon, logegast en teamtalk als compacte knoppen (gastkeuze via een eigen lijst). Laatste uitslag niet meer dubbel.
 - **Inbox, seizoen en acties visueel:** inbox als personen met titel (beslissingen geel); seizoensplan als regels met balk en eigenaar; identiteit en supportersverwachtingen als iconen; waarschuwingen ingeklapt achter één regel; twee grote knoppen Pursue / Commission met wat er vrij is, lopende acties als balkjes.
 - **Getest (licht):** visueel gecontroleerd op 390px, 70 weken via de flow zonder fouten.
+
+## 20. Northmarch VI — De voorzitter als personage (november 2026) — Gebouwd, Getest
+`src/21_rpg.js`.
+- **Ervaring & talenten:** XP per vaardigheid uit wat je doet (persoonlijke acties, deals, verkiezingen, aankopen, teamtalks, opdrachten, bestuursstemmingen). Per vaardigheid drie niveaus, elk met een keuze uit twee talenten (bijv. Hard Bargainer / Old Money, Silver Tongue / Touchline Presence, Spymaster / Networker, Eye for Talent / Tactician … tot Magnate, Living Legend, Puppet Master, Hands-on Director). Talenten werken echt door in transfers, verkiezingen, stemmingen, academy, teamtalks, leningen enz.
+- **Stress:** stijgt door nederlagen, schulden, overname-dreiging, ontslagen, een volle agenda en veel open beslissingen; daalt door winst, familie, rust en levensstijl. Hoge stress kost gezondheid en kan tot een inzinking leiden met keuzes (drank, woede, terugtrekken, je partner in vertrouwen nemen) die eigenschappen kunnen opleveren.
+- **Verdiende eigenschappen:** Ruthless, Beloved, Builder, Patron, Scandalous, Drunkard, Wrathful, Shrewd — met effect op hoe mensen je zien.
+- **Opvoeding:** kies een tutor (stafleden, partner, emeritus) voor kinderen van 6–17; op 16 "comes of age" met resultaat en mogelijk een eigenschap van de tutor.
+- **Familie-erfenis:** per 150 prestige een blijvend familiekenmerk (Football Family, Merchant House, Political Dynasty, The People's Family).
+- **Bedrijven moeilijker:** lager rendement, 25% belasting, sterkere economische cycli en recessies, management telt (familielid of zelf), schokken (brand, verloren contract) en booms, krimp zonder investering, duurdere uitbreidingen (niveau 4 alleen met Magnate), minder aanbod. Huishouden kost meer met elk volwassen familielid en met vermogen. Passief daalt het vermogen langzaam; een actief bedrijvenimperium vraagt jaren en kapitaal.
+- **Getest (licht):** 6 seizoenen passief vs. "magnaat": geen fouten; vermogen passief 1,06m → 0,82m, magnaat investeert ~1m en bouwt ~£8k/wk bedrijfsinkomen op.

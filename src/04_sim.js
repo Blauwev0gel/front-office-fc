@@ -120,7 +120,7 @@ function weeklyFinance(){
   if(my.cash<0) book('Overdraft interest',-Math.round(-my.cash*0.16/52));
   // personal wealth
   let inc=0; for(const b of my.biz) inc+=bizIncome(b);
-  const life={modest:-1200,comfortable:-3000,lavish:-8000}[my.lifestyle];
+  const life=-householdCost();
   wealth(inc+life); my.wInc=inc; my.wOut=life;
 }
 function weeklyNet(){ return sum(Object.values(S.my.weekFin)); }

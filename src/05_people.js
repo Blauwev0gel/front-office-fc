@@ -144,7 +144,7 @@ function worldWeekly(){
     if(b.amb==='community'&&chance(0.01)&&!evOnCd('commProj')){ queueEvent('mayorProject',{pid:my.town.mayor}); setCd('commProj',40); }
   }
   // economy drift
-  S.econ=clamp((S.econ||1)+gauss()*0.01+(1-(S.econ||1))*0.03,0.8,1.2);
+  S.econ=clamp((S.econ||1)+gauss()*0.016+(1-(S.econ||1))*0.025,0.75,1.25); if(S.week===1&&chance(0.12)){ S.econ=Math.min(S.econ,0.85); wire(4,'RECESSION BITES','Businesses across the region are struggling.'); }
   // random investor approach / world news colour
   if(chance(0.04)) worldColour();
 }

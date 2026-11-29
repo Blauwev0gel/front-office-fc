@@ -15,7 +15,7 @@ function advance(){
   if(w%4===0) develop();
   weeklyPlayers();
   if(inWindow(w)){ aiTransfers(); dofWork(); } else my.winDeals=0;
-  staffWeekly(); worldWeekly(); agendaTick(); projectsTick(); oppsTick(); familyWeekly(); politicsWeekly(); deepWeekly(); orgWeekly(); eventsTick();
+  staffWeekly(); worldWeekly(); agendaTick(); projectsTick(); oppsTick(); familyWeekly(); politicsWeekly(); deepWeekly(); orgWeekly(); loopWeekly(); eventsTick();
   inboxExpire(); stakeholderDrift(); financeHealth();
   my.dressing=false; my.dressingFx=0;
   my.cashHist.push(Math.round(my.cash)); if(my.cashHist.length>92) my.cashHist.shift();
@@ -239,7 +239,7 @@ function findTargets(c,need){
     if(p.club){ const pc=S.C[p.club]; if(pc.div<c.div-1) continue; }
     const est=scoutEst(p); if(est<need.weak+(need.why==='depth'?-4:2)) continue;
     if(!willingToJoin(p,c)) continue;
-    const fee=askPrice(p,c); if(fee>budgetLeft) continue;
+    const fee=askPrice(p,c); if(fee>budgetLeft) continue; if(planHas('books')&&fee>Math.max(15000,budgetLeft*0.3)) continue;
     const wage=demandWage(p,c); if(wage>wageRoom+(need.why==='depth'?0:sellableWage(c,need.pos))) continue;
     const a=age(p); let sc=est-fee/Math.max(20000,budgetLeft)*6;
     if(focus==='potential'){ sc+=a<=23?(scoutPot(p)-est)*0.4:a>28?-6:0; }
@@ -264,7 +264,7 @@ function dofWork(){
   if(my.winDeals>=2+orgLvl('dof')) return;
   if(!chance(0.45+orgLvl('dof')*0.1)) return;
   const needs=squadNeeds(c); if(!needs.length) return;
-  const n=needs[0];
+  const n=needs[0]; if(my.flags['skip'+n.pos]>S.t||my.inbox.some(m=>!m.done&&m.tpl==='shortlist'&&m.ctx.pos===n.pos)) return;
   const t=findTargets(c,n);
   if(!t.length){ if(!my.flags['noT'+S.year+'_'+S.week]&&chance(0.4)){ slog('dof','Searched for a '+POSN[n.pos].toLowerCase()+' but found nobody suitable who would come within budget.'); my.flags['noT'+S.year+'_'+S.week]=1; } return; }
   const best=t[0]; const p=S.PL[best.pid];

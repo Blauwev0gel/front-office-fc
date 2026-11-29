@@ -85,3 +85,13 @@ De club is nu een organisatie van mensen. Nieuwe code in `src/12_org.js` en `src
 - **Finance:** kasprognose met waarschuwingen, investeringsbeoordeling, kostenbeheersing door accountants.
 - **UI:** Club › "Club org" (afdelingskaarten + volledig afdelingsscherm: wie, taken, wat ze doen, problemen, prestaties, structuur, dagboek) en Club › "Academy".
 - **Getest:** korte rooktest van 3 seizoenen met alle schermen en afdelingsschermen gerenderd: geen fouten. Balans bijgesteld (doorstroom academy, sponsorpijplijn, onderhoud).
+
+## 14. Northmarch IV (november 2026) — Gebouwd, Getest
+Speelruggengraat Commit → Equip → Pursue → Watch → Reckon, door bestaande systemen te verbinden (`src/14_loop.js`, `src/15_ui_loop.js`).
+- **Seizoensplan** (op de AVA, op elk moment te herzien): één hoofdambitie + max. twee nevenambities, elk met een eigenaar (afdelingshoofd). Hoofden dragen zelf hun voorkeur aan. Het plan stuurt hun werk: trainer kiest jeugd bij "pathway", academy promoveert extra, commercie verlaagt prijzen bij "fill the ground", operations vraagt zelf vergunning aan, finance remt bij "books", community versnelt. Tussentijdse evaluatie in week 23, afrekening op de AVA (vertrouwen, fans, bestuur, track record). Herzien kost geloofwaardigheid bij eigenaren; kansen die bij het plan passen krijgen een label.
+- **Pursue:** opdrachten aan elke afdeling zonder op de inbox te wachten (speler laten scouten, TD opdragen een speler te halen, regio uitkammen, open trials, jeugdspeler doorschuiven, dossier tegenstander, marketing, sponsorlead najagen, open dag, kostenreview, renovatie, fitnessscreening). Beperkt door capaciteit, mensen en geld, niet door actiepunten. Resultaat hangt af van competentie.
+- **Voorstellen met alternatieven:** transfer-shortlist per window (drie opties uit scoutrapporten, met keuze van TD, trainer en scout), "jeugdspeler is klaar" (academy vs. trainer), "we zitten vol" (tijdelijke tribune / prijzen / uitbreiding).
+- **Track records:** blijvend overzicht van beslissingen en resultaten per persoon (geleverde/gemiste plannen, gesteunde transfers beoordeeld na 16 weken, doorgebrachte jeugdspelers).
+- **Wedstrijdinzet en nasleep:** "On the line" (tabel, promotie-/degradatierace, derby/vete, plan, oud-spelers, debutanten, jubilea, gast in de loge, verwachte opbrengst) en "Last match" (positie, fans, recette, eerste goals/mijlpalen, plan, reeksen, blessures), ook in het wedstrijdscherm.
+- **Opvolging:** de erfgenaam krijgt een overzicht "Unfinished business" (plan, beloftes, verhaallijnen).
+- **Getest:** korte rooktest van 3 seizoenen met plan, herziening, opdrachten, shortlists en alle schermen: geen fouten.

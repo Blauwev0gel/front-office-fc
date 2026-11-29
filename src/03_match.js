@@ -22,7 +22,7 @@ function leaguePos(cid){ const c=S.C[cid]; return sortedTable(c.div).indexOf(cid
 /* ---- team selection: done by the manager, never by the chairman ---- */
 function pickXI(c){
   const m=S.P[c.mgr]; const f=FORMS[(m&&m.form)||'4-4-2'];
-  const youthBias=c.mine&&S.my.man.manager.obj==='youth';
+  const youthBias=c.mine&&(S.my.man.manager.obj==='youth'||planHas('pathway'));
   const pool=squadPlayers(c).filter(p=>p.inj<=0&&!p.loan);
   const score=p=>p.ab+(p.mor-60)/12+p.form+(youthBias&&age(p)<=21?5:0)+(m&&m.phil==='youth'&&age(p)<=21?1.5:0);
   const used=new Set(), xi={GK:[],DF:[],MF:[],FW:[]};
@@ -38,7 +38,7 @@ function teamRating(c,xi){
   const m=S.P[c.mgr];
   const all=xiList(xi);
   let mods=(avg(all,p=>p.mor)-60)/9 + ((m?m.skill:6)-10)*0.4 + (c.coh-60)/14 + avg(all,p=>p.form)*0.6;
-  if(c.mine){ mods+=S.my.mods.str; if(S.my.dressing) mods+=S.my.dressingFx||0; }
+  if(c.mine){ mods+=S.my.mods.str+(S.my.dossier||0); if(S.my.dressing) mods+=S.my.dressingFx||0; }
   const style=m?m.style:'balanced';
   let att=0.6*fw+0.4*mf, def=0.5*df+0.3*gk+0.2*mf;
   if(style==='attacking'){ att+=2; def-=1.5; } else if(style==='defensive'){ att-=1.5; def+=2; }

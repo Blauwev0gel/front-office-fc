@@ -156,7 +156,7 @@ function youthIntake(){
   const my=S.my,c=myClub(),org=my.org; const focus=my.man.youth.focus; const y=staff('youth');
   const out={grad:[],sch:[],rel:[]};
   for(const p of squadPlayers(c)) if(p.loan){ phist(p,'Returned from a loan spell at '+(S.C[p.loan]?S.C[p.loan].name:'another club')); p.loan=null; }
-  const dl=divLevel(c.div); let slots=1+Math.floor(c.fac.academy/2)+(focus==='fast'?1:0);
+  const dl=divLevel(c.div); let slots=1+Math.floor(c.fac.academy/2)+(focus==='fast'?1:0)+(planHas('pathway')?1:0);
   for(const p of acadPlayers().sort((a,b)=>scoutEst(b)-scoutEst(a))){
     const na=age(p)+1; const est=scoutEst(p), pe=scoutPot(p);
     if(na>=19||(na>=17&&est>=fringeLevel(p.pos)-(focus==='fast'?3:0))){
@@ -215,7 +215,7 @@ function opsUpkeepMul(){ const f=S.my.man.ops?S.my.man.ops.focus:'maintain'; ret
 /* ---------- community ---------- */
 function communityWeekly(){
   const my=S.my,L=my.org.links; const f=my.man.community?my.man.community.focus:'schools'; const head=staff('community');
-  const p=pw('community','Community Coach')*0.45+(head?head.skill*0.03:0)+(my.foundation?0.15:0)+(orgLvl('community')>=1?0.05:0);
+  const p=(pw('community','Community Coach')*0.45+(head?head.skill*0.03:0)+(my.foundation?0.15:0)+(orgLvl('community')>=1?0.05:0))*(planHas('town')?1.5:1);
   L.schools=clamp(L.schools+p*(f==='schools'?1.4:0.8)-0.06,0,100);
   L.grass=clamp(L.grass+p*(f==='grassroots'?1.4:0.8)-0.06,0,100);
   L.sup=clamp(L.sup+(pw('community','Supporter Liaison')*0.6+p*0.3)*(f==='supporters'?1.4:0.8)-0.06,0,100);
@@ -229,7 +229,7 @@ function commercialWeekly(){
   const my=S.my,c=myClub(),org=my.org; const head=staff('commercial');
   const L=org.links;
   const activeDeals=(my.deals||[]).filter(d=>d.n).length;
-  if(S.week%6===0&&org.pipe.length<1+emps('commercial','Sales Executive').length&&activeDeals<2+emps('commercial','Sales Executive').length){
+  if((S.week%6===0||(planHas('partners')&&S.week%6===3))&&org.pipe.length<1+emps('commercial','Sales Executive').length&&activeDeals<2+emps('commercial','Sales Executive').length){
     const local=chance(my.man.commercial.spon==='local'?0.7:0.3+L.schools/300); const town=S.towns[c.town].n;
     const n=local?pick([town+' Glass',town+' Timber',pick(SUR)+' Haulage',pick(SUR)+' Solicitors',town+' Dairies',pick(SUR)+' Printers']):pick(['Orion Tyres','Delta Airways','Northern Rail','Comet Electrical','Atlas Bank','Ridley Beer','Halcyon Foods']);
     const val=Math.round((150+c.rep*c.rep*0.28)*DIVMULT[c.div]*(local?0.7:1.2)*rf(0.7,1.3)/10)*10;
@@ -266,7 +266,7 @@ function finAppraise(fac){
 /* ---------- department heads at work ---------- */
 function deptStaffing(){
   const my=S.my,org=my.org;
-  const freeze=my.cash<0&&staff('finance');
+  const freeze=(my.cash<0||(planHas('books')&&my.cash<50000&&projectedWeekly()<0))&&staff('finance');
   for(const k in DEPTS){
     const d=org.d[k]; if(d.lvl<1) { if(d.emp.length) for(const p of emps(k)) releaseEmp(k,p,'Let go when the department closed'); continue; }
     const want=wantedSpecs(k); const have=emps(k);

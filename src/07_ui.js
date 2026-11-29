@@ -96,15 +96,16 @@ function vOffice(){
     <div>Form: ${formStr(opp.form)} · Us: ${formStr(c.form)}</div><div class="dim">${verdict}${(c.rival===opp.id||opp.rival===c.id)?' · <b class="bad">DERBY</b>':''}</div></div></div>
     ${boxSelect(nm,home,opp)}${nm.w===S.week?(my.dressing?`<div class="note">You will address the players before kick-off.</div>`:`<div><button class="btn sm" data-a="dressing">Give a pre-match speech</button> <span class="dim small">Charisma ${Math.round(owner().sk.cha)} · proud managers dislike it</span></div>`):''}`);
   }
+  h+=loopTop();
   // decisions
   const pend=pendingDecisions();
-  if(pend.length) h+=sec('AWAITING YOUR DECISION',pend.map(m=>msgRow(m)).join(''),`${pend.length}`);
+  if(pend.length) h+=sec('NEEDS YOU',pend.map(m=>msgRow(m)).join(''),`${pend.length}`);
   // agenda
   const slots=agendaSlots();
-  h+=sec('YOUR AGENDA',my.agenda.map(a=>{ const A=AGENDA[a.k]; const t=a.tgt&&S.P[a.tgt]; return `<div class="row"><div class="grow"><b>${A.n}${t?': '+esc(pname(t)):''}</b><div class="dim small">${a.left} wk left · ${Math.round(agendaChance(a)*100)}% success</div>${bar(a.tot-a.left,a.tot)}</div><button class="btn xs ghost" data-a="dropAgenda" data-x="${a.id}">✕</button></div>`; }).join('')+(my.agenda.length<slots?`<button class="btn" data-a="agendaPick">+ New pursuit (${slots-my.agenda.length} free)</button>`:''),`${my.agenda.length}/${slots}`);
+  h+=sec('YOUR PURSUITS',my.agenda.map(a=>{ const A=AGENDA[a.k]; const t=a.tgt&&S.P[a.tgt]; return `<div class="row"><div class="grow"><b>${A.n}${t?': '+esc(pname(t)):''}</b><div class="dim small">${a.left} wk left · ${Math.round(agendaChance(a)*100)}% success</div>${bar(a.tot-a.left,a.tot)}</div><button class="btn xs ghost" data-a="dropAgenda" data-x="${a.id}">✕</button></div>`; }).join('')+(my.agenda.length<slots?`<button class="btn" data-a="agendaPick">+ New pursuit (${slots-my.agenda.length} free)</button>`:'')+ordersHtml(),`${my.agenda.length}/${slots}`);
   h+=officeDeep();
   // opportunities
-  if(my.opps.length) h+=sec('OPPORTUNITIES',my.opps.map(o=>`<div class="row click" data-a="opp" data-x="${o.id}"><div class="grow"><b>${esc(o.title)}</b><div class="dim small">Expires in ${o.exp-S.t} wk</div></div><span class="chev">›</span></div>`).join(''));
+  if(my.opps.length) h+=sec('OPPORTUNITIES',my.opps.map(o=>`<div class="row click" data-a="opp" data-x="${o.id}"><div class="grow"><b>${esc(o.title)}</b>${oppFit(o)}<div class="dim small">Expires in ${o.exp-S.t} wk</div></div><span class="chev">›</span></div>`).join(''));
   // gazette
   const n=S.news[0];
   if(n) h+=sec('THE GAZETTE',`<div class="paper-teaser click" data-a="paper" data-x="0"><div class="pt-h">${esc(n.head.h)}</div><div class="pt-b">${esc(n.head.b)}</div><div class="dim small">Tap to read · ${dateStr(n.y,n.w)}</div></div>`);

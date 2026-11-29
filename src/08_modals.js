@@ -215,14 +215,14 @@ function showMenu(){
 function saveLabel(){ return myClub().name+' · '+seasonLabel(S.year)+' wk '+S.week+' · '+DIVN[myClub().div]; }
 function saveTo(key){ try{ const data=JSON.stringify({...S,label:saveLabel()}); localStorage.setItem(key,data); return true; }catch(e){ toast('Save failed (storage full?)'); return false; } }
 function autosave(){ if(S&&S.my&&!S.my.gameOver) saveTo('nm_auto'); }
-function loadState(obj){ S=obj; delete S.label; UI.tab='office'; UI.div=null; S.opt=S.opt||{speed:3,quick:false}; migrate(); render(); }
+function loadState(obj){ S=obj; delete S.label; UI.tab='office'; UI.div=null; UI.officeView='week'; UI.officeLetter=null; UI.sub.club='home'; S.opt=S.opt||{speed:3,quick:false}; migrate(); render(); }
 function loadFrom(key){ try{ const r=localStorage.getItem(key); if(!r){ toast('Nothing saved there.'); return false; } loadState(JSON.parse(r)); return true; }catch(e){ toast('Load failed.'); return false; } }
 function showHelp(){
   openModal(mhead('HOW TO PLAY')+`<div class="mbody help">
   <p><b>You are the chairman, not the manager.</b> You never pick the team or sign players yourself. You hire the people who do, tell them what you want, give them money, and live with the results.</p>
   <p><b>CONTINUE</b> advances one week. Matches play, staff act, the town gossips. Decisions in your inbox have a <b>default</b> — if you ignore them, your people do the sensible thing.</p>
-  <p><b>Club › Staff:</b> set each department's mandate and how much freedom they have. Heads propose projects; the manager and Director of Football can clash.</p>
-  <p><b>Your Agenda:</b> your own time — court sponsors, lobby the council, woo a director, dig up dirt, mentor your heir. Success depends on your skills.</p>
+  <p><b>Club › Organisation:</b> open a department to see its people and work, set its mandate, commission a task or develop its structure. The manager and Director of Football can clash.</p>
+  <p><b>Office › Pursue:</b> spend your own time courting sponsors, lobbying the council, winning over a director, digging up dirt or mentoring your heir. Success depends on your skills.</p>
   <p><b>Club › Grounds:</b> build facilities. Big stadiums need planning permission (council) and board votes (shareholders).</p>
   <p><b>Power:</b> supporters, board, council, press and sponsors all have a view of you. Keep over 50% of the shares or the AGM can remove you. Selling shares to investors brings money but costs control.</p>
   <p><b>Dynasty:</b> you age. Raise and educate heirs, arrange marriages, run family businesses, and one day hand over the club. When you die, your heir inherits.</p>

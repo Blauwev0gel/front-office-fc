@@ -1,0 +1,45 @@
+# Release 05 — The Chairman's Office
+Date 2026-11-29. Working branch northmarch-chatgpt; baseline game 3e24b322143c9827079909a1c5c58de5ed73fd26 / 3212a6662ff9799b7bf09993e18f7dabc6cfb6bc. Claude reference 48b2e7ab40d9334335cec50bea8a83ccfc83f186 / 94defc7a6725d5eb4149388f0248c90a2ff13cc2, Office rendering identical at baseline. Final game a44b2b0047630224a06ef583a04e33608bb638b7 / d0906bfe095ed4587010d70f03838a33c3a88c40. No new mechanics or state schema.
+## Research: evidence and implications
+- Sports Interactive, FM24 introduction and UI manual: https://community.sports-interactive.com/sigames-manual/football-manager-2024/introduction-to-football-manager%E2%84%A2-2024-r4952/ and https://community.sports-interactive.com/sigames-manual/football-manager-2024/the-user-interface-r4951/ . Official documentation describes inbox as central communication, incremental Continue, contextual button state, calendar and direct section links. Transfer: timely existing decisions and explicit time advance; avoid copying manager micro or mandatory inbox gate.
+- Football Chairman Pro 2 official App Store listing https://apps.apple.com/us/app/football-chairman-pro-2/id6499549945 and developer site https://www.football-chairman.app/ . Listing confirms rapid play, chair role, financial detail and existing redesigned interface; not evidence of a particular current home layout. Transfer: preserve fast weekly loop and separate detail.
+- Hometown FC official press kit https://hometownfc.app/press/ . Screenshot catalogue distinguishes home dashboard, weekly briefing, handled inbox, Gazette, full-time result, transfers and dynasty. Transfer: club status, decisions and narrative are distinct purposes; don't put every detail on the home screen. Catalogue inspected, not a complete live playthrough.
+- No. 10: Full Confidence official site https://fullconfidence.co.uk/ . Describes decision box, faction reaction, distinct rooms, newspaper; screen gallery captions distinguish office, crisis screen and newspaper. Transfer: readable choice and consequence; do not import timers or crisis mechanics.
+- CK3 1.19 update https://steamdb.info/patchnotes/22793863/ . Patch notes describe compact message headers and situation/tips distinction. Transfer: summary before detail, don't copy strategy map or additional systems. Old World official update https://mohawkgames.com/2025/02/19/old-world-update-132/ and November patch notes https://steamdb.info/patchnotes/26433529/ distinguish notifications and turn summary. Transfer: preserve access to important information even when compacted; no orders or mandatory tasks.
+- NN/g progressive disclosure https://www.nngroup.com/articles/progressive-disclosure/ ; recognition and recall https://www.nngroup.com/articles/recognition-and-recall/ ; visibility of system status https://www.nngroup.com/articles/visibility-system-status/ . Use recognizable labels, actual deadlines and game-calendar relevance. Don't equate more data with better gameplay.
+Research scope: targeted public documentation, product listings and official screenshot-gallery descriptions, plus user's mobile screenshot and actual source. Did not play every reference game, inspect all screenshot pixels, run user studies or review footage; Guild 3 and Software Inc not examined in depth. Design judgments are inferences, not empirically validated preference claims.
+## Existing architecture audit
+vOffice renders nextMatch, pendingDecisions/msgRow, agenda/agendaChance, officeDeep (ambition/promises/stories), opportunities, Gazette (S.news[0]), staff log, completed inbox, finances. Next-match detail always full; next fixture W6 at founding has no form and table has no played games. Ambition choice duplicated in pending and officeDeep. Financial summary and news below agenda; routine logs and empty panels take space. Original Continue uses fixed bottom 52px independently of nav safe area and counts expiry <= S.t+1, although inboxExpire is executed before S.t increments. Keep original actions boxGuest, dressing, msg, agendaPick, dropAgenda, opp, paper, inbox, sub, advance and all data; preserve render helpers formStr/msgRow/spark. Money details already in vFin; stories also in Chronicle. Original design rationale inferred, not claimed to know Claude's intent.
+## Alternative mobile wireframes (top to bottom)
+A — inbox-first:
+[Club header]
+[Pending decisions + report feed]
+[Next match / calendar]
+[Agenda + opportunities]
+[Gazette]
+[Continue / nav]
+Pros immediate decisions; cons becomes an admin list, buries football in routine weeks. Good in crisis, weak in preseason.
+B — context-led (selected):
+[Club header]
+[This week: phase / compact fixture / cash context]
+[Decisions: due & critical first; expanded only if required]
+[Gazette]
+[Agenda + opportunities / ambition / promises]
+[Club dispatches + staff activity]
+[Continue / nav]
+When urgent, decisions precede This Week; when fixture imminent, show existing form, guest and speech actions. AGM uses existing budget interaction. Pros maintains football plus meaning and autonomy; cons variable panel order can reduce spatial predictability, details require a tap. Use stable section titles and fixed navigation.
+C — Gazette-first:
+[Club header]
+[Gazette / result / story]
+[Decisions]
+[Next match / finances]
+[Agenda + dispatches]
+[Continue / nav]
+Pros immersion and consequences; cons stale headlines may displace urgent choices or matchday. Preserve newspaper high in B instead.
+Selection: B best satisfies current-week status, urgent action, football identity, disclosure and no extra system. No new nav, task gating, notifications or dashboards. Actual evidence: baseline screenshot and source; relative UX value hypothesis only.
+## Implementation
+Five core panels in founding snapshot instead of eight: This Week, Awaiting Your Decision, Gazette, Your Agenda, Club Dispatches. No pending section when empty. Deadline/priority/cash-crisis sorting, all pending available via disclosure; no duplicated unchosen ambition. Distant fixtures use compact badge/name/time row with inline disclosure; current fixture full preview and original actions. Calendar phase, transfer time and existing financial forecast visible; pre-match league position omitted before games played. Existing result and current league record, latest Gazette and completed message outcome. Existing agenda, optional opportunities and ambition/chronicle folded together; logs/messages preview with disclosure. Continue label AGM/fixture/week and actual expiry based on current engine order; no restrictions. Shared fixed dock uses safe-area height. Original CSS palette, font families, portraits, badges, panel styles, paper unchanged. No new simulation mutations.
+## QA and comparisons
+Initial patch caught accidentally removed shared helpers; discarded before committing. Second test detected cash crisis priority missing; explicitly classified cashCrisis. Eight controlled snapshots: founding, quiet preseason, summer window, match week, cash crisis, six simultaneous requests, injected academy report, late season. All pending actions retained, ambition action count 2→1, panel count 8→5 in snapshots, crisis first. ACT callbacks for agenda picker, message, Gazette, Money navigation, inbox passed with mock DOM; three careers each 138 weeks, saves/reloads, AGM labels and render purity verified. Final compact patch retested matchweek speech, compact distant fixture, crisis order, all pending access and conditional directors' box action; paired 3x138 weeks baseline and final, identical cash £594271/-£73648/£322279, division 3/2/3, RNG state and serialized lengths. Nine seasons each, 828 comparative weeks. No engine change; matching summary metrics not a full byte comparison. Established/late-game states not exhaustively playtested.
+Mobile QA: source-derived reconstructed static opening snapshots (same seed 42, same CSS relevant to Office; fallback monospace because remote font/DNS unavailable) rendered in real headless Chromium with mobile touch at 320x568, 390x700, 430x800. Not full game browser: network cannot fetch source to container, fixture was manually reconstructed from rendered HTML, some lower portrait details differ. Disclosure tap passed all widths; no horizontal overflow. Initial design Gazette y584 vs y596 at 390, not adequate; collapsed fixture entire row, shortened finances, removed duplicate inbox link and pre-season repetition, final y437 vs y596; page height 1119 vs 1411 (-20.7%) at 390x700. 320x568: 1175 vs 1586; 430x800: 1099 vs 1399. At 390 Gazette visible above fixed Continue y592, unlike baseline; at 320 needs scrolling. Screenshots are local comparison fixtures, not actual iPhone screenshots. No measured user task times, no physical iOS test. Native action tests and real isolated CSS/touch tests separate. 
+Publication: exact final game copied to main/playtest/chatgpt.html by existing Pages workflow (only this route); other games preserved. One normal deployment, no manually triggered CI or tests. Check deployment separately.

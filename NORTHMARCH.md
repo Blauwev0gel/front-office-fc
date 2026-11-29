@@ -53,3 +53,12 @@ Elke fase is speelbaar en getest; vroeg laten spelen door een mens.
 - Status eerlijk benoemen: Ontworpen → Gebouwd → Getest → Gespeeld → Gevalideerd.
 - Geen zware CI, extra tooling of nieuwe documenten zonder toestemming van de eigenaar.
 - Zuinig werken: klein, gericht, geen onnodige analyses.
+
+## 11. Status (november 2026) — Gebouwd, Getest
+Volledig speelbaar spel in `index.html` (één bestand, offline, opslaan/laden via localStorage + export/import). Bron in `src/` (`01_core` … `09_main`, `shell.html`); `./build.sh` voegt ze samen tot `index.html`.
+- **Rol:** eigenaar-voorzitter met 70% van de aandelen (twee medeoprichters 15%). Afwijking van §5 Bestuur: geen ledenclub maar aandeelhouders; de jaarlijkse AVA kan je wegstemmen als je onder 50% zakt.
+- **Voetbal:** 4 divisies × 16 (3 promoveren/degraderen) + Northmarch Cup (64 clubs), wedstrijdsimulatie met live-verslag, transfers door de technisch directeur, jeugdinstroom, veroudering.
+- **Organisatie:** vijf afdelingen (trainer, TD, jeugd, commercie, financiën) met mandaat, autonomie (vrije hand / overleg), teamgrootte en eigen projectvoorstellen; filosofie-conflicten en ruzie trainer↔TD.
+- **Macht:** supporters, bestuur, gemeente, pers, sponsors; bestuursstemmingen, bouwvergunningen, burgemeestersverkiezing, League Assembly, chantage/hefboom, schandalen.
+- **Dynastie:** eigen agenda (persoonlijke acties met slaagkans), gezin, opvoeding, huwelijken, erfgenaam, overlijden en opvolging, privévermogen en bedrijven.
+- **Getest:** headless simulaties tot 30 seizoenen zonder fouten; divisieniveaus blijven stabiel; UI doorgeklikt op 390px breed.

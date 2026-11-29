@@ -47,6 +47,8 @@ jobs:
           printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=northmarch/"><a href="northmarch/">Northmarch</a>' > site/index.html
           mkdir -p site/playtest
           cp playtest-source/playtest/index.html site/playtest/index.html
+          mkdir -p site/chatgpt
+          cp playtest-source/playtest/chatgpt.html site/chatgpt/index.html
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

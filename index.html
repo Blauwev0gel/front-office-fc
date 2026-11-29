@@ -207,7 +207,16 @@ input{background:#0a1430;border:2px solid var(--line);color:#fff;padding:5px;wid
 .office-subheading{font-family:var(--pix);font-size:8px;color:var(--dim);line-height:1.5;margin-top:9px;margin-bottom:2px}
 .office-ambition{padding:7px 0;border-top:1px dashed #263c7a;overflow-wrap:anywhere}
 .office-risk{font-size:17px;padding:5px 0;border-bottom:1px dashed #263c7a;overflow-wrap:anywhere}
-.office-outcome{padding:2px 0 7px 38px;overflow-wrap:anywhere}
+.desk-status{padding:7px 0;color:var(--dim)}
+.office-home .panel{scroll-margin-top:80px}
+.desk-outcome{padding:0 0 8px 38px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.desk-pages{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:5px 0}
+.office-reader h2{font:26px/1.15 var(--mono);color:var(--hi);margin:10px 8px;overflow-wrap:anywhere}
+.office-reader .message-from{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #263c7a}
+.office-reader .message-text{line-height:1.35;overflow-wrap:anywhere}
+.office-reader .message-choices{padding:5px 0}.office-reader .choice{min-height:48px}
+.office-reader .choice em{font-style:normal;color:var(--hi)}
+.dept-diary{padding:6px 0;border-bottom:1px dashed #263c7a}
 .office-home :focus-visible,.office-modal :focus-visible,.go:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
 @media(max-width:360px){.office-crests{gap:1px}.office-phase{display:block}.office-phase span{display:block}.tb-s{font-size:15px}.go span{font-size:12px}}
 
@@ -1823,7 +1832,7 @@ function cl(id,sz=18){ const c=S.C[id]; if(!c) return '?'; return `<span class="
 function pl(p){ return `<span class="lnk" data-a="person" data-x="${p.id}">${esc(pname(p))}</span>`; }
 
 /* ================= UI state & router ================= */
-const UI={tab:'office',sub:{club:'squad',league:'table',power:'stake',dyn:'family'},div:null,modal:[]};
+const UI={tab:'office',sub:{club:'squad',league:'table',power:'stake',dyn:'family'},div:null,modal:[],officeMessage:null,deskPage:0,deskScroll:0};
 function render(){
   if(!S||!S.my) return;
   BN=0;
@@ -1860,19 +1869,34 @@ function subtabs(group,opts){ return `<div class="subtabs">${opts.map(([k,n])=>`
 function officeButton(a,label,x='',y=''){return '<button class="btn sm ghost" data-a="'+a+'"'+(x?' data-x="'+esc(x)+'"':'')+(y?' data-y="'+esc(y)+'"':'')+'>'+esc(label)+'</button>';}
 function officeUrgent(m){return m.exp<=S.t||m.pri>=5||m.tpl==='cashCrisis';}
 function officeDecisions(){return pendingDecisions().slice().sort((a,b)=>Number(officeUrgent(b))-Number(officeUrgent(a))||a.exp-b.exp||b.pri-a.pri||b.t-a.t);}
-function officeLogRow(l){
- const p=S.my.staff[l.dept]&&S.P[S.my.staff[l.dept]];
- return '<div class="log">'+(p?face(p,26):'<span class="ph"></span>')+'<div><span class="tag t-'+esc(l.dept||'club')+'">'+esc(DEPTN[l.dept]||l.dept||'Club')+'</span> '+esc(l.txt)+' <span class="dim small">wk '+l.w+(l.y!==S.year?' '+l.y:'')+'</span></div></div>';
-}
 function officeOppRow(o){return '<button class="row office-row" data-a="opp" data-x="'+esc(o.id)+'"><span class="grow"><b>'+esc(o.title)+'</b><span class="dim small office-line">Optional · '+(o.exp<=S.t?'last chance this week':'expires in '+(o.exp-S.t)+' wk')+'</span></span><span class="chev" aria-hidden="true">›</span></button>';}
 function officeReport(kind){
  let title='',body='';
- if(kind==='staff'){title='STAFF REPORT';body=S.my.log.map(officeLogRow).join('')||'<p class="dim">No staff activity yet.</p>';}
- if(kind==='decisions'){title='AWAITING YOUR DECISION';body=officeDecisions().map(msgRow).join('')||'<p class="dim">No decisions waiting.</p>';}
  if(kind==='opportunities'){title='OPPORTUNITIES';body=S.my.opps.slice().sort((a,b)=>a.exp-b.exp).map(officeOppRow).join('')||'<p class="dim">No current opportunities.</p>';}
  if(kind==='match'){const nm=nextMatch();title='MATCH PREVIEW';body=officeMatch(nm,true);}
  if(!title)return;
  openModal(mhead(title)+'<div class="mbody office-report">'+body+'</div>','office-modal');
+}
+function officeDesk(){
+ const pending=officeDecisions(),reports=S.my.inbox.filter(m=>m.done).slice().sort((a,b)=>b.t-a.t);
+ const messages=[...pending,...reports],size=Math.max(5,pending.filter(officeUrgent).length),pages=Math.max(1,Math.ceil(messages.length/size));
+ const page=Math.max(0,Math.min(UI.deskPage,pages-1)),start=page*size,unread=messages.filter(m=>!m.read).length,due=pending.filter(m=>m.exp<=S.t).length;
+ let body='<div class="desk-status small">'+(pending.length?pending.length+' decision'+(pending.length===1?'':'s')+' waiting':'No decisions waiting')+' · '+unread+' unread</div>';
+ if(due)body+='<div class="note warn">'+due+' due now. Continue applies the default if unanswered.</div>';
+ body+=messages.slice(start,start+size).map(m=>msgRow(m)+(m.done&&m.kind==='dec'&&m.result?'<div class="small dim desk-outcome">'+esc(m.result)+'</div>':'')).join('')||'<div class="dim small">Your desk is clear. The club keeps working.</div>';
+ if(pages>1)body+='<div class="desk-pages"><button class="btn sm ghost" data-a="deskPage" data-x="'+(page-1)+'" '+(page===0?'disabled':'')+'>Previous</button><span class="small dim">'+(start+1)+'–'+Math.min(start+size,messages.length)+' of '+messages.length+'</span><button class="btn sm ghost" data-a="deskPage" data-x="'+(page+1)+'" '+(page===pages-1?'disabled':'')+'>Next</button></div>';
+ return sec('YOUR DESK',body);
+}
+function officeMessage(){
+ const m=S.my.inbox.find(m=>m.id===UI.officeMessage);if(!m)return '<div class="office-home">'+officeButton('deskBack','Back to your desk')+'<p>This message is no longer in the retained correspondence.</p></div>';
+ const p=m.from&&S.P[m.from];
+ let body=officeButton('deskBack','‹ Back to your desk')+'<h2 id="office-message-title" tabindex="-1">'+esc(m.title)+'</h2>';
+ body+='<div class="message-from">'+(p?face(p,44):'')+'<div>'+(p?'<b>'+esc(pname(p))+'</b><div class="small dim">'+esc(p.title||'')+'</div>':'<b>Club correspondence</b>')+'<div class="small dim">Week '+m.w+' · '+seasonLabel(m.y)+'</div></div></div>';
+ const text=m.title==='Welcome, Chairman'?String(m.body||'').replace('Check your Agenda, keep an eye on the Staff Room, and press CONTINUE','Read correspondence on your desk, review departmental work under Club, and press CONTINUE'):String(m.body||'');
+ body+='<div class="message-text">'+text.split(/\n\s*\n/).map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>';
+ if(!m.done){body+='<div class="message-choices">'+m.choices.map((c,i)=>'<button class="choice" data-a="choose" data-x="'+esc(m.id)+'" data-y="'+i+'"><b>'+esc(c.t)+'</b>'+(c.tip?'<span>'+esc(c.tip)+'</span>':'')+(i===m.def?'<em>default</em>':'')+'</button>').join('')+'</div><p class="small dim">'+(m.exp<=S.t?'Unanswered: the default applies on Continue.':'Unanswered: the default applies in '+(m.exp-S.t)+' week(s).')+'</p>';}
+ else if(m.kind==='dec'){const choice=m.choices[m.chosen];body+='<div class="result" role="status">You chose: <b>'+esc(choice?choice.t:'Default')+'</b>'+(m.auto?' (by default)':'')+'<p>'+esc(m.result||'')+'</p></div>';}
+ return '<div class="office-home office-reader">'+sec('CORRESPONDENCE',body)+'</div>';
 }
 function officeMatch(nm,full=false){
  if(!nm)return '<div class="small dim">No remaining confirmed fixture.</div>';
@@ -1886,6 +1910,7 @@ function officeMatch(nm,full=false){
  return '<div class="office-matchline">'+fixture+'</div><div class="small dim">'+esc(comp)+' · '+dateStr(S.year,nm.w)+'</div>'+detail+(now?(my.dressing?'<div class="note">You will address the players before kick-off.</div>':'<button class="btn sm" data-a="dressing">Give a pre-match speech</button><div class="small dim">Charisma '+Math.round(owner().sk.cha)+' · proud managers dislike it</div>'):'');
 }
 function vOffice(){
+ if(UI.officeMessage)return officeMessage();
  const my=S.my,c=myClub(),pend=officeDecisions(),nm=nextMatch(),proj=projectedWeekly(),agm=my.pending.includes('agm'),win=inWindow(S.week),t=S.L[c.div].tab[c.id];
  const phase=agm?'Annual General Meeting':S.week<=5?'Pre-season':S.week===SEASON_WEEKS?'Season review':SCHED[S.week].t==='cup'?'Cup week':'League season';
  const risk=my.admin?'IN ADMINISTRATION':my.cash<0?'OVERDRAWN':proj<0?'FORECAST DEFICIT':'';
@@ -1895,24 +1920,20 @@ function vOffice(){
  if(risk)w+='<div class="office-risk '+(my.cash<0||my.admin?'bad':'warn')+'"><b>'+risk+'</b> · '+money(proj)+'/wk forecast</div>';
  w+=officeMatch(nm);
  if(last){const r=last.res,home=r.h===c.id,opp=S.C[home?r.a:r.h],gf=home?r.hg:r.ag,ga=home?r.ag:r.hg;w+='<div class="office-result small">Last: <b class="'+(gf>ga?'good':gf<ga?'bad':'dim')+'">'+gf+'–'+ga+'</b> '+esc(opp.name)+' · '+t.pts+' pts / '+t.p+' played</div>';}
- w+='<div class="office-money small"><div class="grow">'+(S.t>0&&Object.keys(my.weekFin).length?'<span>Last week <b class="'+(weeklyNet()<0?'bad':'good')+'">'+money(weeklyNet())+'</b></span> · ':'')+'<span>Forecast <b class="'+(proj<0?'bad':'good')+'">'+money(proj)+'/wk</b></span>'+(win?'<span class="office-line">Transfers left <b>'+money(Math.max(0,my.budget.transfer-my.spentT))+'</b></span>':'')+'</div>'+officeButton('sub','Money','club','fin')+'</div>';
+ w+='<div class="office-money small">'+(S.t>0&&Object.keys(my.weekFin).length?'<span>Last week <b class="'+(weeklyNet()<0?'bad':'good')+'">'+money(weeklyNet())+'</b></span> · ':'')+'<span>Forecast <b class="'+(proj<0?'bad':'good')+'">'+money(proj)+'/wk</b></span>'+(win?'<span>Transfers left <b>'+money(Math.max(0,my.budget.transfer-my.spentT))+'</b></span>':'')+'</div>';
  const week=sec('THIS WEEK',w,'W'+S.week);
- const due=pend.filter(m=>m.exp<=S.t).length,n=Math.max(2,pend.filter(officeUrgent).length),rest=pend.slice(n);
- const decisions=pend.length?sec('AWAITING YOUR DECISION',(due?'<div class="small warn">'+due+' due now. Continue applies their default if unanswered.</div>':'')+pend.slice(0,n).map(msgRow).join('')+(rest.length?officeButton('officeReport','All decisions ('+pend.length+')','decisions'):'') ,String(pend.length)):'';
- let h=pend.some(officeUrgent)?decisions+week:week+decisions;
+ const desk=officeDesk();
+ let h=pend.some(officeUrgent)?desk+week:week+desk;
  const news=S.news[0];if(news)h+=sec('THE GAZETTE','<button class="paper-teaser office-paper" data-a="paper" data-x="0"><span class="pt-h office-line">'+esc(news.head.h)+'</span><span class="pt-b office-line">'+esc(news.head.b)+'</span><span class="dim small office-line">Read edition · '+dateStr(news.y,news.w)+'</span></button>');
  const slots=agendaSlots(),items=my.agenda.map(a=>{const A=AGENDA[a.k],p=a.tgt&&S.P[a.tgt];return A?'<div class="row"><div class="grow"><b>'+esc(A.n)+(p?': '+esc(pname(p)):'')+'</b><div class="dim small">'+a.left+' wk left · '+Math.round(agendaChance(a)*100)+'% success</div>'+bar(a.tot-a.left,a.tot)+'</div><button class="btn xs ghost" data-a="dropAgenda" data-x="'+a.id+'" aria-label="Cancel pursuit">✕</button></div>':'';}).join('');
  const opps=my.opps.slice().sort((a,b)=>a.exp-b.exp);
  h+=sec('YOUR AGENDA',items+(my.agenda.length<slots?'<button class="btn sm office-pursuit" data-a="agendaPick">+ New pursuit ('+(slots-my.agenda.length)+' free)</button>':'')+(opps.length?'<h4 class="office-subheading">OPPORTUNITIES · '+opps.length+'</h4>'+opps.slice(0,2).map(officeOppRow).join('')+(opps.length>2?officeButton('officeReport','All opportunities ('+opps.length+')','opportunities'):''):'')+officeDeep(),my.agenda.length+'/'+slots);
- const msgs=my.inbox.filter(m=>m.done).slice().sort((a,b)=>Number(!b.read)-Number(!a.read)||b.t-a.t||b.pri-a.pri),log=my.log.slice(0,7);
- const msg=m=>msgRow(m)+(m.kind==='dec'&&m.result?'<div class="small dim office-outcome">'+esc(m.result)+'</div>':'');
- h+=sec('CLUB DISPATCHES',(msgs.length?msgs.slice(0,2).map(msg).join(''):'<div class="small dim">No reports yet.</div>')+officeButton('inbox','Inbox ('+msgs.filter(m=>!m.read).length+' unread)')+(log.length?'<h4 class="office-subheading">STAFF ROOM</h4>'+log.slice(0,2).map(officeLogRow).join('')+officeButton('officeReport','Staff report','staff'):'')+officeButton('sub','Club organisation','club','staff'));
  return '<div class="office-home">'+h+'</div>';
 }
 function formStr(f){ return '<span class="form">'+(f||[]).slice(-5).map(x=>`<i class="f${x}">${x}</i>`).join('')+'</span>'; }
 function msgRow(m){
   const p=m.from&&S.P[m.from];
-  return `<button class="row office-row ${m.read?'':'unread'}" data-a="msg" data-x="${esc(m.id)}">${p?face(p,30):'<span class="ph"></span>'}<span class="grow"><b>${esc(m.title)}</b><span class="dim small office-line">${p?esc(pname(p))+' · ':''}${!m.done?`<span class="warn">${m.exp<=S.t?'Due now · default on Continue':'Decide within '+(m.exp-S.t)+' wk'}</span>`:'Wk '+m.w+', '+seasonLabel(m.y)}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
+  return `<button class="row office-row ${m.read?'':'unread'}" data-a="msg" data-x="${esc(m.id)}">${p?face(p,30):'<span class="ph"></span>'}<span class="grow"><b>${esc(m.title)}</b><span class="dim small office-line">${p?esc(pname(p))+' · ':''}${!m.done?`<span class="warn">${m.exp<=S.t?'Due now · default on Continue':'Decide within '+(m.exp-S.t)+' wk'}</span>`:(m.read?'':'Unread · ')+'Wk '+m.w+', '+seasonLabel(m.y)}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
 }
 function spark(arr){ if(!arr||arr.length<2) return ''; const mn=Math.min(0,...arr), mx=Math.max(...arr,1); const W=300,H=50; const pts=arr.map((v,i)=>`${(i/(arr.length-1)*W).toFixed(1)},${(H-(v-mn)/(mx-mn)*H).toFixed(1)}`).join(' '); const zy=(H-(0-mn)/(mx-mn)*H).toFixed(1); return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${zy}" y2="${zy}" stroke="#ff5a5a" stroke-dasharray="3 3" stroke-width="1"/><polyline points="${pts}" fill="none" stroke="#ffd23f" stroke-width="2"/></svg>`; }
 
@@ -2153,17 +2174,16 @@ function confirmBox(title,body,act,x,y,label){ openModal(mhead(title)+`<div clas
 
 /* ---------- messages ---------- */
 function showMsg(id){
-  const m=S.my.inbox.find(x=>x.id===id); if(!m) return; m.read=true;
-  const p=m.from&&S.P[m.from];
-  let h=mhead(esc(m.title),(p?esc(pname(p))+' · '+esc(p.title||''):'')+' · Wk '+m.w+' '+seasonLabel(m.y));
-  h+=`<div class="mbody">${p?`<div class="mface">${face(p,64)}</div>`:''}<p>${esc(m.body)}</p>`;
-  if(!m.done){ h+=m.choices.map((c,i)=>`<button class="choice" data-a="choose" data-x="${m.id}" data-y="${i}"><b>${esc(c.t)}</b>${c.tip?`<span>${esc(c.tip)}</span>`:''}${i===m.def?'<em>default</em>':''}</button>`).join('')+`<div class="dim small">If you do nothing, the default applies in ${Math.max(0,m.exp-S.t)} week(s).</div>`; }
-  else if(m.kind==='dec') h+=`<div class="result">You chose: <b>${esc(m.choices[m.chosen].t)}</b>${m.auto?' (by default)':''}<br>${esc(m.result||'')}</div>`;
-  h+='</div>';
-  openModal(h); render();
+ const m=S.my.inbox.find(x=>x.id===id);if(!m)return;
+ if(UI.tab==='office'&&!UI.officeMessage)UI.deskScroll=window.scrollY;
+ if(UI.tab!=='office'){UI.deskPage=0;UI.deskScroll=0;}
+ if($('#modal').classList.contains('open'))closeModal();
+ m.read=true;autosave();UI.tab='office';UI.officeMessage=id;render();window.scrollTo(0,0);
+ $('#office-message-title').focus({preventScroll:true});
 }
 function showInbox(){
-  openModal(mhead('INBOX',S.my.inbox.length+' messages')+`<div class="mbody">${S.my.inbox.map(m=>msgRow(m)).join('')}</div>`);
+ if($('#modal').classList.contains('open'))closeModal();
+ UI.tab='office';UI.officeMessage=null;UI.deskPage=0;render();window.scrollTo(0,0);
 }
 
 /* ---------- people ---------- */
@@ -2361,12 +2381,12 @@ function showMenu(){
 function saveLabel(){ return myClub().name+' · '+seasonLabel(S.year)+' wk '+S.week+' · '+DIVN[myClub().div]; }
 function saveTo(key){ try{ const data=JSON.stringify({...S,label:saveLabel()}); localStorage.setItem(key,data); return true; }catch(e){ toast('Save failed (storage full?)'); return false; } }
 function autosave(){ if(S&&S.my&&!S.my.gameOver) saveTo('nm_auto'); }
-function loadState(obj){ S=obj; delete S.label; if(S.my){S.my.agenda=(S.my.agenda||[]).filter(a=>a.k!=='deptVisit');for(const m of S.my.inbox||[])if(m.tpl==='deptVisitResult'&&!m.done){m.done=true;m.chosen=m.def??1;m.result='Review withdrawn in this edition; no expenditure authorised.';}} UI.tab='office'; UI.div=null; S.opt=S.opt||{speed:3,quick:false}; migrate(); render(); }
+function loadState(obj){ S=obj; delete S.label; if(S.my){S.my.agenda=(S.my.agenda||[]).filter(a=>a.k!=='deptVisit');for(const m of S.my.inbox||[])if(m.tpl==='deptVisitResult'&&!m.done){m.done=true;m.chosen=m.def??1;m.result='Review withdrawn in this edition; no expenditure authorised.';}} UI.tab='office'; UI.officeMessage=null;UI.deskPage=0;UI.deskScroll=0; UI.div=null; S.opt=S.opt||{speed:3,quick:false}; migrate(); render(); }
 function loadFrom(key){ try{ const r=localStorage.getItem(key); if(!r){ toast('Nothing saved there.'); return false; } loadState(JSON.parse(r)); return true; }catch(e){ toast('Load failed.'); return false; } }
 function showHelp(){
   openModal(mhead('HOW TO PLAY')+`<div class="mbody help">
   <p><b>You are the chairman, not the manager.</b> You never pick the team or sign players yourself. You hire the people who do, tell them what you want, give them money, and live with the results.</p>
-  <p><b>CONTINUE</b> advances one week. Matches play, staff act, the town gossips. Decisions in your inbox have a <b>default</b> — if you ignore them, your people do the sensible thing.</p>
+  <p><b>CONTINUE</b> advances one week. Matches play, staff act, the town gossips. Decisions on your Office desk have a <b>default</b> — if you ignore them, your people do the sensible thing.</p>
   <p><b>Club › Staff:</b> set each department's mandate and how much freedom they have. Heads propose projects; the manager and Director of Football can clash.</p>
   <p><b>Your Agenda:</b> your own time — court sponsors, lobby the council, woo a director, dig up dirt, mentor your heir. Success depends on your skills.</p>
   <p><b>Club › Grounds:</b> build facilities. Big stadiums need planning permission (council) and board votes (shareholders).</p>
@@ -2382,7 +2402,7 @@ function showHelp(){
 
 /* ---------- action dispatch ---------- */
 const ACT={
- tab:d=>{ UI.tab=d.x; window.scrollTo(0,0); render(); },
+ tab:d=>{ UI.tab=d.x; UI.officeMessage=null; window.scrollTo(0,0); render(); },
  sub:d=>{ UI.tab=d.x; UI.sub[d.x]=d.y; window.scrollTo(0,0); closeModal(); render(); },
  div:d=>{ UI.div=+d.x; render(); },
  close:()=>{ closeModal(); if(!S||!S.my){ titleScreen(); return; } render(); },
@@ -2393,7 +2413,9 @@ const ACT={
  dropAgenda:d=>{ S.my.agenda=S.my.agenda.filter(a=>a.id!==d.x); render(); },
  opp:d=>showOpp(d.x), oppYes:d=>{ UI.vote=null; takeOpp(d.x); if(!UI.vote) closeModal(); render(); }, oppNo:d=>{ S.my.opps=S.my.opps.filter(o=>o.id!==d.x); closeModal(); render(); },
  paper:d=>showPaper(+d.x), msg:d=>showMsg(d.x), inbox:()=>showInbox(),
- choose:d=>{ resolveMsg(d.x,+d.y); autosave(); showMsg(d.x); render(); },
+ choose:d=>{ resolveMsg(d.x,+d.y); UI.deskPage=0;UI.deskScroll=0;showMsg(d.x); },
+ deskBack:()=>{const id=UI.officeMessage;UI.officeMessage=null;render();window.scrollTo(0,UI.deskScroll);const row=Array.from(document.querySelectorAll('#main [data-a="msg"]')).find(e=>e.dataset.x===id);if(row)row.focus({preventScroll:true});},
+ deskPage:d=>{UI.deskPage=Math.max(0,+d.x||0);render();const desk=Array.from(document.querySelectorAll('#main h3')).find(e=>e.textContent==='YOUR DESK');if(desk)desk.scrollIntoView({block:'start'});},
  person:d=>showPerson(d.x), pact:d=>personAct(d.x,d.y),
  sackDo:d=>{ sackStaff(d.x); closeModal(); UI.tab='club'; UI.sub.club='staff'; render(); },
  buySh:d=>{ const [pct,price,hook]=d.y.split('|'); const id=d.x; const my=S.my; if(my.wealth<+price){ toast('Not enough personal wealth.'); return; } wealth(-price); my.shares[id]-=+pct; my.shares[my.owner]+=+pct; if(my.shares[id]<=0.01){ delete my.shares[id]; } if(hook){ my.hooks=my.hooks.filter(x=>x!==id); addMem(S.P[id],-35,'Forced to sell to the chairman'); my.secrets++; } else addMem(S.P[id],3,'Fair deal on shares'); addTimeline('Bought '+pct+'% of the club from '+pname(S.P[id])+'.'); closeModal(); toast('You now hold '+myShare().toFixed(1)+'%.'); render(); },
@@ -2451,6 +2473,7 @@ function budgetModal(){ openModal(mhead('ADJUST BUDGETS')+`<div class="mbody"><d
 function doAdvance(){
   if(S.my.gameOver){ showGameOver(); return; }
   if(S.my.pending.includes('agm')){ showAGM(); return; }
+  UI.tab='office';UI.officeMessage=null;UI.deskPage=0;UI.deskScroll=0;
   try{ advance(); }catch(e){ console.error(e); toast('Error: '+e.message); }
   autosave();
   render(); window.scrollTo(0,0);
@@ -2461,7 +2484,7 @@ function doAdvance(){
 function postAdvance(){
   if(S.my.gameOver){ showGameOver(); return; }
   if(S.my.pending.includes('agm')){ showAGM(); return; }
-  const urgent=S.my.inbox.find(m=>!m.read&&m.pri>=5); if(urgent){ showMsg(urgent.id); return; }
+  // New correspondence stays on the Office desk; reading it is the player's choice.
 }
 function showGameOver(){
   const my=S.my;
@@ -2543,7 +2566,7 @@ function beginGame(){
   setupSeason(); sponsorRenewal(); politicsSeason(); migrate();
   const c=myClub(), o=owner(), cf=S.P[S.my.board[0]];
   S.my.budget.wage=Math.round(Math.max(playerWages(c)*1.08,S.my.budget.wage)/100)*100;
-  pushInbox({id:uid('m'),kind:'info',from:cf.id,title:'Welcome, Chairman',body:'Well, '+o.fn+', we have done it: '+c.name+' exist, and we start in '+DIVN[3]+'. You hold 70% of the shares; '+pname(cf)+' and '+pname(S.P[S.my.board[1]])+' hold 15% each. The manager picks the team, the Director of Football signs players, and each department works within the mandate you give it. Your job is the big picture: money, people, the town, the future. Check your Agenda, keep an eye on the Staff Room, and press CONTINUE when you are ready. The summer transfer window runs until week 5.',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:3});
+  pushInbox({id:uid('m'),kind:'info',from:cf.id,title:'Welcome, Chairman',body:'Well, '+o.fn+', we have done it: '+c.name+' exist, and we start in '+DIVN[3]+'. You hold 70% of the shares; '+pname(cf)+' and '+pname(S.P[S.my.board[1]])+' hold 15% each. The manager picks the team, the Director of Football signs players, and each department works within the mandate you give it. Your job is the big picture: money, people, the town, the future. Read correspondence on your desk, review departmental work under Club, and press CONTINUE when you are ready. The summer transfer window runs until week 5.',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:3});
   wire(5,'NEW CLUB FOR '+S.towns[c.town].n.toUpperCase(),pname(o)+' launches '+c.name+'. "This is for the town," says the new chairman.');
   const rv=S.C[c.rival]; if(rv) wire(2,rv.name+' unimpressed',pname(S.P[rv.own])+' shrugs off the newcomers.');
   makeNewspaper();
@@ -3024,12 +3047,10 @@ function bailSeason(){ const my=S.my; if(!my.bail) return; for(const b of my.bai
 
 /* ================= UI FOR NORTHMARCH II ================= */
 function officeDeep(){
- const my=S.my,a=my.amb&&AMBS[my.amb.k],prom=my.promises.filter(p=>!p.done).sort((a,b)=>a.by-b.by),th=my.threads.filter(t=>t.open).sort((x,y)=>(y.upd||0)-(x.upd||0)).slice(0,4);
+ const my=S.my,a=my.amb&&AMBS[my.amb.k],prom=my.promises.filter(p=>!p.done&&p.by<=S.year).sort((a,b)=>a.by-b.by);
  let h='';
  if(a)h+='<div class="office-ambition small"><span class="dim">Life ambition</span> · <b>'+esc(a.n)+'</b><div>'+esc(a.d)+'</div><div class="dim">Prestige +'+a.pr+' · since '+my.amb.y+'</div></div>';
  if(prom.length){const p=prom[0];h+='<div class="office-ambition small"><b>Next promise</b><div>'+esc(p.txt)+'</div><div class="dim">'+(p.to==='fans'?'Supporters':S.P[p.to]?esc(pname(S.P[p.to])):'Club')+' · by '+seasonLabel(p.by)+'</div></div>';}
- if(th.length){const t=th[0];h+='<div class="office-ambition small"><b>'+esc(t.title)+'</b><div class="dim">'+esc((t.notes[t.notes.length-1]||{}).t||'')+'</div></div>';}
- if(prom.length||th.length)h+=officeButton('sub','Chronicle · '+prom.length+' promises, '+my.threads.filter(t=>t.open).length+' stories','dyn','chron');
  return h;
 }
 function boxSelect(nm,home,opp){
@@ -3597,6 +3618,10 @@ const DEPT_EXTRA={ceo:{n:'Executive',head:'Chief Executive',resp:'Coordinates th
 function DD(k){ return DEPTS[k]||DEPT_EXTRA[k]; }
 function orgKeys(){ const ks=Object.keys(DEPTS); if(S.my.unl&&S.my.unl.ceo) ks.unshift('ceo'); return ks; }
 function deptCost(k){ return (staff(k)?staff(k).wage:0)+sum(emps(k),p=>p.wage); }
+function departmentDiary(k){
+ const d=OD(k),seen=new Set();
+ return [...S.my.log.filter(l=>l.dept===k).map(l=>({y:l.y,w:l.w,t:l.txt})),...(d?d.log:[])].sort((a,b)=>b.y-a.y||b.w-a.w).filter(l=>{const key=l.y+'|'+l.w+'|'+l.t;if(seen.has(key))return false;seen.add(key);return true;});
+}
 function deptPerf(k){
   const my=S.my,org=my.org,c=myClub(),K=org.kpi;
   return {manager:()=>'League position '+leaguePos(c.id)+ord(leaguePos(c.id))+' · form '+(c.form.slice(-5).join('')||'—'),
@@ -3636,7 +3661,7 @@ function vStaff(){
   h+=sec('THE ORGANISATION',`<div class="kv"><span>People employed</span><b>${roles().filter(r=>staff(r)).length+sum(Object.keys(DEPTS),k=>emps(k).length)}</b><span>Wage bill (non-playing)</span><b>${money(tot)}/wk</b><span>Stature</span><b>${TIERS[my.tier].n}</b></div><div class="small dim">The chairman builds the institution; the institution produces the football. Department heads hire their own people, set their work and only bring you the big decisions. You decide how far each department is developed, who leads it and what it is for.</div>`);
   for(const k of orgKeys()){
     const D=DD(k), d=OD(k), s=staff(k), iss=deptIssues(k); const lvl=d?d.lvl:1;
-    const last=d&&d.log[0];
+    const last=departmentDiary(k)[0];
     h+=`<section class="panel dept"><h3>${D.n.toUpperCase()}<span class="h3x">${d?ORGLV[lvl]:''}</span></h3>${lvl===0?`<div class="dim small">${esc(D.resp)}</div><button class="btn sm" data-a="deptLvl" data-x="${k}" data-y="1">Establish with volunteers</button>`:`<div class="staff-h click" data-a="dept" data-x="${k}">${s?face(s,40):'<span class="ph"></span>'}<div class="grow"><b>${s?esc(pname(s)):'<span class="bad">No '+D.head+'</span>'}</b>${s?` <span class="dim small">skill ${s.skill}</span>`:''}<div class="small">${d?emps(k).length+'/'+wantedSpecs(k).length+' staff · ':''}${money(deptCost(k))}/wk</div><div class="small dim">${esc(deptPerf(k))}</div>${last?`<div class="small">▸ ${esc(last.t)}</div>`:''}${iss.length?`<div class="small warn">⚠ ${esc(iss[0])}${iss.length>1?' (+'+(iss.length-1)+')':''}</div>`:''}</div><span class="chev">›</span></div>`}</section>`;
   }
   return h;
@@ -3660,7 +3685,8 @@ function showDept(k){
   h+=`<h4>Performance</h4><div class="small">${esc(deptPerf(k))}</div>`;
   if(d&&d.hist.length) h+=d.hist.slice(0,6).map(x=>`<div class="small dim">${seasonLabel(x.y)} · ${ORGLV[x.lvl]} · ${esc(x.head)} · ${esc(x.t)}</div>`).join('');
   if(d){ h+=`<h4>Structure</h4><div class="ladder">${ORGLV.map((n,i)=>`<div class="${i<=lvl?'on':''}"><b>${n}</b> <span class="small">${i?'up to '+ORGMAX[i]+' staff, skill ≤'+ORGCAP[i]+(ORGSETUP[i]?', setup '+money(ORGSETUP[i]):'')+(ORGTIER[i]?', needs '+TIERS[ORGTIER[i]].n:''):''}</span></div>`).join('')}</div><div class="ctl">${lvl<4?`<button class="btn sm" data-a="deptLvl" data-x="${k}" data-y="${lvl+1}">Develop to ${ORGLV[lvl+1]}</button>`:''}${lvl>(k==='manager'?1:0)?`<button class="btn sm ghost" data-a="deptLvl" data-x="${k}" data-y="${lvl-1}">Scale back</button>`:''}</div>`; }
-  if(d&&d.log.length) h+=`<h4>Department diary</h4>`+d.log.slice(0,10).map(l=>`<div class="small"><span class="dim">${l.w}/${String(l.y).slice(2)}</span> ${esc(l.t)}</div>`).join('');
+  const diary=departmentDiary(k);
+  if(diary.length)h+='<h4>Department diary</h4>'+diary.map(l=>'<div class="small dept-diary"><span class="dim">Wk '+l.w+' · '+l.y+'</span> '+esc(l.t)+'</div>').join('');
   h+='</div>'; openModal(h);
 }
 function vAcademy(){

@@ -3,6 +3,10 @@ const DEPT_EXTRA={ceo:{n:'Executive',head:'Chief Executive',resp:'Coordinates th
 function DD(k){ return DEPTS[k]||DEPT_EXTRA[k]; }
 function orgKeys(){ const ks=Object.keys(DEPTS); if(S.my.unl&&S.my.unl.ceo) ks.unshift('ceo'); return ks; }
 function deptCost(k){ return (staff(k)?staff(k).wage:0)+sum(emps(k),p=>p.wage); }
+function departmentDiary(k){
+ const d=OD(k),seen=new Set();
+ return [...S.my.log.filter(l=>l.dept===k).map(l=>({y:l.y,w:l.w,t:l.txt})),...(d?d.log:[])].sort((a,b)=>b.y-a.y||b.w-a.w).filter(l=>{const key=l.y+'|'+l.w+'|'+l.t;if(seen.has(key))return false;seen.add(key);return true;});
+}
 function deptPerf(k){
   const my=S.my,org=my.org,c=myClub(),K=org.kpi;
   return {manager:()=>'League position '+leaguePos(c.id)+ord(leaguePos(c.id))+' · form '+(c.form.slice(-5).join('')||'—'),
@@ -42,7 +46,7 @@ function vStaff(){
   h+=sec('THE ORGANISATION',`<div class="kv"><span>People employed</span><b>${roles().filter(r=>staff(r)).length+sum(Object.keys(DEPTS),k=>emps(k).length)}</b><span>Wage bill (non-playing)</span><b>${money(tot)}/wk</b><span>Stature</span><b>${TIERS[my.tier].n}</b></div><div class="small dim">The chairman builds the institution; the institution produces the football. Department heads hire their own people, set their work and only bring you the big decisions. You decide how far each department is developed, who leads it and what it is for.</div>`);
   for(const k of orgKeys()){
     const D=DD(k), d=OD(k), s=staff(k), iss=deptIssues(k); const lvl=d?d.lvl:1;
-    const last=d&&d.log[0];
+    const last=departmentDiary(k)[0];
     h+=`<section class="panel dept"><h3>${D.n.toUpperCase()}<span class="h3x">${d?ORGLV[lvl]:''}</span></h3>${lvl===0?`<div class="dim small">${esc(D.resp)}</div><button class="btn sm" data-a="deptLvl" data-x="${k}" data-y="1">Establish with volunteers</button>`:`<div class="staff-h click" data-a="dept" data-x="${k}">${s?face(s,40):'<span class="ph"></span>'}<div class="grow"><b>${s?esc(pname(s)):'<span class="bad">No '+D.head+'</span>'}</b>${s?` <span class="dim small">skill ${s.skill}</span>`:''}<div class="small">${d?emps(k).length+'/'+wantedSpecs(k).length+' staff · ':''}${money(deptCost(k))}/wk</div><div class="small dim">${esc(deptPerf(k))}</div>${last?`<div class="small">▸ ${esc(last.t)}</div>`:''}${iss.length?`<div class="small warn">⚠ ${esc(iss[0])}${iss.length>1?' (+'+(iss.length-1)+')':''}</div>`:''}</div><span class="chev">›</span></div>`}</section>`;
   }
   return h;
@@ -66,7 +70,8 @@ function showDept(k){
   h+=`<h4>Performance</h4><div class="small">${esc(deptPerf(k))}</div>`;
   if(d&&d.hist.length) h+=d.hist.slice(0,6).map(x=>`<div class="small dim">${seasonLabel(x.y)} · ${ORGLV[x.lvl]} · ${esc(x.head)} · ${esc(x.t)}</div>`).join('');
   if(d){ h+=`<h4>Structure</h4><div class="ladder">${ORGLV.map((n,i)=>`<div class="${i<=lvl?'on':''}"><b>${n}</b> <span class="small">${i?'up to '+ORGMAX[i]+' staff, skill ≤'+ORGCAP[i]+(ORGSETUP[i]?', setup '+money(ORGSETUP[i]):'')+(ORGTIER[i]?', needs '+TIERS[ORGTIER[i]].n:''):''}</span></div>`).join('')}</div><div class="ctl">${lvl<4?`<button class="btn sm" data-a="deptLvl" data-x="${k}" data-y="${lvl+1}">Develop to ${ORGLV[lvl+1]}</button>`:''}${lvl>(k==='manager'?1:0)?`<button class="btn sm ghost" data-a="deptLvl" data-x="${k}" data-y="${lvl-1}">Scale back</button>`:''}</div>`; }
-  if(d&&d.log.length) h+=`<h4>Department diary</h4>`+d.log.slice(0,10).map(l=>`<div class="small"><span class="dim">${l.w}/${String(l.y).slice(2)}</span> ${esc(l.t)}</div>`).join('');
+  const diary=departmentDiary(k);
+  if(diary.length)h+='<h4>Department diary</h4>'+diary.map(l=>'<div class="small dept-diary"><span class="dim">Wk '+l.w+' · '+l.y+'</span> '+esc(l.t)+'</div>').join('');
   h+='</div>'; openModal(h);
 }
 function vAcademy(){

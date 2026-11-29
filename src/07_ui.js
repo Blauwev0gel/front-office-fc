@@ -50,7 +50,7 @@ function cl(id,sz=18){ const c=S.C[id]; if(!c) return '?'; return `<span class="
 function pl(p){ return `<span class="lnk" data-a="person" data-x="${p.id}">${esc(pname(p))}</span>`; }
 
 /* ================= UI state & router ================= */
-const UI={tab:'office',sub:{club:'squad',league:'table',power:'stake',dyn:'family'},div:null,modal:[]};
+const UI={tab:'office',sub:{club:'squad',league:'table',power:'stake',dyn:'family'},div:null,modal:[],officeMessage:null,deskPage:0,deskScroll:0};
 function render(){
   if(!S||!S.my) return;
   BN=0;
@@ -87,19 +87,34 @@ function subtabs(group,opts){ return `<div class="subtabs">${opts.map(([k,n])=>`
 function officeButton(a,label,x='',y=''){return '<button class="btn sm ghost" data-a="'+a+'"'+(x?' data-x="'+esc(x)+'"':'')+(y?' data-y="'+esc(y)+'"':'')+'>'+esc(label)+'</button>';}
 function officeUrgent(m){return m.exp<=S.t||m.pri>=5||m.tpl==='cashCrisis';}
 function officeDecisions(){return pendingDecisions().slice().sort((a,b)=>Number(officeUrgent(b))-Number(officeUrgent(a))||a.exp-b.exp||b.pri-a.pri||b.t-a.t);}
-function officeLogRow(l){
- const p=S.my.staff[l.dept]&&S.P[S.my.staff[l.dept]];
- return '<div class="log">'+(p?face(p,26):'<span class="ph"></span>')+'<div><span class="tag t-'+esc(l.dept||'club')+'">'+esc(DEPTN[l.dept]||l.dept||'Club')+'</span> '+esc(l.txt)+' <span class="dim small">wk '+l.w+(l.y!==S.year?' '+l.y:'')+'</span></div></div>';
-}
 function officeOppRow(o){return '<button class="row office-row" data-a="opp" data-x="'+esc(o.id)+'"><span class="grow"><b>'+esc(o.title)+'</b><span class="dim small office-line">Optional · '+(o.exp<=S.t?'last chance this week':'expires in '+(o.exp-S.t)+' wk')+'</span></span><span class="chev" aria-hidden="true">›</span></button>';}
 function officeReport(kind){
  let title='',body='';
- if(kind==='staff'){title='STAFF REPORT';body=S.my.log.map(officeLogRow).join('')||'<p class="dim">No staff activity yet.</p>';}
- if(kind==='decisions'){title='AWAITING YOUR DECISION';body=officeDecisions().map(msgRow).join('')||'<p class="dim">No decisions waiting.</p>';}
  if(kind==='opportunities'){title='OPPORTUNITIES';body=S.my.opps.slice().sort((a,b)=>a.exp-b.exp).map(officeOppRow).join('')||'<p class="dim">No current opportunities.</p>';}
  if(kind==='match'){const nm=nextMatch();title='MATCH PREVIEW';body=officeMatch(nm,true);}
  if(!title)return;
  openModal(mhead(title)+'<div class="mbody office-report">'+body+'</div>','office-modal');
+}
+function officeDesk(){
+ const pending=officeDecisions(),reports=S.my.inbox.filter(m=>m.done).slice().sort((a,b)=>b.t-a.t);
+ const messages=[...pending,...reports],size=Math.max(5,pending.filter(officeUrgent).length),pages=Math.max(1,Math.ceil(messages.length/size));
+ const page=Math.max(0,Math.min(UI.deskPage,pages-1)),start=page*size,unread=messages.filter(m=>!m.read).length,due=pending.filter(m=>m.exp<=S.t).length;
+ let body='<div class="desk-status small">'+(pending.length?pending.length+' decision'+(pending.length===1?'':'s')+' waiting':'No decisions waiting')+' · '+unread+' unread</div>';
+ if(due)body+='<div class="note warn">'+due+' due now. Continue applies the default if unanswered.</div>';
+ body+=messages.slice(start,start+size).map(m=>msgRow(m)+(m.done&&m.kind==='dec'&&m.result?'<div class="small dim desk-outcome">'+esc(m.result)+'</div>':'')).join('')||'<div class="dim small">Your desk is clear. The club keeps working.</div>';
+ if(pages>1)body+='<div class="desk-pages"><button class="btn sm ghost" data-a="deskPage" data-x="'+(page-1)+'" '+(page===0?'disabled':'')+'>Previous</button><span class="small dim">'+(start+1)+'–'+Math.min(start+size,messages.length)+' of '+messages.length+'</span><button class="btn sm ghost" data-a="deskPage" data-x="'+(page+1)+'" '+(page===pages-1?'disabled':'')+'>Next</button></div>';
+ return sec('YOUR DESK',body);
+}
+function officeMessage(){
+ const m=S.my.inbox.find(m=>m.id===UI.officeMessage);if(!m)return '<div class="office-home">'+officeButton('deskBack','Back to your desk')+'<p>This message is no longer in the retained correspondence.</p></div>';
+ const p=m.from&&S.P[m.from];
+ let body=officeButton('deskBack','‹ Back to your desk')+'<h2 id="office-message-title" tabindex="-1">'+esc(m.title)+'</h2>';
+ body+='<div class="message-from">'+(p?face(p,44):'')+'<div>'+(p?'<b>'+esc(pname(p))+'</b><div class="small dim">'+esc(p.title||'')+'</div>':'<b>Club correspondence</b>')+'<div class="small dim">Week '+m.w+' · '+seasonLabel(m.y)+'</div></div></div>';
+ const text=m.title==='Welcome, Chairman'?String(m.body||'').replace('Check your Agenda, keep an eye on the Staff Room, and press CONTINUE','Read correspondence on your desk, review departmental work under Club, and press CONTINUE'):String(m.body||'');
+ body+='<div class="message-text">'+text.split(/\n\s*\n/).map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>';
+ if(!m.done){body+='<div class="message-choices">'+m.choices.map((c,i)=>'<button class="choice" data-a="choose" data-x="'+esc(m.id)+'" data-y="'+i+'"><b>'+esc(c.t)+'</b>'+(c.tip?'<span>'+esc(c.tip)+'</span>':'')+(i===m.def?'<em>default</em>':'')+'</button>').join('')+'</div><p class="small dim">'+(m.exp<=S.t?'Unanswered: the default applies on Continue.':'Unanswered: the default applies in '+(m.exp-S.t)+' week(s).')+'</p>';}
+ else if(m.kind==='dec'){const choice=m.choices[m.chosen];body+='<div class="result" role="status">You chose: <b>'+esc(choice?choice.t:'Default')+'</b>'+(m.auto?' (by default)':'')+'<p>'+esc(m.result||'')+'</p></div>';}
+ return '<div class="office-home office-reader">'+sec('CORRESPONDENCE',body)+'</div>';
 }
 function officeMatch(nm,full=false){
  if(!nm)return '<div class="small dim">No remaining confirmed fixture.</div>';
@@ -113,6 +128,7 @@ function officeMatch(nm,full=false){
  return '<div class="office-matchline">'+fixture+'</div><div class="small dim">'+esc(comp)+' · '+dateStr(S.year,nm.w)+'</div>'+detail+(now?(my.dressing?'<div class="note">You will address the players before kick-off.</div>':'<button class="btn sm" data-a="dressing">Give a pre-match speech</button><div class="small dim">Charisma '+Math.round(owner().sk.cha)+' · proud managers dislike it</div>'):'');
 }
 function vOffice(){
+ if(UI.officeMessage)return officeMessage();
  const my=S.my,c=myClub(),pend=officeDecisions(),nm=nextMatch(),proj=projectedWeekly(),agm=my.pending.includes('agm'),win=inWindow(S.week),t=S.L[c.div].tab[c.id];
  const phase=agm?'Annual General Meeting':S.week<=5?'Pre-season':S.week===SEASON_WEEKS?'Season review':SCHED[S.week].t==='cup'?'Cup week':'League season';
  const risk=my.admin?'IN ADMINISTRATION':my.cash<0?'OVERDRAWN':proj<0?'FORECAST DEFICIT':'';
@@ -122,24 +138,20 @@ function vOffice(){
  if(risk)w+='<div class="office-risk '+(my.cash<0||my.admin?'bad':'warn')+'"><b>'+risk+'</b> · '+money(proj)+'/wk forecast</div>';
  w+=officeMatch(nm);
  if(last){const r=last.res,home=r.h===c.id,opp=S.C[home?r.a:r.h],gf=home?r.hg:r.ag,ga=home?r.ag:r.hg;w+='<div class="office-result small">Last: <b class="'+(gf>ga?'good':gf<ga?'bad':'dim')+'">'+gf+'–'+ga+'</b> '+esc(opp.name)+' · '+t.pts+' pts / '+t.p+' played</div>';}
- w+='<div class="office-money small"><div class="grow">'+(S.t>0&&Object.keys(my.weekFin).length?'<span>Last week <b class="'+(weeklyNet()<0?'bad':'good')+'">'+money(weeklyNet())+'</b></span> · ':'')+'<span>Forecast <b class="'+(proj<0?'bad':'good')+'">'+money(proj)+'/wk</b></span>'+(win?'<span class="office-line">Transfers left <b>'+money(Math.max(0,my.budget.transfer-my.spentT))+'</b></span>':'')+'</div>'+officeButton('sub','Money','club','fin')+'</div>';
+ w+='<div class="office-money small">'+(S.t>0&&Object.keys(my.weekFin).length?'<span>Last week <b class="'+(weeklyNet()<0?'bad':'good')+'">'+money(weeklyNet())+'</b></span> · ':'')+'<span>Forecast <b class="'+(proj<0?'bad':'good')+'">'+money(proj)+'/wk</b></span>'+(win?'<span>Transfers left <b>'+money(Math.max(0,my.budget.transfer-my.spentT))+'</b></span>':'')+'</div>';
  const week=sec('THIS WEEK',w,'W'+S.week);
- const due=pend.filter(m=>m.exp<=S.t).length,n=Math.max(2,pend.filter(officeUrgent).length),rest=pend.slice(n);
- const decisions=pend.length?sec('AWAITING YOUR DECISION',(due?'<div class="small warn">'+due+' due now. Continue applies their default if unanswered.</div>':'')+pend.slice(0,n).map(msgRow).join('')+(rest.length?officeButton('officeReport','All decisions ('+pend.length+')','decisions'):'') ,String(pend.length)):'';
- let h=pend.some(officeUrgent)?decisions+week:week+decisions;
+ const desk=officeDesk();
+ let h=pend.some(officeUrgent)?desk+week:week+desk;
  const news=S.news[0];if(news)h+=sec('THE GAZETTE','<button class="paper-teaser office-paper" data-a="paper" data-x="0"><span class="pt-h office-line">'+esc(news.head.h)+'</span><span class="pt-b office-line">'+esc(news.head.b)+'</span><span class="dim small office-line">Read edition · '+dateStr(news.y,news.w)+'</span></button>');
  const slots=agendaSlots(),items=my.agenda.map(a=>{const A=AGENDA[a.k],p=a.tgt&&S.P[a.tgt];return A?'<div class="row"><div class="grow"><b>'+esc(A.n)+(p?': '+esc(pname(p)):'')+'</b><div class="dim small">'+a.left+' wk left · '+Math.round(agendaChance(a)*100)+'% success</div>'+bar(a.tot-a.left,a.tot)+'</div><button class="btn xs ghost" data-a="dropAgenda" data-x="'+a.id+'" aria-label="Cancel pursuit">✕</button></div>':'';}).join('');
  const opps=my.opps.slice().sort((a,b)=>a.exp-b.exp);
  h+=sec('YOUR AGENDA',items+(my.agenda.length<slots?'<button class="btn sm office-pursuit" data-a="agendaPick">+ New pursuit ('+(slots-my.agenda.length)+' free)</button>':'')+(opps.length?'<h4 class="office-subheading">OPPORTUNITIES · '+opps.length+'</h4>'+opps.slice(0,2).map(officeOppRow).join('')+(opps.length>2?officeButton('officeReport','All opportunities ('+opps.length+')','opportunities'):''):'')+officeDeep(),my.agenda.length+'/'+slots);
- const msgs=my.inbox.filter(m=>m.done).slice().sort((a,b)=>Number(!b.read)-Number(!a.read)||b.t-a.t||b.pri-a.pri),log=my.log.slice(0,7);
- const msg=m=>msgRow(m)+(m.kind==='dec'&&m.result?'<div class="small dim office-outcome">'+esc(m.result)+'</div>':'');
- h+=sec('CLUB DISPATCHES',(msgs.length?msgs.slice(0,2).map(msg).join(''):'<div class="small dim">No reports yet.</div>')+officeButton('inbox','Inbox ('+msgs.filter(m=>!m.read).length+' unread)')+(log.length?'<h4 class="office-subheading">STAFF ROOM</h4>'+log.slice(0,2).map(officeLogRow).join('')+officeButton('officeReport','Staff report','staff'):'')+officeButton('sub','Club organisation','club','staff'));
  return '<div class="office-home">'+h+'</div>';
 }
 function formStr(f){ return '<span class="form">'+(f||[]).slice(-5).map(x=>`<i class="f${x}">${x}</i>`).join('')+'</span>'; }
 function msgRow(m){
   const p=m.from&&S.P[m.from];
-  return `<button class="row office-row ${m.read?'':'unread'}" data-a="msg" data-x="${esc(m.id)}">${p?face(p,30):'<span class="ph"></span>'}<span class="grow"><b>${esc(m.title)}</b><span class="dim small office-line">${p?esc(pname(p))+' · ':''}${!m.done?`<span class="warn">${m.exp<=S.t?'Due now · default on Continue':'Decide within '+(m.exp-S.t)+' wk'}</span>`:'Wk '+m.w+', '+seasonLabel(m.y)}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
+  return `<button class="row office-row ${m.read?'':'unread'}" data-a="msg" data-x="${esc(m.id)}">${p?face(p,30):'<span class="ph"></span>'}<span class="grow"><b>${esc(m.title)}</b><span class="dim small office-line">${p?esc(pname(p))+' · ':''}${!m.done?`<span class="warn">${m.exp<=S.t?'Due now · default on Continue':'Decide within '+(m.exp-S.t)+' wk'}</span>`:(m.read?'':'Unread · ')+'Wk '+m.w+', '+seasonLabel(m.y)}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
 }
 function spark(arr){ if(!arr||arr.length<2) return ''; const mn=Math.min(0,...arr), mx=Math.max(...arr,1); const W=300,H=50; const pts=arr.map((v,i)=>`${(i/(arr.length-1)*W).toFixed(1)},${(H-(v-mn)/(mx-mn)*H).toFixed(1)}`).join(' '); const zy=(H-(0-mn)/(mx-mn)*H).toFixed(1); return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${zy}" y2="${zy}" stroke="#ff5a5a" stroke-dasharray="3 3" stroke-width="1"/><polyline points="${pts}" fill="none" stroke="#ffd23f" stroke-width="2"/></svg>`; }
 

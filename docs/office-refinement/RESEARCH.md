@@ -1,5 +1,9 @@
 # Chairman's Office — research and design decision
 
+**Correction:** the selected composition below preserved inappropriate Staff
+report/Club shortcuts and a modal inbox. See [the ownership correction](STRUCTURE_CORRECTION.md)
+for the current structure and the specific flaw in that reasoning.
+
 29 November 2026. Target `northmarch-chatgpt` at `cc57915`; Claude reference
 `48b2e7ab40d9334335cec50bea8a83ccfc83f186`, latest fetched head. This continues
 Release 05, correcting its mobile interaction problems. No new gameplay.

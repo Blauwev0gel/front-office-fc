@@ -1,11 +1,9 @@
 /* ================= UI FOR NORTHMARCH II ================= */
 function officeDeep(){
- const my=S.my,a=my.amb&&AMBS[my.amb.k],prom=my.promises.filter(p=>!p.done).sort((a,b)=>a.by-b.by),th=my.threads.filter(t=>t.open).sort((x,y)=>(y.upd||0)-(x.upd||0)).slice(0,4);
+ const my=S.my,a=my.amb&&AMBS[my.amb.k],prom=my.promises.filter(p=>!p.done&&p.by<=S.year).sort((a,b)=>a.by-b.by);
  let h='';
  if(a)h+='<div class="office-ambition small"><span class="dim">Life ambition</span> · <b>'+esc(a.n)+'</b><div>'+esc(a.d)+'</div><div class="dim">Prestige +'+a.pr+' · since '+my.amb.y+'</div></div>';
  if(prom.length){const p=prom[0];h+='<div class="office-ambition small"><b>Next promise</b><div>'+esc(p.txt)+'</div><div class="dim">'+(p.to==='fans'?'Supporters':S.P[p.to]?esc(pname(S.P[p.to])):'Club')+' · by '+seasonLabel(p.by)+'</div></div>';}
- if(th.length){const t=th[0];h+='<div class="office-ambition small"><b>'+esc(t.title)+'</b><div class="dim">'+esc((t.notes[t.notes.length-1]||{}).t||'')+'</div></div>';}
- if(prom.length||th.length)h+=officeButton('sub','Chronicle · '+prom.length+' promises, '+my.threads.filter(t=>t.open).length+' stories','dyn','chron');
  return h;
 }
 function boxSelect(nm,home,opp){

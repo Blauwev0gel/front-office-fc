@@ -38,6 +38,20 @@ over presentatie en interactie; bestaande gameplaybesluiten blijven gelden.
 
 ## Interactieregels
 
+**Begin bij de structuur, niet bij de knop.** Bepaal eerst wie de informatie
+gebruikt, waarom die nu relevant is en welk bestaand scherm haar bezit.
+Office is het bureau van de voorzitter: correspondentie, besluiten, de huidige
+voetbalweek en eigen lopende acties. CLUB bezit de afdelingen, hun dagelijkse
+werk, mandaten en activiteitenhistorie. LEAGUE, POWER en DYNASTY behouden hun
+eigen domein. Dupliceer die omgevingen niet met algemene snelkoppelingen op
+Office. Een echte escalatie aan de voorzitter mag vanuit een afdeling in de
+correspondentie verschijnen; haar routinelog wordt daarmee geen Office-onderdeel.
+
+De inbox is onderdeel van de Office zelf. Een bericht lezen, beantwoorden en
+teruggaan gebeurt binnen dat scherm, met behoud van de lijstpositie. Gebruik
+geen pop-up als primaire inbox of als vervanging voor een eigen spelomgeving.
+Een uitklapper door een harde knop vervangen is geen structurele oplossing.
+
 1. **Geen dropdownmenu's of uitklaplijsten als standaard spelinterface.**
    Voeg geen `<details>/<summary>`, accordion of native `<select>` toe aan
    spelkeuzes, rapporten of afdelingsschermen. Een driehoekje met tekst wordt
@@ -49,8 +63,10 @@ over presentatie en interactie; bestaande gameplaybesluiten blijven gelden.
    achter “More”, “Details” of een extra tik.
 3. **Extra diepte krijgt een gerichte spelinteractie.** Gebruik een herkenbare
    knop of een volledig aantikbare rij met een concrete bestemming. Open
-   aanvullende informatie in de bestaande mobiele modal/paneelstijl, of in
-   een bestaand passend scherm. Voeg alleen een nieuw scherm toe wanneer de
+   aanvullende informatie eerst in de bestaande omgeving die haar bezit.
+   Een modal is alleen passend voor een afgebakende contextuele keuze of
+   detailinspectie, niet voor de inbox of een complete afdelingsoverzichtsroute.
+   Voeg alleen een nieuw scherm toe wanneer de
    inhoud dat werkelijk nodig heeft. Houd de route kort en geef een duidelijke
    sluit- of terugknop; behoud selectie en scrollpositie bij terugkeer.
 4. **Acties zijn herkenbare knoppen.** Geen losse onderstreepte tekstlinks,
@@ -79,9 +95,11 @@ over presentatie en interactie; bestaande gameplaybesluiten blijven gelden.
 - **“Ambition details” met uitklapdriehoek:** laat de gekozen ambitie en het
   belangrijkste gevolg direct zien. Als verdere uitleg nodig is, bied een
   herkenbare knop zoals “Review ambition” die het bestaande detailpaneel opent.
-- **“More staff activity” met uitklapdriehoek:** laat de belangrijkste actuele
-  stafactiviteit direct zien. Open de volledige activiteit met een spelknop
-  zoals “Staff report”, met afzender, resultaat en eventuele vervolgactie.
+- **“More staff activity” met uitklapdriehoek:** bepaal eerst waar het werk
+  thuishoort. Dagelijkse stafactiviteit en haar historie horen bij de afdeling
+  onder CLUB. Voeg op Office geen vervangende “Staff report”-knop toe.
+  Alleen daadwerkelijke correspondentie of een besluit voor de voorzitter
+  hoort op zijn bureau.
 
 Gebruik deze voorbeelden als patroon voor vergelijkbare fouten. Bouw geen
 alternatieve navigatiestructuur om alleen deze twee labels te vervangen.

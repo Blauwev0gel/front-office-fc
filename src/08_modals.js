@@ -19,17 +19,16 @@ function confirmBox(title,body,act,x,y,label){ openModal(mhead(title)+`<div clas
 
 /* ---------- messages ---------- */
 function showMsg(id){
-  const m=S.my.inbox.find(x=>x.id===id); if(!m) return; m.read=true;
-  const p=m.from&&S.P[m.from];
-  let h=mhead(esc(m.title),(p?esc(pname(p))+' · '+esc(p.title||''):'')+' · Wk '+m.w+' '+seasonLabel(m.y));
-  h+=`<div class="mbody">${p?`<div class="mface">${face(p,64)}</div>`:''}<p>${esc(m.body)}</p>`;
-  if(!m.done){ h+=m.choices.map((c,i)=>`<button class="choice" data-a="choose" data-x="${m.id}" data-y="${i}"><b>${esc(c.t)}</b>${c.tip?`<span>${esc(c.tip)}</span>`:''}${i===m.def?'<em>default</em>':''}</button>`).join('')+`<div class="dim small">If you do nothing, the default applies in ${Math.max(0,m.exp-S.t)} week(s).</div>`; }
-  else if(m.kind==='dec') h+=`<div class="result">You chose: <b>${esc(m.choices[m.chosen].t)}</b>${m.auto?' (by default)':''}<br>${esc(m.result||'')}</div>`;
-  h+='</div>';
-  openModal(h); render();
+ const m=S.my.inbox.find(x=>x.id===id);if(!m)return;
+ if(UI.tab==='office'&&!UI.officeMessage)UI.deskScroll=window.scrollY;
+ if(UI.tab!=='office'){UI.deskPage=0;UI.deskScroll=0;}
+ if($('#modal').classList.contains('open'))closeModal();
+ m.read=true;autosave();UI.tab='office';UI.officeMessage=id;render();window.scrollTo(0,0);
+ $('#office-message-title').focus({preventScroll:true});
 }
 function showInbox(){
-  openModal(mhead('INBOX',S.my.inbox.length+' messages')+`<div class="mbody">${S.my.inbox.map(m=>msgRow(m)).join('')}</div>`);
+ if($('#modal').classList.contains('open'))closeModal();
+ UI.tab='office';UI.officeMessage=null;UI.deskPage=0;render();window.scrollTo(0,0);
 }
 
 /* ---------- people ---------- */
@@ -227,12 +226,12 @@ function showMenu(){
 function saveLabel(){ return myClub().name+' · '+seasonLabel(S.year)+' wk '+S.week+' · '+DIVN[myClub().div]; }
 function saveTo(key){ try{ const data=JSON.stringify({...S,label:saveLabel()}); localStorage.setItem(key,data); return true; }catch(e){ toast('Save failed (storage full?)'); return false; } }
 function autosave(){ if(S&&S.my&&!S.my.gameOver) saveTo('nm_auto'); }
-function loadState(obj){ S=obj; delete S.label; if(S.my){S.my.agenda=(S.my.agenda||[]).filter(a=>a.k!=='deptVisit');for(const m of S.my.inbox||[])if(m.tpl==='deptVisitResult'&&!m.done){m.done=true;m.chosen=m.def??1;m.result='Review withdrawn in this edition; no expenditure authorised.';}} UI.tab='office'; UI.div=null; S.opt=S.opt||{speed:3,quick:false}; migrate(); render(); }
+function loadState(obj){ S=obj; delete S.label; if(S.my){S.my.agenda=(S.my.agenda||[]).filter(a=>a.k!=='deptVisit');for(const m of S.my.inbox||[])if(m.tpl==='deptVisitResult'&&!m.done){m.done=true;m.chosen=m.def??1;m.result='Review withdrawn in this edition; no expenditure authorised.';}} UI.tab='office'; UI.officeMessage=null;UI.deskPage=0;UI.deskScroll=0; UI.div=null; S.opt=S.opt||{speed:3,quick:false}; migrate(); render(); }
 function loadFrom(key){ try{ const r=localStorage.getItem(key); if(!r){ toast('Nothing saved there.'); return false; } loadState(JSON.parse(r)); return true; }catch(e){ toast('Load failed.'); return false; } }
 function showHelp(){
   openModal(mhead('HOW TO PLAY')+`<div class="mbody help">
   <p><b>You are the chairman, not the manager.</b> You never pick the team or sign players yourself. You hire the people who do, tell them what you want, give them money, and live with the results.</p>
-  <p><b>CONTINUE</b> advances one week. Matches play, staff act, the town gossips. Decisions in your inbox have a <b>default</b> — if you ignore them, your people do the sensible thing.</p>
+  <p><b>CONTINUE</b> advances one week. Matches play, staff act, the town gossips. Decisions on your Office desk have a <b>default</b> — if you ignore them, your people do the sensible thing.</p>
   <p><b>Club › Staff:</b> set each department's mandate and how much freedom they have. Heads propose projects; the manager and Director of Football can clash.</p>
   <p><b>Your Agenda:</b> your own time — court sponsors, lobby the council, woo a director, dig up dirt, mentor your heir. Success depends on your skills.</p>
   <p><b>Club › Grounds:</b> build facilities. Big stadiums need planning permission (council) and board votes (shareholders).</p>
@@ -248,7 +247,7 @@ function showHelp(){
 
 /* ---------- action dispatch ---------- */
 const ACT={
- tab:d=>{ UI.tab=d.x; window.scrollTo(0,0); render(); },
+ tab:d=>{ UI.tab=d.x; UI.officeMessage=null; window.scrollTo(0,0); render(); },
  sub:d=>{ UI.tab=d.x; UI.sub[d.x]=d.y; window.scrollTo(0,0); closeModal(); render(); },
  div:d=>{ UI.div=+d.x; render(); },
  close:()=>{ closeModal(); if(!S||!S.my){ titleScreen(); return; } render(); },
@@ -259,7 +258,9 @@ const ACT={
  dropAgenda:d=>{ S.my.agenda=S.my.agenda.filter(a=>a.id!==d.x); render(); },
  opp:d=>showOpp(d.x), oppYes:d=>{ UI.vote=null; takeOpp(d.x); if(!UI.vote) closeModal(); render(); }, oppNo:d=>{ S.my.opps=S.my.opps.filter(o=>o.id!==d.x); closeModal(); render(); },
  paper:d=>showPaper(+d.x), msg:d=>showMsg(d.x), inbox:()=>showInbox(),
- choose:d=>{ resolveMsg(d.x,+d.y); autosave(); showMsg(d.x); render(); },
+ choose:d=>{ resolveMsg(d.x,+d.y); UI.deskPage=0;UI.deskScroll=0;showMsg(d.x); },
+ deskBack:()=>{const id=UI.officeMessage;UI.officeMessage=null;render();window.scrollTo(0,UI.deskScroll);const row=Array.from(document.querySelectorAll('#main [data-a="msg"]')).find(e=>e.dataset.x===id);if(row)row.focus({preventScroll:true});},
+ deskPage:d=>{UI.deskPage=Math.max(0,+d.x||0);render();const desk=Array.from(document.querySelectorAll('#main h3')).find(e=>e.textContent==='YOUR DESK');if(desk)desk.scrollIntoView({block:'start'});},
  person:d=>showPerson(d.x), pact:d=>personAct(d.x,d.y),
  sackDo:d=>{ sackStaff(d.x); closeModal(); UI.tab='club'; UI.sub.club='staff'; render(); },
  buySh:d=>{ const [pct,price,hook]=d.y.split('|'); const id=d.x; const my=S.my; if(my.wealth<+price){ toast('Not enough personal wealth.'); return; } wealth(-price); my.shares[id]-=+pct; my.shares[my.owner]+=+pct; if(my.shares[id]<=0.01){ delete my.shares[id]; } if(hook){ my.hooks=my.hooks.filter(x=>x!==id); addMem(S.P[id],-35,'Forced to sell to the chairman'); my.secrets++; } else addMem(S.P[id],3,'Fair deal on shares'); addTimeline('Bought '+pct+'% of the club from '+pname(S.P[id])+'.'); closeModal(); toast('You now hold '+myShare().toFixed(1)+'%.'); render(); },
@@ -317,6 +318,7 @@ function budgetModal(){ openModal(mhead('ADJUST BUDGETS')+`<div class="mbody"><d
 function doAdvance(){
   if(S.my.gameOver){ showGameOver(); return; }
   if(S.my.pending.includes('agm')){ showAGM(); return; }
+  UI.tab='office';UI.officeMessage=null;UI.deskPage=0;UI.deskScroll=0;
   try{ advance(); }catch(e){ console.error(e); toast('Error: '+e.message); }
   autosave();
   render(); window.scrollTo(0,0);
@@ -327,7 +329,7 @@ function doAdvance(){
 function postAdvance(){
   if(S.my.gameOver){ showGameOver(); return; }
   if(S.my.pending.includes('agm')){ showAGM(); return; }
-  const urgent=S.my.inbox.find(m=>!m.read&&m.pri>=5); if(urgent){ showMsg(urgent.id); return; }
+  // New correspondence stays on the Office desk; reading it is the player's choice.
 }
 function showGameOver(){
   const my=S.my;

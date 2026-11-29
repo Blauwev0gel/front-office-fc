@@ -1,5 +1,9 @@
 # Office refinement — implementation and bounded validation
 
+**Superseded for current structure:** see [the ownership correction](STRUCTURE_CORRECTION.md).
+The original checks below established function, not the suitability of the
+staff/inbox placement; the owner rejected that composition.
+
 29 November 2026. Extends the existing Release 05 context-led Office. No new
 gameplay or save schema. See [research and audit](RESEARCH.md) and the
 [three mobile wireframes](wireframes.html).

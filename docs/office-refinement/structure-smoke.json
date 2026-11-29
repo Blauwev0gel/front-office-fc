@@ -1,0 +1,74 @@
+{
+  "results": [
+    {
+      "width": 360,
+      "scroll": 360,
+      "height": 1172,
+      "panels": [
+        "THIS WEEKW3",
+        "YOUR DESK",
+        "THE GAZETTE",
+        "YOUR AGENDA0/3"
+      ],
+      "modal": false,
+      "foreign": 0,
+      "small": []
+    },
+    {
+      "width": 390,
+      "scroll": 390,
+      "height": 1131,
+      "panels": [
+        "THIS WEEKW3",
+        "YOUR DESK",
+        "THE GAZETTE",
+        "YOUR AGENDA0/3"
+      ],
+      "modal": false,
+      "foreign": 0,
+      "small": []
+    },
+    {
+      "width": 640,
+      "scroll": 640,
+      "height": 1109,
+      "panels": [
+        "THIS WEEKW3",
+        "YOUR DESK",
+        "THE GAZETTE",
+        "YOUR AGENDA0/3"
+      ],
+      "modal": false,
+      "foreign": 0,
+      "small": []
+    },
+    {
+      "route": "Office list → native message → Office; read persistence/focus",
+      "pass": true
+    },
+    {
+      "route": "Real staff activity preserved within Club department",
+      "key": "manager",
+      "text": "Hamish Clark is the new club captain.",
+      "logs": 2,
+      "pass": true
+    },
+    {
+      "route": "Correspondence pagination and exact back position",
+      "pass": true
+    },
+    {
+      "route": "Decision within Office, immediate result and save",
+      "pass": true
+    },
+    {
+      "route": "Crisis and all seven urgent requests on the desk",
+      "pass": true
+    },
+    {
+      "route": "Continue from Club → new week Office, no forced message popup; reload",
+      "pass": true
+    }
+  ],
+  "errors": []
+}

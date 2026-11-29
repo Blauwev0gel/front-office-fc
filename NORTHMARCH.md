@@ -49,6 +49,11 @@ Eén staat, één klok, seeded random, commando's via één ingang, een financie
 Elke fase is speelbaar en getest; vroeg laten spelen door een mens.
 
 ## 10. Werkafspraken
+
+Voor de mobiele UI geldt ook `DESIGN_PROMPT.md`: behoud de Claude-referentie,
+toon essentiële informatie direct en gebruik herkenbare spelknoppen en
+bestaande rapportpanelen in plaats van Office-uitklappers of actietekstlinks.
+De onderbouwing en lichte browsercontrole staan in `docs/office-refinement/`.
 - Dit document is leidend. Wijzigingen hier vastleggen, niet in losse bestanden.
 - Status eerlijk benoemen: Ontworpen → Gebouwd → Getest → Gespeeld → Gevalideerd.
 - Geen zware CI, extra tooling of nieuwe documenten zonder toestemming van de eigenaar.

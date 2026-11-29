@@ -297,7 +297,7 @@ function deepWeekly(){
   for(const r of roles()){ if(staff(r)){ my.vacW[r]=0; continue; } my.vacW[r]=(my.vacW[r]||0)+1; if(my.vacW[r]>=3){ const ids=hireCandidates(r); const pick1=ids.map(id=>S.P[id]).filter(p=>p&&willingStaff(p)).sort((a,b)=>a.skill-b.skill)[0]; if(pick1){ appointStaff(r,pick1.id); my.cands=null; my.vacW[r]=0; inform(r,'Interim '+ROLEN[r]+' appointed','With the post empty for three weeks, the board appointed '+pname(pick1)+' (skill '+pick1.skill+') as '+ROLEN[r]+'. You can replace them under Club › Staff.',3); } } }
   const ceo=staff('ceo');
   if(ceo){ if(my.man.ceo.style==='diplomat') my.friction=(my.friction||0)*(1-0.08*ceo.skill/12);
-    if(my.auto.ceo==='free') for(const m of pendingDecisions()) if(CEO_TPL.includes(m.tpl)&&S.t-m.t>=1){ resolveMsg(m.id,m.def); m.auto=true; m.byCeo=true; slog('ceo',pname(ceo)+' handled: '+m.title+'.'); } }
+    if(my.auto.ceo==='free') for(const m of pendingDecisions()) if(CEO_TPL.includes(m.tpl)&&S.t-m.t>=1&&!(m.dept&&my.auto[m.dept]==='consult')&&!(m.tpl==='bid'&&my.auto.dof==='consult')){ m.auto=true; m.byCeo=true; resolveMsg(m.id,m.def); slog('ceo',pname(ceo)+' handled: '+m.title+'.'); } }
   if(hasDoc('prudence')&&my.cash<0&&S.week%2===0) for(const id of my.board) addMem(S.P[id],-1,'The club is in the red',true);
   checkPromises(false);
   if(S.week%4===0) checkAmbition();

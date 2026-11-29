@@ -30,10 +30,12 @@ function queueEvent(tpl,ctx){
 }
 function resolveMsg(id,idx){
   const m=S.my.inbox.find(x=>x.id===id); if(!m||m.done) return;
+  if(m.auto&&['dofSign','bid','deptRequest'].includes(m.tpl))idx=1;
+  if(m.auto&&m.tpl==='plan'&&S.my.auto[m.ctx.dept]==='consult')idx=1;
   m.done=true; m.chosen=idx; m.read=true;
   try{ const r=EV[m.tpl].fx(idx,m.ctx,m); m.result=r||'Done.'; }catch(e){ console.error(e); m.result='(The matter lapsed.)'; }
 }
-function inboxExpire(){ for(const m of S.my.inbox) if(!m.done&&m.kind==='dec'&&S.t>=m.exp){ resolveMsg(m.id,m.def); m.auto=true; } }
+function inboxExpire(){ for(const m of S.my.inbox) if(!m.done&&m.kind==='dec'&&S.t>=m.exp){ m.auto=true; resolveMsg(m.id,m.def); } }
 function pendingDecisions(){ return S.my.inbox.filter(m=>!m.done); }
 
 /* ================= DEPARTMENT PLANS (staff initiative) ================= */
@@ -70,6 +72,48 @@ const PLANS={
 function planScale(){ const d=myClub().div; return 1+(3-d)*0.7; }
 function planCost(p){ return Math.round(p.cost*planScale()*(ceoStyle('controller')?0.85:1)/500)*500; }
 function deptCapacity(r){ return 1+((S.my.org?orgLvl(r)>=3:S.my.hc[r]>=2)?1:0)+(skillOf(r)>=15?1:0)+(S.my.mods.cap||0)+(ceoStyle('delegator')&&r!=='ceo'?1:0); }
+function committedCash(){return sum(S.my.projects,p=>Math.max(0,p.cost-p.paid));}
+function discretionaryCash(){return Math.max(0,S.my.cash-committedCash());}
+function financeReserve(){
+ const m=S.my,f=cashForecast(),weeks={prudent:8,balanced:4,bold:2}[m.man.finance.stance]||4;
+ return Math.max(0,Math.max(f.expenses-f.out.Construction-f.out['Player wages'], -f.net+f.out.Construction)*weeks);
+}
+function autonomousCash(){return Math.max(0,discretionaryCash()-financeReserve());}
+function planAvailable(r,p){const m=S.my;return !!(staff(r)&&p&&(!m.done[p.k]||p.rep)&&(!p.req||p.req())&&!m.plans.some(x=>x.k===p.k&&x.st==='active')&&m.plans.filter(x=>x.dept===r&&x.st==='active').length<deptCapacity(r));}
+function planPriority(r,p){
+ const m=S.my,c=myClub(),h=staff(r),o=m.org,focus=m.man[r]?.[PHIL[r]?.key],inj=squadPlayers(c).filter(x=>x.inj>0).length;
+ let v=5;
+ switch(p.k){
+ case 'scisport':v+=inj*3;break;
+ case 'teambond':v+=Math.max(0,80-c.coh)/4;break;
+ case 'analysis':case 'setpiece':v+=focus==='promotion'?8:focus==='survive'?4:0;break;
+ case 'scoutnet':v+=Math.max(0,45-Object.keys(o.rep).length)/3;break;
+ case 'datadept':v+=focus==='potential'?8:focus==='proven'?5:0;break;
+ case 'agentnet':v+=focus==='bargain'?12:0;break;
+ case 'schools':v+=focus==='local'?15:0;v+=Math.max(0,30-o.links.schools)/5;break;
+ case 'ythscout':v+=focus==='regional'?15:0;break;
+ case 'hostel':v+=focus==='fast'?10:focus==='regional'?5:0;break;
+ case 'programme':v+=m.man.commercial.spon==='bidder'?5:0;break;
+ case 'juniors':v+=m.man.commercial.spon==='local'?10:0;v+=Math.max(0,65-m.sh.fans)/5;break;
+ case 'sponsor2':v+=o.pipe.length===0?8:0;v+=m.man.commercial.spon==='bidder'?7:0;break;
+ case 'boxes':case 'tour':v+=m.man.commercial.spon==='bidder'?8:0;break;
+ case 'audit':v+=focus==='prudent'?12:4;v+=projectedWeekly()<0?8:0;break;
+ case 'refin':v+=m.loans.length*6;break;
+ case 'seasontix':v+=focus==='bold'?5:0;break;
+ case 'rehab':v+=focus==='recovery'?12:0;v+=inj*2;break;
+ case 'screening':v+=focus==='prevention'?12:0;break;
+ case 'drainage':v+=focus==='maintain'?12:0;v+=Math.max(0,85-o.cond.training)/5;break;
+ case 'turnstiles':v+=focus==='matchday'?12:0;break;
+ case 'walking':v+=focus==='supporters'?12:0;break;
+ case 'kidscamp':v+=focus==='schools'||focus==='grassroots'?12:0;break;
+ }
+ // Initiative frequency depends on skill; project priorities reflect need, mandate and personality.
+ const disagreement=PHIL[r]&&h.phil!==focus;
+ if(disagreement&&h.traits.includes('Stubborn'))v=5+(v-5)*0.7;
+ if(h.traits.includes('Ambitious'))v+=p.cost/10000;
+ if(h.traits.includes('Cautious')||m.man.finance.stance==='prudent')v-=planCost(p)/Math.max(5000,discretionaryCash())*6;
+ return Math.max(1,v);
+}
 function staffWeekly(){
   const my=S.my;
   for(const pl of my.plans){ if(pl.st!=='active') continue; pl.left--; if(pl.left<=0){ pl.st='done'; const P=PLANS[pl.dept].find(x=>x.k===pl.k); P.fx(); my.done[pl.k]=(my.done[pl.k]||0)+1; if(pl.dept==='commercial') idnAdd('commerce',2); slog(pl.dept,'Completed: '+P.n+'.'); const s=staff(pl.dept); if(s) addMem(s,3,'Chairman backed my plans',true); } }
@@ -79,13 +123,13 @@ function staffWeekly(){
     const active=my.plans.filter(p=>p.dept===r&&p.st==='active').length;
     if(active>=deptCapacity(r)) continue;
     if(!chance(0.05+s.skill*0.004+(s.traits.includes('Diligent')?0.03:0))) continue;
-    const opts=PLANS[r].filter(p=>(!my.done[p.k]||p.rep)&&(!p.req||p.req())&&!my.plans.some(x=>x.k===p.k&&x.st==='active')&&!my.inbox.some(m=>!m.done&&m.tpl==='plan'&&m.ctx.k===p.k));
+    const opts=(PLANS[r]||[]).filter(p=>planAvailable(r,p)&&planCost(p)<=discretionaryCash()&&!my.inbox.some(m=>!m.done&&m.tpl==='plan'&&m.ctx.dept===r));
     if(!opts.length) continue;
-    const P=pick(opts), cost=planCost(P);
-    const disc=Math.max(5000,my.cash*0.05);
-    const fdObj=staff('finance')&&my.cash<cost*4&&r!=='finance';
-    if(my.auto[r]==='free'&&cost<=disc&&!fdObj&&my.cash>cost) startPlan(r,P.k);
-    else queueEvent('plan',{dept:r,k:P.k,cost,fdObj});
+    const P=opts.slice().sort((a,b)=>planPriority(r,b)-planPriority(r,a)||a.cost-b.cost)[0], cost=planCost(P);
+    const disc=Math.max(5000,autonomousCash()*0.05);
+    const fdObj=cost>autonomousCash();
+    if(my.auto[r]==='free'&&cost<=disc&&!fdObj&&!needsBoard(cost)) startPlan(r,P.k);
+    else if(!needsBoard(cost))queueEvent('plan',{dept:r,k:P.k,cost,fdObj,head:s.id});
   }
   // manager wants reinforcements outside the window
   const needs=squadNeeds(myClub());
@@ -97,10 +141,10 @@ function staffWeekly(){
   if(S.week===30) for(const r of roles()){ const s=staff(r); if(s&&s.con<=1&&!my.inbox.some(m=>!m.done&&m.tpl==='staffContract'&&m.ctx.role===r)) queueEvent('staffContract',{role:r}); }
 }
 function startPlan(r,k){
-  const my=S.my, P=PLANS[r].find(x=>x.k===k), cost=planCost(P);
+  const my=S.my, P=(PLANS[r]||[]).find(x=>x.k===k); if(!planAvailable(r,P))return false;const cost=planCost(P);if(cost>discretionaryCash()||needsBoard(cost))return false;
   book('Department projects',-cost);
   my.plans.push({id:uid('pl'),dept:r,k,n:P.n,left:P.wk,tot:P.wk,cost,st:'active',t:S.t});
-  slog(r,'Started: '+P.n+' ('+money(cost)+', '+P.wk+' wks).');
+  slog(r,'Started: '+P.n+' ('+money(cost)+', '+P.wk+' wks).');return true;
 }
 function staffSeasonEnd(){
   const my=S.my;
@@ -247,7 +291,7 @@ function startProject(fac){
 function projectsTick(){
   const my=S.my,c=myClub();
   for(const p of my.projects.slice()){
-    const inst=Math.round(p.cost/p.tot); book('Construction',-inst); p.paid+=inst; p.left--;
+    const inst=constructionInstalment(p); book('Construction',-inst); p.paid+=inst; p.left--;
     if(p.fac==='stadium'&&p.left===Math.floor(p.tot/2)&&!evOnCd('residents')){ queueEvent('residents',{}); setCd('residents',20); }
     if(p.left<=0){ if(p.paid<p.cost){ book('Construction',-(p.cost-p.paid)); p.paid=p.cost; } c.fac[p.fac]=p.lvl; my.projects=my.projects.filter(x=>x!==p); inform('finance','Completed: '+FAC[p.fac].n,FAC[p.fac].n+' now at level '+p.lvl+'.'+(p.fac==='stadium'?' Capacity: '+facCap(c).toLocaleString()+'.':''),3);
       wire(p.fac==='stadium'?3:1,c.name+' open new '+FAC[p.fac].n.toLowerCase(),'Level '+p.lvl+'.'); if(p.fac==='stadium'||p.lvl>=4) addTimeline('Opened: '+FAC[p.fac].n+' level '+p.lvl+'.'); prestige(p.fac==='stadium'?6:2); c.rep=clamp(c.rep+(p.fac==='stadium'?1:0.5),1,99); }

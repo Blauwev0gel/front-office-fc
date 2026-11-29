@@ -1,18 +1,18 @@
 /* ================= UI FOR NORTHMARCH II ================= */
 function officeDeep(){
-  const my=S.my; let h='';
-  const a=my.amb&&AMBS[my.amb.k];
-  const pend=my.inbox.find(m=>!m.done&&m.tpl==='chooseAmbition');
-  const prom=my.promises.filter(p=>!p.done);
-  h+=sec('LIFE\'S AMBITION',(a?`<div class="big">${esc(a.n)}</div><div class="small dim">${esc(a.d)} · prestige +${a.pr} · since ${my.amb.y}</div>`:pend?`<button class="btn sm" data-a="msg" data-x="${pend.id}">Choose an ambition</button>`:'<div class="dim">None chosen.</div>')+(prom.length?`<h4 class="h4">Promises</h4>`+prom.map(p=>`<div class="small">• ${esc(p.txt)} <span class="dim">— to ${p.to==='fans'?'the supporters':esc(pname(S.P[p.to]))}, by ${seasonLabel(p.by)}</span></div>`).join(''):''),my.ambDone.length?`${my.ambDone.length} fulfilled`:'');
-  const th=my.threads.filter(t=>t.open).sort((x,y)=>(y.upd||0)-(x.upd||0)).slice(0,4);
-  if(th.length) h+=sec('ONGOING STORIES',th.map(t=>`<div class="thr"><b>${esc(t.title)}</b><div class="small dim">${esc((t.notes[t.notes.length-1]||{}).t||'')}</div></div>`).join(''),`<span class="lnk" data-a="sub" data-x="dyn" data-y="chron">Chronicle ›</span>`);
-  return h;
+ const my=S.my,a=my.amb&&AMBS[my.amb.k],prom=my.promises.filter(p=>!p.done).sort((a,b)=>a.by-b.by),th=my.threads.filter(t=>t.open).sort((x,y)=>(y.upd||0)-(x.upd||0)).slice(0,4);
+ let h='';
+ if(a)h+='<div class="office-ambition small"><span class="dim">Life ambition</span> · <b>'+esc(a.n)+'</b><div>'+esc(a.d)+'</div><div class="dim">Prestige +'+a.pr+' · since '+my.amb.y+'</div></div>';
+ if(prom.length){const p=prom[0];h+='<div class="office-ambition small"><b>Next promise</b><div>'+esc(p.txt)+'</div><div class="dim">'+(p.to==='fans'?'Supporters':S.P[p.to]?esc(pname(S.P[p.to])):'Club')+' · by '+seasonLabel(p.by)+'</div></div>';}
+ if(th.length){const t=th[0];h+='<div class="office-ambition small"><b>'+esc(t.title)+'</b><div class="dim">'+esc((t.notes[t.notes.length-1]||{}).t||'')+'</div></div>';}
+ if(prom.length||th.length)h+=officeButton('sub','Chronicle · '+prom.length+' promises, '+my.threads.filter(t=>t.open).length+' stories','dyn','chron');
+ return h;
 }
 function boxSelect(nm,home,opp){
   if(!S.my.unl.box||!home) return '';
   const opts=boxOptions(opp); const g=S.my.boxGuest||'';
-  return `<label class="sel"><span>Directors' box guest</span><select data-a="boxGuest"><option value="">— nobody —</option>${opts.map(o=>`<option value="${o.id}" ${g===o.id?'selected':''}>${esc(o.l)}</option>`).join('')}</select></label>`;
+  const selected=opts.find(o=>o.id===g);
+  return '<div class="office-guest small"><span class="dim">Directors\' box</span> · '+esc(selected?selected.l:'No guest invited')+officeButton('boxGuestPick','Invite guest')+'</div>';
 }
 function vGrowth(){
   const my=S.my, c=myClub(); const sc=statureScore(), t=tierOf(sc); const nx=TIERS[t+1];
@@ -69,7 +69,18 @@ function referendumModal(k){
   openModal(mhead('ASK THE MEMBERS?',(S.my.members||0).toLocaleString()+' members')+`<div class="mbody"><p>A stadium expansion changes the club for generations. You can put it to the members first. If they vote yes, the fans are with you. If they vote no, overruling them will cost you dearly.</p><button class="choice" data-a="refConsult" data-x="${k}"><b>Hold a members' referendum</b><span>Likely yes if the mood is good (${Math.round(clamp(0.4+S.my.sh.fans/150+(hasDoc('community')?0.15:0),0.1,0.95)*100)}%)</span></button><button class="choice" data-a="refSkip" data-x="${k}"><b>Proceed without asking</b><span>Fans grumble${hasDoc('community')?' — and a community club should know better':''}</span></button></div>`);
 }
 Object.assign(ACT,{
- boxGuest:(d,el)=>{ S.my.boxGuest=el.value||null; toast(el.value?'Invitation sent.':'No guest.'); },
+ boxGuest:(d,el)=>{ S.my.boxGuest=el.value||null; autosave(); toast(el.value?'Invitation sent.':'No guest.'); },
+ boxGuestPick:()=>{
+  const nm=nextMatch();if(!nm||nm.h!==S.my.club)return;
+  const opts=[{id:'',l:'No guest'},...boxOptions(S.C[nm.a])];
+  openModal(mhead('DIRECTORS\' BOX','Choose your guest for '+esc(S.C[nm.a].name))+ '<div class="mbody">'+opts.map(o=>'<button class="choice '+((S.my.boxGuest||'')===o.id?'sel':'')+'" data-a="boxGuestChoose" data-x="'+esc(o.id)+'" aria-pressed="'+((S.my.boxGuest||'')===o.id)+'"><b>'+esc(o.l)+'</b></button>').join('')+'</div>','office-modal');
+ },
+ boxGuestChoose:d=>{
+  const nm=nextMatch();if(!nm||nm.h!==S.my.club||!S.my.unl.box)return;
+  if(d.x&&!boxOptions(S.C[nm.a]).some(o=>o.id===d.x))return;
+  ACT.boxGuest(d,{value:d.x});
+  if(nm.w===S.week){closeModal();render();}else{render();officeReport('match');}
+ },
  feederSet:(d,el)=>{ if(!el.value) return; setFeeder(el.value); toast('Partnership agreed.'); render(); },
  foundation:()=>{ const my=S.my; my.foundation=!my.foundation; if(my.foundation){ addTimeline('Launched the '+myClub().name+' Foundation.'); thread('foundation','The Foundation','Launched.'); } else { fans(-3); council(-4); closeThread('foundation','Wound down.'); } render(); },
  adoptDoc:d=>{ adoptDoc(d.x); render(); }, abandonDoc:d=>{ confirmBox('Abandon '+DOCTRINES[d.x].n+'?','The supporters will feel betrayed (fans −6) and the identity it grew from will weaken.','abandonDo',d.x,'','Abandon'); },

@@ -72,7 +72,7 @@ const PTRAITS=['Professional','Temperamental','Loyal','Ambitious','Leader','Lazy
 const AMBN={control:'Seize control',profit:'Profit',glory:'Glory',community:'Community'};
 const SKILLN={biz:'Business',cha:'Charisma',cun:'Cunning',foot:'Football'};
 const MANDATES={
- manager:{obj:{label:'Season objective',opts:{promotion:'Win promotion',tophalf:'Top-half finish',survive:'Avoid relegation',youth:'Blood the youngsters'}}},
+ manager:{obj:{label:'Season objective',opts:{promotion:'Win promotion',tophalf:'Top-half finish',survive:'Avoid relegation',youth:'Blood the youngsters (2 U22s, 10 apps each)'}}},
  dof:{focus:{label:'Recruitment focus',opts:{potential:'Young potential',proven:'Proven quality',bargain:'Bargain hunting',local:'Local players'}},
       sell:{label:'Selling policy',opts:{balance:'Sell surplus',keep:'Keep the core',sell:'Cash in on offers'}}},
  youth:{focus:{label:'Academy focus',opts:{local:'Local roots',regional:'Regional scouting',fast:'Fast-track graduates'}}},

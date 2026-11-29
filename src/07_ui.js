@@ -59,9 +59,9 @@ function render(){
   m.innerHTML=fn();
 }
 function renderTop(){
-  const c=myClub(), pos=leaguePos(c.id);
+  const c=myClub(), pos=leaguePos(c.id), played=S.L[c.div].tab[c.id].p;
   document.documentElement.style.setProperty('--c1',c.col[0]); document.documentElement.style.setProperty('--c2',c.col[1]);
-  $('#top').innerHTML=`<div class="tb-l" data-a="club" data-x="${c.id}">${badge(c,30)}<div><div class="tb-n">${esc(c.name)}</div><div class="tb-s">${DIVN[c.div]} · ${pos}${ord(pos)} · ${dateStr(S.year,S.week)}</div></div></div>
+  $('#top').innerHTML=`<div class="tb-l" data-a="club" data-x="${c.id}">${badge(c,30)}<div><div class="tb-n">${esc(c.name)}</div><div class="tb-s">${DIVN[c.div]}${played?' · '+pos+ord(pos):''} · ${dateStr(S.year,S.week)}</div></div></div>
   <div class="tb-r"><div><small>CLUB</small> <b class="${S.my.cash<0?'bad':''}">${money(S.my.cash)}</b></div><div><small>YOU</small> <b>${money(S.my.wealth)}</b></div></div><button class="menu" data-a="menu">☰</button>`;
 }
 function ord(n){ const s=['th','st','nd','rd'],v=n%100; return s[(v-20)%10]||s[v]||s[0]; }
@@ -72,56 +72,74 @@ function renderNav(){
   $('#nav').innerHTML=tabs.map(([k,n,b])=>`<button class="${UI.tab===k?'on':''}" data-a="tab" data-x="${k}">${n}${b}</button>`).join('');
 }
 function renderCont(){
-  const s=SCHED[S.week]; const nm=nextMatch(); let sub='';
-  if(S.my.gameOver) sub='The story has ended';
-  else if(S.my.pending.includes('agm')) sub='Annual General Meeting';
-  else if(s.t!=='none'&&nm&&nm.w===S.week){ const opp=S.C[nm.h===S.my.club?nm.a:nm.h]; sub=(nm.comp==='C'?'Cup: ':'')+'vs '+opp.name+(nm.h===S.my.club?' (H)':' (A)'); }
-  else if(s.t==='cup') sub='Cup week — we are out'; else if(inWindow(S.week)) sub='Transfer window open'; else if(S.week===SEASON_WEEKS) sub='Season finale & AGM'; else sub='No match this week';
-  const pd=pendingDecisions().filter(m=>m.exp<=S.t+1).length;
-  $('#cont').innerHTML=`<button class="go" data-a="advance"><span>CONTINUE ▶</span><small>${esc(sub)}${pd?` · ${pd} decision${pd>1?'s':''} default now`:''}</small></button>`;
+ const s=SCHED[S.week],nm=nextMatch();let sub='',label='CONTINUE ▶';
+ if(S.my.gameOver){sub='The story has ended';label='STORY ENDED';}
+ else if(S.my.pending.includes('agm')){sub='Review season & approve budget';label='OPEN AGM ▶';}
+ else if(nm&&nm.w===S.week){const opp=S.C[nm.h===S.my.club?nm.a:nm.h];sub=(nm.comp==='C'?'Cup: ':'')+'vs '+opp.name+(nm.h===S.my.club?' (H)':' (A)');}
+ else if(S.week===SEASON_WEEKS)sub='Season finale & AGM';else if(inWindow(S.week))sub='Transfer window · advance one week';else if(s.t==='cup')sub='Cup week — we are out';else sub='Advance one week';
+ const due=pendingDecisions().filter(m=>m.exp<=S.t).length;
+ $('#cont').innerHTML='<button class="go" data-a="advance"><span>'+label+'</span><small>'+esc(sub)+(due&&!S.my.pending.includes('agm')?' · '+due+' due now':'')+'</small></button>';
 }
 function sec(title,body,extra=''){ return `<section class="panel"><h3>${title}${extra?`<span class="h3x">${extra}</span>`:''}</h3>${body}</section>`; }
 function subtabs(group,opts){ return `<div class="subtabs">${opts.map(([k,n])=>`<button class="${UI.sub[group]===k?'on':''}" data-a="sub" data-x="${group}" data-y="${k}">${n}</button>`).join('')}</div>`; }
 
 /* ================= OFFICE ================= */
+function officeButton(a,label,x='',y=''){return '<button class="btn sm ghost" data-a="'+a+'"'+(x?' data-x="'+esc(x)+'"':'')+(y?' data-y="'+esc(y)+'"':'')+'>'+esc(label)+'</button>';}
+function officeUrgent(m){return m.exp<=S.t||m.pri>=5||m.tpl==='cashCrisis';}
+function officeDecisions(){return pendingDecisions().slice().sort((a,b)=>Number(officeUrgent(b))-Number(officeUrgent(a))||a.exp-b.exp||b.pri-a.pri||b.t-a.t);}
+function officeLogRow(l){
+ const p=S.my.staff[l.dept]&&S.P[S.my.staff[l.dept]];
+ return '<div class="log">'+(p?face(p,26):'<span class="ph"></span>')+'<div><span class="tag t-'+esc(l.dept||'club')+'">'+esc(DEPTN[l.dept]||l.dept||'Club')+'</span> '+esc(l.txt)+' <span class="dim small">wk '+l.w+(l.y!==S.year?' '+l.y:'')+'</span></div></div>';
+}
+function officeOppRow(o){return '<button class="row office-row" data-a="opp" data-x="'+esc(o.id)+'"><span class="grow"><b>'+esc(o.title)+'</b><span class="dim small office-line">Optional · '+(o.exp<=S.t?'last chance this week':'expires in '+(o.exp-S.t)+' wk')+'</span></span><span class="chev" aria-hidden="true">›</span></button>';}
+function officeReport(kind){
+ let title='',body='';
+ if(kind==='staff'){title='STAFF REPORT';body=S.my.log.map(officeLogRow).join('')||'<p class="dim">No staff activity yet.</p>';}
+ if(kind==='decisions'){title='AWAITING YOUR DECISION';body=officeDecisions().map(msgRow).join('')||'<p class="dim">No decisions waiting.</p>';}
+ if(kind==='opportunities'){title='OPPORTUNITIES';body=S.my.opps.slice().sort((a,b)=>a.exp-b.exp).map(officeOppRow).join('')||'<p class="dim">No current opportunities.</p>';}
+ if(kind==='match'){const nm=nextMatch();title='MATCH PREVIEW';body=officeMatch(nm,true);}
+ if(!title)return;
+ openModal(mhead(title)+'<div class="mbody office-report">'+body+'</div>','office-modal');
+}
+function officeMatch(nm,full=false){
+ if(!nm)return '<div class="small dim">No remaining confirmed fixture.</div>';
+ const c=myClub(),my=S.my,home=nm.h===c.id,opp=S.C[home?nm.a:nm.h],delta=nm.w-S.week,now=delta===0,derby=c.rival===opp.id||opp.rival===c.id;
+ const comp=nm.comp==='C'?CUPNAME+' · '+CUP_ROUNDS[SCHED[nm.w].r]:DIVN[opp.div];
+ const edge=teamRating(c).overall-teamRating(opp).overall+(home?2.6:-2.6),verdict=edge>6?'Clear favourites':edge>2?'Slight favourites':edge>-2?'Evenly matched':edge>-6?'Underdogs':'Long shots';
+ const form=x=>x.form.length?formStr(x.form):'<span class="dim">Not played</span>';
+ const detail='<div class="small">Us: '+form(c)+' · Them: '+form(opp)+'</div><div class="small dim">'+verdict+(nm.comp==='L'&&S.L[opp.div].tab[opp.id].p?' · Opponent '+leaguePos(opp.id)+ord(leaguePos(opp.id)):'')+'</div>'+boxSelect(nm,home,opp);
+ const fixture='<span class="office-crests">'+badge(c,now?38:26)+badge(opp,now?38:26)+'</span><span class="grow"><span class="office-line '+(now?'big':'office-fixture')+'">'+esc(opp.name)+'</span><span class="office-line small '+(now?'hi':'dim')+'">'+(now?'MATCH THIS WEEK · '+(home?'HOME':'AWAY')+' · '+esc(comp):(home?'Home':'Away')+' · in '+delta+' wk'+(nm.comp==='C'?' · '+esc(comp):''))+(derby?' · <b class="warn">DERBY</b>':'')+'</span></span>';
+ if(!now&&!full)return '<button class="btn ghost office-matchline office-preview" data-a="officeReport" data-x="match" aria-label="Match preview: '+esc(opp.name)+'">'+fixture+'<span class="chev" aria-hidden="true">›</span></button>';
+ return '<div class="office-matchline">'+fixture+'</div><div class="small dim">'+esc(comp)+' · '+dateStr(S.year,nm.w)+'</div>'+detail+(now?(my.dressing?'<div class="note">You will address the players before kick-off.</div>':'<button class="btn sm" data-a="dressing">Give a pre-match speech</button><div class="small dim">Charisma '+Math.round(owner().sk.cha)+' · proud managers dislike it</div>'):'');
+}
 function vOffice(){
-  const my=S.my, c=myClub();
-  let h='';
-  // next match
-  const nm=nextMatch();
-  if(nm){ const home=nm.h===c.id, opp=S.C[home?nm.a:nm.h]; const oPos=leaguePos(opp.id); const r1=teamRating(c).overall, r2=teamRating(opp).overall; const edge=r1-r2+(home?2.6:-2.6);
-    const verdict=edge>6?'Clear favourites':edge>2?'Slight favourites':edge>-2?'Evenly matched':edge>-6?'Underdogs':'Long shots';
-    h+=sec('NEXT MATCH',`<div class="nm"><div class="nm-t">${badge(c,40)}<b>${home?'HOME':'AWAY'}</b>${badge(opp,40)}</div>
-    <div class="nm-i"><div class="big">${esc(opp.name)}</div><div>${nm.comp==='C'?CUPNAME+' · '+CUP_ROUNDS[SCHED[nm.w].r]:DIVN[opp.div]+' · '+oPos+ord(oPos)} · ${nm.w===S.week?'<b class="hi">THIS WEEK</b>':'Week '+nm.w}</div>
-    <div>Form: ${formStr(opp.form)} · Us: ${formStr(c.form)}</div><div class="dim">${verdict}${(c.rival===opp.id||opp.rival===c.id)?' · <b class="bad">DERBY</b>':''}</div></div></div>
-    ${boxSelect(nm,home,opp)}${nm.w===S.week?(my.dressing?`<div class="note">You will address the players before kick-off.</div>`:`<div><button class="btn sm" data-a="dressing">Give a pre-match speech</button> <span class="dim small">Charisma ${Math.round(owner().sk.cha)} · proud managers dislike it</span></div>`):''}`);
-  }
-  // decisions
-  const pend=pendingDecisions();
-  if(pend.length) h+=sec('AWAITING YOUR DECISION',pend.map(m=>msgRow(m)).join(''),`${pend.length}`);
-  // agenda
-  const slots=agendaSlots();
-  h+=sec('YOUR AGENDA',my.agenda.map(a=>{ const A=AGENDA[a.k]; const t=a.tgt&&S.P[a.tgt]; return `<div class="row"><div class="grow"><b>${A.n}${t?': '+esc(pname(t)):''}</b><div class="dim small">${a.left} wk left · ${Math.round(agendaChance(a)*100)}% success</div>${bar(a.tot-a.left,a.tot)}</div><button class="btn xs ghost" data-a="dropAgenda" data-x="${a.id}">✕</button></div>`; }).join('')+(my.agenda.length<slots?`<button class="btn" data-a="agendaPick">+ New pursuit (${slots-my.agenda.length} free)</button>`:''),`${my.agenda.length}/${slots}`);
-  h+=officeDeep();
-  // opportunities
-  if(my.opps.length) h+=sec('OPPORTUNITIES',my.opps.map(o=>`<div class="row click" data-a="opp" data-x="${o.id}"><div class="grow"><b>${esc(o.title)}</b><div class="dim small">Expires in ${o.exp-S.t} wk</div></div><span class="chev">›</span></div>`).join(''));
-  // gazette
-  const n=S.news[0];
-  if(n) h+=sec('THE GAZETTE',`<div class="paper-teaser click" data-a="paper" data-x="0"><div class="pt-h">${esc(n.head.h)}</div><div class="pt-b">${esc(n.head.b)}</div><div class="dim small">Tap to read · ${dateStr(n.y,n.w)}</div></div>`);
-  // staff room
-  h+=sec('THE STAFF ROOM',my.log.slice(0,7).map(l=>{ const s=S.my.staff[l.dept]&&S.P[S.my.staff[l.dept]]; return `<div class="log">${s?face(s,22):'<span class="ph"></span>'}<div><span class="tag t-${l.dept}">${DEPTN[l.dept]||''}</span> ${esc(l.txt)} <span class="dim small">wk ${l.w}</span></div></div>`; }).join('')||'<div class="dim">Quiet so far.</div>',`<span class="lnk" data-a="sub" data-x="club" data-y="staff">Staff ›</span>`);
-  // inbox
-  const msgs=my.inbox.filter(m=>m.done).slice(0,6);
-  h+=sec('INBOX',msgs.map(m=>msgRow(m)).join('')||'<div class="dim">Empty.</div>',`<span class="lnk" data-a="inbox">All ›</span>`);
-  // finance glance
-  const net=weeklyNet(), proj=projectedWeekly();
-  h+=sec('FINANCES AT A GLANCE',`<div class="kv"><span>Club cash</span><b class="${my.cash<0?'bad':''}">${money(my.cash)}</b><span>Last week</span><b class="${net<0?'bad':'good'}">${money(net)}</b><span>Typical week</span><b class="${proj<0?'bad':'good'}">${money(proj)}</b><span>Transfer budget left</span><b>${money(my.budget.transfer-my.spentT)}</b></div>${spark(my.cashHist)}`);
-  return h;
+ const my=S.my,c=myClub(),pend=officeDecisions(),nm=nextMatch(),proj=projectedWeekly(),agm=my.pending.includes('agm'),win=inWindow(S.week),t=S.L[c.div].tab[c.id];
+ const phase=agm?'Annual General Meeting':S.week<=5?'Pre-season':S.week===SEASON_WEEKS?'Season review':SCHED[S.week].t==='cup'?'Cup week':'League season';
+ const risk=my.admin?'IN ADMINISTRATION':my.cash<0?'OVERDRAWN':proj<0?'FORECAST DEFICIT':'';
+ const last=myFixtures().filter(f=>f.res&&f.w<S.week).pop();
+ let w='<div class="office-phase"><b>'+phase+'</b><span class="small '+(win?'hi':'dim')+'">'+(win?(S.week<=5?'Summer':'Winter')+' window · '+(S.week<=5?6-S.week:29-S.week)+' wk left':'Week '+S.week+' / '+SEASON_WEEKS)+'</span></div>';
+ if(agm)w+='<div class="office-risk warn">Review last season and approve the new budget. Continue opens the AGM.</div>';
+ if(risk)w+='<div class="office-risk '+(my.cash<0||my.admin?'bad':'warn')+'"><b>'+risk+'</b> · '+money(proj)+'/wk forecast</div>';
+ w+=officeMatch(nm);
+ if(last){const r=last.res,home=r.h===c.id,opp=S.C[home?r.a:r.h],gf=home?r.hg:r.ag,ga=home?r.ag:r.hg;w+='<div class="office-result small">Last: <b class="'+(gf>ga?'good':gf<ga?'bad':'dim')+'">'+gf+'–'+ga+'</b> '+esc(opp.name)+' · '+t.pts+' pts / '+t.p+' played</div>';}
+ w+='<div class="office-money small"><div class="grow">'+(S.t>0&&Object.keys(my.weekFin).length?'<span>Last week <b class="'+(weeklyNet()<0?'bad':'good')+'">'+money(weeklyNet())+'</b></span> · ':'')+'<span>Forecast <b class="'+(proj<0?'bad':'good')+'">'+money(proj)+'/wk</b></span>'+(win?'<span class="office-line">Transfers left <b>'+money(Math.max(0,my.budget.transfer-my.spentT))+'</b></span>':'')+'</div>'+officeButton('sub','Money','club','fin')+'</div>';
+ const week=sec('THIS WEEK',w,'W'+S.week);
+ const due=pend.filter(m=>m.exp<=S.t).length,n=Math.max(2,pend.filter(officeUrgent).length),rest=pend.slice(n);
+ const decisions=pend.length?sec('AWAITING YOUR DECISION',(due?'<div class="small warn">'+due+' due now. Continue applies their default if unanswered.</div>':'')+pend.slice(0,n).map(msgRow).join('')+(rest.length?officeButton('officeReport','All decisions ('+pend.length+')','decisions'):'') ,String(pend.length)):'';
+ let h=pend.some(officeUrgent)?decisions+week:week+decisions;
+ const news=S.news[0];if(news)h+=sec('THE GAZETTE','<button class="paper-teaser office-paper" data-a="paper" data-x="0"><span class="pt-h office-line">'+esc(news.head.h)+'</span><span class="pt-b office-line">'+esc(news.head.b)+'</span><span class="dim small office-line">Read edition · '+dateStr(news.y,news.w)+'</span></button>');
+ const slots=agendaSlots(),items=my.agenda.map(a=>{const A=AGENDA[a.k],p=a.tgt&&S.P[a.tgt];return A?'<div class="row"><div class="grow"><b>'+esc(A.n)+(p?': '+esc(pname(p)):'')+'</b><div class="dim small">'+a.left+' wk left · '+Math.round(agendaChance(a)*100)+'% success</div>'+bar(a.tot-a.left,a.tot)+'</div><button class="btn xs ghost" data-a="dropAgenda" data-x="'+a.id+'" aria-label="Cancel pursuit">✕</button></div>':'';}).join('');
+ const opps=my.opps.slice().sort((a,b)=>a.exp-b.exp);
+ h+=sec('YOUR AGENDA',items+(my.agenda.length<slots?'<button class="btn sm office-pursuit" data-a="agendaPick">+ New pursuit ('+(slots-my.agenda.length)+' free)</button>':'')+(opps.length?'<h4 class="office-subheading">OPPORTUNITIES · '+opps.length+'</h4>'+opps.slice(0,2).map(officeOppRow).join('')+(opps.length>2?officeButton('officeReport','All opportunities ('+opps.length+')','opportunities'):''):'')+officeDeep(),my.agenda.length+'/'+slots);
+ const msgs=my.inbox.filter(m=>m.done).slice().sort((a,b)=>Number(!b.read)-Number(!a.read)||b.t-a.t||b.pri-a.pri),log=my.log.slice(0,7);
+ const msg=m=>msgRow(m)+(m.kind==='dec'&&m.result?'<div class="small dim office-outcome">'+esc(m.result)+'</div>':'');
+ h+=sec('CLUB DISPATCHES',(msgs.length?msgs.slice(0,2).map(msg).join(''):'<div class="small dim">No reports yet.</div>')+officeButton('inbox','Inbox ('+msgs.filter(m=>!m.read).length+' unread)')+(log.length?'<h4 class="office-subheading">STAFF ROOM</h4>'+log.slice(0,2).map(officeLogRow).join('')+officeButton('officeReport','Staff report','staff'):'')+officeButton('sub','Club organisation','club','staff'));
+ return '<div class="office-home">'+h+'</div>';
 }
 function formStr(f){ return '<span class="form">'+(f||[]).slice(-5).map(x=>`<i class="f${x}">${x}</i>`).join('')+'</span>'; }
 function msgRow(m){
   const p=m.from&&S.P[m.from];
-  return `<div class="row click ${m.read?'':'unread'}" data-a="msg" data-x="${m.id}">${p?face(p,30):'<span class="ph"></span>'}<div class="grow"><b>${esc(m.title)}</b><div class="dim small">${p?esc(pname(p))+' · ':''}${!m.done?`<span class="warn">Decide within ${Math.max(0,m.exp-S.t)} wk</span>`:'Wk '+m.w+', '+seasonLabel(m.y)}</div></div><span class="chev">›</span></div>`;
+  return `<button class="row office-row ${m.read?'':'unread'}" data-a="msg" data-x="${esc(m.id)}">${p?face(p,30):'<span class="ph"></span>'}<span class="grow"><b>${esc(m.title)}</b><span class="dim small office-line">${p?esc(pname(p))+' · ':''}${!m.done?`<span class="warn">${m.exp<=S.t?'Due now · default on Continue':'Decide within '+(m.exp-S.t)+' wk'}</span>`:'Wk '+m.w+', '+seasonLabel(m.y)}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
 }
 function spark(arr){ if(!arr||arr.length<2) return ''; const mn=Math.min(0,...arr), mx=Math.max(...arr,1); const W=300,H=50; const pts=arr.map((v,i)=>`${(i/(arr.length-1)*W).toFixed(1)},${(H-(v-mn)/(mx-mn)*H).toFixed(1)}`).join(' '); const zy=(H-(0-mn)/(mx-mn)*H).toFixed(1); return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${zy}" y2="${zy}" stroke="#ff5a5a" stroke-dasharray="3 3" stroke-width="1"/><polyline points="${pts}" fill="none" stroke="#ffd23f" stroke-width="2"/></svg>`; }
 
@@ -187,10 +205,10 @@ function vFac(){
   return h;
 }
 function vFin(){
-  const my=S.my,c=myClub(); let h='';
+  const my=S.my,c=myClub(); let h=''; const forecast=cashForecast();
   const wk=my.weekFin, cats=Object.keys(wk).sort((a,b)=>wk[b]-wk[a]);
-  h+=sec('CASH',`<div class="kv"><span>Club cash</span><b class="${my.cash<0?'bad':''}">${money(my.cash)}</b><span>Typical week</span><b>${money(projectedWeekly())}</b><span>Owner loans in</span><b>${money(my.ownerLoan||0)}</b><span>Club value (est.)</span><b>${money(clubValue())}</b></div>${spark(my.cashHist)}
-  <div class="ctl"><button class="btn sm" data-a="inject">Invest personal funds</button>${(my.ownerLoan||0)>0?`<button class="btn sm ghost" data-a="withdraw">Repay owner loan</button>`:''}</div>${my.admin?'<div class="bad">IN ADMINISTRATION</div>':''}`);
+  h+=sec('CASH',`<div class="kv"><span>Club cash</span><b class="${my.cash<0?'bad':''}">${money(my.cash)}</b><span>Forecast income</span><b>${money(forecast.inc)}/wk</b><span>Forecast outgoings</span><b>${money(forecast.expenses)}/wk</b><span>Typical week (net)</span><b class="${forecast.net<0?'bad':'good'}">${money(forecast.net)}</b><span>Construction included</span><b>${money(forecast.out.Construction)}/wk</b><span>Owner loans in</span><b>${money(my.ownerLoan||0)}</b><span>Club value (est.)</span><b>${money(clubValue())}</b></div>${spark(my.cashHist)}
+  <div class="small dim">Season-average league gates; current wages, debt and construction. Excludes transfers, cup windfalls and new commitments.</div><div class="ctl"><button class="btn sm" data-a="inject">Invest personal funds</button>${(my.ownerLoan||0)>0?`<button class="btn sm ghost" data-a="withdraw">Repay owner loan</button>`:''}</div>${my.admin?'<div class="bad">IN ADMINISTRATION</div>':''}`);
   h+=sec('LAST WEEK',`<table class="tbl">${cats.map(k=>`<tr><td>${k}</td><td class="r ${wk[k]<0?'bad':'good'}">${money(wk[k])}</td></tr>`).join('')}<tr><td><b>Net</b></td><td class="r"><b>${money(weeklyNet())}</b></td></tr></table>`);
   const f=my.fin, fc=Object.keys(f).sort((a,b)=>f[b]-f[a]);
   h+=sec('THIS SEASON',`<table class="tbl">${fc.map(k=>`<tr><td>${k}</td><td class="r ${f[k]<0?'bad':'good'}">${money(f[k])}</td></tr>`).join('')}<tr><td><b>Net</b></td><td class="r"><b>${money(sum(Object.values(f)))}</b></td></tr></table>`);

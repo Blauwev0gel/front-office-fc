@@ -1,6 +1,18 @@
 /* ================= MODALS & ACTIONS ================= */
-function openModal(html,cls=''){ const m=$('#modal'); m.className='open '+cls; m.innerHTML=`<div class="mbox">${html}</div>`; m.scrollTop=0; const b=m.querySelector('.mbox'); if(b) b.scrollTop=0; }
-function closeModal(){ const m=$('#modal'); m.className=''; m.innerHTML=''; if(UI.match&&UI.match.timer){ clearInterval(UI.match.timer); } UI.match=null; }
+function openModal(html,cls=''){
+ const m=$('#modal'),active=document.activeElement;
+ if(!m.classList.contains('open')&&active&&active.dataset.a)UI.modalOpener={...active.dataset};
+ if(m.classList.contains('office-modal')&&!cls)cls='office-modal';
+ m.className='open '+cls;
+ m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
+ m.scrollTop=0; const b=m.querySelector('.mbox');
+ if(b){b.scrollTop=0;const title=b.querySelector('.mt');if(title){title.id='modal-title';b.setAttribute('aria-labelledby',title.id);}b.focus({preventScroll:true});}
+}
+function closeModal(){
+ const m=$('#modal'),opener=UI.modalOpener; m.className=''; m.innerHTML='';UI.modalOpener=null;
+ if(UI.match&&UI.match.timer){ clearInterval(UI.match.timer); } UI.match=null;
+ if(opener)requestAnimationFrame(()=>{if(m.classList.contains('open'))return;const el=Array.from(document.querySelectorAll('#app [data-a]')).find(e=>e.dataset.a===opener.a&&(e.dataset.x||'')===(opener.x||'')&&(e.dataset.y||'')===(opener.y||''));if(el)el.focus({preventScroll:true});});
+}
 function toast(t){ const el=$('#toast'); el.textContent=t; el.className='show'; clearTimeout(toast._t); toast._t=setTimeout(()=>el.className='',2200); }
 function mhead(t,sub){ return `<div class="mhead"><div><div class="mt">${t}</div>${sub?`<div class="dim small">${sub}</div>`:''}</div><button class="x" data-a="close">✕</button></div>`; }
 function confirmBox(title,body,act,x,y,label){ openModal(mhead(title)+`<div class="mbody">${body}</div><div class="mfoot"><button class="btn ghost" data-a="close">Cancel</button><button class="btn" data-a="${act}" data-x="${x||''}" data-y="${y||''}">${label||'Confirm'}</button></div>`); }
@@ -75,7 +87,7 @@ function showPlayer(id){
   const p=S.PL[id]; if(!p) return; const mine=p.club===S.my.club; const c=p.club?S.C[p.club]:null;
   const est=mine?Math.round(p.ab):scoutEst(p);
   let h=mhead(esc(pname(p)),POSN[p.pos]+' · '+age(p)+' · '+(c?esc(c.name):p.acad?'Academy '+groupOf(p).k:'Free agent'));
-  h+=`<div class="mbody"><div class="kv"><span>Ability</span><b class="${abCls(est)}">${mine?est:'~'+est} ${c?stars(est,c.div):''}</b><span>Potential (scouts)</span><b>${mine?(staff('youth')||staff('manager')?'~'+Math.round(p.pot+(hrand(p.id+'pp')*2-1)*(22-skillOf('manager'))*0.4):'?'):'~'+scoutPot(p)}</b><span>Personality</span><b>${p.pers}</b><span>Morale</span><b>${moodIcon(p.mor)} ${Math.round(p.mor)}</b><span>Wage</span><b>${money(p.wage)}/wk</b><span>Contract</span><b>${p.con} yr</b><span>Value</span><b>${money(valueFor(p))}</b><span>This season</span><b>${p.sApps} apps, ${p.sGls} gls</b><span>Career</span><b>${p.apps} apps, ${p.gls} gls</b>${mine?`<span>For us</span><b>${p.ca} apps, ${p.cg} gls</b>`:''}</div>${p.loc?'<div>⌂ Local lad</div>':''}${p.yth?'<div>✦ Academy graduate</div>':''}${p.kin?'<div class="warn">Your own flesh and blood.</div>':''}${playerDeep(p)}`;
+  h+=`<div class="mbody"><div class="kv"><span>Ability</span><b class="${abCls(est)}">${mine?est:'~'+est} ${c?stars(est,c.div):''}</b><span>Potential (scouts)</span><b>${mine?(staff('youth')||staff('manager')?'~'+Math.round(p.pot+(hrand(p.id+'pp')*2-1)*(22-skillOf('manager'))*0.4):'?'):'~'+scoutPot(p)}</b><span>Personality</span><b>${p.pers}</b><span>Morale</span><b>${moodIcon(p.mor)} ${Math.round(p.mor)}</b><span>Wage</span><b>${money(p.wage)}/wk</b><span>Contract</span><b>${p.con} yr</b><span>Value</span><b>${money(valueFor(p))}</b><span>This season</span><b>${p.sApps} apps, ${p.sGls} gls</b><span>Career</span><b>${p.apps} apps, ${p.gls} gls</b>${mine?`<span>For us</span><b>${p.ca} apps, ${p.cg} gls</b>`:''}</div>${p.loc?'<div>⌂ Local lad</div>':''}${p.acad?'<div>✦ Academy scholar</div>':p.yth?'<div>✦ Academy graduate</div>':''}${p.kin?'<div class="warn">Your own flesh and blood.</div>':''}${playerDeep(p)}`;
   if(mine){ h+=`<h4>Chairman's word to the DoF</h4><div class="ctl"><button class="btn sm ${p.flag==='keep'?'on':''}" data-a="pflag" data-x="${id}" data-y="keep">Untouchable</button><button class="btn sm ${!p.flag||p.flag==='unhappy'?'on':''}" data-a="pflag" data-x="${id}" data-y="">DoF decides</button><button class="btn sm ${p.flag==='list'?'on':''}" data-a="pflag" data-x="${id}" data-y="list">Sell him</button></div><div class="ctl"><button class="btn sm ghost" data-a="encourage" data-x="${id}" ${p.enc>S.t?'disabled':''}>Have a word (morale)</button></div>`; }
   h+='</div>'; openModal(h);
 }
@@ -192,9 +204,9 @@ function showAGM(){
     ${Object.entries(MANDATES.manager.obj.opts).map(([k,n])=>`<button class="choice" data-a="agmObj" data-x="${k}"><b>${n}</b><span>${k==='promotion'?'Board and fans expect a top-three finish':k==='tophalf'?'Steady progress':k==='survive'?'Low expectations, less pressure':'Youngsters get minutes; results may suffer'}</span></button>`).join('')}</div>`;
   }
   else if(A.step===3){
-    const sug=agmBudgetSuggestion(); UI.agmc.t=UI.agmc.t??sug.t; UI.agmc.w=UI.agmc.w??sug.w;
+    const sug=agmBudgetSuggestion(UI.agmc.obj||my.man.manager.obj,UI.agmc.div||0); UI.agmc.t=UI.agmc.t??sug.t; UI.agmc.w=UI.agmc.w??sug.w;
     const fd=staff('finance');
-    h+=`<p>${fd?esc(pname(fd))+' ('+MANDATES.finance.stance.opts[my.man.finance.stance]+')':'The accountants'} recommend: transfers ${money(sug.t)}, wages ${money(sug.w)}/wk. Current wage bill ${money(playerWages(myClub()))}/wk. Cash ${money(my.cash)}.</p>
+    h+=`<p>${fd?esc(pname(fd))+' ('+MANDATES.finance.stance.opts[my.man.finance.stance]+')':'The accountants'} recommend: transfers ${money(sug.t)}, wages ${money(sug.w)}/wk. Current wage bill ${money(playerWages(myClub()))}/wk. Cash ${money(my.cash)}.</p>${sug.academyCount?`<p class="small dim">Academy: ${sug.academyCount} assessed professional candidates, ${money(sug.academyWage)}/wk combined. The recommendation allows up to ${money(Math.round(sug.reserve))}/wk for them where sustainable. Contracts are decided after you approve the wage budget.</p>`:''}
     <div class="budget"><div>Transfer budget <b>${money(UI.agmc.t)}</b></div><div class="ctl"><button class="btn xs" data-a="agmB" data-x="t" data-y="-1">−</button><button class="btn xs" data-a="agmB" data-x="t" data-y="1">+</button></div>
     <div>Wage budget <b>${money(UI.agmc.w)}/wk</b></div><div class="ctl"><button class="btn xs" data-a="agmB" data-x="w" data-y="-1">−</button><button class="btn xs" data-a="agmB" data-x="w" data-y="1">+</button></div></div>
     <p class="dim small">Budgets are not cash: overspending them drains the bank. The DoF works within them; you can still invest personal money any time.</p></div><div class="mfoot"><button class="btn" data-a="agmFinish">Close the meeting & start the season</button></div>`;
@@ -215,7 +227,7 @@ function showMenu(){
 function saveLabel(){ return myClub().name+' · '+seasonLabel(S.year)+' wk '+S.week+' · '+DIVN[myClub().div]; }
 function saveTo(key){ try{ const data=JSON.stringify({...S,label:saveLabel()}); localStorage.setItem(key,data); return true; }catch(e){ toast('Save failed (storage full?)'); return false; } }
 function autosave(){ if(S&&S.my&&!S.my.gameOver) saveTo('nm_auto'); }
-function loadState(obj){ S=obj; delete S.label; UI.tab='office'; UI.div=null; S.opt=S.opt||{speed:3,quick:false}; migrate(); render(); }
+function loadState(obj){ S=obj; delete S.label; if(S.my){S.my.agenda=(S.my.agenda||[]).filter(a=>a.k!=='deptVisit');for(const m of S.my.inbox||[])if(m.tpl==='deptVisitResult'&&!m.done){m.done=true;m.chosen=m.def??1;m.result='Review withdrawn in this edition; no expenditure authorised.';}} UI.tab='office'; UI.div=null; S.opt=S.opt||{speed:3,quick:false}; migrate(); render(); }
 function loadFrom(key){ try{ const r=localStorage.getItem(key); if(!r){ toast('Nothing saved there.'); return false; } loadState(JSON.parse(r)); return true; }catch(e){ toast('Load failed.'); return false; } }
 function showHelp(){
   openModal(mhead('HOW TO PLAY')+`<div class="mbody help">
@@ -247,7 +259,7 @@ const ACT={
  dropAgenda:d=>{ S.my.agenda=S.my.agenda.filter(a=>a.id!==d.x); render(); },
  opp:d=>showOpp(d.x), oppYes:d=>{ UI.vote=null; takeOpp(d.x); if(!UI.vote) closeModal(); render(); }, oppNo:d=>{ S.my.opps=S.my.opps.filter(o=>o.id!==d.x); closeModal(); render(); },
  paper:d=>showPaper(+d.x), msg:d=>showMsg(d.x), inbox:()=>showInbox(),
- choose:d=>{ resolveMsg(d.x,+d.y); showMsg(d.x); render(); },
+ choose:d=>{ resolveMsg(d.x,+d.y); autosave(); showMsg(d.x); render(); },
  person:d=>showPerson(d.x), pact:d=>personAct(d.x,d.y),
  sackDo:d=>{ sackStaff(d.x); closeModal(); UI.tab='club'; UI.sub.club='staff'; render(); },
  buySh:d=>{ const [pct,price,hook]=d.y.split('|'); const id=d.x; const my=S.my; if(my.wealth<+price){ toast('Not enough personal wealth.'); return; } wealth(-price); my.shares[id]-=+pct; my.shares[my.owner]+=+pct; if(my.shares[id]<=0.01){ delete my.shares[id]; } if(hook){ my.hooks=my.hooks.filter(x=>x!==id); addMem(S.P[id],-35,'Forced to sell to the chairman'); my.secrets++; } else addMem(S.P[id],3,'Fair deal on shares'); addTimeline('Bought '+pct+'% of the club from '+pname(S.P[id])+'.'); closeModal(); toast('You now hold '+myShare().toFixed(1)+'%.'); render(); },
@@ -325,3 +337,14 @@ function showGameOver(){
 /* ---------- event wiring ---------- */
 document.addEventListener('click',e=>{ const el=e.target.closest('[data-a]'); if(!el||el.tagName==='SELECT') return; if(el.disabled) return; const f=ACT[el.dataset.a]; if(f){ e.preventDefault(); f(el.dataset,el); } });
 document.addEventListener('change',e=>{ const el=e.target; if(el.tagName==='SELECT'&&el.dataset.a&&ACT[el.dataset.a]) ACT[el.dataset.a](el.dataset,el); });
+document.addEventListener('keydown',e=>{
+ const m=$('#modal');if(!m.classList.contains('open'))return;
+ if(e.key==='Escape'&&m.classList.contains('office-modal')){e.preventDefault();ACT.close();return;}
+ if(e.key!=='Tab')return;
+ const items=Array.from(m.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href],[tabindex="0"]')).filter(el=>el.getClientRects().length);
+ const first=items[0],last=items[items.length-1];
+ if(!first){e.preventDefault();return;}
+ if(e.shiftKey&&(document.activeElement===first||document.activeElement===m.querySelector('.mbox'))){e.preventDefault();last.focus();}
+ else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===m.querySelector('.mbox'))){e.preventDefault();first.focus();}
+});
+ACT.officeReport=d=>officeReport(d.x);

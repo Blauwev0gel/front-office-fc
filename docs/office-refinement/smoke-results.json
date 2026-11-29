@@ -1,0 +1,180 @@
+{
+  "results": [
+    {
+      "reference": "Claude latest, same saved state",
+      "height": 1311
+    },
+    {
+      "label": "before",
+      "width": 360,
+      "page": 360,
+      "height": 946,
+      "gazette": 255.96875,
+      "folds": 3,
+      "small": [
+        "Money ›",
+        "+ New pursuit (3 free)",
+        "Inbox · 4 unread ›",
+        "Club organisation ›",
+        "OFFICE",
+        "CLUB",
+        "LEAGUE",
+        "POWER!",
+        "DYNASTY"
+      ]
+    },
+    {
+      "label": "after",
+      "width": 360,
+      "page": 360,
+      "height": 988,
+      "gazette": 301.578125,
+      "folds": 0,
+      "small": []
+    },
+    {
+      "label": "before",
+      "width": 390,
+      "page": 390,
+      "height": 926,
+      "gazette": 235.265625,
+      "folds": 3,
+      "small": [
+        "Money ›",
+        "+ New pursuit (3 free)",
+        "Inbox · 4 unread ›",
+        "Club organisation ›",
+        "OFFICE",
+        "CLUB",
+        "LEAGUE",
+        "POWER!",
+        "DYNASTY"
+      ]
+    },
+    {
+      "label": "after",
+      "width": 390,
+      "page": 390,
+      "height": 967,
+      "gazette": 280.875,
+      "folds": 0,
+      "small": []
+    },
+    {
+      "label": "before",
+      "width": 640,
+      "page": 640,
+      "height": 908,
+      "gazette": 235.265625,
+      "folds": 3,
+      "small": [
+        "Money ›",
+        "+ New pursuit (3 free)",
+        "Inbox · 4 unread ›",
+        "Club organisation ›",
+        "OFFICE",
+        "CLUB",
+        "LEAGUE",
+        "POWER!",
+        "DYNASTY"
+      ]
+    },
+    {
+      "label": "after",
+      "width": 640,
+      "page": 640,
+      "height": 950,
+      "gazette": 280.875,
+      "folds": 0,
+      "small": []
+    },
+    {
+      "action": "Match preview, keyboard focus and Escape",
+      "pass": true
+    },
+    {
+      "note": "Money route opened; heading differs"
+    },
+    {
+      "action": "Money, Gazette, agenda picker and Office navigation",
+      "pass": true
+    },
+    {
+      "action": "All six actual department requests remain accessible",
+      "pass": true
+    },
+    {
+      "scenarios": [
+        {
+          "name": "new club",
+          "first": "THIS WEEKW1",
+          "height": 967
+        },
+        {
+          "name": "quiet preseason",
+          "first": "THIS WEEKW1",
+          "height": 967
+        },
+        {
+          "name": "busy summer",
+          "first": "THIS WEEKW1",
+          "height": 1193
+        },
+        {
+          "name": "imminent fixture",
+          "first": "THIS WEEKW6",
+          "height": 1079
+        },
+        {
+          "name": "cash crisis",
+          "first": "AWAITING YOUR DECISION1",
+          "height": 1116
+        },
+        {
+          "name": "multiple requests",
+          "first": "AWAITING YOUR DECISION6",
+          "height": 1415
+        },
+        {
+          "name": "academy report",
+          "first": "THIS WEEKW1",
+          "height": 1089
+        },
+        {
+          "name": "late season",
+          "first": "THIS WEEKW40",
+          "height": 1079
+        },
+        {
+          "name": "professional facilities",
+          "first": "THIS WEEKW1",
+          "height": 967
+        },
+        {
+          "name": "dynasty context",
+          "first": "THIS WEEKW1",
+          "height": 967
+        },
+        {
+          "name": "AGM",
+          "first": "THIS WEEKW1",
+          "height": 1017
+        }
+      ],
+      "scope": "Controlled UI states, not simulated career outcomes"
+    },
+    {
+      "action": "Directors box buttons and immediate save",
+      "pass": true
+    },
+    {
+      "action": "Decision resolution/save, Continue one week, reload existing save",
+      "pass": true
+    },
+    {
+      "action": "Actual staff report after two weeks and short viewport",
+      "pass": true
+    }
+  ],
+  "errors": []
+}

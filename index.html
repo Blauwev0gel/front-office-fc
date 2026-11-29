@@ -969,6 +969,7 @@ function seasonEnd(){
 }
 function playerSeasonEnd(){
   const my=S.my, c=myClub();
+  for(const p of squadPlayers(c))if(p.loan){phist(p,'Returned from a loan spell at '+(S.C[p.loan]?.name||'another club'));p.loan=null;}
   for(const id of Object.keys(S.PL)){
     const p=S.PL[id]; if(p.acad) continue; const a=age(p);
     const retire=a>=38||(a>=33&&chance((a-32)*0.18))||(!p.club&&(a>=31||p.ab<25)&&chance(0.5));
@@ -1006,7 +1007,8 @@ function playerSeasonEnd(){
   // free agent pool refresh
   while(S.fa.length>160){ const id=S.fa.shift(); delete S.PL[id]; }
   for(let i=0;i<40;i++){ const p=genPlayer(ri(28,64),pick(POS)); p.con=0; S.fa.push(p.id); }
-  youthIntake();
+  // Preserve the cohort until the new season's wage budget is approved.
+  my.org.reviewYear=S.year;
 }
 function youthIntake(){
   const my=S.my,c=myClub(); const y=staff('youth');
@@ -1678,15 +1680,18 @@ function execVote(v){
 }
 
 /* ================= AGM ================= */
-function agmBudgetSuggestion(){
+function agmBudgetSuggestion(obj=S.my.man.manager.obj,dividend=0){
   const my=S.my,c=myClub(); const st=my.man.finance.stance;
   const f={prudent:0.2,balanced:0.35,bold:0.6}[st];
   const fc=cashForecast(), commitments=sum(my.projects,p=>Math.max(0,p.cost-p.paid));
-  const free=Math.max(0,my.cash-commitments-8*Math.max(0,-fc.net+fc.out.Construction));
+  const free=Math.max(0,my.cash-dividend-commitments-8*Math.max(0,-fc.net+fc.out.Construction));
   const t=Math.max(0,Math.floor(free*f/5000)*5000);
   const ceiling=Math.min(fc.inc*{prudent:0.55,balanced:0.65,bold:0.8}[st],fc.inc-(fc.expenses-fc.out['Player wages']));
-  const w=Math.ceil(Math.max(playerWages(c),ceiling)/100)*100;
-  return {t,w};
+  const candidates=academyContractCandidates(obj),academyWage=sum(candidates,graduateWage);
+  const current=playerWages(c),sustainable=Math.max(0,Math.min(fc.net,free/46));
+  const reserve=Math.min(academyWage,sustainable);
+  const w=Math.max(Math.ceil(current/100)*100,Math.floor(Math.max(ceiling,current+reserve)/100)*100);
+  return {t,w,academyWage,academyCount:candidates.length,reserve};
 }
 function agmConfidence(){
   const my=S.my; let yes=myShare(); const rows=[];
@@ -1698,6 +1703,7 @@ function finishAGM(ch){
   my.budget.transfer=ch.t; my.budget.wage=ch.w;
   if(ch.obj){ const old=my.man.manager.obj; my.man.manager.obj=ch.obj; const m=staff('manager'); if(m&&ch.obj==='promotion'){ const r=teamRating(myClub()); const rank=S.L[myClub().div].clubs.map(id=>teamRating(S.C[id]).overall).filter(x=>x>r.overall).length; if(rank>6) addMem(m,-6,'Unrealistic expectations'); } }
   if(ch.div>0) payDividend(ch.div);
+  if(my.org?.reviewYear!=null){youthIntake(my.org.reviewYear);academyIntake();}
   my.pending=my.pending.filter(x=>x!=='agm'); my.agm=null;
   // Start-of-season staff note
   inform('finance','Season '+S.year+'/'+String(S.year+1).slice(2)+' budget','Transfer budget '+money(ch.t)+', wage budget '+money(ch.w)+'/wk. Recruitment will work within this; the summer window runs to week 5.',2);
@@ -2268,9 +2274,9 @@ function showAGM(){
     ${Object.entries(MANDATES.manager.obj.opts).map(([k,n])=>`<button class="choice" data-a="agmObj" data-x="${k}"><b>${n}</b><span>${k==='promotion'?'Board and fans expect a top-three finish':k==='tophalf'?'Steady progress':k==='survive'?'Low expectations, less pressure':'Youngsters get minutes; results may suffer'}</span></button>`).join('')}</div>`;
   }
   else if(A.step===3){
-    const sug=agmBudgetSuggestion(); UI.agmc.t=UI.agmc.t??sug.t; UI.agmc.w=UI.agmc.w??sug.w;
+    const sug=agmBudgetSuggestion(UI.agmc.obj||my.man.manager.obj,UI.agmc.div||0); UI.agmc.t=UI.agmc.t??sug.t; UI.agmc.w=UI.agmc.w??sug.w;
     const fd=staff('finance');
-    h+=`<p>${fd?esc(pname(fd))+' ('+MANDATES.finance.stance.opts[my.man.finance.stance]+')':'The accountants'} recommend: transfers ${money(sug.t)}, wages ${money(sug.w)}/wk. Current wage bill ${money(playerWages(myClub()))}/wk. Cash ${money(my.cash)}.</p>
+    h+=`<p>${fd?esc(pname(fd))+' ('+MANDATES.finance.stance.opts[my.man.finance.stance]+')':'The accountants'} recommend: transfers ${money(sug.t)}, wages ${money(sug.w)}/wk. Current wage bill ${money(playerWages(myClub()))}/wk. Cash ${money(my.cash)}.</p>${sug.academyCount?`<p class="small dim">Academy: ${sug.academyCount} assessed professional candidates, ${money(sug.academyWage)}/wk combined. The recommendation allows up to ${money(Math.round(sug.reserve))}/wk for them where sustainable. Contracts are decided after you approve the wage budget.</p>`:''}
     <div class="budget"><div>Transfer budget <b>${money(UI.agmc.t)}</b></div><div class="ctl"><button class="btn xs" data-a="agmB" data-x="t" data-y="-1">−</button><button class="btn xs" data-a="agmB" data-x="t" data-y="1">+</button></div>
     <div>Wage budget <b>${money(UI.agmc.w)}/wk</b></div><div class="ctl"><button class="btn xs" data-a="agmB" data-x="w" data-y="-1">−</button><button class="btn xs" data-a="agmB" data-x="w" data-y="1">+</button></div></div>
     <p class="dim small">Budgets are not cash: overspending them drains the bank. The DoF works within them; you can still invest personal money any time.</p></div><div class="mfoot"><button class="btn" data-a="agmFinish">Close the meeting & start the season</button></div>`;
@@ -3226,34 +3232,40 @@ function releaseYouth(p,why){ const my=S.my; my.org.acad=my.org.acad.filter(x=>x
 function graduateWage(p){return Math.max(80,Math.round(wageFor(p.ab)*.6/10)*10);}
 function promoteYouth(p){ const my=S.my,c=myClub(); my.org.acad=my.org.acad.filter(x=>x!==p.id); p.acad=false; addToClub(p,c); p.yth=true; p.con=3; p.wage=graduateWage(p);p.yTotal=(p.yTotal||0)+(p.yApps||0);p.yTotalGoals=(p.yTotalGoals||0)+(p.yGls||0);p.yApps=0;p.yGls=0;p.mentor=null;phist(p,'Signed a first professional contract with '+c.name); my.org.alumni.unshift({pid:p.id,n:pname(p),y:S.year,how:'graduated',a:age(p)}); if(my.org.alumni.length>80) my.org.alumni.pop(); my.org.kpi.grad=(my.org.kpi.grad||0)+1; idnAdd('youth',1.5); return p; }
 /* season-end academy decisions (replaces the old one-shot intake) */
-function youthIntake(){
-  const my=S.my,c=myClub(),org=my.org; const focus=my.man.youth.focus; const y=staff('youth');
-  const out={grad:[],sch:[],rel:[],blocked:0};
-  for(const p of squadPlayers(c)) if(p.loan){ phist(p,'Returned from a loan spell at '+(S.C[p.loan]?S.C[p.loan].name:'another club')); p.loan=null; }
-  const dl=divLevel(c.div);let slots=1+Math.floor(c.fac.academy/2)+(focus==='fast'?1:0);
-  const formation=FORMS[staff('manager')?.form||'4-4-2'];
-  const positionalNeed=p=>Math.max(0,formation[p.pos]+1-squadPlayers(c).filter(x=>x.pos===p.pos&&!x.loan&&x.con>0).length);
-  const priority=p=>scoutEst(p)+Math.min(10,Math.max(0,scoutPot(p)-scoutEst(p)))*.3+positionalNeed(p)*3+(focus==='fast'?scoutEst(p)*.12:0);
-  for(const p of acadPlayers().sort((a,b)=>priority(b)-priority(a))){
-    const na=age(p)+1; const est=scoutEst(p), pe=scoutPot(p);
+function academyGraduationSlots(){return 1+Math.floor(myClub().fac.academy/2)+(S.my.man.youth.focus==='fast'?1:0);}
+function academyPositionalNeed(p){const c=myClub(),f=FORMS[staff('manager')?.form||'4-4-2'];return Math.max(0,f[p.pos]+1-squadPlayers(c).filter(x=>x.pos===p.pos&&!x.loan&&x.con>0).length);}
+function academyProfessionalPath(p,na=age(p),obj=S.my.man.manager.obj){
+ const c=myClub(),focus=S.my.man.youth.focus,dl=divLevel(c.div),est=scoutEst(p),pe=scoutPot(p),need=academyPositionalNeed(p);
+ if(na<17||(na<19&&est<fringeLevel(p.pos)-(focus==='fast'?3:0)))return false;
+ return est>=Math.max(dl-15,fringeLevel(p.pos)-3-(focus==='fast'?2:0)-(hasDoc('academy')?1:0)-Math.min(4,need*2))||(na>=19&&pe>=dl+3&&est>=dl-15&&(need>0||obj==='youth'||c.sq.length<24));
+}
+function academyPriority(p){const est=scoutEst(p);return est+Math.min(10,Math.max(0,scoutPot(p)-est))*.3+academyPositionalNeed(p)*3+(S.my.man.youth.focus==='fast'?est*.12:0);}
+function academyContractCandidates(obj=S.my.man.manager.obj){
+ if(S.my.org.reviewYear==null||!staff('youth'))return [];
+ return acadPlayers().filter(p=>academyProfessionalPath(p,age(p),obj)).sort((a,b)=>academyPriority(b)-academyPriority(a)).slice(0,Math.max(0,Math.min(academyGraduationSlots(),28-myClub().sq.length)));
+}
+function youthIntake(reviewYear=S.year-1){
+  const my=S.my,c=myClub(),org=my.org,focus=my.man.youth.focus,y=staff('youth');
+  const out={grad:[],sch:[],rel:[],blocked:0};const dl=divLevel(c.div);let slots=academyGraduationSlots();
+  for(const p of acadPlayers().sort((a,b)=>academyPriority(b)-academyPriority(a))){
+    const na=age(p);const est=scoutEst(p),pe=scoutPot(p);
     if(na>=19||(na>=17&&est>=fringeLevel(p.pos)-(focus==='fast'?3:0))){
-      const near=est>=Math.max(dl-15,fringeLevel(p.pos)-3-(focus==='fast'?2:0)-(hasDoc('academy')?1:0)-Math.min(4,positionalNeed(p)*2));
-      const pathway=near||(na>=19&&pe>=dl+3&&est>=dl-15&&(positionalNeed(p)>0||my.man.manager.obj==='youth'||c.sq.length<24));
+      const pathway=academyProfessionalPath(p,na);
       const affordable=c.sq.length<28&&playerWages(c)+graduateWage(p)<=my.budget.wage&&discretionaryCash()>=graduateWage(p)*8;
       if(y&&slots>0&&pathway&&affordable){promoteYouth(p);out.grad.push(p);slots--;continue;}
       if(na>=19){if(pathway&&!affordable)out.blocked++;releaseYouth(p,'Released by the academy — '+(!pathway?'no clear senior pathway':!affordable?'no affordable professional place':!y?'leadership vacant':'professional places filled'));out.rel.push(p);continue;}
     }
-    if(na===17){ const th=dl-9+(focus==='regional'?1:0)-(hasDoc('academy')?2:0)-(focus==='local'&&p.loc?2:0)-Math.min(2,positionalNeed(p)); if(pe>=th){ phist(p,'Awarded a scholarship'); out.sch.push(p); } else { releaseYouth(p,'Not offered a scholarship at 16'); out.rel.push(p);continue; } }
+    if(na===17){ const th=dl-9+(focus==='regional'?1:0)-(hasDoc('academy')?2:0)-(focus==='local'&&p.loc?2:0)-Math.min(2,academyPositionalNeed(p)); if(pe>=th){ phist(p,'Awarded a scholarship'); out.sch.push(p); } else { releaseYouth(p,'Not offered a scholarship at 16'); out.rel.push(p);continue; } }
     if(na<=17&&chance(0.25)){ const d=ri(-6,6); p.pot=clamp(softCap(p.pot+d),p.ab,97); if(d>=4) phist(p,'A growth spurt — coaches are excited'); if(d<=-4) phist(p,'Development has stalled'); }
     p.yTotal=(p.yTotal||0)+(p.yApps||0);p.yTotalGoals=(p.yTotalGoals||0)+(p.yGls||0);p.yLastGain=p.yStartEst==null?null:scoutEst(p)-p.yStartEst;p.yStart=p.ab;p.yStartEst=scoutEst(p);p.yApps=0;p.yGls=0;
   }
   // Do not release senior players merely to force space for academy graduates.
   const R=org.yres; const recs=Object.entries(R).map(([k,r])=>k+' W'+r.w+' D'+r.d+' L'+r.l).join(', ');
   const best=acadPlayers().sort((a,b)=>scoutPot(b)-scoutPot(a))[0];
-  inform('youth','Academy report '+seasonLabel(S.year),(y?pname(y):'The academy')+': '+(out.grad.length?'Professional contracts for '+out.grad.map(pname).join(', ')+'. ':'No graduates this year. ')+(out.sch.length?out.sch.length+' scholarships awarded. ':'')+(out.rel.length?out.rel.length+' released. ':'')+(out.blocked?out.blocked+' otherwise suitable prospect(s) lacked an affordable senior place. ':'')+(recs?'Results: '+recs+'. ':'')+(org.ycup&&org.ycup.won?'Youth Cup winners! ':'')+(best?'Brightest prospect: '+pname(best)+' ('+age(best)+', '+best.pos+').':''),2);
+  inform('youth','Academy report '+seasonLabel(reviewYear),(y?pname(y):'The academy')+': '+(out.grad.length?'Professional contracts for '+out.grad.map(pname).join(', ')+'. ':'No graduates this year. ')+(out.sch.length?out.sch.length+' scholarships awarded. ':'')+(out.rel.length?out.rel.length+' released. ':'')+(out.blocked?out.blocked+' otherwise suitable prospect(s) lacked an affordable senior place. ':'')+(recs?'Results: '+recs+'. ':'')+(org.ycup&&org.ycup.won?'Youth Cup winners! ':'')+(best?'Brightest prospect: '+pname(best)+' ('+age(best)+', '+best.pos+').':''),2);
   for(const p of out.grad) if(p.loc) wire(2,'Local lad '+pname(p)+' turns professional','An academy product signs his first contract.');
-  org.yhist.unshift({y:S.year,res:recs,grad:out.grad.map(pname),cup:org.ycup&&org.ycup.won?'Winners':org.ycup&&org.ycup.out!=null?CUP_ROUNDS[org.ycup.out]:'—'}); if(org.yhist.length>40) org.yhist.pop();
-  org.yres={};
+  org.yhist.unshift({y:reviewYear,res:recs,grad:out.grad.map(pname),cup:org.ycup&&org.ycup.won?'Winners':org.ycup&&org.ycup.out!=null?CUP_ROUNDS[org.ycup.out]:'—'}); if(org.yhist.length>40) org.yhist.pop();
+  org.yres={};delete org.reviewYear;
 }
 function academyIntake(){
   const org=S.my.org; const gs=groupsOn();if(!gs.length)return;
@@ -3445,7 +3457,7 @@ function orgSeasonEnd(){
   empCareers();
   org.kpi={};
 }
-function orgSeasonStart(){ if(!S.my.org) return; academyIntake(); }
+function orgSeasonStart(){ if(!S.my.org||S.my.org.reviewYear!=null)return; academyIntake(); }
 
 /* ---------- initialisation & migration ---------- */
 function initOrg(){

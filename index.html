@@ -812,12 +812,12 @@ function squadNeeds(c){
   const obj=S.my.man.manager.obj; const target=divLevel(c.div)+(obj==='promotion'?4:obj==='survive'?-2:obj==='youth'?-1:1);
   const out=[];
   for(const pos of POS){
-    const ps=squadPlayers(c).filter(p=>p.pos===pos).sort((a,b)=>b.ab-a.ab);
+    const ps=squadPlayers(c).filter(p=>p.pos===pos&&!p.loan).sort((a,b)=>b.ab-a.ab);
     const depth=f[pos]+(pos==='GK'?1:2);
     if(ps.length<depth) out.push({pos,gap:12+(depth-ps.length)*2,why:'depth',weak:ps.length?ps[ps.length-1].ab:20});
     else { const starters=ps.slice(0,f[pos]); const weak=starters[starters.length-1].ab; const gap=target-weak; if(gap>2) out.push({pos,gap,why:'quality',weak}); }
   }
-  return out.sort((a,b)=>b.gap-a.gap);
+  return out.sort((a,b)=>(b.gap+(b.pos===S.my.mgrReq?2:0))-(a.gap+(a.pos===S.my.mgrReq?2:0)));
 }
 function recruitmentLocal(p,c){return p.club?S.C[p.club]?.town===c.town||S.towns[S.C[p.club]?.town]?.reg===S.towns[c.town].reg:!!p.loc;}
 function findTargets(c,need){
@@ -1071,10 +1071,12 @@ function queueEvent(tpl,ctx){
 }
 function resolveMsg(id,idx){
   const m=S.my.inbox.find(x=>x.id===id); if(!m||m.done) return;
+  if(m.auto&&['dofSign','bid','deptRequest'].includes(m.tpl))idx=1;
+  if(m.auto&&m.tpl==='plan'&&S.my.auto[m.ctx.dept]==='consult')idx=1;
   m.done=true; m.chosen=idx; m.read=true;
   try{ const r=EV[m.tpl].fx(idx,m.ctx,m); m.result=r||'Done.'; }catch(e){ console.error(e); m.result='(The matter lapsed.)'; }
 }
-function inboxExpire(){ for(const m of S.my.inbox) if(!m.done&&m.kind==='dec'&&S.t>=m.exp){ resolveMsg(m.id,m.def); m.auto=true; } }
+function inboxExpire(){ for(const m of S.my.inbox) if(!m.done&&m.kind==='dec'&&S.t>=m.exp){ m.auto=true; resolveMsg(m.id,m.def); } }
 function pendingDecisions(){ return S.my.inbox.filter(m=>!m.done); }
 
 /* ================= DEPARTMENT PLANS (staff initiative) ================= */
@@ -1146,7 +1148,7 @@ function planPriority(r,p){
  case 'walking':v+=focus==='supporters'?12:0;break;
  case 'kidscamp':v+=focus==='schools'||focus==='grassroots'?12:0;break;
  }
- // Priorities vary with competence and character, without ignoring the chairman.
+ // Initiative frequency depends on skill; project priorities reflect need, mandate and personality.
  const disagreement=PHIL[r]&&h.phil!==focus;
  if(disagreement&&h.traits.includes('Stubborn'))v=5+(v-5)*0.7;
  if(h.traits.includes('Ambitious'))v+=p.cost/10000;
@@ -1568,7 +1570,7 @@ const EV={
  legend:{make:c=>({from:S.my.staff.manager,title:'A legend retires: '+c.n,body:c.n+' retires after '+c.apps+' appearances for the club. The supporters want to give him a proper send-off.',choices:[{t:'Testimonial match',tip:'Gate money to the player, fans love it'},{t:'Offer a coaching role',tip:'Academy and identity boost, wages'},{t:'A handshake and a watch',tip:'Cheap; fans grumble'}],def:0}),
   fx:(i,c)=>{ if(i===0){ fans(6); prestige(2); addTimeline('Testimonial for club legend '+c.n+'.'); return 'A packed, emotional night.'; } if(i===1){ S.my.mods.youthQ+=1; idnAdd('youth',5); book('Staff wages',-15000); addTimeline(c.n+' joined the academy coaching staff.'); return c.n+' will coach the youngsters.'; } fans(-4); return 'A low-key farewell. Some felt he deserved more.'; }},
  plan:{make:c=>{ const P=(PLANS[c.dept]||[]).find(x=>x.k===c.k),s=staff(c.dept);if(!P||!s)return null;const consult=S.my.auto[c.dept]==='consult';return {from:s.id,dept:c.dept,title:'Proposal: '+P.n,body:'"'+P.d+'" Cost '+money(c.cost)+', '+P.wk+' weeks.'+(c.fdObj?' Finance warns that this would use the operating reserve.':'')+(consult||c.fdObj?' No expenditure without your approval.':' The department recommends proceeding.'),choices:[{t:'Approve',tip:'Department starts work'},{t:'Not now',tip:'Keep the funds available'}],def:consult||c.fdObj?1:0,exp:2}; },
- fx:(i,c,m)=>{const h=staff(c.dept),p=(PLANS[c.dept]||[]).find(x=>x.k===c.k);if(i===0){if(!h||(c.head&&h.id!==c.head)||!p||planCost(p)>c.cost||((m?.auto||S.t>=m?.exp)&&planCost(p)>autonomousCash())||!startPlan(c.dept,c.k))return 'Circumstances changed; no expenditure authorised.';addMem(h,2,'Chairman backed my plans',true);return 'Approved.';}if(h)addMem(h,-3,'Chairman shelved my plan');return 'Shelved.'; }},
+ fx:(i,c,m)=>{const h=staff(c.dept),p=(PLANS[c.dept]||[]).find(x=>x.k===c.k);if(i===0){if(!h||(c.head&&h.id!==c.head)||!p||planCost(p)>c.cost||(m?.auto&&planCost(p)>autonomousCash())||!startPlan(c.dept,c.k))return 'Circumstances changed; no expenditure authorised.';addMem(h,2,'Chairman backed my plans',true);return 'Approved.';}if(h)addMem(h,-3,'Chairman shelved my plan');return 'Shelved.'; }},
  clash:{make:()=>{ const m=staff('manager'),d=staff('dof'); if(!m||!d) return null; return {from:m.id,title:'Manager and DoF at war',body:pname(m)+' and '+pname(d)+' are no longer speaking. The manager says recruitment ignores his needs; the DoF says the manager wants "his own players, whatever the cost". Staff are taking sides.',choices:[{t:'Back the manager',tip:'DoF switches to manager\'s philosophy'},{t:'Back the Director of Football',tip:'Manager is told to work with what he gets'},{t:'Bang heads together',tip:'Charisma check'}],def:2}; },
   fx:(i)=>{ const m=staff('manager'),d=staff('dof'); if(!m||!d) return 'Moot.'; if(i===0){ addMem(m,12,'Backed me over the DoF'); addMem(d,-15,'Undermined by the chairman'); S.my.friction=10; return 'The manager has the upper hand.'; } if(i===1){ addMem(d,12,'Backed me over the manager'); addMem(m,-15,'Undermined by the chairman'); S.my.friction=0; return 'The DoF\'s authority is confirmed. The manager is sulking.'; } if(chaCheck(0.45)){ addMem(m,4,'Mediated fairly'); addMem(d,4,'Mediated fairly'); S.my.friction=15; return 'A frank meeting cleared the air.'; } addMem(m,-6,'Pointless meeting'); addMem(d,-6,'Pointless meeting'); S.my.friction=-15; return 'The meeting made things worse.'; }},
  poach:{make:c=>{ const s=staff(c.role), cl=S.C[c.club]; if(!s||!cl) return null; return {from:s.id,dept:c.role,title:cl.name+' approach '+pname(s),body:cl.name+' want '+pname(s)+' ('+ROLEN[c.role]+', skill '+s.skill+'). They would pay compensation of '+money(s.wage*30)+'. '+s.fn+' is clearly tempted.',choices:[{t:'Let them go',tip:'Compensation; vacancy to fill'},{t:'Offer a 30% raise',tip:'Likely stays'},{t:'Refuse to release them',tip:'May resent you'}],def:1}; },
@@ -2773,7 +2775,7 @@ function deepWeekly(){
   for(const r of roles()){ if(staff(r)){ my.vacW[r]=0; continue; } my.vacW[r]=(my.vacW[r]||0)+1; if(my.vacW[r]>=3){ const ids=hireCandidates(r); const pick1=ids.map(id=>S.P[id]).filter(p=>p&&willingStaff(p)).sort((a,b)=>a.skill-b.skill)[0]; if(pick1){ appointStaff(r,pick1.id); my.cands=null; my.vacW[r]=0; inform(r,'Interim '+ROLEN[r]+' appointed','With the post empty for three weeks, the board appointed '+pname(pick1)+' (skill '+pick1.skill+') as '+ROLEN[r]+'. You can replace them under Club › Staff.',3); } } }
   const ceo=staff('ceo');
   if(ceo){ if(my.man.ceo.style==='diplomat') my.friction=(my.friction||0)*(1-0.08*ceo.skill/12);
-    if(my.auto.ceo==='free') for(const m of pendingDecisions()) if(CEO_TPL.includes(m.tpl)&&S.t-m.t>=1&&!(m.dept&&my.auto[m.dept]==='consult')){ resolveMsg(m.id,m.def); m.auto=true; m.byCeo=true; slog('ceo',pname(ceo)+' handled: '+m.title+'.'); } }
+    if(my.auto.ceo==='free') for(const m of pendingDecisions()) if(CEO_TPL.includes(m.tpl)&&S.t-m.t>=1&&!(m.dept&&my.auto[m.dept]==='consult')&&!(m.tpl==='bid'&&my.auto.dof==='consult')){ m.auto=true; m.byCeo=true; resolveMsg(m.id,m.def); slog('ceo',pname(ceo)+' handled: '+m.title+'.'); } }
   if(hasDoc('prudence')&&my.cash<0&&S.week%2===0) for(const id of my.board) addMem(S.P[id],-1,'The club is in the red',true);
   checkPromises(false);
   if(S.week%4===0) checkAmbition();
@@ -3334,7 +3336,7 @@ function deptRequests(){
   for(const k in DEPTS){ const d=OD(k), s=staff(k); if(!s||d.lvl>=4||d.req===S.year) continue; if(my.tier<ORGTIER[d.lvl+1]) continue;
     const why=deptProblem(k); const keen=s.traits.includes('Ambitious')||s.traits.includes('Visionary')||s.traits.includes('Diligent');
     if(!why&&!keen) continue; if(!chance(why?0.5:0.25)) continue;
-    d.req=S.year; queueEvent('deptRequest',{k,why:why||'"I believe we can do far more with a proper structure."'}); return;
+    d.req=S.year; queueEvent('deptRequest',{k,level:d.lvl+1,head:s.id,why:why||'"I believe we can do far more with a proper structure."'}); return;
   }
 }
 function deptProblem(k){
@@ -3421,9 +3423,9 @@ migrate=function(){ _migrate2(); if(S.my&&!S.my.org) initOrg(); if(S.my){ S.my.o
 
 /* ---------- organisational dilemmas ---------- */
 Object.assign(EV,{
- deptRequest:{make:c=>{ const k=c.k, d=OD(k), s=staff(k); if(!s||d.lvl>=4) return null; const nl=d.lvl+1; const cost=ORGSETUP[nl]; const addW=sum(DEPTS[k].order.slice(0,ORGMAX[nl]),()=>empWage(9+nl*2,nl))-orgWagesDept(k); const fd=staff('finance'); const fdOk=autonomousCash()>=cost+Math.max(0,addW)*8;
+ deptRequest:{make:c=>{ const k=c.k, d=OD(k), s=staff(k); if(!s||d.lvl>=4) return null; const nl=c.level||d.lvl+1; const cost=ORGSETUP[nl]; const addW=sum(DEPTS[k].order.slice(0,ORGMAX[nl]),()=>empWage(9+nl*2,nl))-orgWagesDept(k); const fd=staff('finance'); const fdOk=autonomousCash()>=cost+Math.max(0,addW)*8;
    return {from:s.id,dept:k,title:DEPTS[k].n+': a case for '+ORGLV[nl].toLowerCase()+' status',body:pname(s)+': '+c.why+' "Make us a '+ORGLV[nl].toLowerCase()+' department and I will build it properly." Setup '+money(cost)+', about '+money(Math.max(0,addW))+'/wk more in wages.'+(fd&&k!=='finance'?(fdOk?' The Finance Director has no objection.':' The Finance Director warns we cannot afford it.'):''),choices:[{t:'Approve',tip:'Department grows'},{t:'Not this season',tip:pname(s)+' will be disappointed'}],def:1,exp:3}; },
-  fx:(i,c)=>{ const s=staff(c.k); if(i===0){ const r=setDeptLevel(c.k,OD(c.k).lvl+1); if(s) addMem(s,6,'Backed my plans for the department'); return r; } if(s) addMem(s,s.traits.includes('Proud')?-10:-5,'Refused to invest in my department'); return 'Request declined.'; }},
+  fx:(i,c)=>{ const s=staff(c.k); if(i===0){const d=OD(c.k),nl=c.level||d.lvl+1;if(!s||(c.head&&s.id!==c.head)||nl!==d.lvl+1||nl>4)return 'Circumstances changed; no expansion authorised.';const r=setDeptLevel(c.k,nl);if(d.lvl===nl)addMem(s,6,'Backed my plans for the department');return r;} if(s) addMem(s,s.traits.includes('Proud')?-10:-5,'Refused to invest in my department'); return 'Request declined.'; }},
  rushBack:{make:c=>{ const p=S.PL[c.pid]; const m=staff('manager'), d=staff('medical'); if(!p||!m||!d||p.inj<=0) return null; return {from:m.id,dept:'manager',title:'Rush '+p.ln+' back?',body:pname(m)+' wants '+pname(p)+' available now. '+pname(d)+' says he needs '+p.inj+' more week'+(p.inj>1?'s':'')+': "Play him now and we could lose him for months."',choices:[{t:'Back the manager — he plays',tip:'Available now; real risk of a worse injury'},{t:'Back the medical team',tip:'He returns when ready'},{t:'Let them sort it out',tip:'Medical priority decides'}],def:2}; },
   fx:(i,c)=>{ const p=S.PL[c.pid], m=staff('manager'), d=staff('medical'); if(!p) return ''; const f=S.my.man.medical?S.my.man.medical.focus:'prevention'; if(i===2) i=f==='availability'?0:1;
    if(i===0){ p.inj=0; if(d) addMem(d,-8,'Overruled on a medical decision'); if(m) addMem(m,4,'Backed me'); if(chance(0.35)){ p.reinj=1; } dlog('medical',pname(p)+' was rushed back against medical advice.'); return 'He is in the squad.'; }
@@ -3467,7 +3469,7 @@ function deptIssues(k){
   const out=[]; const my=S.my, s=staff(k);
   if(!s&&(!OD(k)||OD(k).lvl>=1)) out.push('No head of department.');
   if(s){ const o=opinion(s); if(o<-20) out.push(pname(s)+' is unhappy ('+o+').'); const ph=PHIL[k]; if(ph&&my.man[k]&&my.man[k][ph.key]!==s.phil) out.push(pname(s)+' disagrees with the mandate.'); }
-  if(OD(k)){ const want=wantedSpecs(k).length, have=emps(k).length; if(have<want) out.push('Short-staffed: '+have+'/'+want+'.'); const p=deptProblem(k); if(p) out.push(p); if(my.cash<0&&have<want) out.push('Hiring frozen by Finance.'); }
+  if(OD(k)){ const want=wantedSpecs(k).length, have=emps(k).length; if(have<want) out.push('Short-staffed: '+have+'/'+want+'.'); const p=deptProblem(k); if(p) out.push(p); if(autonomousCash()<=0&&have<want) out.push('Hiring frozen: no cash above commitments and reserve.'); }
   if(k==='manager'&&(my.friction||0)<-15) out.push('Feuding with the Director of Football.');
   return out;
 }

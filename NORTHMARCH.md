@@ -126,3 +126,13 @@ Zelfde stijl, andere ordening (`src/17_ux.js`, CSS in `shell.html`).
 - **Projectbudget per seizoen** (op de AVA vastgesteld, aanpasbaar onder Club › Money): één pot voor opdrachten, afdelingsprojecten en bouwaanvragen. Afdelingshoofden starten zelf alleen projecten binnen wat er over is; daarboven komt een voorstel met het resterende budget erbij. Opdrachtscherm en Your moves tonen wat er nog over is, plus kas en verwachte week.
 - **Tijd boven geld:** de meeste opdrachten zijn gratis maar kosten weken en afdelingscapaciteit (en vertragen routinewerk): dossier, open dag, screening, open trials, kostenreview, regio uitkammen, sponsor najagen, speler laten scouten. Alleen marketingcampagne en renovatie kosten geld (uit het projectbudget).
 - **Getest (licht):** budget wordt correct verbruikt en per seizoen gereset, opdrachten respecteren het budget, 70 weken via de echte flow zonder fouten.
+
+## 19. Northmarch V.4 — Een spel, geen tekstpagina (november 2026) — Gebouwd, Getest
+`src/20_look.js` + CSS. Zelfde kleuren en retrostijl.
+- **Eigen pixel-iconen (8×8)** voor positie, geld, fans, vorm, inbox, krant, verhalen, plan, identiteiten, inzet, loge, speech, opdrachten.
+- **Topbalk:** kleine clubnaam met daaronder de datum en speelweek; divisie/positie en CLUB/YOU verwijderd; inbox-icoon met teller naast het menu.
+- **Health-dashboard (Home):** vier tegels — positie (met pijl), kas (met verwacht weekresultaat), fans (balk), vorm (gekleurde blokjes) — die doorlinken naar tabel, geld, standing en fixtures.
+- **Teletekst-ticker:** rollende regel met de vorige week (uitslag, nasleep, fans, geld, uitslagen rivalen, krantenkoppen, nieuwe beslissingen); vervangt de "since last week"-strook. Tik = krant.
+- **Wedstrijdkaart:** grote badges, VS, kanssignaal (bolletjes), max. twee inzetten met icoon, logegast en teamtalk als compacte knoppen (gastkeuze via een eigen lijst). Laatste uitslag niet meer dubbel.
+- **Inbox, seizoen en acties visueel:** inbox als personen met titel (beslissingen geel); seizoensplan als regels met balk en eigenaar; identiteit en supportersverwachtingen als iconen; waarschuwingen ingeklapt achter één regel; twee grote knoppen Pursue / Commission met wat er vrij is, lopende acties als balkjes.
+- **Getest (licht):** visueel gecontroleerd op 390px, 70 weken via de flow zonder fouten.

@@ -97,3 +97,19 @@ presentation is retained. Dropdowns in unrelated Club/setup/match-lineup
 screens were outside this Office refinement. The latest Claude branch remains
 unchanged. Publication copies only the verified game into the existing
 `main:playtest/chatgpt.html` deployment input; no other edition is replaced.
+
+## Publication verified
+
+Implementation commit `ecab2d513d0f654d9e6988e3df0bc30d5684951c` pushed to
+`northmarch-chatgpt`. Publication commit
+`8ecdd6475d2e83ad92d12d3ec729d6eb9df28925` changes only
+`playtest/chatgpt.html` on main. The existing [Pages deployment](https://github.com/Blauwev0gel/front-office-fc/actions/runs/46275947927)
+succeeded in 19 seconds; this was the sole deployment run triggered for this
+refinement. No workflow changes or manual CI triggers.
+
+The [live ChatGPT Edition](https://blauwev0gel.github.io/front-office-fc/chatgpt/)
+returned HTTP 200 and its complete HTML matched the locally verified game
+(line endings normalized). SHA-256:
+`9b5e4615bc2ec5c0335d61a9c11b95ed2582f128edaaae539d4827542393b33e`.
+Source reconstruction and remote branch readback also matched. Claude's remote
+head was rechecked and remains `48b2e7ab40d9334335cec50bea8a83ccfc83f186`.

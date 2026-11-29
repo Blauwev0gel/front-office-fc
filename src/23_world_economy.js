@@ -25,6 +25,14 @@
      if(crisis&&!e.crisis)wire(2,'Financial pressure at '+c.name,'The club is running an overdraft and needs to reduce costs.');
      if(!crisis&&e.crisis)wire(1,c.name+' stabilise finances','The immediate cash crisis has eased.');
      e.crisis=crisis;
+     // Administration: creditors take a recorded haircut; sporting and wage consequences persist.
+     if(e.cash < -b.income*26 && (!e.adminAt || S.t-e.adminAt>=46)){
+       const relief=-e.cash+b.cost*2;e.cash+=relief;e.relief=(e.relief||0)+relief;e.adminAt=S.t;
+       c.rep=clamp(c.rep-5,5,99);c.coh=Math.max(20,c.coh-15);
+       const table=S.L[c.div].tab[c.id];if(table)table.pts-=6;
+       for(const p of squadPlayers(c))p.wage=Math.max(60,Math.round(p.wage*0.75/10)*10);
+       wire(3,c.name+' enter administration','Creditors agree a restructuring; six points deducted and wages reduced.');
+     }
      if(S.week%8!==0||e.project||crisis)continue;
      const p=profile(c), k=b.crowd>facCap(c)*0.9?'stadium':p==='academy'?'academy':p==='prudent'?'shop':'training';
      const price=FAC[k].cost[c.fac[k]+1];
@@ -56,7 +64,7 @@
        if(p.pos!==n.pos||p.club===c.id||p.ab<target-12||!willingToJoin(p,c))continue;
        const seller=p.club?S.C[p.club]:null;
        if(seller&&(seller.mine||seller.sq.length<=19||squadPlayers(seller).filter(q=>q.pos===p.pos).length<=({GK:2,DF:5,MF:5,FW:3}[p.pos])))continue;
-       const fee=seller?valueFor(p)*(account(seller).cash<0?0.75:1.1):0;
+       const fee=seller?valueFor(p)*(account(seller).cash<0?0.65:1.1):0;
        const wage=wageFor(p.ab);
        if(fee>budget||b.cost+wage>b.income*(style==='ambitious'?1.05:0.95))continue;
        candidates.push({p,seller,fee:Math.round(fee),wage,score:p.ab+(style==='academy'?Math.max(0,24-age(p))*0.8:0)-fee/Math.max(10000,budget)*6});

@@ -55,7 +55,7 @@ function beginGame(){
   for(const r of ROLES) appointStaff(r,W.picks[r]);
   for(const r of ROLES) for(const id of S.setupCands[r]) if(id!==W.picks[r]) delete S.P[id];
   delete S.setupCands;
-  setupSeason(); sponsorRenewal(); politicsSeason();
+  setupSeason(); sponsorRenewal(); politicsSeason(); migrate();
   const c=myClub(), o=owner(), cf=S.P[S.my.board[0]];
   S.my.budget.wage=Math.round(Math.max(playerWages(c)*1.08,S.my.budget.wage)/100)*100;
   pushInbox({id:uid('m'),kind:'info',from:cf.id,title:'Welcome, Chairman',body:'Well, '+o.fn+', we have done it: '+c.name+' exist, and we start in '+DIVN[3]+'. You hold 70% of the shares; '+pname(cf)+' and '+pname(S.P[S.my.board[1]])+' hold 15% each. The manager picks the team, the Director of Football signs players, and each department works within the mandate you give it. Your job is the big picture: money, people, the town, the future. Check your Agenda, keep an eye on the Staff Room, and press CONTINUE when you are ready. The summer transfer window runs until week 5.',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:3});

@@ -6,13 +6,14 @@ function opinion(p){
     if(p.traits.includes('Honest')&&S.my.secrets>0) o-=S.my.secrets*4;
     if(p.traits.includes('Traditionalist')&&S.my.man.commercial.tix==='premium') o-=6;
     if(p.traits.includes('Traditionalist')&&S.my.man.commercial.spon==='bidder') o-=3;
+    if(p.traits.includes('Traditionalist')&&hasDoc('commerce')) o-=4;
     if(ow.traits.some(t=>p.traits.includes(t))) o+=5;
     if(p.role==='staff'){ if(p.traits.includes('Greedy')) o+=p.wage>=staffWage(p.skill,p.job)*1.1?6:-4; const ph=PHIL[p.job]; if(ph&&S.my.man[p.job][ph.key]!==p.phil) o-=p.traits.includes('Stubborn')?10:5; }
     if(p.fam==='dyn') o+=20;
   }
   return Math.round(clamp(o,-100,100));
 }
-function addMem(p,v,t,merge){ if(!p||!v||!p.mem) return; v=Math.round(v*10)/10; if(merge){ const m=p.mem.find(m=>m.t===t); if(m){ m.v=clamp(m.v+v,-40,40); return; } } p.mem.unshift({v,t,y:S.year}); if(p.mem.length>12) p.mem.length=12; }
+function addMem(p,v,t,merge){ if(!p||!v||!p.mem) return; v=Math.round(v*10)/10; if(merge){ const m=p.mem.find(m=>m.t===t); if(m){ m.v=clamp(m.v+v,-40,40); return; } } p.mem.unshift({v,t,y:S.year}); while(p.mem.length>12){ let i=-1; for(let j=p.mem.length-1;j>=0;j--) if(!p.mem[j].perm){ i=j; break; } p.mem.splice(i<0?p.mem.length-1:i,1); } }
 function pname(p){ return p?p.fn+' '+p.ln:'—'; }
 function opWord(o){ return o>=60?'Devoted':o>=30?'Friendly':o>=10?'Warm':o>-10?'Neutral':o>-30?'Cool':o>-60?'Hostile':'Hateful'; }
 
@@ -67,13 +68,13 @@ const PLANS={
  ]
 };
 function planScale(){ const d=myClub().div; return 1+(3-d)*0.7; }
-function planCost(p){ return Math.round(p.cost*planScale()/500)*500; }
-function deptCapacity(r){ return 1+(S.my.hc[r]>=2?1:0)+(skillOf(r)>=15?1:0); }
+function planCost(p){ return Math.round(p.cost*planScale()*(ceoStyle('controller')?0.85:1)/500)*500; }
+function deptCapacity(r){ return 1+(S.my.hc[r]>=2?1:0)+(skillOf(r)>=15?1:0)+(S.my.mods.cap||0)+(ceoStyle('delegator')&&r!=='ceo'?1:0); }
 function staffWeekly(){
   const my=S.my;
-  for(const pl of my.plans){ if(pl.st!=='active') continue; pl.left--; if(pl.left<=0){ pl.st='done'; const P=PLANS[pl.dept].find(x=>x.k===pl.k); P.fx(); my.done[pl.k]=(my.done[pl.k]||0)+1; slog(pl.dept,'Completed: '+P.n+'.'); const s=staff(pl.dept); if(s) addMem(s,3,'Chairman backed my plans',true); } }
+  for(const pl of my.plans){ if(pl.st!=='active') continue; pl.left--; if(pl.left<=0){ pl.st='done'; const P=PLANS[pl.dept].find(x=>x.k===pl.k); P.fx(); my.done[pl.k]=(my.done[pl.k]||0)+1; if(pl.dept==='commercial') idnAdd('commerce',2); slog(pl.dept,'Completed: '+P.n+'.'); const s=staff(pl.dept); if(s) addMem(s,3,'Chairman backed my plans',true); } }
   my.plans=my.plans.filter(p=>p.st==='active'||S.t-p.t<20);
-  for(const r of ROLES){
+  for(const r of roles()){
     const s=staff(r); if(!s) continue;
     const active=my.plans.filter(p=>p.dept===r&&p.st==='active').length;
     if(active>=deptCapacity(r)) continue;
@@ -91,9 +92,9 @@ function staffWeekly(){
   if(!inWindow(S.week)&&needs.length&&needs[0].gap>9&&chance(0.06)&&staff('manager')){ slog('manager',staff('manager').ln+' wants a '+POSN[needs[0].pos].toLowerCase()+' in the next window. "We are short there."'); my.mgrReq=needs[0].pos; }
   if((my.friction||0)<-28&&!evOnCd('clash')&&staff('manager')&&staff('dof')) { queueEvent('clash',{}); setCd('clash',20); }
   // poaching of ambitious staff
-  if(S.week%4===2) for(const r of ROLES){ const s=staff(r); if(!s) continue; if(s.traits.includes('Ambitious')&&s.skill>=12&&opinion(s)<25&&myClub().rep<75&&chance(0.06)&&!evOnCd('poach'+r)){ const bidder=pick(Object.values(S.C).filter(c=>!c.mine&&c.rep>myClub().rep+8)); if(bidder){ queueEvent('poach',{role:r,club:bidder.id}); setCd('poach'+r,30);} } }
+  if(S.week%4===2) for(const r of roles()){ const s=staff(r); if(!s) continue; if(s.traits.includes('Ambitious')&&s.skill>=12&&opinion(s)<25&&myClub().rep<75&&chance(0.06)&&!evOnCd('poach'+r)){ const bidder=pick(Object.values(S.C).filter(c=>!c.mine&&c.rep>myClub().rep+8)); if(bidder){ queueEvent('poach',{role:r,club:bidder.id}); setCd('poach'+r,30);} } }
   // staff contract ending
-  if(S.week===30) for(const r of ROLES){ const s=staff(r); if(s&&s.con<=1&&!my.inbox.some(m=>!m.done&&m.tpl==='staffContract'&&m.ctx.role===r)) queueEvent('staffContract',{role:r}); }
+  if(S.week===30) for(const r of roles()){ const s=staff(r); if(s&&s.con<=1&&!my.inbox.some(m=>!m.done&&m.tpl==='staffContract'&&m.ctx.role===r)) queueEvent('staffContract',{role:r}); }
 }
 function startPlan(r,k){
   const my=S.my, P=PLANS[r].find(x=>x.k===k), cost=planCost(P);
@@ -103,25 +104,27 @@ function startPlan(r,k){
 }
 function staffSeasonEnd(){
   const my=S.my;
-  for(const r of ROLES){ const s=staff(r); if(!s) continue; s.con--; if(s.con<=0){ if(opinion(s)>-20&&chance(0.85)){ s.con=ri(1,2); s.wage=Math.round(s.wage*1.08/10)*10; slog(r,pname(s)+' agreed a short extension.'); } else { inform(r,'Departure',pname(s)+' has left the club at the end of their contract.',3); vacate(r); } } }
-  for(const r of ROLES){ const s=staff(r); if(s&&age(s)>=66&&chance(0.4)){ inform(r,'Retirement',pname(s)+' is retiring after a long career.',2); vacate(r); } }
-  for(const r of ROLES){ const s=staff(r); if(s&&chance(0.3)) s.skill=clamp(s.skill+(age(s)<45?1:age(s)>58?-1:0),1,20); }
+  for(const r of roles()){ const s=staff(r); if(!s) continue; s.con--; if(s.con<=0){ if(opinion(s)>-20&&chance(0.85)){ s.con=ri(1,2); s.wage=Math.round(s.wage*1.08/10)*10; slog(r,pname(s)+' agreed a short extension.'); } else { inform(r,'Departure',pname(s)+' has left the club at the end of their contract.',3); vacate(r); } } }
+  for(const r of roles()){ const s=staff(r); if(s&&age(s)>=66&&chance(0.4)){ inform(r,'Retirement',pname(s)+' is retiring after a long career.',2); vacate(r); } }
+  for(const r of roles()){ const s=staff(r); if(s&&chance(0.3)) s.skill=clamp(s.skill+(age(s)<45?1:age(s)>58?-1:0),1,20); }
 }
 function vacate(r){ const s=staff(r); if(s){ s.role='none'; s.club=null; s.title='Former '+ROLEN[r]; } S.my.staff[r]=null; if(r==='manager'){ myClub().mgr=null; } S.my.vacancy=r; }
 function hireCandidates(role){
   const my=S.my; if(my.cands&&my.cands.role===role&&S.t-my.cands.t<6) return my.cands.ids;
   const c=myClub(); const lvl=5+c.rep/9+(3-c.div)*0.6;
   const ids=[0,1,2,3].map(i=>{ const p=genStaff(role,lvl+(i===0?3:i===3?-1:0)); return p.id; });
+  const known=Object.values(S.P).filter(p=>p.alive&&p.role==='none'&&p.job===role&&age(p)<66&&p.fam!=='dyn'&&p.hist).sort((a,b)=>b.skill-a.skill)[0];
+  if(known){ known.wage=staffWage(known.skill,role); ids[3]=known.id; }
   my.cands={role,t:S.t,ids}; return ids;
 }
-function willingStaff(p){ const c=myClub(); const lvl=5+c.rep/9+(3-c.div)*0.6; return p.skill<=lvl+3.5||p.traits.includes('Loyal')||(p.lowered); }
-function sackStaff(r){ const s=staff(r); if(!s) return; const comp=Math.round(s.wage*Math.max(1,s.con)*12); book('Compensation',-comp); slog(r,pname(s)+' was dismissed ('+money(comp)+' compensation).'); for(const o of ROLES) if(o!==r&&staff(o)) addMem(staff(o),-2,'Saw a colleague sacked',true); if(r==='manager') wire(3,myClub().name+' sack '+pname(s),'The search for a new manager begins.'); vacate(r); }
+function willingStaff(p){ if(p.mem&&p.mem.length){ const o=opinion(p); if(o<-20) return false; if(o>25) return true; } const c=myClub(); const lvl=5+c.rep/9+(3-c.div)*0.6; return p.skill<=lvl+3.5||p.traits.includes('Loyal')||(p.lowered); }
+function sackStaff(r){ const s=staff(r); if(!s) return; const comp=Math.round(s.wage*Math.max(1,s.con)*12); book('Compensation',-comp); slog(r,pname(s)+' was dismissed ('+money(comp)+' compensation).'); for(const o of roles()) if(o!==r&&staff(o)) addMem(staff(o),-2,'Saw a colleague sacked',true); if(r==='manager') wire(3,myClub().name+' sack '+pname(s),'The search for a new manager begins.'); vacate(r); }
 
 /* ================= WORLD AUTONOMY ================= */
 function worldWeekly(){
   const my=S.my, c=myClub();
   // AI manager sackings
-  if(S.week>12) for(const d of [0,1,2,3]){ const t=sortedTable(d); for(const id of t.slice(-3)){ const cl=S.C[id]; if(cl.mine) continue; if(chance(0.025)){ const old=S.P[cl.mgr]; if(old){ old.role='none'; old.club=null; old.title='Out of work'; old.free=S.t; } const m=genStaff('manager',5+cl.rep/9); m.role='manager'; m.club=cl.id; cl.mgr=m.id; cl.coh=Math.max(30,cl.coh-15); wire(1,cl.name+' sack '+pname(old),pname(m)+' takes over.'); if(old&&old.skill>=12&&chance(0.5)) addOpp('freeManager',{pid:old.id}); } } }
+  if(S.week>12) for(const d of [0,1,2,3]){ const t=sortedTable(d); for(const id of t.slice(-3)){ const cl=S.C[id]; if(cl.mine) continue; if(chance(0.025)){ const old=S.P[cl.mgr]; if(old){ old.role='none'; old.club=null; old.title='Out of work'; old.free=S.t; old.job='manager'; phist(old,'Sacked by '+cl.name); } const m=hireFromPool('manager',5+cl.rep/9,cl); m.role='manager'; m.club=cl.id; cl.mgr=m.id; cl.coh=Math.max(30,cl.coh-15); wire(1,cl.name+' sack '+pname(old),pname(m)+' takes over.'); if(old&&old.skill>=12&&chance(0.5)) addOpp('freeManager',{pid:old.id}); } } }
   // rival owner mischief
   const rv=S.C[c.rival]; const ro=rv?S.P[rv.own]:null;
   const nm=nextMatch();
@@ -158,15 +161,15 @@ function setCd(k,w){ S.my.cd=S.my.cd||{}; S.my.cd[k]=S.t+w; }
 
 /* ================= STAKEHOLDERS ================= */
 function pressScore(){ const ed=S.P[S.my.town.editor]; return clamp(Math.round(50+opinion(ed)/2+S.my.pressBase),0,100); }
-function boardScore(){ const my=S.my; let tot=0,w=0; for(const id in my.shares){ if(id===my.owner) continue; const p=S.P[id]; if(!p) continue; tot+=opinion(p)*my.shares[id]; w+=my.shares[id]; } for(const id of my.board){ if(my.shares[id]) continue; const p=S.P[id]; if(p){ tot+=opinion(p)*3; w+=3; } } return w?clamp(Math.round(50+tot/w/2),0,100):60; }
+function boardScore(){ const my=S.my; let tot=0,w=0; for(const id in my.shares){ if(id===my.owner) continue; const p=S.P[id]; if(!p) continue; tot+=opinion(p)*my.shares[id]; w+=my.shares[id]; } for(const id of my.board){ if(my.shares[id]) continue; const p=S.P[id]; if(p){ tot+=opinion(p)*3; w+=3; } } return w?clamp(Math.round(50+tot/w/2+(hasDoc('prudence')?8:0)),0,100):60; }
 function stakeholders(){ const my=S.my; return {fans:Math.round(my.sh.fans),council:Math.round(my.sh.council),sponsors:Math.round(my.sh.sponsors),press:pressScore(),board:boardScore()}; }
 function stakeholderDrift(){
   const my=S.my,c=myClub();
   const tix=my.man.commercial.tix;
-  my.sh.fans+=(tix==='affordable'?0.25:tix==='premium'?-0.35:0)+(pressScore()-50)*0.008+(55+Math.min(15,my.idn.community/6)-my.sh.fans)*0.03;
+  my.sh.fans+=(tix==='affordable'?(hasDoc('community')?0.5:0.25):tix==='premium'?(hasDoc('community')?-0.85:-0.35):0)-(hasDoc('commerce')?0.08:0)+(pressScore()-50)*0.008+(55+Math.min(15,my.idn.community/6)-my.sh.fans)*0.03;
   if(hasBiz('radio')) my.sh.fans+=0.05;
   const mayor=S.P[my.town.mayor];
-  my.sh.council+=(50+opinion(mayor)/3-my.sh.council)*0.02-(hasBiz('property')?0.05:0)-(hasBiz('brewery')?0.02:0);
+  my.sh.council+=(50+mayorOp()/3+(hasDoc('community')?6:0)-my.sh.council)*0.02-(hasBiz('property')?0.05:0)-(hasBiz('brewery')?0.02:0);
   const fp=c.form.slice(-5); const fs=fp.length?avg(fp,x=>x==='W'?3:x==='D'?1:0):1.3;
   my.sh.sponsors+=(35+c.rep*0.4+fs*5-my.sh.sponsors)*0.03;
   if(hasBiz('printing')&&S.week%6===0) addMem(S.P[my.town.editor],1,'Business ties',true);
@@ -183,7 +186,7 @@ function addBusiness(type,free){
   return b;
 }
 function hasBiz(t){ return S.my.biz.some(b=>b.type===t); }
-function bizIncome(b){ return Math.round(BIZ[b.type].inc*(1+(b.lvl-1)*0.7)*(S.econ||1)*(1+(owner().sk.biz-10)*0.02)); }
+function bizIncome(b){ const m=b.mgr&&S.P[b.mgr]&&S.P[b.mgr].alive?S.P[b.mgr]:null; return Math.round(BIZ[b.type].inc*(1+(b.lvl-1)*0.7)*(S.econ||1)*(1+(owner().sk.biz-10)*0.02)*(m?1+(m.sk.biz-8)*0.03:1)); }
 function bizUpgradeCost(b){ return Math.round(BIZ[b.type].price*0.6*b.lvl); }
 function bizValue(b){ return Math.round(BIZ[b.type].price*(0.75+0.45*(b.lvl-1))*(S.econ||1)); }
 
@@ -202,7 +205,7 @@ const AGENDA={
  rest:{n:'Rest and recover',sk:null,wk:4,d:'Doctor\'s orders.',ok:()=>{ const o=owner(); o.hp=clamp(o.hp+14,0,100); return 'You feel much better.'; }},
  headhunt:{n:'Headhunt a top manager',sk:'cha',wk:6,d:'Find a manager better than this club would normally attract.',ok:()=>{ const c=myClub(); const m=genStaff('manager',8+c.rep/9+3); m.lowered=true; addOpp('freeManager',{pid:m.id}); return pname(m)+' would consider the job — see Opportunities.'; },fail:()=>'The top names weren\'t interested.'}
 };
-function agendaSlots(){ const o=owner(); return (o.hp<35?2:3)+(o.sk.cha>=16?1:0); }
+function agendaSlots(){ const o=owner(); return Math.max(1,(o.hp<35?2:3)+(o.sk.cha>=16?1:0)-(o.office==='Mayor'?1:0)-(S.council&&S.council.president===S.my.club?1:0)); }
 function startAgenda(k,tgt){
   const my=S.my; if(my.agenda.length>=agendaSlots()) return false;
   const A=AGENDA[k]; my.agenda.push({id:uid('a'),k,tgt:tgt||null,left:A.wk,tot:A.wk}); return true;
@@ -252,7 +255,7 @@ function projectsTick(){
   for(const a of my.planning.slice()){
     a.left--; if(a.left>0) continue; my.planning=my.planning.filter(x=>x!==a);
     const mayor=S.P[my.town.mayor];
-    const ch=clamp(0.3+(my.sh.council-50)/70+(mayor&&mayor.stance==='developer'?0.15:-0.08)+opinion(mayor)/250+(S.my.hooks.includes(my.town.mayor)?0.25:0),0.05,0.95);
+    const ch=clamp(0.3+(my.sh.council-50)/70+(mayor&&mayor.stance==='developer'?0.15:-0.08)+mayorOp()/250+(S.my.hooks.includes(my.town.mayor)?0.25:0)+(a.fav?0.3:0),0.05,0.95);
     a.chance=ch;
     if(rnd()<ch){ my.approved=my.approved||{}; my.approved[a.fac]=a.lvl; inform(null,'Planning permission granted','The council has approved our application for '+FAC[a.fac].n+' level '+a.lvl+'. Construction can begin whenever we are ready.',3); wire(2,'Council backs '+c.short+' ground plans',''); }
     else { inform(null,'Planning permission refused','The planning committee rejected our application ('+Math.round(ch*100)+'% looked likely). Improve relations with the council and try again.',3); wire(2,'Council rejects '+c.short+' expansion','Residents\' objections carried the day.'); my.sh.fans=clamp(my.sh.fans-3,0,100); }
@@ -261,6 +264,8 @@ function projectsTick(){
 function applyPlanning(fac){ const c=myClub(); S.my.planning.push({fac,lvl:c.fac[fac]+1,left:6}); book('Planning fees',-Math.round(5000*planScale())); slog('finance','Submitted a planning application for '+FAC[fac].n+' level '+(c.fac[fac]+1)+'.'); }
 function voteStance(p,issue){
   const my=S.my; let s=opinion(p)/2, why='Opinion of you';
+  if(p.fam==='dyn'){ const h=currentHeir(); if(p.goal==='chair'&&h&&h.id!==p.id){ s-=25; why='Resents the succession'; } else s+=10; } else s+=((my.legit==null?70:my.legit)-60)/4;
+  if((my.fav[p.id]||0)>0) s+=6;
   const k=issue.kind;
   if(p.amb==='glory'){ s+=k==='spend'?18:k==='shares'?8:k==='loan'?6:0; why='Wants glory'; }
   if(p.amb==='profit'){ s+=k==='spend'?(my.cash>issue.cost*1.5?2:-18):k==='shares'?6:k==='loan'?-12:0; why='Watches the money'; }
@@ -272,7 +277,7 @@ function voteStance(p,issue){
 }
 function boardVote(issue){
   const my=S.my; const voters=[];
-  for(const id in my.shares){ const sh=my.shares[id]; if(id===my.owner){ voters.push({id,sh,yes:true,why:'Chairman'}); continue; } const p=S.P[id]; if(!p) continue; const st=voteStance(p,issue); const forced=(issue.forced||[]).includes(id); voters.push({id,sh,yes:st.yes||forced,why:forced?'Leverage':st.why,s:st.s}); }
+  for(const id in my.shares){ const sh=my.shares[id]; if(id===my.owner){ voters.push({id,sh,yes:true,why:'Chairman'}); continue; } const p=S.P[id]; if(!p) continue; const st=voteStance(p,issue); const forced=(issue.forced||[]).includes(id), fv=(issue.favs||[]).includes(id); voters.push({id,sh,yes:st.yes||forced||fv,why:forced?'Leverage':fv?'Called in a favour':st.why,s:st.s}); }
   const yes=sum(voters.filter(v=>v.yes),v=>v.sh), tot=sum(voters,v=>v.sh);
   return {voters,yes,tot,pass:yes/tot>(issue.need||0.5)-(issue.need===0.75?0.0001:0)};
 }
@@ -316,7 +321,7 @@ const OPP={
  freeManager:{w:()=>0,make:(c)=>{ const p=S.P[c.pid]; if(!p) return null; return {title:pname(p)+' is available',body:'Manager '+pname(p)+' (skill '+p.skill+', prefers '+p.form+', '+p.style+') is looking for a job and has hinted they would talk to us. Wage ~'+money(staffWage(p.skill,'manager'))+'/wk.',take:'Appoint as manager',exp:5}; },
    take:(c)=>{ const p=S.P[c.pid]; p.wage=staffWage(p.skill,'manager'); p.free=null; if(staff('manager')) sackStaff('manager'); appointStaff('manager',p.id); wire(3,myClub().name+' appoint '+pname(p),'A coup for the club?'); addTimeline('Appointed '+pname(p)+' as manager.'); return pname(p)+' is our new manager.'; }},
  land:{w:()=>myClub().fac.training<5?0.5:0,make:(c)=>{ const cost=Math.round(FAC.training.cost[myClub().fac.training+1]*0.55); c.cost=cost; return {title:'Council land for a training ground',body:'The council is selling playing fields that could upgrade our training ground (level '+(myClub().fac.training+1)+') at '+money(cost)+' — well below normal cost. Better council relations get better deals.',take:'Buy & build ('+money(cost)+')',exp:6}; },
-   take:(c)=>{ if(S.my.cash<c.cost*0.3){ toast('The club cannot afford the deposit.'); return false; } if(S.my.projects.some(p=>p.fac==='training')){ toast('Already building.'); return false; } const lvl=myClub().fac.training+1; S.my.projects.push({id:uid('pr'),fac:'training',lvl,left:FAC.training.wk[lvl],tot:FAC.training.wk[lvl],cost:c.cost,paid:0}); addMem(S.P[S.my.town.mayor],4,'Bought council land'); return 'Work has begun on the new training ground.'; }},
+   take:(c)=>{ if(S.my.cash<c.cost*0.3){ toast('The club cannot afford the deposit.'); return false; } if(S.my.projects.some(p=>p.fac==='training')){ toast('Already building.'); return false; } const lvl=myClub().fac.training+1; S.my.projects.push({id:uid('pr'),fac:'training',lvl,left:FAC.training.wk[lvl],tot:FAC.training.wk[lvl],cost:c.cost,paid:0}); addMem(S.P[S.my.town.mayor],4,'Bought council land'); oweFav(S.my.town.mayor,1,'the council land deal'); return 'Work has begun on the new training ground.'; }},
  distressed:{w:()=>inWindow(S.week)?1:0,make:(c)=>{ const my=myClub(); const pool=Object.values(S.C).filter(x=>!x.mine&&x.div>=my.div-1); const cl=pick(pool); const p=squadPlayers(cl).sort((a,b)=>b.ab-a.ab)[ri(0,3)]; if(!p||!willingToJoin(p,my)) return null; c.pid=p.id; c.fee=Math.round(valueFor(p)*0.55/1000)*1000; c.wage=demandWage(p,my); return {title:'Cut-price deal: '+pname(p),body:cl.name+' need cash fast. They will sell '+POSN[p.pos].toLowerCase()+' '+pname(p)+' ('+age(p)+', scout rating ~'+scoutEst(p)+') for '+money(c.fee)+'. Wage '+money(c.wage)+'/wk. Outside the DoF budget — club cash.',take:'Do the deal',exp:2}; },
    take:(c)=>{ const p=S.PL[c.pid]; if(!p||p.club===S.my.club){ return 'The deal fell through.'; } if(S.my.cash<c.fee){ toast('Not enough club cash.'); return false; } transferPlayer(p,p.club?S.C[p.club]:null,myClub(),c.fee); p.wage=c.wage; const d=staff('dof'); if(d) addMem(d,-3,'Chairman went over my head'); return pname(p)+' has signed.'; }},
  documentary:{w:()=>0.25,make:()=>({title:'TV documentary proposal',body:'A regional broadcaster wants a fly-on-the-wall season documentary. Money and fame — but cameras everywhere, and the manager hates the idea.',take:'Let the cameras in',exp:4}),
@@ -332,7 +337,7 @@ function allDescendants(p,acc=[]){ for(const k of p.kids||[]){ const c=S.P[k]; i
 function dynastyMembers(){ return Object.values(S.P).filter(p=>p.fam==='dyn'&&p.alive); }
 function heirCandidates(){ return dynastyMembers().filter(p=>p.id!==S.my.owner&&p.sk); }
 function currentHeir(){
-  const my=S.my; if(my.heir&&S.P[my.heir]&&S.P[my.heir].alive) return S.P[my.heir];
+  const my=S.my; if(my.law!=='primogeniture'&&my.heir&&S.P[my.heir]&&S.P[my.heir].alive) return S.P[my.heir];
   const o=owner(); const kids=(o.kids||[]).map(id=>S.P[id]).filter(p=>p&&p.alive).sort((a,b)=>a.born-b.born);
   if(kids.length) return kids.find(k=>age(k)>=18)||kids[0];
   const sp=o.spouse&&S.P[o.spouse]; if(sp&&sp.alive) return sp;
@@ -376,12 +381,13 @@ function familySeason(){
 }
 function die(p){
   p.alive=false; p.died=S.year; const my=S.my;
+  if(my.town.mayor===p.id&&p.fam==='dyn'){ const m=newPerson({role:'mayor',age:ri(40,60),extra:{stance:pick(['developer','community'])}}); m.title='Mayor of '+S.towns[myClub().town].n; my.town.mayor=m.id; }
   if(p.id===my.owner){ succession('death'); return; }
   if(p.fam==='dyn'){ inform(null,'Bereavement',pname(p)+' has died, aged '+age(p)+'.',3); addTimeline('Death of '+pname(p)+'.'); return; }
   if(p.role==='staff'){ const r=p.job; inform(r,'Tragedy',pname(p)+' has died suddenly. The club is in mourning.',3); vacate(r); return; }
   if(my.shares[p.id]){ const heir=newPerson({ln:p.ln,role:'board',club:my.club,age:ri(28,50),amb:pick(['control','profit','glory','community'])}); heir.title='Director & Shareholder'; my.shares[heir.id]=my.shares[p.id]; delete my.shares[p.id]; my.board=my.board.map(x=>x===p.id?heir.id:x); inform(null,'Boardroom change',pname(p)+' has died. Their '+Math.round(my.shares[heir.id])+'% stake passes to '+pname(heir)+' ('+AMBN[heir.amb]+').',3); return; }
   if(p.role==='mayor'){ const m=newPerson({role:'mayor',age:ri(40,60),extra:{stance:pick(['developer','community'])}}); m.title=p.title; my.town.mayor=m.id; inform(null,'New mayor',pname(m)+' becomes acting mayor after the death of '+pname(p)+'.',2); }
-  if(p.role==='owner'&&p.club){ const c=S.C[p.club]; const n=newPerson({role:'owner',club:c.id,ln:p.ln,age:ri(30,55),amb:pick(['glory','profit','control','community'])}); n.title='Chairman of '+c.name; c.own=n.id; }
+  if(p.role==='owner'&&p.club){ const c=S.C[p.club]; const n=newPerson({role:'owner',club:c.id,ln:p.ln,age:ri(30,55),amb:pick(['glory','profit','control','community'])}); n.title='Chairman of '+c.name; c.own=n.id; for(const m of (p.mem||[]).slice().reverse()) if(Math.abs(m.v)>=5) addPerm(n,Math.round(m.v*0.6),(m.t.startsWith('Family memory')?'':'Family memory: ')+m.t); phist(n,'Inherited '+c.name+' from '+pname(p)); }
 }
 function succession(how){
   const my=S.my, old=owner(); const heir=currentHeir();
@@ -396,7 +402,7 @@ function succession(how){
   myClub().own=nw.id; my.heir=null; my.gen++;
   const ch=my.hist.chairmen; if(ch.length) ch[ch.length-1].to=S.year; ch.push({name:pname(nw),id:nw.id,from:S.year,to:null});
   for(const id of my.board) addMem(S.P[id],-8,'New chairman, unproven');
-  for(const r of ROLES) if(staff(r)) addMem(staff(r),-5,'A new boss');
+  for(const r of roles()) if(staff(r)) addMem(staff(r),-5,'A new boss');
   const txt=how==='death'?pname(old)+' has died aged '+age(old)+'. '+pname(nw)+' inherits the chairmanship':pname(old)+' hands the chairmanship to '+pname(nw);
   addTimeline(txt+'.'); wire(5,how==='death'?'END OF AN ERA: '+pname(old).toUpperCase()+' DIES':'A NEW CHAIRMAN AT '+myClub().name.toUpperCase(),txt+'.');
   pushInbox({id:uid('m'),kind:'info',title:how==='death'?'The chairman is dead. Long live the chairman.':'Abdication',body:txt+'. Inheritance tax took '+money(tax)+'. The dynasty enters generation '+my.gen+'.',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:5});
@@ -424,7 +430,7 @@ function politicsSeason(){
   const ks=Object.keys(ASSEMBLY);
   const k=pick(ks); S.assembly={k,repeal:!!S.rules[k],week:5,lobby:0,myVote:null,done:false,res:null};
   inform(null,'League Assembly: '+(S.rules[k]?'Repeal ':'')+ASSEMBLY[k].n,'The chairmen of all 64 clubs vote in week 5 on whether to '+(S.rules[k]?'repeal':'introduce')+': '+ASSEMBLY[k].d+' Cast your vote under Power › League. You can lobby other chairmen through your agenda.',2);
-  if(S.year%4===0){ const inc=S.P[my.town.mayor]; const ch=newPerson({role:'candidate',age:ri(35,60),extra:{stance:inc.stance==='developer'?'community':'developer'}}); ch.title='Mayoral candidate'; my.election={week:30,inc:inc.id,ch:ch.id,endorse:null,donate:0,done:false}; inform(null,'Mayoral election this season','Mayor '+pname(inc)+' ('+inc.stance+') faces '+pname(ch)+' ('+ch.stance+') in week 30. Endorsements and donations may tip the balance — and will be remembered.',2); }
+  if(S.year%4===0){ const inc=S.P[my.town.mayor]; if(!inc.stance) inc.stance='developer'; const ch=pickChallenger(inc); my.election={week:30,inc:inc.id,ch:ch.id,endorse:null,donate:0,done:false}; inform(null,'Mayoral election this season','Mayor '+pname(inc)+' ('+inc.stance+') faces '+pname(ch)+' ('+ch.stance+') in week 30. Endorsements and donations may tip the balance — and will be remembered.',2); }
   // wage cap fine
   if(S.rules.wageCap){ const f=my.finPrev||{}; const inc=sum(Object.keys(f).filter(k=>f[k]>0&&!['Loan','Owner investment','Share issue'].includes(k)),k=>f[k]); const wages=-(f['Player wages']||0); if(inc>0&&wages>inc*0.7){ const fine=Math.round((wages-inc*0.7)*0.15); book('League fine',-fine); inform('finance','Wage-cap fine','The league has fined us '+money(fine)+' for breaching the wage cap.',3); } }
 }
@@ -435,7 +441,7 @@ function politicsWeekly(){
     for(const c of Object.values(S.C)){
       if(c.mine){ const v=A.myVote==null?false:A.myVote; if(v) yes++; continue; }
       const o=S.P[c.own]; let s=ASSEMBLY[A.k].interest(c)*(A.repeal?-1:1)+gauss()*12;
-      if(A.myVote!=null&&o){ const op=opinion(o); s+=(A.myVote?1:-1)*op*0.15; }
+      if(A.myVote!=null&&o){ const op=opinion(o); s+=(A.myVote?1:-1)*op*0.15; if(my.pacts.includes(o.id)) s=(A.myVote?1:-1)*100; }
       if(s>0) yes++;
     }
     if(A.myVote!=null) yes+=(A.myVote?1:-1)*A.lobby;
@@ -449,30 +455,18 @@ function politicsWeekly(){
   }
   const E=my.election;
   if(E&&!E.done&&S.week===20&&!E.asked){ E.asked=1; queueEvent('election',{}); }
-  if(E&&!E.done&&S.week===E.week){
-    const inc=S.P[E.inc], ch=S.P[E.ch];
-    let s=0.5+(inc.stance==='developer'?-0.05:0.05)+(chance(0.5)?0.05:-0.05)+opinion(inc)*0+gauss()*0.12;
-    if(E.endorse){ const sway=0.04+my.sh.fans/1000+owner().sk.cha*0.004; s+=E.endorse===E.inc?sway:-sway; }
-    s+=(E.endorse===E.inc?1:E.endorse===E.ch?-1:0)*E.donate/400000;
-    const win=s>=0.5?inc:ch, lose=win===inc?ch:inc;
-    E.done=true; E.winner=win.id;
-    if(win!==inc){ inc.role='none'; inc.title='Former mayor'; win.role='mayor'; win.title='Mayor of '+S.towns[myClub().town].n; my.town.mayor=win.id; }
-    else { ch.role='none'; ch.title='Defeated candidate'; }
-    if(E.endorse===win.id) addMem(win,20,'Backed me in the election'); else if(E.endorse===lose.id) addMem(win,-20,'Backed my opponent');
-    wire(4,pname(win)+' wins mayoral election',(win===inc?'Re-elected':'A new broom at the town hall')+' — a '+win.stance+' agenda.');
-    inform(null,'Election result',pname(win)+' ('+win.stance+') has won.'+(E.endorse?(E.endorse===win.id?' Your endorsement will be remembered fondly.':' The new mayor knows you backed the other side.'):''),3);
-  }
+  if(E&&!E.done&&S.week===E.week) resolveElection();
 }
 function sponsorRenewal(){
   const my=S.my,c=myClub();
   if(my.sponsor&&my.sponsor.yrs>1){ my.sponsor.yrs--; return; }
   const cs=skillOf('commercial'); const loc=my.man.commercial.spon==='local';
-  const val=Math.round((600+c.rep*c.rep*1.5)*DIVMULT[c.div]*(0.8+cs/25)*(loc?0.85:1.15)*(0.8+my.sh.sponsors/250)*my.mods.sponMult*(S.econ||1)/10)*10;
+  const val=Math.round((600+c.rep*c.rep*1.5)*DIVMULT[c.div]*(0.8+cs/25)*(loc?0.85:1.15)*(hasDoc('ambition')?1.1:1)*(hasDoc('commerce')?1.15:1)*(0.8+my.sh.sponsors/250)*my.mods.sponMult*(S.econ||1)/10)*10;
   const town=S.towns[c.town].n;
   const name=loc?pick([town+' Building Society',town+' Motors',pick(SUR)+'\'s Bakery',town+' Steelworks',pick(SUR)+' & Sons']):pick(['Vortex Electronics','Nordline Ferries','Kestrel Lager','Apex Insurance','Meridian Computers','Sunburst Cola']);
   my.sponsor={name,wk:val,yrs:ri(1,3),local:loc};
   inform('commercial','New shirt sponsor: '+name,(staff('commercial')?pname(staff('commercial')):'The office')+' has agreed a '+my.sponsor.yrs+'-season shirt deal with '+name+' worth '+money(val)+' per week.',2);
-  if(loc){ my.sh.fans=clamp(my.sh.fans+2,0,100); idnAdd('community',2); }
+  if(loc){ my.sh.fans=clamp(my.sh.fans+2,0,100); idnAdd('community',2); } else { idnAdd('commerce',4); if(hasDoc('community')) my.sh.fans=clamp(my.sh.fans-3,0,100); }
   const own=my.biz.find(b=>b.type==='brewery'||b.type==='dealership');
   if(own&&!evOnCd('selfspon')){ queueEvent('selfSponsor',{bid:own.id,val}); setCd('selfspon',100); }
 }

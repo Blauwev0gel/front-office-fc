@@ -94,7 +94,7 @@ function vOffice(){
     h+=sec('NEXT MATCH',`<div class="nm"><div class="nm-t">${badge(c,40)}<b>${home?'HOME':'AWAY'}</b>${badge(opp,40)}</div>
     <div class="nm-i"><div class="big">${esc(opp.name)}</div><div>${nm.comp==='C'?CUPNAME+' · '+CUP_ROUNDS[SCHED[nm.w].r]:DIVN[opp.div]+' · '+oPos+ord(oPos)} · ${nm.w===S.week?'<b class="hi">THIS WEEK</b>':'Week '+nm.w}</div>
     <div>Form: ${formStr(opp.form)} · Us: ${formStr(c.form)}</div><div class="dim">${verdict}${(c.rival===opp.id||opp.rival===c.id)?' · <b class="bad">DERBY</b>':''}</div></div></div>
-    ${nm.w===S.week?(my.dressing?`<div class="note">You will address the players before kick-off.</div>`:`<div><button class="btn sm" data-a="dressing">Give a pre-match speech</button> <span class="dim small">Charisma ${Math.round(owner().sk.cha)} · proud managers dislike it</span></div>`):''}`);
+    ${boxSelect(nm,home,opp)}${nm.w===S.week?(my.dressing?`<div class="note">You will address the players before kick-off.</div>`:`<div><button class="btn sm" data-a="dressing">Give a pre-match speech</button> <span class="dim small">Charisma ${Math.round(owner().sk.cha)} · proud managers dislike it</span></div>`):''}`);
   }
   // decisions
   const pend=pendingDecisions();
@@ -102,6 +102,7 @@ function vOffice(){
   // agenda
   const slots=agendaSlots();
   h+=sec('YOUR AGENDA',my.agenda.map(a=>{ const A=AGENDA[a.k]; const t=a.tgt&&S.P[a.tgt]; return `<div class="row"><div class="grow"><b>${A.n}${t?': '+esc(pname(t)):''}</b><div class="dim small">${a.left} wk left · ${Math.round(agendaChance(a)*100)}% success</div>${bar(a.tot-a.left,a.tot)}</div><button class="btn xs ghost" data-a="dropAgenda" data-x="${a.id}">✕</button></div>`; }).join('')+(my.agenda.length<slots?`<button class="btn" data-a="agendaPick">+ New pursuit (${slots-my.agenda.length} free)</button>`:''),`${my.agenda.length}/${slots}`);
+  h+=officeDeep();
   // opportunities
   if(my.opps.length) h+=sec('OPPORTUNITIES',my.opps.map(o=>`<div class="row click" data-a="opp" data-x="${o.id}"><div class="grow"><b>${esc(o.title)}</b><div class="dim small">Expires in ${o.exp-S.t} wk</div></div><span class="chev">›</span></div>`).join(''));
   // gazette
@@ -127,8 +128,8 @@ function spark(arr){ if(!arr||arr.length<2) return ''; const mn=Math.min(0,...ar
 /* ================= CLUB ================= */
 function vClub(){
   const t=UI.sub.club;
-  let h=subtabs('club',[['squad','Squad'],['staff','Staff'],['fac','Grounds'],['fin','Money'],['hist','History']]);
-  h+={squad:vSquad,staff:vStaff,fac:vFac,fin:vFin,hist:vHist}[t]();
+  let h=subtabs('club',[['squad','Squad'],['staff','Staff'],['grow','Growth'],['fac','Grounds'],['fin','Money'],['hist','History']]);
+  h+={squad:vSquad,staff:vStaff,grow:vGrowth,fac:vFac,fin:vFin,hist:vHist}[t]();
   return h;
 }
 function vSquad(){
@@ -147,7 +148,7 @@ function vStaff(){
   const my=S.my; let h='';
   const fr=my.friction||0;
   h+=sec('HOW THE CLUB IS RUN',`<div class="dim small">Each department head works on their own initiative within the mandate you set. "Free hand" lets them act and report; "Consult me" brings their bigger moves to your desk. Bigger teams cost more but do more.</div>${staff('manager')&&staff('dof')?`<div class="kv"><span>Manager ↔ DoF</span><b class="${fr<-15?'bad':fr>10?'good':''}">${fr<-25?'At war':fr<-10?'Strained':fr>10?'Close':'Working'}</b></div>`:''}`);
-  for(const r of ROLES){
+  for(const r of roles()){
     const s=staff(r);
     let body='';
     if(!s){ body=`<div class="vac">VACANT</div><button class="btn" data-a="hire" data-x="${r}">Hire a ${ROLEN[r]}</button>`; }
@@ -168,7 +169,7 @@ function vStaff(){
 function vFac(){
   const my=S.my,c=myClub(); let h='';
   if(my.projects.length) h+=sec('UNDER CONSTRUCTION',my.projects.map(p=>`<div><b>${FAC[p.fac].n} → Lv ${p.lvl}</b> ${bar(p.tot-p.left,p.tot)} ${p.left} wk · ${money(p.cost/p.tot)}/wk</div>`).join(''));
-  if(my.planning.length) h+=sec('PLANNING APPLICATIONS',my.planning.map(a=>`<div>${FAC[a.fac].n} Lv ${a.lvl}: council decides in ${a.left} wk</div>`).join(''));
+  if(my.planning.length) h+=sec('PLANNING APPLICATIONS',my.planning.map(a=>`<div>${FAC[a.fac].n} Lv ${a.lvl}: council decides in ${a.left} wk ${a.fav?'<span class="good small">(mayor leaning on it)</span>':(my.fav[my.town.mayor]||0)>0?`<button class="btn xs" data-a="planFav" data-x="${a.fac}">Call in the mayor's favour</button>`:''}</div>`).join(''));
   for(const k in FAC){
     const F=FAC[k], lvl=c.fac[k];
     const nxt=lvl+1; const why=canStartProject(k);
@@ -289,6 +290,7 @@ function vAssembly(){
     h+=sec('LEAGUE ASSEMBLY · '+(A.done?'RESULT':'VOTE IN WEEK '+A.week),`<div class="big">${A.repeal?'Repeal: ':''}${P.n}</div><div class="small">${P.d}</div>${A.done?`<div class="${A.res?'good':'bad'}">${A.res?'PASSED':'REJECTED'} ${A.yes}–${64-A.yes}</div>`:`<div class="ctl"><button class="btn sm ${A.myVote===true?'on':''}" data-a="avote" data-x="1">Vote for</button><button class="btn sm ${A.myVote===false?'on':''}" data-a="avote" data-x="0">Vote against</button><button class="btn sm ${A.myVote==null?'on':''}" data-a="avote" data-x="">Abstain</button></div><div class="small dim">Other chairmen vote in their own interest, nudged by how much they like you. Lobbying (Agenda) swings votes your way. Swing votes: ${A.lobby}.</div><div class="small">Expected effect on us: ${assemblyHint(A.k)}</div>`}`);
   }
   h+=sec('RULES IN FORCE',Object.keys(ASSEMBLY).map(k=>`<div>${S.rules[k]?'<b class="good">✔</b>':'<span class="dim">✘</span>'} ${ASSEMBLY[k].n}</div>`).join(''));
+  h+=vPolitics2();
   const owners=Object.values(S.C).filter(c=>!c.mine&&c.div===myClub().div).map(c=>S.P[c.own]).filter(Boolean);
   h+=sec('FELLOW CHAIRMEN ('+DIVN[myClub().div]+')',owners.map(p=>{ const o=opinion(p); return `<div class="row click" data-a="person" data-x="${p.id}">${face(p,28)}<div class="grow">${esc(pname(p))} <span class="dim small">${esc(S.C[p.club].name)}</span> <span class="small ${opCls(o)}">${opWord(o)}</span></div></div>`; }).join(''));
   return h;
@@ -304,8 +306,8 @@ function vPeople(){
 
 /* ================= DYNASTY ================= */
 function vDyn(){
-  let h=subtabs('dyn',[['family','Family'],['wealth','Wealth'],['legacy','Legacy']]);
-  h+={family:vFamily,wealth:vWealth,legacy:vLegacy}[UI.sub.dyn]();
+  let h=subtabs('dyn',[['family','Family'],['wealth','Wealth'],['chron','Chronicle'],['legacy','Legacy']]);
+  h+={family:vFamily,wealth:vWealth,chron:vChronicle,legacy:vLegacy}[UI.sub.dyn]();
   return h;
 }
 function skillBars(sk){ return Object.keys(SKILLN).map(k=>`<div class="sk"><span>${SKILLN[k]}</span>${bar(sk[k],20)}<b>${Math.floor(sk[k])}</b></div>`).join(''); }
@@ -314,17 +316,18 @@ function vFamily(){
   const heir=currentHeir();
   h+=sec('THE CHAIRMAN',`<div class="staff-h">${face(o,64)}<div class="grow"><div class="big">${esc(pname(o))}</div><div>Age ${age(o)} · Generation ${my.gen} · ${o.traits.map(t=>`<span class="trait" title="${esc(TRAITS[t])}">${t}</span>`).join(' ')}</div><div>Health ${bar(o.hp,100,o.hp<40?'r':o.hp>70?'g':'')} ${Math.round(o.hp)}</div></div></div>${skillBars(o.sk)}<div class="small dim">Skills grow through successful pursuits. Charisma 16+ unlocks an extra agenda slot.</div>
   <div class="ctl">${heir&&age(heir)>=18&&heir.id!==o.spouse?`<button class="btn sm ghost" data-a="abdicate">Hand over to ${esc(heir.fn)}</button>`:''}</div>`);
+  h+=familySuccessionPanel();
   const mem=familyIds().map(id=>S.P[id]);
-  h+=sec('THE FAMILY',mem.map(p=>{ const a=age(p); const isH=heir&&heir.id===p.id; const op=opinion(p); return `<div class="fam ${isH?'heir':''}"><div class="row click" data-a="person" data-x="${p.id}">${face(p,44)}<div class="grow"><b>${esc(pname(p))}</b> ${isH?'<span class="tag t-heir">HEIR</span>':''}<div class="small">${a} · ${p.id===o.spouse?'Spouse':p.parents.includes(o.id)?'Child':'Family'} · <span class="${opCls(op)}">${opWord(op)}</span>${p.player?' · in the academy':''}${p.spouse&&p.id!==o.spouse?' · married to '+esc(S.P[p.spouse].fn):''}</div></div></div>
+  h+=sec('THE FAMILY',mem.map(p=>{ const a=age(p); const isH=heir&&heir.id===p.id; const op=opinion(p); return `<div class="fam ${isH?'heir':''}"><div class="row click" data-a="person" data-x="${p.id}">${face(p,44)}<div class="grow"><b>${esc(pname(p))}</b> ${isH?'<span class="tag t-heir">HEIR</span>':''}<div class="small">${a} · ${p.id===o.spouse?'Spouse':p.parents.includes(o.id)?'Child':'Family'} · <span class="${opCls(op)}">${opWord(op)}</span>${p.player?' · in the academy':''}${p.spouse&&p.id!==o.spouse?' · married to '+esc(S.P[p.spouse].fn):''}</div>${famLine(p)}</div></div>
     ${p.sk&&p.id!==o.spouse?`<div class="mini">${Object.keys(SKILLN).map(k=>`${SKILLN[k].slice(0,3)} <b>${Math.floor(p.sk[k])}</b>`).join(' · ')}</div>`:''}
     ${p.sk&&a>=6&&a<=17?`<label class="sel"><span>Education</span><select data-a="edu" data-x="${p.id}"><option value="">Rounded</option>${Object.keys(SKILLN).map(k=>`<option value="${k}" ${p.edu===k?'selected':''}>${SKILLN[k]}</option>`).join('')}</select></label>`:''}
-    <div class="ctl">${!isH&&p.id!==o.spouse?`<button class="btn xs" data-a="setHeir" data-x="${p.id}">Make heir</button>`:''}${a>=20&&p.sk&&p.id!==o.spouse&&!Object.values(my.staff).includes(p.id)?`<button class="btn xs ghost" data-a="nepo" data-x="${p.id}">Give a club job</button>`:''}</div></div>`; }).join('')||'<div class="dim">You are alone. Without an heir, a distant cousin will inherit.</div>');
+    <div class="ctl">${a>=18&&p.sk&&myShare()>6?`<button class="btn xs ghost" data-a="giftSh" data-x="${p.id}">Gift 5%</button>`:''}${!isH&&p.id!==o.spouse?`<button class="btn xs" data-a="setHeir" data-x="${p.id}">Make heir</button>`:''}${a>=20&&p.sk&&p.id!==o.spouse&&!Object.values(my.staff).includes(p.id)?`<button class="btn xs ghost" data-a="nepo" data-x="${p.id}">Give a club job</button>`:''}</div></div>`; }).join('')||'<div class="dim">You are alone. Without an heir, a distant cousin will inherit.</div>');
   return h;
 }
 function vWealth(){
   const my=S.my; let h='';
   h+=sec('PERSONAL FORTUNE',`<div class="kv"><span>Wealth</span><b class="${my.wealth<0?'bad':''}">${money(my.wealth)}</b><span>Business income</span><b class="good">${money(my.wInc||0)}/wk</b><span>Household</span><b class="bad">${money(my.wOut||0)}/wk</b></div><label class="sel"><span>Lifestyle</span><select data-a="life"><option value="modest" ${my.lifestyle==='modest'?'selected':''}>Modest (£1.2k/wk)</option><option value="comfortable" ${my.lifestyle==='comfortable'?'selected':''}>Comfortable (£3k/wk)</option><option value="lavish" ${my.lifestyle==='lavish'?'selected':''}>Lavish (£8k/wk) — family & prestige</option></select></label><div class="ctl"><button class="btn sm" data-a="inject">Invest in the club</button></div>`);
-  h+=sec('BUSINESSES',my.biz.map(b=>`<div class="biz"><b>${esc(b.name)}</b> <span class="dim small">${BIZ[b.type].n} · Lv ${b.lvl}</span><div class="small">${money(bizIncome(b))}/wk · ${BIZ[b.type].syn}</div><div class="ctl">${b.lvl<3?`<button class="btn xs" data-a="bizUp" data-x="${b.id}">Expand (${money(bizUpgradeCost(b))})</button>`:''}<button class="btn xs ghost" data-a="bizSell" data-x="${b.id}">Sell (${money(bizValue(b))})</button></div></div>`).join('')||'<div class="dim">No businesses. Watch Opportunities for sales.</div>');
+  h+=sec('BUSINESSES',my.biz.map(b=>`<div class="biz"><b>${esc(b.name)}</b> <span class="dim small">${BIZ[b.type].n} · Lv ${b.lvl}</span><div class="small">${money(bizIncome(b))}/wk · ${BIZ[b.type].syn}</div>${bizMgrSel(b)}<div class="ctl">${b.lvl<3?`<button class="btn xs" data-a="bizUp" data-x="${b.id}">Expand (${money(bizUpgradeCost(b))})</button>`:''}<button class="btn xs ghost" data-a="bizSell" data-x="${b.id}">Sell (${money(bizValue(b))})</button></div></div>`).join('')||'<div class="dim">No businesses. Watch Opportunities for sales.</div>');
   h+=sec('LOCAL ECONOMY',`<div>${(S.econ||1)>1.05?'<b class="good">Booming</b>':(S.econ||1)<0.95?'<b class="bad">Recession</b>':'Steady'} <span class="dim small">(${Math.round((S.econ||1)*100)})</span></div>`);
   return h;
 }

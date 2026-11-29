@@ -83,11 +83,11 @@ function simMatch(hid,aid,o={}){
   if(H.mine||A.mine){
     const mineSide=H.mine?'h':'a';
     const names={h:xh,a:xa};
-    ev.push({m:0,t:'ko',txt:'Kick-off at '+S.towns[H.town].n+'!'});
+    ev.push({m:0,t:'ko',txt:'Kick-off at '+(H.mine&&S.my.stadName?S.my.stadName:S.towns[H.town].n)+'!'});
     const misc=ri(7,11);
     for(let i=0;i<misc;i++){ const side=chance(lh/(lh+la))?'h':'a'; const p=pick(names[side]); const tpl=chance(0.6)?pick(C_CHANCE):pick(C_MISC); ev.push({m:ri(2,89),t:'misc',side,txt:tpl.replace('%P',p.ln)}); }
     let sh=0,sa=0;
-    for(const g of goals){ if(g.side==='h') sh++; else sa++; ev.push({m:g.m,t:'goal',side:g.side,txt:pick(C_GOAL).replace('%P',g.p.fn+' '+g.p.ln),score:[sh,sa],pid:g.p.id}); }
+    for(const g of goals){ if(g.side==='h') sh++; else sa++; ev.push({m:g.m,t:'goal',side:g.side,txt:pick(C_GOAL).replace('%P',g.p.fn+' '+g.p.ln)+(g.p.ex&&g.p.ex.includes(g.side==='h'?aid:hid)?' Against his old club!':''),score:[sh,sa],pid:g.p.id}); }
     ev.push({m:45,t:'ht',txt:'Half-time.'});
     ev.sort((a,b)=>a.m-b.m||(a.t==='ht'?1:-1));
     ev.push({m:90,t:'ft',txt:'Full-time!'});

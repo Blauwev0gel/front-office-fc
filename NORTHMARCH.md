@@ -62,3 +62,12 @@ Volledig speelbaar spel in `index.html` (één bestand, offline, opslaan/laden v
 - **Macht:** supporters, bestuur, gemeente, pers, sponsors; bestuursstemmingen, bouwvergunningen, burgemeestersverkiezing, League Assembly, chantage/hefboom, schandalen.
 - **Dynastie:** eigen agenda (persoonlijke acties met slaagkans), gezin, opvoeding, huwelijken, erfgenaam, overlijden en opvolging, privévermogen en bedrijven.
 - **Getest:** headless simulaties tot 30 seizoenen zonder fouten; divisieniveaus blijven stabiel; UI doorgeklikt op 390px breed.
+
+## 12. Northmarch II (november 2026) — Gebouwd, Getest
+Uitbreiding in `src/10_deep.js` en `src/11_ui_deep.js`; oude saves worden automatisch gemigreerd.
+- **Groei:** clubstatus Village → Giant ontgrendelt leden + referendum, directors' box, CEO-afdeling, feederclub, Foundation, League-politiek, naamrechten, Hall of Fame, wereldtournees, breakaway-vraag. Vijf doctrines (max. twee) maken van identiteit een strategie met voor- en nadelen.
+- **Mensen:** blijvende herinneringen en wrok (ook overgeërfd), levensloop per persoon; ontslagen staf duikt op bij rivalen, legendes worden trainer of burgemeesterskandidaat; interim-benoeming bij lange vacatures.
+- **Macht:** gunsten (verdienen, inzetten, terugbetalen), pacten met voorzitters, League Council en presidentschap (TV-verdeling), zelf of familie burgemeester worden, overnamepogingen.
+- **Dynastie:** levensambities per voorzitter, kinderen met eigen doelen en carrières, erfrecht (gekozen/oudste/verdeling), legitimiteit, betwiste testamenten, broedertwist, emeritus.
+- **Verhalen:** kroniek met lopende verhaallijnen, beloftes die gehouden of gebroken worden, jubilea en "uit het archief" in de krant.
+- **Getest:** simulaties tot 35 seizoenen en drie generaties zonder fouten.

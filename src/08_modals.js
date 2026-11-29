@@ -28,11 +28,14 @@ function showPerson(id){
   h+=`<div class="mbody"><div class="staff-h">${face(p,80)}<div class="grow">${p.traits.map(t=>`<div><span class="trait">${t}</span> <span class="dim small">${TRAITS[t]||''}</span></div>`).join('')}${p.amb?`<div>Ambition: <b>${AMBN[p.amb]}</b></div>`:''}${p.stance?`<div>Politics: <b>${p.stance}</b></div>`:''}${p.job&&p.role==='staff'?`<div>${ROLEN[p.job]} · skill <b>${p.skill}</b></div>`:''}${my.shares[id]?`<div>Shares: <b>${my.shares[id].toFixed(1)}%</b></div>`:''}${p.wealth?`<div class="dim small">Wealth ~${money(p.wealth)}</div>`:''}</div></div>`;
   if(p.sk) h+=skillBars(p.sk);
   if(!me){ h+=`<h4>Opinion of you: <span class="${opCls(o)}">${opWord(o)} (${sign(o)})</span></h4><div class="mems">${(p.base?`<div><span>Starting regard</span><b>${sign(p.base)}</b></div>`:'')}${p.mem.map(m=>`<div><span>${esc(m.t)} <i class="dim">${m.y}</i></span><b class="${m.v>0?'good':'bad'}">${sign(Math.round(m.v))}</b></div>`).join('')}</div>${my.hooks.includes(id)?'<div class="warn">You hold leverage over them.</div>':''}`; }
+  h+=personDeep(p,me);
   if(p.alive&&!me){
     const cd=p.cd>S.t; const acts=[];
     acts.push(['dinner','Invite to dinner',money(800)+' personal']);
     acts.push(['gift','Send a lavish gift',money(5000)+' personal']);
     if(p.role==='staff'){ acts.push(['praise','Praise publicly','Morale & opinion']); acts.push(['criticise','Criticise publicly','Opinion −, a jolt']); acts.push(['renew','Extend contract','+2 years, +10% wage']); acts.push(['sack','Dismiss','Compensation applies']); }
+    if(p.role==='owner'&&p.club&&!my.pacts.includes(id)) acts.push(['pact','Propose a pact','Allies vote together']);
+    if(p.fam==='dyn'&&p.sk&&age(p)>=18&&myShare()>6) acts.push(['giftSh','Gift 5% of the club','A stake — and a vote']);
     if(my.shares[id]) acts.push(['buyShares','Offer to buy shares','Their price depends on how they feel']);
     if((p.role==='trust'||p.role==='investor')&&!my.board.includes(id)) acts.push(['seat','Offer a board seat','No shares, but a voice']);
     if(p.fam!=='dyn'&&!Object.values(my.staff).includes(id)||p.role==='mayor') acts.push(['wooA','Pursue: win them over','Agenda, '+AGENDA.woo.wk+' wks']);
@@ -45,6 +48,8 @@ function showPerson(id){
 function personAct(k,id){
   const p=S.P[id], my=S.my, o=owner();
   const cdSet=()=>{ p.cd=S.t+6; };
+  if(k==='pact'){ toast(proposePact(id)); showPerson(id); render(); return; }
+  if(k==='giftSh'){ giftShares(id,5); toast('5% gifted.'); showPerson(id); render(); return; }
   if(k==='dinner'){ wealth(-800); addMem(p,Math.round(5+(o.sk.cha-10)*0.6+(p.traits.includes('Charming')?2:0)),'Dinner together'); cdSet(); toast('A pleasant evening.'); }
   if(k==='gift'){ wealth(-5000); addMem(p,p.traits.includes('Greedy')?14:p.traits.includes('Honest')?3:8,'Generous gift'); cdSet(); toast('Gift delivered.'); }
   if(k==='praise'){ addMem(p,p.traits.includes('Proud')?12:7,'Public praise'); cdSet(); toast('Praise noted.'); }
@@ -99,10 +104,10 @@ function agendaPicker(){
 /* ---------- votes ---------- */
 function openVote(v){
   UI.vote=v; v.forced=v.forced||[];
-  const r=boardVote({kind:v.kind,need:v.need,cost:v.cost,community:v.community,forced:v.forced});
+  v.favs=v.favs||[]; const r=boardVote({kind:v.kind,need:v.need,cost:v.cost,community:v.community,forced:v.forced,favs:v.favs});
   const my=S.my;
   let h=mhead('BOARD VOTE',esc(v.title));
-  h+=`<div class="mbody"><div class="big ${r.pass?'good':'bad'}">${Math.round(r.yes)}% for · needs ${v.need===0.75?'75%':'over 50%'}</div><div class="shbar">${r.voters.map(x=>`<b style="width:${x.sh}%;background:${x.yes?'#4cd964':'#ff5a5a'}"></b>`).join('')}</div>${r.voters.map(x=>{ const p=S.P[x.id]; return `<div class="row">${face(p,30)}<div class="grow"><b>${esc(pname(p))}</b> <span class="dim small">${x.sh.toFixed(1)}%</span><div class="small">${x.yes?'<b class="good">FOR</b>':'<b class="bad">AGAINST</b>'} · ${esc(x.why)}</div></div>${!x.yes&&my.hooks.includes(x.id)?`<button class="btn xs" data-a="voteHook" data-x="${x.id}">Use leverage</button>`:''}</div>`; }).join('')}<p class="dim small">Directors vote by their ambition and their opinion of you. Win them over beforehand, or use leverage.</p></div><div class="mfoot"><button class="btn ghost" data-a="close">Withdraw</button><button class="btn" data-a="voteCall">Call the vote</button></div>`;
+  h+=`<div class="mbody"><div class="big ${r.pass?'good':'bad'}">${Math.round(r.yes)}% for · needs ${v.need===0.75?'75%':'over 50%'}</div><div class="shbar">${r.voters.map(x=>`<b style="width:${x.sh}%;background:${x.yes?'#4cd964':'#ff5a5a'}"></b>`).join('')}</div>${r.voters.map(x=>{ const p=S.P[x.id]; return `<div class="row">${face(p,30)}<div class="grow"><b>${esc(pname(p))}</b> <span class="dim small">${x.sh.toFixed(1)}%</span><div class="small">${x.yes?'<b class="good">FOR</b>':'<b class="bad">AGAINST</b>'} · ${esc(x.why)}</div></div>${!x.yes&&(my.fav[x.id]||0)>0?`<button class="btn xs" data-a="voteFav" data-x="${x.id}">Call in favour</button>`:''}${!x.yes&&my.hooks.includes(x.id)?`<button class="btn xs" data-a="voteHook" data-x="${x.id}">Use leverage</button>`:''}</div>`; }).join('')}<p class="dim small">Directors vote by their ambition and their opinion of you. Win them over beforehand, or use leverage.</p></div><div class="mfoot"><button class="btn ghost" data-a="close">Withdraw</button><button class="btn" data-a="voteCall">Call the vote</button></div>`;
   openModal(h);
 }
 
@@ -121,6 +126,7 @@ function showPaper(i){
   <div class="cols">${n.stories.map(s=>`<div class="story"><h2>${esc(s.h)}</h2><p>${esc(s.b)}</p></div>`).join('')}
   ${n.ed?`<div class="story ed"><h2>OUR VIEW</h2><p>${esc(n.ed)}</p></div>`:''}
   <div class="story"><h2>${DIVN[c.div].toUpperCase()}</h2><table>${tbl.map((id,j)=>`<tr${id===c.id?' class="me"':''}><td>${j+1}</td><td>${esc(S.C[id].name)}</td><td>${S.L[c.div].tab[id].pts}</td></tr>`).join('')}</table></div>
+  ${n.arch?`<div class="story ed"><h2>FROM THE ARCHIVE · ${n.arch.ago} YEARS AGO</h2><p>${esc(n.arch.txt)}</p></div>`:''}
   ${n.gossip.length?`<div class="story"><h2>TERRACE TALK</h2>${n.gossip.map(g=>`<p><i>${esc(g)}</i></p>`).join('')}</div>`:''}</div>
   <div class="pnav">${i<S.news.length-1?`<button class="btn sm" data-a="paper" data-x="${i+1}">‹ Older</button>`:'<span></span>'}${i>0?`<button class="btn sm" data-a="paper" data-x="${i-1}">Newer ›</button>`:''}</div></div>`;
   openModal(h,'paperm');
@@ -209,7 +215,7 @@ function showMenu(){
 function saveLabel(){ return myClub().name+' · '+seasonLabel(S.year)+' wk '+S.week+' · '+DIVN[myClub().div]; }
 function saveTo(key){ try{ const data=JSON.stringify({...S,label:saveLabel()}); localStorage.setItem(key,data); return true; }catch(e){ toast('Save failed (storage full?)'); return false; } }
 function autosave(){ if(S&&S.my&&!S.my.gameOver) saveTo('nm_auto'); }
-function loadState(obj){ S=obj; delete S.label; UI.tab='office'; UI.div=null; S.opt=S.opt||{speed:3,quick:false}; render(); }
+function loadState(obj){ S=obj; delete S.label; UI.tab='office'; UI.div=null; S.opt=S.opt||{speed:3,quick:false}; migrate(); render(); }
 function loadFrom(key){ try{ const r=localStorage.getItem(key); if(!r){ toast('Nothing saved there.'); return false; } loadState(JSON.parse(r)); return true; }catch(e){ toast('Load failed.'); return false; } }
 function showHelp(){
   openModal(mhead('HOW TO PLAY')+`<div class="mbody help">
@@ -221,6 +227,10 @@ function showHelp(){
   <p><b>Power:</b> supporters, board, council, press and sponsors all have a view of you. Keep over 50% of the shares or the AGM can remove you. Selling shares to investors brings money but costs control.</p>
   <p><b>Dynasty:</b> you age. Raise and educate heirs, arrange marriages, run family businesses, and one day hand over the club. When you die, your heir inherits.</p>
   <p><b>Money doesn't guarantee success.</b> Scouts misjudge players, good players won't join small clubs, facilities need good staff, and new signings disrupt the team.</p>
+  <p><b>Growth:</b> as the club rises from Village Club to Giant, new responsibilities unlock — members, a directors' box, a Chief Executive, a feeder club, a Foundation, League politics, a Hall of Fame. Doctrines (Club › Growth) turn what you do into what the club <i>is</i>.</p>
+  <p><b>People remember.</b> Sacked managers resurface at rival clubs, legends come back as coaches or mayoral candidates, and grudges outlive the chairman who caused them. Favours are owed and called in. Promises are kept — or broken.</p>
+  <p><b>Power:</b> form pacts with fellow chairmen, stand for the League Council or the town hall, fend off takeover raiders.</p>
+  <p><b>Dynasty:</b> each chairman pursues a life's ambition. Children have their own goals and careers; choose an inheritance law; heirs may fight over the succession. The Chronicle records the stories that unfold.</p>
   <p>Each summer's <b>AGM</b> sets budgets, dividends and the season objective. Progress autosaves every week; use the menu (☰) to save slots or export a file.</p></div>`);
 }
 
@@ -249,7 +259,7 @@ const ACT={
  hc:d=>{ const r=d.x; S.my.hc[r]=clamp(S.my.hc[r]+(+d.y),1,3); const s=staff(r); if(s) addMem(s,+d.y>0?5:-6,+d.y>0?'Department expanded':'Department cut'); slog(r,+d.y>0?'Department expanded.':'Department downsized.'); render(); },
  hire:d=>showHire(d.x),
  hireDo:d=>{ const p=S.P[d.x]; if(staff(d.y)) sackStaff(d.y); appointStaff(d.y,d.x); slog(d.y,pname(p)+' appointed as '+ROLEN[d.y]+'.'); if(d.y==='manager'){ wire(3,myClub().name+' appoint '+pname(p),'New manager.'); addTimeline('Appointed '+pname(p)+' as manager.'); } S.my.cands=null; closeModal(); render(); },
- build:d=>{ const k=d.x, c=myClub(), lvl=c.fac[k]+1, cost=projectCost(k,lvl); if(needsBoard(cost)) openVote({kind:'spend',need:0.5,cost,title:'Build '+FAC[k].n+' level '+lvl+' ('+money(cost)+')',act:'project',ctx:{fac:k},community:k==='academy'}); else confirmBox('Build '+FAC[k].n+' level '+lvl+'?','Cost '+money(cost)+' paid in weekly instalments over '+FAC[k].wk[lvl]+' weeks ('+money(cost/FAC[k].wk[lvl])+'/wk). Upkeep rises afterwards.','buildDo',k,'','Build'); },
+ build:d=>{ if(d.x==='stadium'&&S.my.unl.members&&!d.y&&myClub().fac.stadium>=3){ referendumModal(d.x); return; } const k=d.x, c=myClub(), lvl=c.fac[k]+1, cost=projectCost(k,lvl); if(needsBoard(cost)) openVote({kind:'spend',need:0.5,cost,title:'Build '+FAC[k].n+' level '+lvl+' ('+money(cost)+')',act:'project',ctx:{fac:k},community:k==='academy'}); else confirmBox('Build '+FAC[k].n+' level '+lvl+'?','Cost '+money(cost)+' paid in weekly instalments over '+FAC[k].wk[lvl]+' weeks ('+money(cost/FAC[k].wk[lvl])+'/wk). Upkeep rises afterwards.','buildDo',k,'','Build'); },
  buildDo:d=>{ startProject(d.x); closeModal(); render(); },
  planning:d=>{ applyPlanning(d.x); toast('Application submitted. Decision in 6 weeks.'); render(); },
  voteCall:()=>{ const v=UI.vote; UI.vote=null; if(!v) return; const ok=execVote(v); closeModal(); toast(ok?'Motion carried.':'Motion defeated.'); render(); },
@@ -265,7 +275,7 @@ const ACT={
  avote:d=>{ S.assembly.myVote=d.x===''?null:d.x==='1'; render(); },
  edu:(d,el)=>{ S.P[d.x].edu=el.value||null; render(); },
  setHeir:d=>{ S.my.heir=d.x; const p=S.P[d.x]; addMem(p,15,'Named as heir'); for(const id of familyIds()) if(id!==d.x&&S.P[id].sk&&age(S.P[id])>=14) addMem(S.P[id],-8,'Passed over as heir'); toast(p.fn+' is now your heir.'); render(); },
- nepo:d=>{ const p=S.P[d.x]; openModal(mhead('A JOB FOR '+esc(p.fn.toUpperCase()),'Nepotism has a price')+`<div class="mbody"><p>Appointing family puts loyalty above merit. Directors and staff will notice; ${esc(p.fn)} will love it.</p>${ROLES.filter(r=>r!=='manager').map(r=>`<button class="choice" data-a="nepoDo" data-x="${d.x}" data-y="${r}"><b>${ROLEN[r]}</b><span>Would have skill ~${nepoSkill(p,r)} (current: ${staff(r)?staff(r).skill:'vacant'})</span></button>`).join('')}</div>`); },
+ nepo:d=>{ const p=S.P[d.x]; openModal(mhead('A JOB FOR '+esc(p.fn.toUpperCase()),'Nepotism has a price')+`<div class="mbody"><p>Appointing family puts loyalty above merit. Directors and staff will notice; ${esc(p.fn)} will love it.</p>${roles().filter(r=>r!=='manager').map(r=>`<button class="choice" data-a="nepoDo" data-x="${d.x}" data-y="${r}"><b>${ROLEN[r]}</b><span>Would have skill ~${nepoSkill(p,r)} (current: ${staff(r)?staff(r).skill:'vacant'})</span></button>`).join('')}</div>`); },
  nepoDo:d=>{ const p=S.P[d.x], r=d.y; if(staff(r)) sackStaff(r); p.skill=nepoSkill(p,r); p.phil=pick(PHIL[r].opts); p.wage=staffWage(p.skill,r); const keepFam=p.fam; appointStaff(r,p.id); p.fam=keepFam; p.title=ROLEN[r]; addMem(p,15,'Given a job at the club'); for(const id of S.my.board) addMem(S.P[id],-5,'Nepotism'); addTimeline(pname(p)+' appointed '+ROLEN[r]+'.'); closeModal(); render(); },
  abdicate:()=>{ const h=currentHeir(); confirmBox('Hand over to '+esc(pname(h))+'?',esc(pname(h))+' becomes chairman and inherits your shares. You retire as Chairman Emeritus. This cannot be undone.','abdicateDo','','','Abdicate'); },
  abdicateDo:()=>{ succession('abdicate'); closeModal(); render(); },
@@ -289,7 +299,7 @@ const ACT={
  gameOver:()=>showGameOver(),
  wz:d=>wizardAct(d)
 };
-function nepoSkill(p,r){ const s=p.sk; const v={dof:s.foot*0.6+s.cun*0.4,youth:s.foot*0.6+s.cha*0.4,commercial:s.biz*0.5+s.cha*0.5,finance:s.biz*0.7+s.cun*0.3,manager:s.foot}[r]; return clamp(Math.round(v),1,20); }
+function nepoSkill(p,r){ const s=p.sk; const v={ceo:s.biz*0.5+s.cun*0.25+s.cha*0.25,dof:s.foot*0.6+s.cun*0.4,youth:s.foot*0.6+s.cha*0.4,commercial:s.biz*0.5+s.cha*0.5,finance:s.biz*0.7+s.cun*0.3,manager:s.foot}[r]; return clamp(Math.round(v),1,20); }
 function budgetModal(){ openModal(mhead('ADJUST BUDGETS')+`<div class="mbody"><div class="budget"><div>Transfer budget <b>${money(UI.bud.t)}</b> <span class="dim small">(spent ${money(S.my.spentT)})</span></div><div class="ctl"><button class="btn xs" data-a="budB" data-x="t" data-y="-1">−</button><button class="btn xs" data-a="budB" data-x="t" data-y="1">+</button></div><div>Wage budget <b>${money(UI.bud.w)}/wk</b> <span class="dim small">(now ${money(playerWages(myClub()))})</span></div><div class="ctl"><button class="btn xs" data-a="budB" data-x="w" data-y="-1">−</button><button class="btn xs" data-a="budB" data-x="w" data-y="1">+</button></div></div><p class="dim small">Cash: ${money(S.my.cash)}. Typical week: ${money(projectedWeekly())}.</p></div><div class="mfoot"><button class="btn ghost" data-a="close">Cancel</button><button class="btn" data-a="budSave">Save</button></div>`); }
 
 function doAdvance(){

@@ -6,7 +6,7 @@ function loopTop(){
   const nm=nextMatch(); const st=nm?stakesFor(nm):[];
   if(st.length) h+=sec('ON THE LINE',st.map(s=>`<div class="small stake s-${s.k}">▸ ${esc(s.t)}</div>`).join(''));
   const f=my.fallout; if(f) h+=sec('LAST MATCH',`<div class="big f${f.res}x">${esc(f.score)}</div>`+f.lines.map(l=>`<div class="small">• ${esc(l)}</div>`).join(''));
-  h+=planCard();
+  h+=planCard(); h+=clubWeekCard();
   return h;
 }
 function planCard(){
@@ -22,7 +22,7 @@ function ordersHtml(){
 function showCommission(){
   const groups={}; for(const [k,O] of Object.entries(ORDERS)) if(!O.tgt) (groups[O.dept]=groups[O.dept]||[]).push(k);
   let h=mhead('COMMISSION WORK','Ask any department to do something now. Limited only by their capacity, people and your money.')+'<div class="mbody">';
-  for(const d in groups){ h+=`<h4>${esc(DD(d).n)} <span class="dim small">${deptBusy(d)}/${deptCapacity(d)} busy</span></h4>`; for(const k of groups[d]){ const O=ORDERS[k]; const why=canOrder(d,k); if(O.opts) h+=`<div class="choice ${why?'off':''}"><b>${esc(O.n)}</b><span>${esc(O.d)}${O.cost()?' · '+money(O.cost()):''}</span>${why?`<span class="warn">${esc(why)}</span>`:`<div class="ctl">${O.opts.map(r=>`<button class="btn xs" data-a="order" data-x="${k}" data-y="${r}">${REGN[r]}</button>`).join('')}</div>`}</div>`; else h+=`<button class="choice" data-a="order" data-x="${k}" ${why?'disabled':''}><b>${esc(O.n)}</b><span>${esc(O.d)}${O.cost()?' · '+money(O.cost()):''} · ${O.wk} wk</span>${why?`<span class="warn">${esc(why)}</span>`:''}</button>`; } }
+  for(const d in groups){ h+=`<h4>${esc(DD(d).n)} <span class="dim small">${deptBusy(d)}/${deptCapacity(d)} busy</span></h4>`; for(const k of groups[d]){ const O=ORDERS[k]; const why=canOrder(d,k); if(O.opts) h+=`<div class="choice ${why?'off':''}"><b>${esc(O.n)}</b><span>${esc(O.d)}${O.cost()?' · '+money(O.cost()):''}</span>${why?`<span class="warn">${esc(why)}</span>`:`<div class="ctl">${O.opts.map(r=>`<button class="btn xs" data-a="order" data-x="${k}" data-y="${r}">${REGN[r]}</button>`).join('')}</div>`}</div>`; else h+=`<button class="choice" data-a="order" data-x="${k}" ${why?'disabled':''}><b>${esc(O.n)}</b><span>${esc(O.d)}${O.cost()?' · '+money(O.cost()):''} · ${O.wk} wk</span><span class="hi">${esc(orderValue(k).why||'')}</span>${why?`<span class="warn">${esc(why)}</span>`:''}</button>`; } }
   h+='<p class="dim small">For a specific player, open his profile: you can have him scouted, tell the Director to sign him, or push an academy player towards the first team.</p></div>';
   openModal(h);
 }

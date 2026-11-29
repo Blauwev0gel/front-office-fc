@@ -336,7 +336,7 @@ const PRESTIGE_RANK=[[0,'Local upstarts'],[40,'Respected locals'],[100,'Pillars 
 function vLegacy(){
   const my=S.my; const rank=PRESTIGE_RANK.filter(r=>my.prestige>=r[0]).pop();
   let h=sec('THE '+esc(my.dynName.toUpperCase())+' DYNASTY',`<div class="big">${rank?rank[1]:'Disgraced'}</div><div class="kv"><span>Prestige</span><b>${my.prestige}</b><span>Generation</span><b>${my.gen}</b><span>Seasons at the helm</span><b>${my.hist.seasons.length}</b><span>Trophies</span><b>${my.hist.trophies.length}</b></div>`);
-  h+=sec('LINE OF CHAIRMEN',my.hist.chairmen.map(c=>{ const p=S.P[c.id]; return `<div class="row">${face(p,36)}<div class="grow"><b>${esc(c.name)}</b><div class="small dim">${c.from}–${c.to||'present'}${p&&!p.alive?' · died '+p.died:''}</div></div></div>`; }).join(''));
+  h+=sec('LINE OF CHAIRMEN',my.hist.chairmen.map(c=>{ const p=S.P[c.id]; return `<div class="row">${face(p,36)}<div class="grow"><b>${esc(c.name)}</b><div class="small dim">${c.from}–${c.to||'present'}${c.era?' · the '+IDN[c.era].n+' years':''}${p&&!p.alive?' · died '+p.died:''}</div></div></div>`; }).join(''));
   const dead=Object.values(S.P).filter(p=>p.fam==='dyn'&&!p.alive);
   if(dead.length) h+=sec('IN MEMORIAM',dead.map(p=>`<div>${esc(pname(p))} <span class="dim">${p.born}–${p.died}</span></div>`).join(''));
   return h;

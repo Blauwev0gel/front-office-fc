@@ -230,18 +230,19 @@ function squadNeeds(c){
   return out.sort((a,b)=>b.gap-a.gap);
 }
 function findTargets(c,need){
-  const my=S.my, focus=my.man.dof.focus;
+  const my=S.my, focus=dofFocus();
   const budgetLeft=my.budget.transfer-my.spentT;
   const wageRoom=my.budget.wage-playerWages(c);
   const out=[];
   for(const id of S._ids){
-    const p=S.PL[id]; if(p.pos!==need.pos) continue; if(p.club===c.id||p.acad) continue; if(S.my.org&&p.club&&!(S.my.org.rep[p.id]&&S.my.org.rep[p.id].conf>=25)) continue;
+    const p=S.PL[id]; if(p.pos!==need.pos) continue; if(p.club===c.id||p.acad) continue; if(S.my.org&&p.club&&!(S.my.org.rep[p.id]&&S.my.org.rep[p.id].conf>=15)) continue;
     if(p.club){ const pc=S.C[p.club]; if(pc.div<c.div-1) continue; }
     const est=scoutEst(p); if(est<need.weak+(need.why==='depth'?-4:2)) continue;
     if(!willingToJoin(p,c)) continue;
     const fee=askPrice(p,c); if(fee>budgetLeft) continue; if(planHas('books')&&fee>Math.max(15000,budgetLeft*0.3)) continue;
     const wage=demandWage(p,c); if(wage>wageRoom+(need.why==='depth'?0:sellableWage(c,need.pos))) continue;
     const a=age(p); let sc=est-fee/Math.max(20000,budgetLeft)*6;
+    if(!p.club&&!(S.my.org&&S.my.org.rep[p.id])) sc-=3;
     if(focus==='potential'){ sc+=a<=23?(scoutPot(p)-est)*0.4:a>28?-6:0; }
     if(focus==='proven'){ sc+=a>=25&&a<=31?4:a<22?-6:0; }
     if(focus==='bargain'){ sc-=fee/Math.max(20000,budgetLeft)*12; if(!p.club) sc+=4; }
@@ -357,7 +358,7 @@ function seasonEnd(){
   const mg=staff('manager'); if(mg) addMem(mg,met?10:-6,met?'Hit the season objective':'Missed the season objective');
   for(const id of my.board){ const b=S.P[id]; if(!b) continue; if(b.amb==='glory') addMem(b,promoted?15:relegated?-20:met?4:-6,promoted?'Promotion!':relegated?'Relegation':'The season'); if(b.amb==='profit') addMem(b,season.profit>0?8:-10,season.profit>0?'A profitable season':'Losing money'); }
   // identity from the season
-  const ythMins=squadPlayers(c).filter(p=>p.yth&&p.sApps>10).length; idnAdd('youth',ythMins*2); if(season.profit>0) idnAdd('prudence',3); if(my.man.commercial.tix==='affordable') idnAdd('community',3);
+  const ythMins=squadPlayers(c).filter(p=>p.yth&&p.sApps>10).length; idnAdd('youth',Math.min(6,ythMins*0.8)); if(season.profit>0) idnAdd('prudence',3); if(my.man.commercial.tix==='affordable') idnAdd('community',3);
   // players: contracts, retirements, youth
   playerSeasonEnd();
   staffSeasonEnd();

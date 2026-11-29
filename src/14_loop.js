@@ -64,7 +64,7 @@ function headSuggestions(){
 function setPlan(sel){
   const my=S.my, c=myClub(); if(!sel||!sel.head) return;
   const old=my.plan; const carry=old?old.items.filter(i=>i.st==='open'&&i.k==='ground'&&i.by>=S.year&&!sel.extra.includes('ground')):[];
-  const items=[sel.head,...sel.extra.filter(k=>k!==sel.head)].slice(0,3).map((k,i)=>({id:uid('pi'),k,owner:PLAN_GOALS[k].owner,st:'open',head:i===0,base:c.fac.stadium,by:k==='ground'?S.year+1:S.year,made:S.year}));
+  const items=[sel.head,...sel.extra.filter(k=>k!==sel.head)].slice(0,3).map((k,i)=>({id:uid('pi'),k,owner:PLAN_GOALS[k].owner,ownerId:(staff(PLAN_GOALS[k].owner)||{}).id||null,st:'open',head:i===0,base:c.fac.stadium,by:k==='ground'?S.year+1:S.year,made:S.year}));
   for(const it of carry) items.push(it);
   my.plan={y:S.year,items,rev:0};
   const sug=headSuggestions();
@@ -78,7 +78,7 @@ function revisePlan(sel){
   const keep=new Set([sel.head,...sel.extra]);
   for(const it of old.items.filter(i=>i.st==='open'&&!keep.has(i.k))){ it.st='dropped'; const o=ownerOf(it); if(o){ addMem(o,-4,'The chairman moved the goalposts'); trec(o,'Plan dropped mid-season: '+PLAN_GOALS[it.k].n,0); } }
   const items=old.items.filter(i=>i.st!=='dropped'||true);
-  for(const k of [sel.head,...sel.extra]) if(!old.items.some(i=>i.k===k&&i.st==='open')) items.push({id:uid('pi'),k,owner:PLAN_GOALS[k].owner,st:'open',head:k===sel.head,base:myClub().fac.stadium,by:k==='ground'?S.year+1:S.year,made:S.year,late:true});
+  for(const k of [sel.head,...sel.extra]) if(!old.items.some(i=>i.k===k&&i.st==='open')) items.push({id:uid('pi'),k,owner:PLAN_GOALS[k].owner,ownerId:(staff(PLAN_GOALS[k].owner)||{}).id||null,st:'open',head:k===sel.head,base:myClub().fac.stadium,by:k==='ground'?S.year+1:S.year,made:S.year,late:true});
   for(const i of items) i.head=i.k===sel.head&&i.st==='open';
   old.items=items; old.rev++;
   if(PLAN_GOALS[sel.head].obj) my.man.manager.obj=PLAN_GOALS[sel.head].obj;
@@ -91,13 +91,14 @@ function reckonPlan(season){
   for(const it of P.items.filter(i=>i.st==='open')){
     if(it.k==='ground'&&it.by>season.y&&!planKept(it,season)) { res.push({it,kept:null}); continue; }
     const kept=planKept(it,season); it.st=kept?'kept':'missed';
-    const o=ownerOf(it); const G=PLAN_GOALS[it.k];
+    const o=S.P[it.ownerId]||ownerOf(it); const cur=ownerOf(it); const G=PLAN_GOALS[it.k];
+    if(cur&&o&&cur!==o) trec(cur,'Inherited and '+(kept?'delivered':'missed')+': '+G.n+' ('+seasonLabel(season.y)+')',kept?1:0);
     if(o){ addMem(o,kept?10:(o.traits.includes('Proud')?-8:-5),kept?'Delivered the plan':'Fell short of the plan'); trec(o,(kept?'Delivered: ':'Missed: ')+G.n+' ('+seasonLabel(season.y)+')',kept?1:-1); }
     if(it.head){ for(const id of my.board) addMem(S.P[id],kept?6:-6,kept?'The season plan delivered':'The season plan failed'); fans(kept?5:-4); }
     if(kept) prestige(it.head?6:3);
     res.push({it,kept});
   }
-  my.planResult={y:season.y,res:res.map(r=>({k:r.it.k,kept:r.kept,owner:ownerOf(r.it)?pname(ownerOf(r.it)):'nobody'}))};
+  my.planResult={y:season.y,res:res.map(r=>{ const o=S.P[r.it.ownerId]||ownerOf(r.it); return {k:r.it.k,kept:r.kept,owner:o?pname(o):'nobody'}; })};
   closeThread('plan'+P.y,res.map(r=>PLAN_GOALS[r.it.k].n+': '+(r.kept==null?'continues':r.kept?'delivered':'missed')).join(' · '));
   addTimeline('Season plan: '+res.map(r=>PLAN_GOALS[r.it.k].n+(r.kept==null?' (continues)':r.kept?' ✔':' ✘')).join(', ')+'.');
 }
@@ -249,7 +250,7 @@ function buildFallout(m){
   else out.push(S.cup.alive.includes(c.id)?'Through to the '+(CUP_ROUNDS[S.cup.round]||'final')+'.':'Out of the cup.');
   const fd=Math.round(my.sh.fans-(my.fansBefore||my.sh.fans)); if(fd) out.push('Supporters '+(fd>0?'+':'')+fd+(m.derby?' — it was the derby':'')+'.');
   if(home&&m.gate){ const a=avg(my.attHist||[m.att]); out.push('Gate '+money(m.gate)+' from '+m.att.toLocaleString()+(m.att>=facCap(c)*0.97?' (sell-out)':m.att<a*0.9?' (down on average)':'')+'.'); }
-  for(const e of m.ev.filter(e=>e.t==='goal'&&e.side===(home?'h':'a'))){ const p=S.PL[e.pid]; if(!p) continue; if(p.cg===1) { out.push(pname(p)+' scored his first goal for the club.'); phist(p,'First goal for '+c.name+', against '+opp.name); } else if(p.cg%25===0) { out.push(pname(p)+' reached '+p.cg+' goals for the club.'); phist(p,p.cg+' goals for '+c.name); } }
+  for(const e of m.ev.filter(e=>e.t==='goal'&&e.side===(home?'h':'a'))){ const p=S.PL[e.pid]; if(!p) continue; if(p.cg===1) { if(p.yth) tension('mgrYouth',3); out.push(pname(p)+' scored his first goal for the club.'); phist(p,'First goal for '+c.name+', against '+opp.name); } else if(p.cg%25===0) { out.push(pname(p)+' reached '+p.cg+' goals for the club.'); phist(p,p.cg+' goals for '+c.name); } }
   for(const it of planItems().filter(i=>i.st==='open'&&['title','promotion','survive','tophalf','pathway','cup'].includes(i.k))){ out.push('Plan — '+PLAN_GOALS[it.k].n+': '+planProgress(it).txt+'.'); break; }
   const m2=staff('manager'); const streak=c.form.slice(-4); if(m2&&streak.length===4&&streak.every(x=>x==='L')) out.push('Four defeats in a row. The board is asking about '+pname(m2)+'.');
   if(m2&&streak.length===4&&streak.every(x=>x==='W')) out.push('Four wins on the bounce. '+pname(m2)+' is the toast of the town.');
@@ -262,7 +263,7 @@ function loopWeekly(){
   const my=S.my, c=myClub(); if(!my.plan) return;
   ordersTick(); evalSignings();
   if(SCHED[S.week]&&(S.week===2||S.week===26)) windowShortlist();
-  if(my.wish&&inWindow(S.week)){ const p=S.PL[my.wish]; my.wish=null; if(p&&p.club!==my.club) pushInbox({id:uid('m'),kind:'info',from:my.staff.dof,dept:'dof',title:'Your target: '+pname(p),body:chairmanSigning(p),t:S.t,y:S.year,w:S.week,read:false,done:true,pri:3}); }
+  if(my.wish&&inWindow(S.week)){ const p=S.PL[my.wish]; my.wish=null; if(p&&p.club!==my.club) pushInbox({id:uid('m'),kind:'info',from:my.staff.dof,dept:'dof',title:'Your target: '+pname(p),body:chairmanSigning(p).txt,t:S.t,y:S.year,w:S.week,read:false,done:true,pri:3}); }
   if(!inWindow(S.week)&&S.week>6&&S.week<44&&chance(0.08)) pathwayCheck();
   if(S.week%2===0) capacityCheck();
   if(planHas('crowds')&&S.week%6===3&&my.man.commercial.tix==='premium'&&!(my.tixLock>S.t)){ my.man.commercial.tix='balanced'; dlog('commercial','Cut prices from premium to balanced to fill the ground (season plan).'); }

@@ -24,7 +24,7 @@ function pickXI(c){
   const m=S.P[c.mgr]; const f=FORMS[(m&&m.form)||'4-4-2'];
   const youthBias=c.mine&&(S.my.man.manager.obj==='youth'||planHas('pathway'));
   const pool=squadPlayers(c).filter(p=>p.inj<=0&&!p.loan);
-  const score=p=>p.ab+(p.mor-60)/12+p.form+(youthBias&&age(p)<=21?5:0)+(m&&m.phil==='youth'&&age(p)<=21?1.5:0);
+  const score=p=>p.ab+(p.mor-60)/12+p.form+(youthBias&&age(p)<=21?(m&&m.phil==='youth'?6:3):0)+(m&&m.phil==='youth'&&age(p)<=21?1.5:0);
   const used=new Set(), xi={GK:[],DF:[],MF:[],FW:[]};
   for(const pos of POS){ const c2=pool.filter(p=>p.pos===pos).sort((a,b)=>score(b)-score(a)); for(const p of c2){ if(xi[pos].length>=f[pos]) break; xi[pos].push(p); used.add(p.id);} }
   for(const pos of POS){ while(xi[pos].length<f[pos]){ const rest=pool.filter(p=>!used.has(p.id)).sort((a,b)=>score(b)-score(a)); if(!rest.length) break; const p=rest[0]; used.add(p.id); xi[pos].push({...p,_oop:true,ab:p.ab-12,real:p}); } }

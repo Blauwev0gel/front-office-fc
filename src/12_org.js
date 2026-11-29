@@ -74,7 +74,7 @@ function scoutWeekly(){
   sc.forEach((s,i)=>{
     if(!s.reg) s.reg=REGS[i%4];
     if(!s.asg||S.week%4===1){ const n=needs[i]; s.asg=n?{t:'need',pos:n.pos}:{t:(my.man.dof.focus==='potential'||i%3===2)?'youth':'region'}; }
-    const pool=scoutPool(s); const n=2+Math.floor(s.skill/6);
+    const pool=scoutPool(s); const n=Math.max(1,Math.round((2+Math.floor(s.skill/6))*busyFactor('dof')));
     for(let j=0;j<n&&pool.length;j++) fileReport(pool.splice(ri(0,pool.length-1),1)[0],s);
   });
   const td=staff('dof');
@@ -144,13 +144,13 @@ function acadDevelop(){
     if(p.inj>0) continue;
     const g=groupOf(p); const co=S.P[my.org.coach[g.k]]; const cs=co?co.skill:(y?y.skill*0.6:4);
     const pm=p.pers==='Professional'?1.2:p.pers==='Lazy'?0.75:p.pers==='Leader'?1.05:1;
-    const rate=0.055*(1+cs/25+c.fac.academy*0.06*cond+(p.mentor?0.12:0))*pm;
+    const rate=0.055*(1+cs/25+c.fac.academy*0.06*cond+(p.mentor?0.12:0))*pm*busyFactor('youth');
     p.ab=clamp(p.ab+(p.pot-p.ab)*rate*rf(0.3,1.7),5,99);
   }
 }
 function fringeLevel(pos){ const c=myClub(); const m=S.P[c.mgr]; const f=FORMS[(m&&m.form)||'4-4-2']; const ps=squadPlayers(c).filter(p=>p.pos===pos).sort((a,b)=>b.ab-a.ab); const i=Math.min(ps.length-1,f[pos]); return ps.length?ps[Math.max(0,i)].ab:20; }
 function releaseYouth(p,why){ const my=S.my; my.org.acad=my.org.acad.filter(x=>x!==p.id); p.acad=false; p.con=0; p.exAcad=my.club; if(!S.fa.includes(p.id)) S.fa.push(p.id); phist(p,why); my.org.alumni.unshift({pid:p.id,n:pname(p),y:S.year,how:'released',a:age(p)}); if(my.org.alumni.length>80) my.org.alumni.pop(); }
-function promoteYouth(p){ const my=S.my,c=myClub(); my.org.acad=my.org.acad.filter(x=>x!==p.id); p.acad=false; addToClub(p,c); p.yth=true; p.con=3; p.wage=Math.max(80,Math.round(wageFor(p.ab)*0.6/10)*10); phist(p,'Signed a first professional contract with '+c.name); my.org.alumni.unshift({pid:p.id,n:pname(p),y:S.year,how:'graduated',a:age(p)}); if(my.org.alumni.length>80) my.org.alumni.pop(); my.org.kpi.grad=(my.org.kpi.grad||0)+1; idnAdd('youth',1.5); return p; }
+function promoteYouth(p){ const my=S.my,c=myClub(); my.org.acad=my.org.acad.filter(x=>x!==p.id); p.acad=false; addToClub(p,c); p.yth=true; p.con=3; p.wage=Math.max(80,Math.round(wageFor(p.ab)*0.6/10)*10); phist(p,'Signed a first professional contract with '+c.name); my.org.alumni.unshift({pid:p.id,n:pname(p),y:S.year,how:'graduated',a:age(p)}); if(my.org.alumni.length>80) my.org.alumni.pop(); my.org.kpi.grad=(my.org.kpi.grad||0)+1; idnAdd('youth',0.6); return p; }
 /* season-end academy decisions (replaces the old one-shot intake) */
 function youthIntake(){
   const my=S.my,c=myClub(),org=my.org; const focus=my.man.youth.focus; const y=staff('youth');
@@ -202,7 +202,7 @@ function opsWeekly(){
   const decay=f==='cheap'?1.4:1;
   for(const k in FAC) if(c.fac[k]>0) org.cond[k]=clamp((org.cond[k]==null?85:org.cond[k])-(0.22+0.12*c.fac[k])*decay*rf(0.5,1.5),0,100);
   let cap=0.15+((head?head.skill*0.5:0)+pw('ops','Groundsman')*10+pw('ops','Maintenance Crew')*12+pw('ops','Stadium Manager')*5)*0.06*(f==='maintain'?1.3:f==='matchday'?0.85:1);
-  const ks=Object.keys(FAC).filter(k=>c.fac[k]>0).sort((a,b)=>org.cond[a]-org.cond[b]);
+  cap*=busyFactor('ops'); const ks=Object.keys(FAC).filter(k=>c.fac[k]>0).sort((a,b)=>org.cond[a]-org.cond[b]);
   for(const k of ks){ if(cap<=0) break; const add=Math.min(cap,100-org.cond[k]); org.cond[k]+=add; cap-=add; }
   if((pw('ops','Stadium Manager')>0||orgLvl('ops')>=3)) for(const p of my.projects) if(p.left>1&&chance(0.08+pw('ops','Stadium Manager')*0.12)){ p.left--; if(chance(0.3)) dlog('ops','Construction of '+FAC[p.fac].n+' is ahead of schedule.'); }
   const worst=ks[0];
@@ -235,7 +235,7 @@ function commercialWeekly(){
     const val=Math.round((150+c.rep*c.rep*0.28)*DIVMULT[c.div]*(local?0.7:1.2)*rf(0.7,1.3)/10)*10;
     org.pipe.push({id:uid('sp'),n,local,st:0,prog:0,val});
   }
-  const power=3+pw('commercial','Sales Executive')*14+(head?head.skill*0.5:0);
+  const power=(3+pw('commercial','Sales Executive')*14+(head?head.skill*0.5:0))*busyFactor('commercial');
   for(const it of org.pipe.slice().sort((a,b)=>b.st-a.st).slice(0,3)){
     it.prog+=power*rf(0.6,1.4)*(it.local?1.1:0.9);
     if(it.prog<100) continue; it.prog=0; it.st++;

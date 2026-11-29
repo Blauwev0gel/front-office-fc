@@ -276,7 +276,8 @@ const FAC={
  shop:{n:'Club Shop',max:3,cost:[0,30000,110000,350000],wk:[0,4,8,14],desc:'Merchandise income. Depends on reputation and the commercial team.'},
  hospitality:{n:'Hospitality Suites',max:3,cost:[0,80000,300000,900000],wk:[0,8,14,22],req:{stadium:3},desc:'Matchday corporate income. Requires a decent stadium.'}
 };
-const facCap=c=>FAC.stadium.cap[c.fac.stadium];
+const facCap=c=>Math.floor(FAC.stadium.cap[c.fac.stadium]*(S.rules.allSeater&&c.div<=1?0.85:1));
+function tvMoney(c){let v=TV[c.div]*(S.rules.solidarity?[0.9,1,1.4,1.4][c.div]:1);if(S.rules.tvMerit)v*=1.35-(leaguePos(c.id)-1)*0.6/15;return Math.round(v);}
 
 /* ---------- businesses (personal wealth) ---------- */
 const BIZ={
@@ -350,7 +351,7 @@ function newClub(o){
 
 function newWorld(seed){
   S={ v:1, seed, rs:seed|0, nid:1, year:1992, week:1, t:0, P:{}, PL:{}, C:{}, fa:[], L:[], cup:null, towns:TOWNS.map(t=>({n:t[0],pop:t[1],reg:t[2]})),
-      news:[], wire:[], rules:{tvMerit:false,wageCap:false,homegrown:false,allSeater:false}, assembly:null, my:null, opt:{speed:2,quick:false}, lastMatch:null };
+      news:[], wire:[], rules:{tvMerit:false,wageCap:false,homegrown:false,allSeater:false,solidarity:false}, assembly:null, my:null, opt:{speed:2,quick:false}, lastMatch:null };
   const towns=shuffle(S.towns.map((t,i)=>i));
   const clubs=[];
   for(let d=0;d<4;d++){
@@ -456,7 +457,7 @@ function foundClub(cfg){
 function appointStaff(role,pid){
   const c=myClub(); const old=S.my.staff[role];
   if(old){ const o=S.P[old]; o.role='none'; o.club=null; o.title='Former '+ROLEN[role]+' of '+c.name; }
-  const p=S.P[pid]; p.role='staff'; p.job=role; p.club=c.id; p.con=ri(2,3); p.title=ROLEN[role]; p.mem=[]; p.base=8;
+  const p=S.P[pid]; p.role='staff'; p.job=role; p.club=c.id; p.con=ri(2,3); p.title=ROLEN[role]; p.mem=p.mem||[]; p.base=8; p.career=p.career||[]; p.career.push({year:S.year,club:c.name,role:ROLEN[role]});
   S.my.staff[role]=pid; if(role==='manager') c.mgr=pid;
   if(role==='manager') c.coh=Math.max(30,c.coh-15);
 }
@@ -505,6 +506,7 @@ function teamRating(c,xi){
   const m=S.P[c.mgr];
   const all=xiList(xi);
   let mods=(avg(all,p=>p.mor)-60)/9 + ((m?m.skill:6)-10)*0.4 + (c.coh-60)/14 + avg(all,p=>p.form)*0.6;
+  if(S.rules.homegrown) mods+=all.filter(p=>p.yth||p.loc).length>=4?1.5:-1.5;
   if(c.mine){ mods+=S.my.mods.str; if(S.my.dressing) mods+=S.my.dressingFx||0; }
   const style=m?m.style:'balanced';
   let att=0.6*fw+0.4*mf, def=0.5*df+0.3*gk+0.2*mf;
@@ -668,7 +670,7 @@ function attendance(c,opp,cup){
   let d=(300+town.pop*120+0.6*Math.pow(c.rep,2.2))*DIVMULT[c.div];
   if(c.mine){
     d*=0.6+0.8*my.sh.fans/100; d*=Math.pow(TIXBASE[c.div]/ticketPrice(c),0.8); d*=my.mods.att;
-    if(my.protest>0) d*=0.7; if(hasBiz('pub')) d*=1.03;
+    if(my.protest>0) d*=0.7; if(hasBiz('pub')) d*=1.03; if(hasPartnership('community')) d*=1.08;
   } else d*=0.6+0.8*(c.fan||55)/100;
   const fp=c.form.slice(-5); if(fp.length) d*=0.88+0.05*avg(fp,x=>x==='W'?3:x==='D'?1:0);
   if(opp){ if(c.rival===opp.id||opp.rival===c.id) d*=1.45; d*=1+(opp.rep-c.rep)/250; }
@@ -684,7 +686,7 @@ function staffWages(){ return sum(ROLES,r=>(staff(r)?staff(r).wage:0)+hcCost(r))
 function merchIncome(c){ return Math.round(Math.pow(c.rep,1.5)*3*(1+c.fac.shop*0.45)*S.my.mods.merch*(1+(S.my.hc.commercial-1)*0.1)*(hasBiz('sports')?1.2:1)*(1+(skillOf('commercial')-10)*0.02)); }
 function weeklyFinance(){
   const c=myClub(), my=S.my;
-  let tv=TV[c.div]; if(S.rules.tvMerit){ const pos=leaguePos(c.id); tv*=1.35-pos*0.04; }
+  let tv=tvMoney(c);
   book('TV money',Math.round(tv));
   if(my.sponsor){ book('Sponsorship',my.sponsor.wk); }
   my.deals=(my.deals||[]).filter(d=>d.until>S.t); const dx=sum(my.deals,d=>d.wk)+my.mods.sponX; if(dx) book('Sponsorship',dx);
@@ -692,6 +694,7 @@ function weeklyFinance(){
   book('Player wages',-playerWages(c));
   book('Staff wages',-Math.round(staffWages()));
   book('Upkeep',-facUpkeep(c));
+  partnershipTick();
   for(const l of my.loans){ const int=l.bal*(l.rate+my.mods.interest)/52; const pay=Math.min(l.bal,l.pay); book('Loan interest',-Math.round(int)); book('Loan repayment',-Math.round(pay)); l.bal-=pay; }
   my.loans=my.loans.filter(l=>l.bal>1);
   if(my.cash<0) book('Overdraft interest',-Math.round(-my.cash*0.16/52));
@@ -703,8 +706,8 @@ function weeklyFinance(){
 function weeklyNet(){ return sum(Object.values(S.my.weekFin)); }
 function projectedWeekly(){
   const c=myClub(), my=S.my;
-  const inc=TV[c.div]+(my.sponsor?my.sponsor.wk:0)+my.mods.sponX+sum(my.deals||[],d=>d.wk)+merchIncome(c)+ (avg(my.attHist||[1000])*ticketPrice(c))/2;
-  const out=playerWages(c)+staffWages()+facUpkeep(c)+sum(my.loans,l=>l.pay+l.bal*l.rate/52);
+  const inc=tvMoney(c)+(my.sponsor?my.sponsor.wk:0)+my.mods.sponX+sum(my.deals||[],d=>d.wk)+merchIncome(c)+ (avg(my.attHist||[1000])*ticketPrice(c))/2;
+  const out=playerWages(c)+staffWages()+facUpkeep(c)+partnershipCost()+sum(my.projects,p=>Math.min(p.cost-p.paid,Math.round(p.cost/p.tot)))+sum(my.loans,l=>l.pay+l.bal*(l.rate+my.mods.interest)/52);
   return Math.round(inc-out);
 }
 function financeHealth(){
@@ -732,7 +735,7 @@ function develop(){
   for(const id of S._ids){
     const p=S.PL[id]; const a=age(p); const club=p.club?S.C[p.club]:null;
     let tr=2, ms=9, hc=0;
-    if(club){ tr=club.fac.training; const m=S.P[club.mgr]; ms=m?m.skill:6; if(club.mine) hc=(S.my.hc.manager-1)*0.07; }
+    if(club){ tr=club.fac.training; const m=S.P[club.mgr]; ms=m?m.skill:6; if(club.mine){ hc=(S.my.hc.manager-1)*0.07; if(hasPartnership('training')) tr+=0.7; } }
     if(!club) tr=1;
     const played=p.sApps>Math.max(1,S.week/4)?1.2:0.8;
     if(a<=23){ const rate=0.044*(1+(tr-1)*0.12*(ms/12)+(ms-10)*0.025+hc)*played*clamp(1-(p.ab-74)/28,0.2,1); p.ab+=(p.pot-p.ab)*rate*rf(0.4,1.6); }
@@ -814,7 +817,7 @@ function findTargets(c,need){
     const est=scoutEst(p); if(est<need.weak+(need.why==='depth'?-4:2)) continue;
     if(!willingToJoin(p,c)) continue;
     const fee=askPrice(p,c); if(fee>budgetLeft) continue;
-    const wage=demandWage(p,c); if(wage>wageRoom+(need.why==='depth'?0:sellableWage(c,need.pos))) continue;
+    const wage=demandWage(p,c); if(wage>wageRoom) continue;
     const a=age(p); let sc=est-fee/Math.max(20000,budgetLeft)*6;
     if(focus==='potential'){ sc+=a<=23?(scoutPot(p)-est)*0.4:a>28?-6:0; }
     if(focus==='proven'){ sc+=a>=25&&a<=31?4:a<22?-6:0; }
@@ -850,7 +853,7 @@ function dofWork(){
 }
 function attemptSign(t){
   const my=S.my,c=myClub(),p=S.PL[t.pid]; if(!p) return false;
-  if(p.club===c.id) return false;
+  if(p.club===c.id||!inWindow(S.week)||!staff('dof')||!willingToJoin(p,c)||t.fee>my.cash||playerWages(c)+t.wage>my.budget.wage||!Number.isFinite(t.fee)||!Number.isFinite(t.wage)||t.fee<0||t.wage<0) return false;
   const from=p.club?S.C[p.club]:null;
   if(t.fee>my.budget.transfer-my.spentT+1){ slog('dof','Could not afford '+p.ln+' any more.'); return false; }
   const ok=chance(0.72+(skillOf('dof')-10)*0.02);
@@ -922,7 +925,7 @@ function seasonEnd(){
   if(promoted){ addTimeline('Promoted from '+DIVN[div]+' ('+pos+(pos===1?'st, champions':'th')+').'); prestige(15); my.sh.fans=clamp(my.sh.fans+12,0,100); }
   if(relegated){ addTimeline('Relegated from '+DIVN[div]+'.'); prestige(-10); my.sh.fans=clamp(my.sh.fans-12,0,100); }
   // objective judgement
-  const obj=my.man.manager.obj; const met= obj==='promotion'?promoted||pos===1 : obj==='tophalf'?pos<=8||promoted : obj==='survive'?!relegated : true;
+  const obj=my.man.manager.obj; const met= obj==='promotion'?promoted||pos===1 : obj==='tophalf'?pos<=8||promoted : obj==='survive'?!relegated : squadPlayers(c).filter(p=>p.yth&&p.sApps>=10).length>=3;
   my.lastObj={obj,met,pos,div,promoted,relegated};
   const mg=staff('manager'); if(mg) addMem(mg,met?10:-6,met?'Hit the season objective':'Missed the season objective');
   for(const id of my.board){ const b=S.P[id]; if(!b) continue; if(b.amb==='glory') addMem(b,promoted?15:relegated?-20:met?4:-6,promoted?'Promotion!':relegated?'Relegation':'The season'); if(b.amb==='profit') addMem(b,season.profit>0?8:-10,season.profit>0?'A profitable season':'Losing money'); }
@@ -987,10 +990,10 @@ function playerSeasonEnd(){
 }
 function youthIntake(){
   const my=S.my,c=myClub(); const y=staff('youth');
-  const n=2+c.fac.academy+(my.hc.youth-1);
+  const n=2+c.fac.academy+(my.hc.youth-1)+(hasPartnership('schools')?1:0);
   const focus=my.man.youth.focus;
   const ys=y?y.skill:4;
-  const q=divLevel(c.div)-21+c.fac.academy*2.2*(ys/12)+(ys-10)*0.5+(my.hc.youth-1)*1.5+my.mods.youthQ+(focus==='regional'?3:0);
+  const q=divLevel(c.div)-21+c.fac.academy*2.2*(ys/12)+(ys-10)*0.5+(my.hc.youth-1)*1.5+my.mods.youthQ+(focus==='regional'?3:0)+(hasPartnership('schools')?1.5:0);
   const got=[];
   for(let i=0;i<n;i++){
     const p=genPlayer(q,pick(POS),{age:ri(16,17),yth:true,loc:focus==='local'?true:chance(0.3)});
@@ -1001,7 +1004,7 @@ function youthIntake(){
   const best=got.sort((a,b)=>b.pot-a.pot)[0];
   if(best){ inform('youth','Youth intake '+S.year,(y?y.fn+' '+y.ln:'The academy')+' presents '+got.length+' new scholars. The pick of the bunch: '+best.pos+' '+best.fn+' '+best.ln+' — "'+(best.pot>divLevel(Math.max(0,c.div-1))+5?'could be something really special':best.pot>divLevel(c.div)?'a proper prospect':'honest, hard-working lad')+'."',2); if(best.loc) idnAdd('youth',2); }
   // keep squad sane: release weakest surplus youth
-  while(c.sq.length>28){ const w=squadPlayers(c).filter(p=>p.flag!=='keep').sort((a,b)=>a.pot-b.pot)[0]; transferPlayer(w,c,null,0); }
+  while(c.sq.length>28){ const w=squadPlayers(c).filter(p=>p.flag!=='keep').sort((a,b)=>a.pot-b.pot)[0]; if(!w)break; transferPlayer(w,c,null,0); }
 }
 function prunePeople(){
   const my=S.my; const keep=new Set([...Object.values(my.staff).filter(Boolean),...my.board,...Object.keys(my.shares),...my.hooks,my.town.mayor,my.town.trust,my.town.editor,...my.town.investors,my.owner,my.heir].filter(Boolean));
@@ -1011,7 +1014,7 @@ function prunePeople(){
   for(const o of my.opps) if(o.ctx&&o.ctx.pid) keep.add(o.ctx.pid);
   for(const m of my.inbox) if(!m.done&&m.ctx){ for(const k of ['pid','opts']) { const v=m.ctx[k]; if(Array.isArray(v)) v.forEach(x=>keep.add(x)); else if(v) keep.add(v); } }
   if(my.cands) my.cands.ids.forEach(x=>keep.add(x));
-  for(const id of Object.keys(S.P)){ const p=S.P[id]; if(keep.has(id)||p.fam==='dyn') continue; if(['cand','suitor','none','candidate'].includes(p.role)||(!p.alive&&S.year-(p.died||0)>3)) delete S.P[id]; }
+  for(const id of Object.keys(S.P)){ const p=S.P[id]; if(keep.has(id)||p.fam==='dyn'||(p.alive&&p.career&&age(p)<75)) continue; if(['cand','suitor','none','candidate'].includes(p.role)||(!p.alive&&S.year-(p.died||0)>3)) delete S.P[id]; }
 }
 function idnAdd(k,v){ S.my.idn[k]=clamp((S.my.idn[k]||0)+v,0,200); }
 function identity(){ const i=S.my.idn; const tags=[]; const map={youth:'Academy club',community:'Community club',ambition:'Big spenders',prudence:'Well-run club'}; for(const k in i) if(i[k]>=20) tags.push({k,n:map[k],v:i[k]}); return tags.sort((a,b)=>b.v-a.v); }
@@ -1090,20 +1093,20 @@ function planCost(p){ return Math.round(p.cost*planScale()/500)*500; }
 function deptCapacity(r){ return 1+(S.my.hc[r]>=2?1:0)+(skillOf(r)>=15?1:0); }
 function staffWeekly(){
   const my=S.my;
-  for(const pl of my.plans){ if(pl.st!=='active') continue; pl.left--; if(pl.left<=0){ pl.st='done'; const P=PLANS[pl.dept].find(x=>x.k===pl.k); P.fx(); my.done[pl.k]=(my.done[pl.k]||0)+1; slog(pl.dept,'Completed: '+P.n+'.'); const s=staff(pl.dept); if(s) addMem(s,3,'Chairman backed my plans',true); } }
+  for(const pl of my.plans){ if(pl.st!=='active') continue; pl.left--; if(pl.left<=0){ pl.st='done'; const P=PLANS[pl.dept].find(x=>x.k===pl.k); P.fx(); my.done[pl.k]=(my.done[pl.k]||0)+1; slog(pl.dept,'Completed: '+P.n+'.'); const s=pl.initiator?S.P[pl.initiator]:staff(pl.dept); if(s) addMem(s,3,'Chairman backed my plans',true); } }
   my.plans=my.plans.filter(p=>p.st==='active'||S.t-p.t<20);
   for(const r of ROLES){
     const s=staff(r); if(!s) continue;
     const active=my.plans.filter(p=>p.dept===r&&p.st==='active').length;
-    if(active>=deptCapacity(r)) continue;
+    if(active+my.inbox.filter(m=>!m.done&&m.tpl==='plan'&&m.ctx.dept===r).length>=deptCapacity(r)) continue;
     if(!chance(0.05+s.skill*0.004+(s.traits.includes('Diligent')?0.03:0))) continue;
     const opts=PLANS[r].filter(p=>(!my.done[p.k]||p.rep)&&(!p.req||p.req())&&!my.plans.some(x=>x.k===p.k&&x.st==='active')&&!my.inbox.some(m=>!m.done&&m.tpl==='plan'&&m.ctx.k===p.k));
     if(!opts.length) continue;
-    const P=pick(opts), cost=planCost(P);
-    const disc=Math.max(5000,my.cash*0.05);
-    const fdObj=staff('finance')&&my.cash<cost*4&&r!=='finance';
-    if(my.auto[r]==='free'&&cost<=disc&&!fdObj&&my.cash>cost) startPlan(r,P.k);
-    else queueEvent('plan',{dept:r,k:P.k,cost,fdObj});
+    const P=opts.slice().sort((a,b)=>initiativeScore(r,b)-initiativeScore(r,a))[0], cost=planCost(P);
+    const disc=departmentAllowance(r);
+    const fdObj=staff('finance')&&availableCash()<cost*2&&r!=='finance';
+    if(my.auto[r]==='free'&&cost<=disc&&!fdObj&&availableCash()>=cost) startPlan(r,P.k);
+    else if(availableCash()>=cost) queueEvent('plan',{dept:r,k:P.k,cost,fdObj});
   }
   // manager wants reinforcements outside the window
   const needs=squadNeeds(myClub());
@@ -1115,10 +1118,10 @@ function staffWeekly(){
   if(S.week===30) for(const r of ROLES){ const s=staff(r); if(s&&s.con<=1&&!my.inbox.some(m=>!m.done&&m.tpl==='staffContract'&&m.ctx.role===r)) queueEvent('staffContract',{role:r}); }
 }
 function startPlan(r,k){
-  const my=S.my, P=PLANS[r].find(x=>x.k===k), cost=planCost(P);
+  const my=S.my, P=PLANS[r].find(x=>x.k===k); if(!P||!staff(r)||(!P.rep&&my.done[k])||(P.req&&!P.req())||my.plans.some(p=>p.k===k&&p.st==='active')||my.plans.filter(p=>p.dept===r&&p.st==='active').length>=deptCapacity(r)) return false; const cost=planCost(P); if(availableCash()<cost)return false;
   book('Department projects',-cost);
-  my.plans.push({id:uid('pl'),dept:r,k,n:P.n,left:P.wk,tot:P.wk,cost,st:'active',t:S.t});
-  slog(r,'Started: '+P.n+' ('+money(cost)+', '+P.wk+' wks).');
+  my.plans.push({id:uid('pl'),dept:r,k,n:P.n,left:P.wk,tot:P.wk,cost,st:'active',t:S.t,initiator:staff(r).id});
+  slog(r,'Started: '+P.n+' ('+money(cost)+', '+P.wk+' wks).'); return true;
 }
 function staffSeasonEnd(){
   const my=S.my;
@@ -1140,7 +1143,7 @@ function sackStaff(r){ const s=staff(r); if(!s) return; const comp=Math.round(s.
 function worldWeekly(){
   const my=S.my, c=myClub();
   // AI manager sackings
-  if(S.week>12) for(const d of [0,1,2,3]){ const t=sortedTable(d); for(const id of t.slice(-3)){ const cl=S.C[id]; if(cl.mine) continue; if(chance(0.025)){ const old=S.P[cl.mgr]; if(old){ old.role='none'; old.club=null; old.title='Out of work'; old.free=S.t; } const m=genStaff('manager',5+cl.rep/9); m.role='manager'; m.club=cl.id; cl.mgr=m.id; cl.coh=Math.max(30,cl.coh-15); wire(1,cl.name+' sack '+pname(old),pname(m)+' takes over.'); if(old&&old.skill>=12&&chance(0.5)) addOpp('freeManager',{pid:old.id}); } } }
+  if(S.week>12) for(const d of [0,1,2,3]){ const t=sortedTable(d); for(const id of t.slice(-3)){ const cl=S.C[id]; if(cl.mine) continue; if(chance(0.025)){ const old=S.P[cl.mgr]; if(old){ old.role='none'; old.club=null; old.title='Out of work'; old.free=S.t; } const pool=Object.values(S.P).filter(p=>p.alive&&p.role==='none'&&p.job==='manager'&&p.career&&age(p)<66&&p.skill>=2+cl.rep/9); const m=pool.length&&chance(0.6)?pick(pool):genStaff('manager',5+cl.rep/9); m.career=m.career||[]; m.career.push({year:S.year,club:cl.name,role:'Manager'}); m.role='manager'; m.club=cl.id; cl.mgr=m.id; cl.coh=Math.max(30,cl.coh-15); wire(1,cl.name+' sack '+pname(old),pname(m)+' takes over.'); if(old&&old.skill>=12&&chance(0.5)) addOpp('freeManager',{pid:old.id}); } } }
   // rival owner mischief
   const rv=S.C[c.rival]; const ro=rv?S.P[rv.own]:null;
   const nm=nextMatch();
@@ -1243,7 +1246,7 @@ function agendaTick(){
 /* ================= FACILITY PROJECTS, PLANNING, VOTES ================= */
 function projectCost(fac,lvl){ let c=FAC[fac].cost[lvl]; if(hasBiz('construction')) c*=0.85; if(fac==='stadium'&&hasBiz('property')) c*=0.9; return Math.round(c); }
 function needsPlanning(fac,lvl){ return fac==='stadium'&&lvl>=FAC.stadium.plan; }
-function annualRevenue(){ const f=S.my.finPrev||S.my.fin; let r=0; for(const k in f) if(f[k]>0&&k!=='Owner investment'&&k!=='Loan') r+=f[k]; return Math.max(r,300000); }
+function annualRevenue(){ const f=S.my.finPrev||S.my.fin; let r=0; for(const k in f) if(f[k]>0&&!['Owner investment','Loan','Share issue','Transfer fees'].includes(k)) r+=f[k]; return Math.max(r,300000); }
 function needsBoard(cost){ return cost>Math.max(250000,annualRevenue()/3); }
 function canStartProject(fac){
   const c=myClub(); const lvl=c.fac[fac]+1; const F=FAC[fac]; const my=S.my;
@@ -1251,10 +1254,11 @@ function canStartProject(fac){
   if(my.projects.some(p=>p.fac===fac)) return 'Already under construction.';
   if(F.req) for(const k in F.req) if(c.fac[k]<F.req[k]) return 'Requires '+FAC[k].n+' level '+F.req[k]+'.';
   if(needsPlanning(fac,lvl)&&(my.approved||{})[fac]!==lvl) return 'planning';
+  if(availableCash()<Math.min(projectCost(fac,lvl),Math.round(projectCost(fac,lvl)/F.wk[lvl])*8))return 'Insufficient cash after commitments (eight instalments required).';
   return null;
 }
 function startProject(fac){
-  const c=myClub(), lvl=c.fac[fac]+1, cost=projectCost(fac,lvl), wk=FAC[fac].wk[lvl];
+  if(canStartProject(fac))return false; const c=myClub(), lvl=c.fac[fac]+1, cost=projectCost(fac,lvl), wk=FAC[fac].wk[lvl]; if(availableCash()<Math.min(cost,Math.round(cost/wk)*8))return false;
   S.my.projects.push({id:uid('pr'),fac,lvl,left:wk,tot:wk,cost,paid:0});
   slog('finance','Construction begins: '+FAC[fac].n+' level '+lvl+' ('+money(cost)+' over '+wk+' weeks).');
   if(fac==='stadium') addTimeline('Work began on stadium expansion (capacity '+FAC.stadium.cap[lvl].toLocaleString()+').');
@@ -1263,7 +1267,7 @@ function startProject(fac){
 function projectsTick(){
   const my=S.my,c=myClub();
   for(const p of my.projects.slice()){
-    const inst=Math.round(p.cost/p.tot); book('Construction',-inst); p.paid+=inst; p.left--;
+    const inst=p.left===1?p.cost-p.paid:Math.min(p.cost-p.paid,Math.round(p.cost/p.tot)); book('Construction',-inst); p.paid+=inst; p.left--;
     if(p.fac==='stadium'&&p.left===Math.floor(p.tot/2)&&!evOnCd('residents')){ queueEvent('residents',{}); setCd('residents',20); }
     if(p.left<=0){ c.fac[p.fac]=p.lvl; my.projects=my.projects.filter(x=>x!==p); inform('finance','Completed: '+FAC[p.fac].n,FAC[p.fac].n+' now at level '+p.lvl+'.'+(p.fac==='stadium'?' Capacity: '+facCap(c).toLocaleString()+'.':''),3);
       wire(p.fac==='stadium'?3:1,c.name+' open new '+FAC[p.fac].n.toLowerCase(),'Level '+p.lvl+'.'); if(p.fac==='stadium'||p.lvl>=4) addTimeline('Opened: '+FAC[p.fac].n+' level '+p.lvl+'.'); prestige(p.fac==='stadium'?6:2); c.rep=clamp(c.rep+(p.fac==='stadium'?1:0.5),1,99); }
@@ -1510,7 +1514,7 @@ const EV={
  legend:{make:c=>({from:S.my.staff.manager,title:'A legend retires: '+c.n,body:c.n+' retires after '+c.apps+' appearances for the club. The supporters want to give him a proper send-off.',choices:[{t:'Testimonial match',tip:'Gate money to the player, fans love it'},{t:'Offer a coaching role',tip:'Academy and identity boost, wages'},{t:'A handshake and a watch',tip:'Cheap; fans grumble'}],def:0}),
   fx:(i,c)=>{ if(i===0){ fans(6); prestige(2); addTimeline('Testimonial for club legend '+c.n+'.'); return 'A packed, emotional night.'; } if(i===1){ S.my.mods.youthQ+=1; idnAdd('youth',5); book('Staff wages',-15000); addTimeline(c.n+' joined the academy coaching staff.'); return c.n+' will coach the youngsters.'; } fans(-4); return 'A low-key farewell. Some felt he deserved more.'; }},
  plan:{make:c=>{ const P=PLANS[c.dept].find(x=>x.k===c.k); const s=staff(c.dept); if(!P||!s) return null; return {from:s.id,dept:c.dept,title:'Proposal: '+P.n,body:'"'+P.d+'" Cost '+money(c.cost)+', '+P.wk+' weeks.'+(c.fdObj?' The Finance Director objects: "We cannot afford this right now."':'')+' Without a reply in two weeks the department will go ahead'+(c.fdObj?' only if you agree':'')+'.',choices:[{t:'Approve',tip:'Department starts work'},{t:'Not now',tip:'Head of department disappointed'}],def:c.fdObj?1:0}; },
-  fx:(i,c)=>{ const s=staff(c.dept); if(i===0){ if(S.my.cash<c.cost) return 'The club could not afford it after all.'; startPlan(c.dept,c.k); if(s) addMem(s,2,'Chairman backed my plans',true); return 'Approved.'; } if(s) addMem(s,-3,'Chairman shelved my plan'); return 'Shelved.'; }},
+  fx:(i,c)=>{ const s=staff(c.dept); if(i===0){ if(S.my.cash<c.cost) return 'The club could not afford it after all.'; if(!startPlan(c.dept,c.k))return 'The proposal is no longer feasible.'; if(s) addMem(s,2,'Chairman backed my plans',true); return 'Approved.'; } if(s) addMem(s,-3,'Chairman shelved my plan'); return 'Shelved.'; }},
  clash:{make:()=>{ const m=staff('manager'),d=staff('dof'); if(!m||!d) return null; return {from:m.id,title:'Manager and DoF at war',body:pname(m)+' and '+pname(d)+' are no longer speaking. The manager says recruitment ignores his needs; the DoF says the manager wants "his own players, whatever the cost". Staff are taking sides.',choices:[{t:'Back the manager',tip:'DoF switches to manager\'s philosophy'},{t:'Back the Director of Football',tip:'Manager is told to work with what he gets'},{t:'Bang heads together',tip:'Charisma check'}],def:2}; },
   fx:(i)=>{ const m=staff('manager'),d=staff('dof'); if(!m||!d) return 'Moot.'; if(i===0){ addMem(m,12,'Backed me over the DoF'); addMem(d,-15,'Undermined by the chairman'); S.my.friction=10; return 'The manager has the upper hand.'; } if(i===1){ addMem(d,12,'Backed me over the manager'); addMem(m,-15,'Undermined by the chairman'); S.my.friction=0; return 'The DoF\'s authority is confirmed. The manager is sulking.'; } if(chaCheck(0.45)){ addMem(m,4,'Mediated fairly'); addMem(d,4,'Mediated fairly'); S.my.friction=15; return 'A frank meeting cleared the air.'; } addMem(m,-6,'Pointless meeting'); addMem(d,-6,'Pointless meeting'); S.my.friction=-15; return 'The meeting made things worse.'; }},
  poach:{make:c=>{ const s=staff(c.role), cl=S.C[c.club]; if(!s||!cl) return null; return {from:s.id,dept:c.role,title:cl.name+' approach '+pname(s),body:cl.name+' want '+pname(s)+' ('+ROLEN[c.role]+', skill '+s.skill+'). They would pay compensation of '+money(s.wage*30)+'. '+s.fn+' is clearly tempted.',choices:[{t:'Let them go',tip:'Compensation; vacancy to fill'},{t:'Offer a 30% raise',tip:'Likely stays'},{t:'Refuse to release them',tip:'May resent you'}],def:1}; },
@@ -1608,7 +1612,7 @@ function execVote(v){
   for(const id of issue.forced){ const i=my.hooks.indexOf(id); if(i>=0) my.hooks.splice(i,1); addMem(S.P[id],-30,'Blackmailed into voting'); my.secrets++; }
   if(!r.pass){ inform(null,'Board vote failed: '+v.title,'The motion was defeated ('+Math.round(r.yes)+'% in favour, '+Math.round(v.need*100)+'% needed).',3); return false; }
   if(v.act==='issue'){ issueShares(v.ctx.pct,v.ctx.price,v.ctx.pid); S.my.opps=S.my.opps.filter(o=>o.ctx!==v.ctx&&!(o.k==='investor'&&o.ctx.pid===v.ctx.pid)); }
-  if(v.act==='project'){ startProject(v.ctx.fac); }
+  if(v.act==='project'){ if(canStartProject(v.ctx.fac))return false; startProject(v.ctx.fac); }
   if(v.act==='loan'){ takeLoan(v.ctx.amt,v.ctx.rate); S.my.opps=S.my.opps.filter(o=>o.k!=='loan'); }
   inform(null,'Board vote passed: '+v.title,'Carried with '+Math.round(r.yes)+'% of shares in favour.',2);
   return true;
@@ -1619,7 +1623,7 @@ function agmBudgetSuggestion(){
   const my=S.my,c=myClub(); const st=my.man.finance.stance;
   const f={prudent:0.2,balanced:0.35,bold:0.6}[st];
   const t=Math.max(0,Math.round(my.cash*f/5000)*5000);
-  const inc=TV[c.div]+(my.sponsor?my.sponsor.wk:0)+merchIncome(c)+avg(my.attHistPrev&&my.attHistPrev.length?my.attHistPrev:[attendance(c,null,false)])*ticketPrice(c)/2+my.mods.sponX;
+  const inc=tvMoney(c)+(my.sponsor?my.sponsor.wk:0)+merchIncome(c)+avg(my.attHistPrev&&my.attHistPrev.length?my.attHistPrev:[attendance(c,null,false)])*ticketPrice(c)/2+my.mods.sponX;
   const w=Math.round(Math.max(playerWages(c)*1.02,inc*{prudent:0.55,balanced:0.65,bold:0.8}[st])/100)*100;
   return {t,w};
 }
@@ -1810,7 +1814,7 @@ function vSquad(){
 }
 function moodIcon(m){ return m>=75?'<i class="good">▲</i>':m>=50?'<i>●</i>':m>=30?'<i class="warn">▼</i>':'<i class="bad">▼▼</i>'; }
 function vStaff(){
-  const my=S.my; let h='';
+  const my=S.my; let h=''; ensureDevelopment();
   const fr=my.friction||0;
   h+=sec('HOW THE CLUB IS RUN',`<div class="dim small">Each department head works on their own initiative within the mandate you set. "Free hand" lets them act and report; "Consult me" brings their bigger moves to your desk. Bigger teams cost more but do more.</div>${staff('manager')&&staff('dof')?`<div class="kv"><span>Manager ↔ DoF</span><b class="${fr<-15?'bad':fr>10?'good':''}">${fr<-25?'At war':fr<-10?'Strained':fr>10?'Close':'Working'}</b></div>`:''}`);
   for(const r of ROLES){
@@ -1823,7 +1827,7 @@ function vStaff(){
       for(const k in MANDATES[r]){ const M=MANDATES[r][k]; const locked=r==='commercial'&&k==='tix'&&my.tixLock>S.t; body+=`<label class="sel"><span>${M.label}</span><select data-a="mandate" data-x="${r}" data-y="${k}" ${locked?'disabled':''}>${Object.entries(M.opts).map(([v,n])=>`<option value="${v}" ${my.man[r][k]===v?'selected':''}>${n}</option>`).join('')}</select></label>`; }
       body+=`<div class="ctl"><button class="btn sm ${my.auto[r]==='free'?'on':''}" data-a="auto" data-x="${r}" data-y="free">Free hand</button><button class="btn sm ${my.auto[r]==='consult'?'on':''}" data-a="auto" data-x="${r}" data-y="consult">Consult me</button></div>`;
       body+=`<div class="ctl"><span>Team size: <b>${['','Lean','Standard','Large'][my.hc[r]]}</b> <span class="dim small">(+${money(hcCost(r))}/wk)</span></span>${my.hc[r]<3?`<button class="btn xs" data-a="hc" data-x="${r}" data-y="1">Expand (+${money([0,0,600,1800][my.hc[r]+1]*(1+(3-myClub().div)*0.4)-hcCost(r))}/wk)</button>`:''}${my.hc[r]>1?`<button class="btn xs ghost" data-a="hc" data-x="${r}" data-y="-1">Shrink</button>`:''}</div>`;
-      const pls=my.plans.filter(p=>p.dept===r);
+      body+=developmentStaffControls(r); const pls=my.plans.filter(p=>p.dept===r);
       if(pls.length) body+=pls.map(p=>`<div class="small">${p.st==='done'?'✔':'⚙'} ${esc(p.n)} ${p.st==='active'?bar(p.tot-p.left,p.tot)+` ${p.left}wk`:''}</div>`).join('');
       body+=`<div class="small dim">Wage ${money(s.wage)}/wk · contract ${s.con} yr · capacity ${deptCapacity(r)} project${deptCapacity(r)>1?'s':''}</div>`;
     }
@@ -1848,6 +1852,7 @@ function vFac(){
     const eff=k==='stadium'?`Capacity ${facCap(c).toLocaleString()}${nxt<=F.max?' → '+F.cap[nxt].toLocaleString():''}${S.rules.allSeater&&c.div<=1?' (−15% all-seater)':''}`:k==='training'?`Development boost, run by ${staff('manager')?pname(staff('manager')):'nobody'}`:k==='academy'?`Youth quality, run by ${staff('youth')?pname(staff('youth')):'nobody'}`:k==='shop'?`Merch ${money(merchIncome(c))}/wk`:k==='hospitality'?`${money(c.fac.hospitality*c.rep*28*my.mods.hosp)}/home game`:`Injury rate −${lvl*12}%`;
     h+=sec(F.n.toUpperCase(),`<div class="pips">${Array.from({length:F.max},(_,i)=>`<i class="${i<lvl?'on':''}"></i>`).join('')}</div><div class="small">${eff}</div><div class="dim small">${F.desc}</div>${act}`);
   }
+  h+=partnershipPanel();
   h+=sec('RUNNING COSTS',`<div class="kv"><span>Facility upkeep</span><b>${money(facUpkeep(c))}/wk</b></div>`);
   return h;
 }
@@ -2204,7 +2209,7 @@ function showAGM(){
 
 /* ---------- menus, saving, wizard ---------- */
 function showMenu(){
-  const slots=[1,2,3].map(i=>{ let info='empty'; try{ const r=localStorage.getItem('nm_save_'+i); if(r){ const j=JSON.parse(r); info=j.label||'saved'; } }catch(e){} return {i,info}; });
+  const slots=[1,2,3].map(i=>{ let info='empty'; try{ const r=localStorage.getItem('nm_chatgpt_save_'+i); if(r){ const j=JSON.parse(r); info=j.label||'saved'; } }catch(e){} return {i,info}; });
   openModal(mhead('MENU')+`<div class="mbody"><h4>Save</h4>${slots.map(s=>`<button class="choice" data-a="saveSlot" data-x="${s.i}"><b>Slot ${s.i}</b><span>${esc(s.info)}</span></button>`).join('')}
   <h4>Load</h4>${slots.map(s=>`<button class="choice" data-a="loadSlot" data-x="${s.i}" ${s.info==='empty'?'disabled':''}><b>Slot ${s.i}</b><span>${esc(s.info)}</span></button>`).join('')}<button class="choice" data-a="loadSlot" data-x="auto"><b>Autosave</b><span>Saved every week</span></button>
   <h4>File</h4><div class="ctl"><button class="btn sm" data-a="exportSave">Export save file</button><label class="btn sm">Import<input type="file" id="impf" accept=".json" hidden></label></div>
@@ -2214,8 +2219,8 @@ function showMenu(){
 }
 function saveLabel(){ return myClub().name+' · '+seasonLabel(S.year)+' wk '+S.week+' · '+DIVN[myClub().div]; }
 function saveTo(key){ try{ const data=JSON.stringify({...S,label:saveLabel()}); localStorage.setItem(key,data); return true; }catch(e){ toast('Save failed (storage full?)'); return false; } }
-function autosave(){ if(S&&S.my&&!S.my.gameOver) saveTo('nm_auto'); }
-function loadState(obj){ S=obj; delete S.label; UI.tab='office'; UI.div=null; S.opt=S.opt||{speed:3,quick:false}; render(); }
+function autosave(){ if(S&&S.my&&!S.my.gameOver) saveTo('nm_chatgpt_auto'); }
+function loadState(obj){ if(!obj||!obj.my||!obj.C||!obj.P||!obj.PL||!obj.L||!obj.C[obj.my.club]||!obj.P[obj.my.owner]||!Number.isFinite(obj.my.cash))throw Error('Invalid save'); S=obj; ensureDevelopment(); delete S.label; UI.tab='office'; UI.div=null; S.opt=S.opt||{speed:3,quick:false}; render(); }
 function loadFrom(key){ try{ const r=localStorage.getItem(key); if(!r){ toast('Nothing saved there.'); return false; } loadState(JSON.parse(r)); return true; }catch(e){ toast('Load failed.'); return false; } }
 function showHelp(){
   openModal(mhead('HOW TO PLAY')+`<div class="mbody help">
@@ -2280,8 +2285,8 @@ const ACT={
  bizSell:d=>{ const b=S.my.biz.find(x=>x.id===d.x); confirmBox('Sell '+esc(b.name)+'?','You will receive '+money(bizValue(b))+'.','bizSellDo',d.x,'','Sell'); },
  bizSellDo:d=>{ const b=S.my.biz.find(x=>x.id===d.x); wealth(bizValue(b)); S.my.biz=S.my.biz.filter(x=>x!==b); closeModal(); render(); },
  menu:()=>showMenu(), help:()=>showHelp(),
- saveSlot:d=>{ if(saveTo('nm_save_'+d.x)) toast('Saved to slot '+d.x+'.'); showMenu(); },
- loadSlot:d=>{ if(loadFrom(d.x==='auto'?'nm_auto':'nm_save_'+d.x)){ closeModal(); toast('Loaded.'); } },
+ saveSlot:d=>{ if(saveTo('nm_chatgpt_save_'+d.x)) toast('Saved to slot '+d.x+'.'); showMenu(); },
+ loadSlot:d=>{ if(loadFrom(d.x==='auto'?'nm_chatgpt_auto':'nm_chatgpt_save_'+d.x)){ closeModal(); toast('Loaded.'); } },
  exportSave:()=>{ const blob=new Blob([JSON.stringify(S)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='northmarch-'+myClub().short+'-'+S.year+'.json'; a.click(); },
  optQuick:d=>{ S.opt.quick=d.x==='1'; showMenu(); },
  newGame:()=>{ closeModal(); startWizard(); },
@@ -2301,7 +2306,7 @@ function budgetModal(){ openModal(mhead('ADJUST BUDGETS')+`<div class="mbody"><d
 function doAdvance(){
   if(S.my.gameOver){ showGameOver(); return; }
   if(S.my.pending.includes('agm')){ showAGM(); return; }
-  try{ advance(); }catch(e){ console.error(e); toast('Error: '+e.message); }
+  const before=JSON.stringify(S); try{ advance(); }catch(e){ S=JSON.parse(before); console.error(e); toast('Week rolled back: '+e.message); return; }
   autosave();
   render(); window.scrollTo(0,0);
   if(S.lastMatch&&S.lastMatch.ev&&!S.opt.quick){ openMatch(S.lastMatch); return; }
@@ -2390,13 +2395,45 @@ function beginGame(){
   showPaper(0);
 }
 function titleScreen(){
-  let has=false; try{ has=!!localStorage.getItem('nm_auto'); }catch(e){}
+  let has=false; try{ has=!!localStorage.getItem('nm_chatgpt_auto'); }catch(e){}
   openModal(`<div class="wz title"><div class="wz-logo big">NORTHMARCH</div><div class="wz-sub">A FOOTBALL DYNASTY</div><div class="title-art">${titleArt()}</div><p class="dim">Found a club. Build an institution. Leave a legacy.</p>${has?`<button class="btn" data-a="loadSlot" data-x="auto">Continue</button>`:''}<button class="btn" data-a="newGame">New game</button>${has?'':''}<button class="btn ghost" data-a="titleLoad">Load</button><p class="dim small">Chairman, not manager. Simple to play, deep to master.</p></div>`,'wzm');
 }
 function titleArt(){ const r=[]; for(let y=0;y<10;y++) for(let x=0;x<32;x++){ const crowd=y<4; const c=crowd?['#2b3a6b','#c8102e','#ffd23f','#ffffff','#1b2a55'][(x*7+y*3)%5]:(y===9||x===0||x===31?'#fff':(x+y)%2?'#1f7a3a':'#238a42'); r.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`);} return `<svg viewBox="0 0 32 10" width="100%" shape-rendering="crispEdges">${r.join('')}<rect x="15.5" y="4" width="1" height="6" fill="#fff" opacity=".7"/></svg>`; }
 ACT.titleLoad=()=>{ const tmp=S; S=S||{my:null}; showMenuLite(); };
-function showMenuLite(){ const slots=[1,2,3].map(i=>{ let info='empty'; try{ const r=localStorage.getItem('nm_save_'+i); if(r) info=JSON.parse(r).label||'saved'; }catch(e){} return {i,info}; }); openModal(`<div class="wz">${mhead('LOAD')}${slots.map(s=>`<button class="choice" data-a="loadSlot" data-x="${s.i}" ${s.info==='empty'?'disabled':''}><b>Slot ${s.i}</b><span>${esc(s.info)}</span></button>`).join('')}<label class="btn sm">Import file<input type="file" id="impf2" accept=".json" hidden></label></div>`,'wzm'); const f=$('#impf2'); if(f) f.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>{ try{ loadState(JSON.parse(rd.result)); closeModal(); }catch(err){ toast('Could not read that file.'); } }; rd.readAsText(file); }; }
+function showMenuLite(){ const slots=[1,2,3].map(i=>{ let info='empty'; try{ const r=localStorage.getItem('nm_chatgpt_save_'+i); if(r) info=JSON.parse(r).label||'saved'; }catch(e){} return {i,info}; }); openModal(`<div class="wz">${mhead('LOAD')}${slots.map(s=>`<button class="choice" data-a="loadSlot" data-x="${s.i}" ${s.info==='empty'?'disabled':''}><b>Slot ${s.i}</b><span>${esc(s.info)}</span></button>`).join('')}<label class="btn sm">Import file<input type="file" id="impf2" accept=".json" hidden></label></div>`,'wzm'); const f=$('#impf2'); if(f) f.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>{ try{ loadState(JSON.parse(rd.result)); closeModal(); }catch(err){ toast('Could not read that file.'); } }; rd.readAsText(file); }; }
 window.addEventListener('load',()=>{ if(window.__NM_TEST) return; titleScreen(); });
+
+
+/* NORTHMARCH CHATGPT — development contracts, v1 */
+const PARTNERS={
+ schools:{n:'Schools football network',dept:'youth',fee:4000,wk:180,len:92,desc:'One extra scholar at annual intake, +1.5 intake quality; strengthens local identity.'},
+ training:{n:'Shared municipal training pitches',dept:'manager',fee:2000,wk:300,len:46,desc:'Effective training quality +0.7 while active; flexible alternative to construction.'},
+ community:{n:'Supporters association programme',dept:'commercial',fee:3000,wk:220,len:46,desc:'Home attendance demand +8%; builds community identity over time.'}
+};
+function ensureDevelopment(){const m=S.my;if(!m)return;m.partners=m.partners||{};m.devFocus=m.devFocus||{};m.devBudget=m.devBudget||{};S.rules.solidarity=!!S.rules.solidarity;}
+function hasPartnership(k){return !!(S.my.partners&&S.my.partners[k]&&S.my.partners[k].until>S.t);}
+function partnershipCost(){return sum(Object.keys(PARTNERS).filter(hasPartnership),k=>PARTNERS[k].wk);}
+function availableCash(){return Math.max(0,S.my.cash-sum(S.my.projects,p=>Math.min(p.cost-p.paid,Math.round(p.cost/p.tot)*8))-partnershipCost()*8);}
+function departmentAllowance(r){ensureDevelopment();return S.my.devBudget[r]??Math.max(5000,Math.round(S.my.cash*0.05));}
+function initiativeScore(r,p){ensureDevelopment();const c=myClub(),m=S.my,f=m.devFocus[r]||'adaptive';let v=10;const injuries=squadPlayers(c).filter(x=>x.inj>0).length;const losses=c.form.filter(x=>x==='L').length;
+ if(p.k==='scisport')v+=injuries*6;if(p.k==='teambond')v+=(100-c.coh)/3;if(p.k==='analysis'||p.k==='setpiece')v+=losses*3;
+ if(p.k==='schools')v+=(m.man.youth.focus==='local'?20:0)+(hasPartnership('schools')?5:0);
+ if(p.k==='ythscout'||p.k==='hostel')v+=(m.man.youth.focus==='regional'?18:0)+c.fac.academy*2;
+ if(r==='dof')v+=p.k==='scoutnet'?squadNeeds(c).length*4:p.k==='agentnet'&&m.man.dof.focus==='bargain'?20:0;
+ if(p.k==='juniors')v+=(100-m.sh.fans)/3;if(p.k==='sponsor2')v+=projectedWeekly()<0?25:5;
+ if(p.k==='audit')v+=projectedWeekly()<0?30:0;if(p.k==='refin')v+=m.loans.length*8;
+ if(f==='economy')v-=planCost(p)/1500;if(f==='growth')v+=p.rep?0:8;
+ return v+hrand(p.k+'|'+staff(r).id)*3;}
+function signPartnership(k){ensureDevelopment();const p=PARTNERS[k];if(!p||!staff(p.dept)||hasPartnership(k)||availableCash()<p.fee+p.wk*8)return false;
+ const probability=clamp(0.35+S.my.sh.council/180+(skillOf(p.dept)-10)*0.02,0.15,0.95);
+ if(!chance(probability)){slog(p.dept,'Partner declined terms: '+p.n);S.my.partners[k]={until:S.t,retry:S.t+6};return false;}
+ book('Partnership setup',-p.fee);S.my.partners[k]={until:S.t+p.len,retry:0,started:S.t,lead:staff(p.dept).id};idnAdd('community',3);addTimeline('Signed '+p.n+' for '+p.len+' weeks.');slog(p.dept,'Agreement signed: '+p.n);return true;}
+function partnershipTick(){ensureDevelopment();for(const k in PARTNERS){const p=S.my.partners[k];if(!p)continue;if(p.until===S.t&&p.started!=null){inform(PARTNERS[k].dept,'Agreement expired: '+PARTNERS[k].n,'The club can negotiate a new term in Grounds.',2);p.started=null;}if(hasPartnership(k)){book('Partnerships',-PARTNERS[k].wk);if(k==='community')idnAdd('community',0.12);}}}
+function developmentStaffControls(r){ensureDevelopment();return '<div class="small dim">Initiative policy</div><div class="ctl">'+['adaptive','economy','growth'].map(k=>'<button class="btn xs '+((S.my.devFocus[r]||'adaptive')===k?'on':'')+'" data-a="devFocus" data-x="'+r+'" data-y="'+k+'">'+cap(k)+'</button>').join('')+'</div><div class="small">Free-hand project limit: '+money(departmentAllowance(r))+'</div><div class="ctl">'+[2500,5000,10000,25000].map(n=>'<button class="btn xs '+(S.my.devBudget[r]===n?'on':'')+'" data-a="devBudget" data-x="'+r+'" data-y="'+n+'">'+money(n)+'</button>').join('')+'</div>';}
+function partnershipPanel(){ensureDevelopment();return sec('LOCAL PARTNERSHIPS',Object.entries(PARTNERS).map(([k,p])=>{const a=S.my.partners[k];return '<div class="row"><div class="grow"><b>'+p.n+'</b><div class="small">'+p.desc+'</div><div class="dim small">'+money(p.fee)+' setup · '+money(p.wk)+'/wk · '+p.len+' weeks</div>'+(hasPartnership(k)?'<div class="good">'+(a.until-S.t)+' weeks remaining</div>':a&&a.retry>S.t?'<div class="warn">Negotiations reopen in '+(a.retry-S.t)+' weeks</div>':'<button class="btn sm" data-a="partner" data-x="'+k+'" '+(!staff(p.dept)||availableCash()<p.fee+p.wk*8?'disabled':'')+'>Negotiate agreement</button>')+'</div></div>';}).join(''));}
+ACT.devFocus=d=>{ensureDevelopment();if(ROLES.includes(d.x)&&['adaptive','economy','growth'].includes(d.y))S.my.devFocus[d.x]=d.y;render();};
+ACT.devBudget=d=>{ensureDevelopment();if(ROLES.includes(d.x)&&[2500,5000,10000,25000].includes(+d.y))S.my.devBudget[d.x]=+d.y;render();};
+ACT.partner=d=>{ensureDevelopment();const a=S.my.partners[d.x];if(a&&a.retry>S.t)return;toast(signPartnership(d.x)?'Agreement signed.':'No agreement reached.');render();};
 
 </script>
 </body>

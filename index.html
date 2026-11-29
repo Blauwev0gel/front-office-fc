@@ -713,7 +713,7 @@ function weeklyNet(){ return sum(Object.values(S.my.weekFin)); }
 function projectedWeekly(){
   const c=myClub(), my=S.my;
   const inc=TV[c.div]+(my.sponsor?my.sponsor.wk:0)+my.mods.sponX+sum(my.deals||[],d=>d.wk)+merchIncome(c)+ (avg(my.attHist||[1000])*ticketPrice(c))/2;
-  const out=playerWages(c)+staffWages()+facUpkeep(c)+sum(my.loans,l=>l.pay+l.bal*l.rate/52);
+  const out=playerWages(c)+staffWages()+(my.org?orgWages():0)+facUpkeep(c)+sum(my.loans,l=>l.pay+l.bal*l.rate/52);
   return Math.round(inc-out);
 }
 function financeHealth(){
@@ -1253,7 +1253,7 @@ function agendaTick(){
   for(const a of my.agenda.slice()){
     a.left--; if(a.left>0) continue;
     my.agenda=my.agenda.filter(x=>x!==a);
-    const A=AGENDA[a.k]; if(a.tgt&&!S.P[a.tgt]) continue;
+    const A=AGENDA[a.k]; if(a.tgt&&!S.P[a.tgt]&&a.k!=='deptVisit') continue;
     const ok=rnd()<agendaChance(a);
     const txt=ok?A.ok(a.tgt):(A.fail?A.fail(a.tgt):'');
     if(ok&&A.sk){ const o=owner(); o.sk[A.sk]=clamp(o.sk[A.sk]+0.25,0,20); }
@@ -2122,7 +2122,7 @@ function showOpp(id){
 function agendaPicker(){
   const my=S.my; const heir=currentHeir();
   const list=Object.entries(AGENDA).filter(([k,A])=>!(A.req&&!A.req())&&!(k==='rest'&&owner().hp>85)&&!(A.tgt==='person')&&!(k==='mentor'&&(!heir||age(heir)<12||heir.id===owner().spouse))&&!(k==='undermine'&&!myClub().rival));
-  openModal(mhead('NEW PURSUIT','Your time is the limit: '+agendaSlots()+' pursuits at once')+`<div class="mbody">${list.map(([k,A])=>{ const ch=Math.round(agendaChance({k,tgt:k==='mentor'?heir.id:null})*100); return `<button class="choice" data-a="agendaGo" data-x="${k}"><b>${A.n}</b><span>${A.d}</span><span class="dim">${A.wk} weeks · ${A.sk?SKILLN[A.sk]+' · '+ch+'% success':'certain'}</span></button>`; }).join('')}<p class="dim small">To win over or dig dirt on a specific person, open their profile (Power › People).</p></div>`);
+  openModal(mhead('NEW PURSUIT','Your time is the limit: '+agendaSlots()+' pursuits at once')+`<div class="mbody">${list.map(([k,A])=>{ const ch=Math.round(agendaChance({k,tgt:k==='mentor'?heir.id:null})*100); return `<button class="choice" data-a="agendaGo" data-x="${k}"><b>${A.n}</b><span>${A.d}</span><span class="dim">${A.wk} weeks · ${A.sk?SKILLN[A.sk]+' · '+ch+'% success':'certain'}</span></button>`; }).join('')}<button class="choice" data-a="visitPicker"><b>Visit a department</b><span>Spend three weeks with a department head; receive a concrete review and investment recommendation.</span><span class="dim">3 weeks · one agenda slot · no automatic spending</span></button><p class="dim small">To win over or dig dirt on a specific person, open their profile (Power › People).</p></div>`);
 }
 
 /* ---------- votes ---------- */
@@ -3448,6 +3448,7 @@ function showDept(k){
     const es=emps(k);
     h+=`<h4>The team (${es.length}/${wantedSpecs(k).length})</h4>`+(es.map(p=>{ const o=opinion(p); let x=''; if(p.spec==='Scout') x=' · '+REGN[p.reg||'N']+((p.hits||p.miss)?' · '+(p.hits||0)+' right, '+(p.miss||0)+' wrong':''); if(p.spec==='Youth Coach'){ const g=Object.keys(my.org.coach).find(g=>my.org.coach[g]===p.id); if(g) x=' · '+g; } return `<div class="row click" data-a="person" data-x="${p.id}">${face(p,26)}<div class="grow"><b>${esc(pname(p))}</b> <span class="dim small">${p.spec}, ${age(p)}</span><div class="small">Skill ${p.skill} · ${money(p.wage)}/wk · <span class="${opCls(o)}">${opWord(o)}</span>${x}</div></div></div>`; }).join('')||'<div class="dim small">Nobody yet.</div>')+`<div class="small dim">${s?pname(s)+' recruits':'The head recruits'} within the department's structure. Staff skill is capped at ${ORGCAP[lvl]} at this level.</div>`;
   }
+  h+=visitDeptButton(k);
   const act=deptActivities(k); if(act.length) h+=`<h4>What they are doing</h4>`+act.map(a=>`<div class="small">• ${esc(a)}</div>`).join('');
   const iss=deptIssues(k); if(iss.length) h+=`<h4>Problems & opportunities</h4>`+iss.map(a=>`<div class="small warn">⚠ ${esc(a)}</div>`).join('');
   h+=`<h4>Performance</h4><div class="small">${esc(deptPerf(k))}</div>`;
@@ -3483,6 +3484,85 @@ Object.assign(ACT,{
  dept:d=>showDept(d.x),
  deptLvl:d=>{ const r=setDeptLevel(d.x,+d.y); toast(r); if($('#modal').className.includes('open')) showDept(d.x); render(); }
 });
+
+
+/* ChatGPT parallel edition — chairman's department visits.
+   A deliberate, capacity-limited way to initiate a review. Uses the existing
+   agenda, department plans, inbox, staff memory and finance ledger. */
+function visitReason(k){
+ const org=S.my.org,c=myClub(),p=deptProblem(k);
+ if(p)return p;
+ if(k==='manager')return 'Team cohesion '+Math.round(c.coh)+'%; league position '+leaguePos(c.id)+'.';
+ if(k==='finance')return 'Recurring weekly forecast '+money(projectedWeekly())+'; bank loans '+S.my.loans.length+'.';
+ if(k==='youth')return acadPlayers().length+' academy players, '+(org.kpi.grad||0)+' graduates recorded this season.';
+ if(k==='dof')return Object.keys(org.rep).length+' player reports; '+squadNeeds(c).length+' identified squad needs.';
+ if(k==='commercial')return org.pipe.length+' prospects in the sponsor pipeline; '+(S.my.deals||[]).length+' supporting deals.';
+ if(k==='medical')return squadPlayers(c).filter(p=>p.inj>0).length+' injured senior players; '+(org.kpi.injWk||0)+' player-weeks lost this season.';
+ if(k==='ops')return 'Average facility condition '+Math.round(avg(Object.keys(FAC).filter(f=>c.fac[f]>0),f=>org.cond[f]))+'%.';
+ if(k==='community')return 'Schools link '+Math.round(org.links.schools)+'/100; grassroots '+Math.round(org.links.grass)+'/100.';
+ return '';
+}
+function visitEligibility(k){
+ if(!DEPTS[k]||!OD(k)||OD(k).lvl===0||!staff(k))return 'A department head is required.';
+ const m=S.my;
+ if(m.agenda.some(a=>a.k==='deptVisit'&&a.tgt===staff(k).id))return 'Visit already in progress.';
+ if(m.inbox.some(x=>!x.done&&x.tpl==='deptVisitResult'&&x.ctx.dept===k))return 'Review awaits your decision.';
+ if(evOnCd('visit_'+k))return 'Recently reviewed — '+(m.cd['visit_'+k]-S.t)+' weeks before another visit.';
+ if(m.agenda.length>=agendaSlots())return 'Your agenda is full.';
+ return '';
+}
+function visitPlanEligible(k,p,ignoreMessage){
+ const m=S.my;
+ return !!(p&&staff(k)&&(!m.done[p.k]||p.rep)&&(!p.req||p.req())&&!m.plans.some(x=>x.k===p.k&&x.st==='active')&&m.plans.filter(x=>x.dept===k&&x.st==='active').length<deptCapacity(k)&&!m.inbox.some(x=>!x.done&&x.id!==ignoreMessage&&((x.tpl==='plan'&&x.ctx.k===p.k)||(x.tpl==='deptVisitResult'&&x.ctx.plan===p.k))));
+}
+function visitRecommend(k){
+ const m=S.my,c=myClub(),org=m.org;
+ const preferred={manager:c.coh<65?'teambond':squadPlayers(c).filter(p=>p.inj>0).length>=3?'scisport':'analysis',dof:Object.keys(org.rep).length<30?'scoutnet':'datadept',youth:m.man.youth.focus==='regional'?'ythscout':'schools',commercial:org.pipe.length===0?'sponsor2':m.sh.fans<60?'juniors':'programme',finance:m.loans.length?'refin':'audit',medical:(org.kpi.injWk||0)>S.week*1.6?'rehab':'screening',ops:'drainage',community:m.man.community?.focus==='schools'?'kidscamp':'walking'}[k];
+ const p=(PLANS[k]||[]).filter(p=>visitPlanEligible(k,p)).sort((a,b)=>Number(b.k===preferred)-Number(a.k===preferred)||planCost(a)-planCost(b))[0];
+ // A review can recommend no expenditure. Do not manufacture a plan or bypass board approval.
+ return p&&!needsBoard(planCost(p))?p:null;
+}
+function finishDeptVisit(pid){
+ const head=S.P[pid],k=head?.job;
+ if(!k||!DEPTS[k]||staff(k)?.id!==pid)return 'The review ended early because the department leadership changed. No money was spent.';
+ const why=visitReason(k),p=visitRecommend(k);
+ setCd('visit_'+k,13);
+ slog(k,'Chairman completed a department review: '+why);
+ addMem(head,2,'Chairman took time to understand the department',true);
+ if(!p){inform(k,'Department review: '+DEPTS[k].n,why+' No new eligible project is available. Continue the existing work.',2);return 'Review completed. No additional project recommended.';}
+ queueEvent('deptVisitResult',{dept:k,pid,plan:p.k,quote:planCost(p),reason:why});
+ return 'Review completed. '+pname(head)+' has submitted a proposal; see your inbox.';
+}
+AGENDA.deptVisit={n:'Department visit',sk:null,wk:3,tgt:'person',d:'Review the department alongside its head.',ok:finishDeptVisit};
+EV.deptVisitResult={
+ make:c=>{
+  const p=(PLANS[c.dept]||[]).find(x=>x.k===c.plan),h=S.P[c.pid];
+  if(!p||!h)return null;
+  return {from:h.id,dept:c.dept,title:'Your review: '+DEPTS[c.dept].n,body:c.reason+' '+pname(h)+' recommends '+p.n+'. '+p.d+' Estimated one-off cost '+money(c.quote)+', '+p.wk+' weeks to complete.',choices:[{t:'Approve '+p.n,tip:money(c.quote)+' from club cash; department executes the project'},{t:'Keep the current plan',tip:'No spending; preserve resources'}],def:1,exp:4,pri:3};
+ },
+ fx:(i,c,m)=>{
+  if(i!==0)return 'No new expenditure authorised.';
+  const p=(PLANS[c.dept]||[]).find(x=>x.k===c.plan),head=staff(c.dept);
+  if(!head||head.id!==c.pid||!visitPlanEligible(c.dept,p,m.id))return 'Circumstances changed; the project was not started and no cash was spent.';
+  const cost=planCost(p);
+  if(cost>c.quote||cost>S.my.cash||needsBoard(cost))return 'The quoted cost or available cash changed; no expenditure authorised.';
+  startPlan(c.dept,p.k);addMem(head,5,'Backed my department review',true);
+  addTimeline('Chairman authorised '+p.n+' following a '+DEPTS[c.dept].n+' review.');
+  return p.n+' started for '+money(cost)+'. Expected completion in '+p.wk+' weeks.';
+ }
+};
+function visitDeptButton(k){
+ if(!DEPTS[k])return '';
+ const why=visitEligibility(k);
+ return '<h4>Chairman\u2019s involvement</h4><button class="btn sm" data-a="startDeptVisit" data-x="'+k+'" '+(why?'disabled':'')+'>Visit department · 3 weeks</button><div class="small dim">'+esc(why||'Review its current work with the head. Uses one agenda slot; spending requires a separate decision.')+'</div>';
+}
+ACT.visitPicker=()=>{
+ openModal(mhead('DEPARTMENT VISITS','3 weeks · one agenda slot')+'<div class="mbody">'+Object.keys(DEPTS).filter(k=>OD(k)?.lvl>0).map(k=>{const why=visitEligibility(k),h=staff(k);return '<button class="choice" data-a="startDeptVisit" data-x="'+k+'" '+(why?'disabled':'')+'><b>'+esc(DEPTS[k].n)+'</b><span>'+esc(h?pname(h):'Vacant')+' · '+esc(why||visitReason(k))+'</span></button>';}).join('')+'</div>');
+};
+ACT.startDeptVisit=d=>{
+ const why=visitEligibility(d.x);if(why){toast(why);return;}
+ if(startAgenda('deptVisit',staff(d.x).id)){closeModal();UI.dept=null;render();toast('Department visit scheduled.');}
+};
 
 </script>
 </body>

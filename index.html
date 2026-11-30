@@ -4899,7 +4899,7 @@ foundClub=function foundClub(cfg){
   delete S.C[gone.id];
   const c=newClub({name:cfg.name,short:cfg.short,town:cfg.town,col:cfg.col,pat:cfg.pat,rep:15,div:S.L.length-1,mine:true,founded:S.year});
   S.L[S.L.length-1].clubs.push(c.id);
-  const base=cfg.prio==='ambition'?30:27;
+  const base=Math.max(10,Math.round(avg(d4.filter(x=>x.id!==gone.id),x=>avg(squadPlayers(x),p=>p.ab))))+(cfg.prio==='ambition'?3:0);
   const plan={GK:3,DF:7,MF:7,FW:5};
   for(const pos of POS) for(let i=0;i<plan[pos];i++){ const p=genPlayer(base,pos,{loc:chance(cfg.prio==='community'?0.6:0.3)}); p.yth=false; addToClub(p,c); }
   if(cfg.prio==='academy') c.fac.academy=2;

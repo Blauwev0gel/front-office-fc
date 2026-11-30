@@ -43,7 +43,7 @@ function expectations(){
   if(idv('commerce')>=45){ out.push({k:'commerce',t:'Trophies to sell shirts with',met:my.hist.trophies.some(t=>t.y>=S.year-2)}); }
   return out;
 }
-function projectedRevenueWeek(){ const c=myClub(); return TV[c.div]+(S.my.sponsor?S.my.sponsor.wk:0)+merchIncome(c)+avg(S.my.attHist&&S.my.attHist.length?S.my.attHist:[1000])*ticketPrice(c)/2; }
+function projectedRevenueWeek(){const my=S.my,c=myClub();return TV[c.div]*tvDistMult(c.div)*(my.mods.tvX||1)+(my.sponsor?.wk||0)+(my.mods.sponX||0)+sum((my.deals||[]).filter(d=>d.until>S.t),d=>d.wk)+merchIncome(c)+projectedGate(c);}
 function identitySeason(){
   const my=S.my; const prof=sum(Object.values(my.fin)); if(prof>0) idnAdd('prudence',4); if(my.spentT<my.budget.transfer*0.5&&my.cash>0&&!my.loans.length) idnAdd('prudence',3); if(my.spentT>my.budget.transfer*0.9&&my.spentT>0) idnAdd('ambition',3);
   for(const k in my.idn) my.idn[k]=Math.round(my.idn[k]*0.92*10)/10;
@@ -194,7 +194,7 @@ function clubWeekCard(){
 }
 
 /* ---------- honest scouting: low confidence means cautious estimates ---------- */
-function priorAb(p){ const cl=p.club&&S.C[p.club]; return cl?divLevel(cl.div)-2:divLevel(Math.min(3,myClub().div+1))-3; }
+function priorAb(p){ const cl=p.club&&S.C[p.club]; return cl?divLevel(cl.div)-2:divLevel(Math.min(S.L.length-1,myClub().div+1))-3; }
 function fileReport(p,s){
   const R=S.my.org.rep; const r=R[p.id]||{conf:0,raw:null,rawP:null};
   if(r.raw==null&&r.est!=null){ r.raw=r.est; r.rawP=r.pot; }

@@ -28,9 +28,9 @@ function canOrder(k,key){
 }
 (function(){
   const _po=placeOrder; placeOrder=function(key,tgt){ const why=canOrder(ORDERS[key].dept,key); const cost=ORDERS[key].cost(); const r=_po(key,tgt); if(!why) spendProj(cost); return r; };
-  const _sp=startPlan; startPlan=function(r,k){ const P=PLANS[r].find(x=>x.k===k); _sp(r,k); if(P) spendProj(planCost(P)); };
+  const _sp=startPlan; startPlan=function(r,k){const P=PLANS[r]?.find(x=>x.k===k);if(!P||!staff(r)||(P.req&&!P.req())||S.my.plans.some(x=>x.k===k&&x.st==='active')||(S.my.done[k]&&!P.rep)||planCost(P)>Math.max(0,Math.min(projLeft(),S.my.cash)))return false;_sp(r,k);spendProj(planCost(P));return true;};
   const _ap=applyPlanning; applyPlanning=function(f){ _ap(f); spendProj(Math.round(5000*planScale())); };
-  const _fa=finishAGM; finishAGM=function(ch){ _fa(ch); if(ch&&ch.p!=null) S.my.budget.projects=ch.p; S.my.spentP=0; };
+  const _fa=finishAGM; finishAGM=function(ch){ _fa(ch); S.my.budget.projects=ch?.p!=null?ch.p:projSuggestion(); S.my.spentP=0; };
   const _mig=migrate; migrate=function(){ _mig(); const my=S.my; if(my&&my.budget.projects==null){ my.budget.projects=projSuggestion(); my.spentP=0; } };
   // AGM: the projects budget is negotiated with the others
   const _ag=showAGM; showAGM=function(){ _ag(); const A=S.my.agm; if(!A||A.step!==3) return; UI.agmc=UI.agmc||{}; if(UI.agmc.p==null) UI.agmc.p=projSuggestion(); const b=$('#modal .budget'); if(b) b.insertAdjacentHTML('beforeend',`<div>Projects budget <b>${money(UI.agmc.p)}</b><div class="small dim">Commissions, department projects, planning fees. Suggested ${money(projSuggestion())}.</div></div><div class="ctl"><button class="btn xs" data-a="agmPB" data-y="-1">−</button><button class="btn xs" data-a="agmPB" data-y="1">+</button></div>`); };
@@ -74,3 +74,16 @@ function renderNav(){
   const tabs=[['office','HOME',pend?`<i class="dot">${pend}</i>`:unread?`<i class="dot hot">${unread}</i>`:''],['football','FOOTBALL',win?'<i class="dot hot">T</i>':''],['club','CLUB',''],['power','POWER',asm?'<i class="dot">!</i>':''],['dyn','DYNASTY','']];
   $('#nav').innerHTML=tabs.map(([k,n,b])=>`<button class="${UI.tab===k?'on':''}" data-a="tab" data-x="${k}">${n}${b}</button>`).join('');
 }
+
+/* Investment effects depend on staffing, workload and condition. */
+function facilityGain(level){return Math.sqrt(1+Math.max(0,level))-1;}
+function facilityCondition(c,k){return clamp((c.mine?S.my.org?.cond?.[k]:c.eco?.condition?.[k])??85,0,100)/100;}
+function projectUtilisation(r){
+ const c=myClub(),head=staff(r);
+ const people=head?clamp(.25+head.skill*.045,.25,1.15):.2;
+ const key={manager:'training',youth:'academy',ops:'stadium',medical:'medical',commercial:'shop'}[r];
+ const readiness=key?(.3+.7*facilityCondition(c,key)):1;
+ const facility=r==='medical'? .7+.3*Math.min(1,c.fac.medical/2):1;
+ return clamp(people*readiness*facility*(.75+.25*busyFactor(r)),.1,1.15);
+}
+function effectiveProject(r,k){return (S.my.mods[k]||0)*projectUtilisation(r);}

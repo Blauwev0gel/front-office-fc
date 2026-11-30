@@ -80,9 +80,9 @@ function staffWeekly(){
     if(active>=deptCapacity(r)) continue;
     if(!chance(0.05+s.skill*0.004+(s.traits.includes('Diligent')?0.03:0))) continue;
     const opts=PLANS[r].filter(p=>(!my.done[p.k]||p.rep)&&(!p.req||p.req())&&!my.plans.some(x=>x.k===p.k&&x.st==='active')&&!my.inbox.some(m=>!m.done&&m.tpl==='plan'&&m.ctx.k===p.k));
-    if(!opts.length) continue;
-    const P=pick(opts), cost=planCost(P);
-    const disc=Math.min(Math.max(5000,my.cash*0.05),my.budget.projects!=null?projLeft():Infinity);
+    const affordable=opts.filter(p=>planCost(p)<=Math.max(0,Math.min(projLeft(),my.cash)));if(!affordable.length)continue;
+    const P=pick(affordable), cost=planCost(P);
+    const disc=Math.min(Math.max(5000,my.cash*0.05),Math.max(0,Math.min(projLeft(),my.cash)));
     const fdObj=staff('finance')&&my.cash<cost*4&&r!=='finance';
     if(my.auto[r]==='free'&&cost<=disc&&!fdObj&&my.cash>cost) startPlan(r,P.k);
     else queueEvent('plan',{dept:r,k:P.k,cost,fdObj});
@@ -124,7 +124,7 @@ function sackStaff(r){ const s=staff(r); if(!s) return; const comp=Math.round(s.
 function worldWeekly(){
   const my=S.my, c=myClub();
   // AI manager sackings
-  if(S.week>12) for(const d of [0,1,2,3]){ const t=sortedTable(d); for(const id of t.slice(-3)){ const cl=S.C[id]; if(cl.mine) continue; if(chance(0.025)){ const old=S.P[cl.mgr]; if(old){ old.role='none'; old.club=null; old.title='Out of work'; old.free=S.t; old.job='manager'; phist(old,'Sacked by '+cl.name); } const m=hireFromPool('manager',5+cl.rep/9,cl); m.role='manager'; m.club=cl.id; cl.mgr=m.id; cl.coh=Math.max(30,cl.coh-15); wire(1,cl.name+' sack '+pname(old),pname(m)+' takes over.'); if(old&&old.skill>=12&&chance(0.5)) addOpp('freeManager',{pid:old.id}); } } }
+  if(S.week>12) for(let d=0;d<S.L.length;d++){ const t=sortedTable(d); for(const id of t.slice(-3)){ const cl=S.C[id]; if(cl.mine) continue; if(chance(0.025)){ const old=S.P[cl.mgr]; if(old){ old.role='none'; old.club=null; old.title='Out of work'; old.free=S.t; old.job='manager'; phist(old,'Sacked by '+cl.name); } const m=hireFromPool('manager',5+cl.rep/9,cl); m.role='manager'; m.club=cl.id; cl.mgr=m.id; cl.coh=Math.max(30,cl.coh-15); wire(1,cl.name+' sack '+pname(old),pname(m)+' takes over.'); if(old&&old.skill>=12&&chance(0.5)) addOpp('freeManager',{pid:old.id}); } } }
   // rival owner mischief
   const rv=S.C[c.rival]; const ro=rv?S.P[rv.own]:null;
   const nm=nextMatch();
@@ -227,7 +227,7 @@ function agendaTick(){
 /* ================= FACILITY PROJECTS, PLANNING, VOTES ================= */
 function projectCost(fac,lvl){ let c=FAC[fac].cost[lvl]; if(hasBiz('construction')) c*=0.85; if(fac==='stadium'&&hasBiz('property')) c*=0.9; return Math.round(c); }
 function needsPlanning(fac,lvl){ return fac==='stadium'&&lvl>=FAC.stadium.plan; }
-function annualRevenue(){ const f=S.my.finPrev||S.my.fin; let r=0; for(const k in f) if(f[k]>0&&k!=='Owner investment'&&k!=='Loan') r+=f[k]; return Math.max(r,300000); }
+function annualRevenue(){ const f=S.my.finPrev||S.my.fin; let r=0; for(const k in f) if(f[k]>0&&k!=='Owner investment'&&k!=='Loan') r+=f[k]; return Math.max(r,Math.round(projectedRevenueWeek()*SEASON_WEEKS)); }
 function needsBoard(cost){ return cost>Math.max(250000,annualRevenue()/3); }
 function canStartProject(fac){
   const c=myClub(); const lvl=c.fac[fac]+1; const F=FAC[fac]; const my=S.my;

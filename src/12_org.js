@@ -102,7 +102,7 @@ function groupsOn(){ const a=myClub().fac.academy; return AGEG.filter(g=>a>=g.fa
 function acadPlayers(){ return S.my.org.acad.map(id=>S.PL[id]).filter(Boolean); }
 function groupOf(p){ const a=age(p); return AGEG.find(g=>a>=g.min&&a<=g.max)||AGEG[2]; }
 function groupPlayers(k){ return acadPlayers().filter(p=>groupOf(p).k===k); }
-function acadQuality(){ const my=S.my,c=myClub(),y=staff('youth'); const L=my.org.links; return divLevel(c.div)-7+c.fac.academy*1.1+((y?y.skill:4)-10)*0.4+pw('youth','Youth Recruiter')*2+my.mods.youthQ*0.6+(hasDoc('academy')?2:0)+(my.man.youth.focus==='regional'?2:0)+L.grass/40; }
+function acadQuality(){ const my=S.my,c=myClub(),y=staff('youth'); const L=my.org.links; return divLevel(c.div)-7+facilityGain(c.fac.academy)*3.2*projectUtilisation('youth')+((y?y.skill:4)-10)*0.4+pw('youth','Youth Recruiter')*2+effectiveProject('youth','youthQ')*0.6+(hasDoc('academy')?2:0)+(my.man.youth.focus==='regional'?2:0)+L.grass/40; }
 function recruitKid(ag,quiet){
   const my=S.my, L=my.org.links; const focus=my.man.youth.focus;
   const loc=focus==='local'?chance(0.85):chance(0.25+L.grass/250+L.schools/400);
@@ -144,7 +144,7 @@ function acadDevelop(){
     if(p.inj>0) continue;
     const g=groupOf(p); const co=S.P[my.org.coach[g.k]]; const cs=co?co.skill:(y?y.skill*0.6:4);
     const pm=p.pers==='Professional'?1.2:p.pers==='Lazy'?0.75:p.pers==='Leader'?1.05:1;
-    const rate=0.055*(1+cs/25+c.fac.academy*0.06*cond+(p.mentor?0.12:0))*pm*busyFactor('youth');
+    const rate=0.041*(.65+cs/18+facilityGain(c.fac.academy)*.22*cond+(p.mentor?.12:0))*pm*busyFactor('youth');
     p.ab=clamp(p.ab+(p.pot-p.ab)*rate*rf(0.3,1.7),5,99);
   }
 }
@@ -186,7 +186,7 @@ function academyIntake(){
 
 /* ---------- medical ---------- */
 function medPrev(){ if(!S.my.org) return 1; const f=S.my.man.medical?S.my.man.medical.focus:'prevention'; return clamp(1.12-pw('medical','Sports Scientist')*0.12-(staff('medical')?skillOf('medical')*0.008:0)-pw('manager','Fitness Coach')*0.08-(f==='prevention'?0.08:0)+(f==='availability'?0.06:0),0.5,1.2); }
-function medDuration(){ return clamp(1-pw('medical','Club Doctor')*0.3-(S.my.mods.rehab||0),0.5,1); }
+function medDuration(){ return clamp(1-pw('medical','Club Doctor')*0.3-effectiveProject('medical','rehab'),0.5,1); }
 function medicalWeekly(){
   const my=S.my, c=myClub(); const f=my.man.medical?my.man.medical.focus:'prevention';
   const inj=squadPlayers(c).filter(p=>p.inj>0); my.org.kpi.injWk=(my.org.kpi.injWk||0)+inj.length;
@@ -209,7 +209,7 @@ function opsWeekly(){
   if(worst&&org.cond[worst]<35&&!evOnCd('fail')){ queueEvent('facilityFail',{fac:worst}); setCd('fail',16); }
 }
 function condCapMul(){ const c=S.my.org?S.my.org.cond.stadium:85; return c<50?0.7+c/167:1; }
-function pitchBonus(){ if(!S.my.org) return 0; return clamp(pw('ops','Groundsman')*0.8+(S.my.org.cond.stadium-70)/60+(S.my.mods.pitch||0),-0.6,1.2); }
+function pitchBonus(){ if(!S.my.org) return 0; return clamp(pw('ops','Groundsman')*0.8+(S.my.org.cond.stadium-70)/60+effectiveProject('ops','pitch'),-0.6,1.2); }
 function opsUpkeepMul(){ const f=S.my.man.ops?S.my.man.ops.focus:'maintain'; return f==='cheap'?0.92:1; }
 
 /* ---------- community ---------- */

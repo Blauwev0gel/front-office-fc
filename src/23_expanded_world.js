@@ -25,7 +25,7 @@ newWorld=function newWorld(seed){
     }
   }
   // extra free agents
-  for(let i=0;i<60;i++){ const p=genPlayer(ri(30,62),pick(POS)); p.con=0; S.fa.push(p.id); }
+  for(let i=0;i<60;i++){ const p=genPlayer(freeAgentBase(),pick(POS)); p.con=0; S.fa.push(p.id); }
   S.L=Array.from({length:8},(_,i)=>i).map(d=>({clubs:clubs.filter(c=>c.div===d).map(c=>c.id)}));
   return S;
 };
@@ -40,7 +40,7 @@ foundClub=function foundClub(cfg){
   delete S.C[gone.id];
   const c=newClub({name:cfg.name,short:cfg.short,town:cfg.town,col:cfg.col,pat:cfg.pat,rep:15,div:S.L.length-1,mine:true,founded:S.year});
   S.L[S.L.length-1].clubs.push(c.id);
-  const base=Math.max(10,Math.round(avg(d4.filter(x=>x.id!==gone.id),x=>avg(squadPlayers(x),p=>p.ab))))+(cfg.prio==='ambition'?3:0);
+  const base=Math.max(10,Math.round(avg(d4.filter(x=>x.id!==gone.id),x=>avg(squadPlayers(x),p=>p.ab)))-2)+(cfg.prio==='ambition'?2:0);
   const plan={GK:3,DF:7,MF:7,FW:5};
   for(const pos of POS) for(let i=0;i<plan[pos];i++){ const p=genPlayer(base,pos,{loc:chance(cfg.prio==='community'?0.6:0.3)}); p.yth=false; addToClub(p,c); }
   if(cfg.prio==='academy') c.fac.academy=2;
@@ -65,7 +65,7 @@ foundClub=function foundClub(cfg){
     staff:{}, man:{manager:{obj:cfg.prio==='ambition'?'promotion':'tophalf'},dof:{focus:cfg.prio==='academy'?'potential':cfg.prio==='community'?'local':'proven',sell:'balance'},youth:{focus:'local'},commercial:{tix:cfg.prio==='community'?'affordable':'balanced',spon:'local'},finance:{stance:'balanced'}},
     auto:{manager:'free',dof:'free',youth:'free',commercial:'free',finance:'free'}, hc:{manager:1,dof:1,youth:1,commercial:1,finance:1},
     plans:[], done:{}, agenda:[], opps:[], inbox:[], log:[], projects:[], loans:[], biz:[], hooks:[], secrets:0,
-    budget:{transfer:cfg.prio==='ambition'?90000:30000,wage:9500}, spentT:0,
+    budget:{transfer:cfg.prio==='ambition'?20000:8000,wage:Math.ceil(playerWages(c)*(cfg.prio==='ambition'?1.35:1.15)/100)*100}, spentT:0,
     sh:{fans:55+(bg.fx.fans||0)+(cfg.prio==='community'?8:0)-(cfg.prio==='commercial'?5:0), council:50+(bg.fx.council||0)+(cfg.prio==='community'?8:0), sponsors:50},
     mods:{merch:1,att:1,upkeep:1,inj:1,str:0,youthQ:0,scout:0,sponX:0,hosp:1,interest:0,sponMult:cfg.prio==='commercial'?1.3:1},
     sponsor:null, fin:{}, finPrev:null, cashHist:[], weekFin:{}, prestige:0, idn:{youth:cfg.prio==='academy'?15:0,community:cfg.prio==='community'?15:0,ambition:cfg.prio==='ambition'?15:0,prudence:0},
@@ -149,4 +149,9 @@ vTable=function vTable(){
 };
 planScale=function(){return Math.max(.35,1+(3-myClub().div)*.7);};
 tvDistMult=function(d){const t=S.rules.tvDist||'balanced';return t==='top'?[1.25,1,.85,.8][Math.min(d,3)]:t==='solidarity'?[.9,1,1.2,1.25][Math.min(d,3)]:1;};
-clubAppeal=function(c){return c.rep*.4+Math.max(-12,(3-c.div)*8)+38+(c.mine&&hasDoc('ambition')?6:0);};
+clubAppeal=function(c){const range=DIVREP[c.div],mid=(range[0]+range[1])/2;return DIVAB[c.div]-5+clamp((c.rep-mid)*.3,-5,5)+(c.mine&&hasDoc('ambition')?2:0);};
+willingToJoin=function(p,c){const ap=clubAppeal(c)+(c.mine?Math.min(3,idAppeal(p)*.3):0);const lim=ap+7+(c.mine&&p.loc?3:0)+(p.club?0:3)-(p.pers==='Ambitious'?4:0)-(p.pers==='Loyal'&&p.club?3:0);if(p.ab>lim)return false;if(p.club&&S.C[p.club]&&clubAppeal(S.C[p.club])>ap+8&&age(p)<30)return false;return true;};
+function freeAgentBase(){const d=Math.min(DIVAB.length-1,Math.floor(Math.sqrt(rnd())*DIVAB.length));return DIVAB[d]-3;}
+function clubOperatingCost(c){return Math.round(65+(TV[c.div]||0)*.075+(DIVAB.length-c.div)*40);}
+function projectedGate(c){const my=S.my;const h=my.attHist?.length?my.attHist:my.attHistPrev;const att=Math.min(facCap(c),h?.length?avg(h):Math.min(500,facCap(c)));return att*ticketPrice(c)*15/SEASON_WEEKS;}
+function affordableAIBuyer(b,p,fee){if(!b||b.mine||b.sq.length>=28||!willingToJoin(p,b))return false;const w=Math.max(1,playerWages(b));const cash=b.eco?.cash??Math.max(15000,w*16);return p.ab>=clubTarget(b)-10&&cash-fee-p.wage*12>=w*8&&p.wage<=Math.max(60,w*.16);}

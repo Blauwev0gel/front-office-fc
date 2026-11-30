@@ -462,8 +462,8 @@ function genStaff(role,level,o={}){
 }
 function genPlayer(base,pos,o={}){
   const ag=o.age!=null?o.age:ri(17,34);
-  let ab=clamp(base+gauss()*5.5-(ag<21?(21-ag)*2.2:0)-(ag>31?(ag-31)*1.4:0),12,95);
-  let pot=ag<25?ab+Math.abs(gauss())*9+(25-ag)*1.1:ab;
+  let ab=clamp(base+gauss()*5.5-(ag<21?(21-ag)*2.2:0)-(ag>31?(ag-31)*1.4:0),ag<17?4:ag<20?7:10,95);
+  let pot=ag<25?ab+Math.abs(gauss())*7+(25-ag)*.9:ab;
   if(o.pot) pot=Math.max(pot,o.pot);
   pot=softCap(pot); pot=clamp(pot,ab,97);
   const sex='m';
@@ -1110,6 +1110,8 @@ function seasonEnd(){
 /* D05.12: financial distress and player retention follow actual club resources. */
 function squadFinancialStress(c){const w=Math.max(1,playerWages(c));const cash=c.mine?S.my.cash:(c.eco?.cash??w*16);return clamp((16-cash/w)/24,0,1);}
 function contractRetention(c,p){const stress=squadFinancialStress(c);const excess=Math.max(0,p.ab-clubAppeal(c)-5);return clamp(.88-.45*stress-.025*excess-(p.pers==='Ambitious'?.12:0)+(p.pers==='Loyal'?.10:0),.15,.95);}
+/* D05.14: rival academies select prospects from their own local intake, not two random players. */
+function aiAcademyIntake(c){const e=c.eco,m=S.P[c.mgr],cond=facilityCondition(c,'academy'),lvl=c.fac.academy||1;const quality=DIVAB[c.div]-7+facilityGain(lvl)*3.2*cond+((m?.skill||6)-10)*.25;const candidates=[];const n=5+lvl*2;for(let i=0;i<n;i++)candidates.push(genPlayer(quality,pick(POS),{age:ri(17,18),yth:true}));const slots=Math.min(4,1+Math.floor(lvl/2)+(e?.strategy==='academy'?1:0));const selected=new Set();for(let i=0;i<slots;i++){const xi=pickXI(c);const score=p=>p.ab+.55*(p.pot-p.ab)+(xi[p.pos].length?Math.max(0,quality-Math.min(...xi[p.pos].map(q=>q.ab)))*.25:4);const p=candidates.filter(q=>!selected.has(q.id)).sort((a,b)=>score(b)-score(a))[0];if(!p)break;selected.add(p.id);addToClub(p,c);}for(const p of candidates)if(!selected.has(p.id))delete S.PL[p.id];}
 function playerSeasonEnd(){
   const my=S.my, c=myClub();
   for(const id of Object.keys(S.PL)){
@@ -1137,7 +1139,7 @@ function playerSeasonEnd(){
   // AI squads: youth + top-up
   for(const cl of Object.values(S.C)){
     if(cl.mine) continue;
-    for(let i=0;i<2;i++){ const p=genPlayer(clubTarget(cl)-18,pick(POS),{age:ri(16,18),yth:true}); p.pot=clamp(p.pot+facilityGain(cl.fac.academy)*6*facilityCondition(cl,'academy'),p.ab,99); addToClub(p,cl); }
+    aiAcademyIntake(cl);
     const need={GK:3,DF:6,MF:6,FW:4};
     for(const pos of POS){ while(squadPlayers(cl).filter(p=>p.pos===pos).length<need[pos]){const stress=squadFinancialStress(cl);const base=Math.min(clubTarget(cl)-5,DIVAB[cl.div]+2)-stress*14;addToClub(genPlayer(base,pos,{age:ri(21,29)}),cl);} }
     // Retain talent; recruitment and sales are handled by the budgeted market.
@@ -3448,7 +3450,7 @@ function acadDevelop(){
     if(p.inj>0) continue;
     const g=groupOf(p); const co=S.P[my.org.coach[g.k]]; const cs=co?co.skill:(y?y.skill*0.6:4);
     const pm=p.pers==='Professional'?1.2:p.pers==='Lazy'?0.75:p.pers==='Leader'?1.05:1;
-    const rate=0.055*(1+cs/25+c.fac.academy*0.06*cond+(p.mentor?0.12:0))*pm*busyFactor('youth');
+    const rate=0.034*(.6+cs/18+facilityGain(c.fac.academy)*.22*cond+(p.mentor?.12:0))*pm*busyFactor('youth');
     p.ab=clamp(p.ab+(p.pot-p.ab)*rate*rf(0.3,1.7),5,99);
   }
 }

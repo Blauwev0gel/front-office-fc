@@ -4711,6 +4711,18 @@ for(const rows of Object.values(PLANS))for(const p of rows)boundedProjectEffect(
 const businessNight=PLANS.commercial.find(p=>p.k==='businessnight');
 businessNight.d='Local sponsor introductions: a one-season sponsorship agreement, not permanent income.';
 businessNight.fx=()=>{const c=myClub(),wk=Math.max(10,Math.round(100*planScale()));S.my.deals=S.my.deals||[];S.my.deals.push({n:'Local business partnership',wk,until:S.t+26});};
+/* D05.5: recurring operational projects restore condition or deliver finite benefits. */
+function recurringReady(k,gap){const last=S.my.projectLast?.[k];return last==null||S.t-last>=gap;}
+function recurringProject(r,k,n,cost,wk,gap,description,need,effect){PLANS[r].push({k,n,cost,wk,rep:true,d:description,req:()=>recurringReady(k,gap)&&need(),fx:()=>{effect();(S.my.projectLast||(S.my.projectLast={}))[k]=S.t;}});}
+function restoreCondition(k,v){const c=S.my.org.cond;c[k]=Math.min(100,c[k]+v);}
+recurringProject('manager','annualcohesion','Squad integration sessions',0,2,26,'Help a fragmented squad settle.',()=>myClub().coh<75,()=>{myClub().coh=Math.min(85,myClub().coh+10);});
+recurringProject('youth','annualschoolvisit','School outreach week',500,3,40,'Refresh local school relationships.',()=>S.my.org.links.schools<80,()=>{S.my.org.links.schools=Math.min(80,S.my.org.links.schools+8);});
+recurringProject('youth','academymaintenance','Academy maintenance',1000,3,20,'Restore academy facility condition.',()=>S.my.org.cond.academy<85,()=>restoreCondition('academy',15));
+recurringProject('ops','trainingmaintenance','Training ground maintenance',1000,3,16,'Restore training ground condition.',()=>S.my.org.cond.training<85,()=>restoreCondition('training',15));
+recurringProject('ops','stadiummaintenance','Matchday maintenance',1500,4,20,'Restore stadium condition.',()=>S.my.org.cond.stadium<85,()=>restoreCondition('stadium',12));
+recurringProject('commercial','localrenewal','Local sponsor renewal',500,3,30,'Secure a finite local sponsorship.',()=>!!S.my.done.businessnight&&!S.my.deals?.some(d=>d.n==='Local business partnership'&&d.until>S.t),()=>{(S.my.deals||(S.my.deals=[])).push({n:'Local business partnership',wk:Math.max(10,Math.round(100*planScale())),until:S.t+26});});
+recurringProject('medical','injuryreview','Injury recovery review',0,2,12,'Review current injuries and accelerate recovery.',()=>squadPlayers(myClub()).filter(p=>p.inj>1).length>=3,()=>{for(const p of squadPlayers(myClub()))if(p.inj>1)p.inj--;});
+recurringProject('community','communityrenewal','Community volunteer week',0,2,26,'Rebuild supporter and council goodwill.',()=>S.my.sh.fans<75||S.my.sh.council<75,()=>{if(S.my.sh.fans<75)fans(2);if(S.my.sh.council<75)council(2);});
 function projectPriority(p,r){const cost=planCost(p),budget=Math.max(1,projectAvailable());return (p.rep?0.6:1.4)+(cost===0?0.7:0.5*(1-cost/budget))+(staff(r)?.skill||0)/40+rf(0,0.8);}
 function planBlock(r,k){const P=PLANS[r]?.find(x=>x.k===k);if(!P)return 'Project unavailable.';if(!staff(r)||P.req&&!P.req()||S.my.plans.some(x=>x.k===k&&x.st==='active')||S.my.done[k]&&!P.rep)return 'Project no longer available.';if(planCost(P)>projectAvailable())return 'Insufficient uncommitted project budget or cash.';return null;}
 function spendProj(v,cat){ if(!v) return; S.my.spentP=(S.my.spentP||0)+v; }

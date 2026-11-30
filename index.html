@@ -1257,7 +1257,7 @@ function staffWeekly(){
     if(!chance(0.05+s.skill*0.004+(s.traits.includes('Diligent')?0.03:0))) continue;
     const opts=PLANS[r].filter(p=>(!my.done[p.k]||p.rep)&&(!p.req||p.req())&&!my.plans.some(x=>x.k===p.k&&x.st==='active')&&!my.inbox.some(m=>!m.done&&m.tpl==='plan'&&m.ctx.k===p.k));
     const affordable=opts.filter(p=>planCost(p)<=projectAvailable());
-    if(!affordable.length) continue;
+    if(!affordable.length){if(opts.length) departmentWish(r,opts);continue;}
     const P=pick(affordable), cost=planCost(P);
     const disc=Math.min(Math.max(5000,my.cash*0.05),projectAvailable());
     const fdObj=staff('finance')&&my.cash<cost*4&&r!=='finance';
@@ -1691,6 +1691,8 @@ const EV={
   fx:(i,c)=>{ const p=S.PL[c.pid], b=S.C[c.buyer]; if(!p||p.club!==S.my.club) return 'Moot.'; if(i===0){ transferPlayer(p,myClub(),b,c.offer); fans(-2); const m=staff('manager'); if(m) addMem(m,-6,'Sold my player'); wire(2,p.ln+' sold to '+b.name,money(c.offer)+'.','transfer'); return 'Sold for '+money(c.offer)+'.'; } if(p.pers==='Ambitious') p.mor-=15; return 'Bid rejected.'; }},
  legend:{make:c=>({from:S.my.staff.manager,title:'A legend retires: '+c.n,body:c.n+' retires after '+c.apps+' appearances for the club. The supporters want to give him a proper send-off.',choices:[{t:'Testimonial match',tip:'Gate money to the player, fans love it'},{t:'Offer a coaching role',tip:'Academy and identity boost, wages'},{t:'A handshake and a watch',tip:'Cheap; fans grumble'}],def:0}),
   fx:(i,c)=>{ if(i===0){ fans(6); prestige(2); addTimeline('Testimonial for club legend '+c.n+'.'); return 'A packed, emotional night.'; } if(i===1){ S.my.mods.youthQ+=1; idnAdd('youth',5); book('Staff wages',-15000); addTimeline(c.n+' joined the academy coaching staff.'); return c.n+' will coach the youngsters.'; } fans(-4); return 'A low-key farewell. Some felt he deserved more.'; }},
+ projectExtra:{make:c=>{const p=PLANS[c.dept]?.find(x=>x.k===c.k),st=staff(c.dept);if(!p||!st)return null;return {from:st.id,dept:c.dept,title:'Budget request: '+p.n,body:p.d+' Cost '+money(c.cost)+'. Current uncommitted funds '+money(projectAvailable())+'. This is a request to increase the shared project budget, not an automatic commitment.',choices:[{t:'Allocate extra and start',tip:'Increase budget only if cash permits'},{t:'Keep current budget',tip:'Retain on department wishlist'}],def:1,exp:3};},
+ fx:(i,c)=>{if(i!==0)return 'Deferred without penalty.';const my=S.my,p=PLANS[c.dept]?.find(x=>x.k===c.k);if(!p)return 'Project unavailable.';const cost=planCost(p);if(cost>c.cost||cost+projectReserved()>my.cash||cost>my.cash*0.2)return 'Deferred: financial position changed.';const old=my.budget.projects;my.budget.projects=old+Math.max(0,cost-projectAvailable());if(!startPlan(c.dept,c.k)){my.budget.projects=old;return 'Deferred: project unavailable.';}return 'Extra budget allocated and project started.';}},
  plan:{make:c=>{ const P=PLANS[c.dept].find(x=>x.k===c.k); const s=staff(c.dept); if(!P||!s||planBlock(c.dept,c.k)) return null; return {from:s.id,dept:c.dept,title:'Proposal: '+P.n,body:'"'+P.d+'" Cost '+money(c.cost)+', '+P.wk+' weeks. Projects budget left: '+money(projLeft())+'. Other pending proposals reserve '+money(projectReserved())+'. '+(c.fdObj?'Finance advises caution. No action without approval.':'Without a reply, work starts only if budget and cash still permit.'),choices:[{t:'Approve',tip:'Start only within available funds'},{t:'Not now',tip:'Defer the project'}],def:c.fdObj?1:0}; },
  fx:(i,c)=>{const s=staff(c.dept),why=planBlock(c.dept,c.k);if(why)return 'Deferred: '+why;if(i===0){if(!startPlan(c.dept,c.k))return 'Deferred: funds unavailable.';if(s)addMem(s,2,'Chairman backed my plans',true);return 'Approved.';}return 'Deferred for future consideration.';}},
  clash:{make:()=>{ const m=staff('manager'),d=staff('dof'); if(!m||!d) return null; return {from:m.id,title:'Manager and DoF at war',body:pname(m)+' and '+pname(d)+' are no longer speaking. The manager says recruitment ignores his needs; the DoF says the manager wants "his own players, whatever the cost". Staff are taking sides.',choices:[{t:'Back the manager',tip:'DoF switches to manager\'s philosophy'},{t:'Back the Director of Football',tip:'Manager is told to work with what he gets'},{t:'Bang heads together',tip:'Charisma check'}],def:2}; },
@@ -4680,11 +4682,21 @@ function enrichPaper(){
 /* ---------- the projects budget: one clear pot for commissions, department projects and small works ---------- */
 function projSuggestion(){ const my=S.my; const st=my.man.finance.stance; const base=Math.max(10000*planScale(),annualRevenue()*({prudent:0.04,balanced:0.06,bold:0.09}[st]||0.06)); return Math.round(Math.min(base,Math.max(5000,my.cash*0.5))/1000)*1000; }
 function projLeft(){ const my=S.my; return Math.round((my.budget.projects||0)-(my.spentP||0)); }
+function departmentWish(r,opts){
+ const my=S.my;my.projectWishes=my.projectWishes||{};
+ const P=opts.slice().sort((a,b)=>planCost(a)-planCost(b))[0],cost=planCost(P),old=my.projectWishes[r];
+ my.projectWishes[r]={k:P.k,cost};
+ const extra=Math.max(0,cost-projectAvailable());
+ if(!old||old.k!==P.k) slog(r,'Deferred: '+P.n+' — awaiting project funds.');
+ if(!P.rep&&extra>0&&cost<=my.cash*0.2&&cost+projectReserved()<=my.cash&&!evOnCd('projectExtra')&&!my.inbox.some(m=>!m.done&&m.tpl==='projectExtra')){
+   if(queueEvent('projectExtra',{dept:r,k:P.k,cost}))setCd('projectExtra',16);
+ }
+}
 function projectReserved(){return sum(S.my.inbox.filter(m=>!m.done&&m.tpl==='plan'),m=>Math.max(0,m.ctx.cost||0));}
 function projectAvailable(){return Math.max(0,Math.min(projLeft(),S.my.cash)-projectReserved());}
 function planBlock(r,k){const P=PLANS[r]?.find(x=>x.k===k);if(!P)return 'Project unavailable.';if(!staff(r)||P.req&&!P.req()||S.my.plans.some(x=>x.k===k&&x.st==='active')||S.my.done[k]&&!P.rep)return 'Project no longer available.';if(planCost(P)>projectAvailable())return 'Insufficient uncommitted project budget or cash.';return null;}
 function spendProj(v,cat){ if(!v) return; S.my.spentP=(S.my.spentP||0)+v; }
-function projLine(){ const my=S.my; const l=projLeft(); return `Projects budget: <b class="${l<0?'bad':l<(my.budget.projects||0)*0.2?'warn':'good'}">${money(l)}</b> left of ${money(my.budget.projects||0)}`; }
+function projLine(){ const my=S.my; const l=projLeft(); return `Projects budget: <b class="${l<0?'bad':l<(my.budget.projects||0)*0.2?'warn':'good'}">${money(l)}</b> left of ${money(my.budget.projects||0)} · ${money(projectReserved())} reserved${Object.entries(my.projectWishes||{}).filter(([r,w])=>PLANS[r]?.some(p=>p.k===w.k&&(!my.done[p.k]||p.rep))).map(([r,w])=>`<div class="small dim">${esc(ROLEN[r]||r)} wishlist: ${esc(PLANS[r].find(p=>p.k===w.k).n)} (${money(w.cost)})</div>`).join('')}`; }
 
 /* most commissions cost time and people, not money */
 for(const k of ['dossier','openday','medscreen','trials','review','region','pitch','watch','approach','fasttrack']) if(ORDERS[k]) ORDERS[k].cost=()=>0;
@@ -4709,7 +4721,7 @@ function canOrder(k,key){
 }
 (function(){
   const _po=placeOrder; placeOrder=function(key,tgt){ const why=canOrder(ORDERS[key].dept,key); const cost=ORDERS[key].cost(); const r=_po(key,tgt); if(!why) spendProj(cost); return r; };
-  const _sp=startPlan; startPlan=function(r,k){ if(planBlock(r,k))return false; const P=PLANS[r].find(x=>x.k===k); _sp(r,k); spendProj(planCost(P)); return true; };
+  const _sp=startPlan; startPlan=function(r,k){ if(planBlock(r,k))return false; const P=PLANS[r].find(x=>x.k===k); _sp(r,k); spendProj(planCost(P)); if(S.my.projectWishes?.[r]?.k===k)delete S.my.projectWishes[r]; return true; };
   const _ap=applyPlanning; applyPlanning=function(f){ _ap(f); spendProj(Math.round(5000*planScale())); };
   const _fa=finishAGM; finishAGM=function(ch){ _fa(ch); if(ch&&ch.p!=null) S.my.budget.projects=ch.p; S.my.spentP=0; };
   const _mig=migrate; migrate=function(){ _mig(); const my=S.my; if(my&&my.budget.projects==null){ my.budget.projects=projSuggestion(); my.spentP=0; } };

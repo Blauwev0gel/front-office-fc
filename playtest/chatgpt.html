@@ -5482,18 +5482,43 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
  function allowance(k){const l=ledger();return Math.floor((S.my.budget.projects||0)*(l.weights[k]||0)/100);}
  function remaining(k){return Math.max(0,allowance(k)-(ledger().spent[k]||0));}
  function charge(k,n){if(n>0){const l=ledger();l.spent[k]=(l.spent[k]||0)+n;}}
+ let ownerApproval=false;
  const oldPlan=startPlan;
- startPlan=function(k,id){const p=PLANS[k]?.find(x=>x.k===id);if(!p||deptBusy(k)>=deptCapacity(k)||planCost(p)>remaining(k))return false;const before=S.my.spentP||0;const result=oldPlan(k,id);charge(k,(S.my.spentP||0)-before);return result;};
+ startPlan=function(k,id){const p=PLANS[k]?.find(x=>x.k===id);if(!p||deptBusy(k)>=deptCapacity(k)||(!ownerApproval&&planCost(p)>remaining(k)))return false;const before=S.my.spentP||0;const result=oldPlan(k,id);charge(k,(S.my.spentP||0)-before);return result;};
  const oldCan=canOrder;
  canOrder=function(k,id){const why=oldCan(k,id);if(why)return why;const o=ORDERS[id];if(o.cost()>remaining(o.dept))return 'Department allocation exhausted.';return null;};
  const oldOrder=placeOrder;
  placeOrder=function(id,tgt){const before=S.my.spentP||0;const result=oldOrder(id,tgt);charge(ORDERS[id].dept,(S.my.spentP||0)-before);return result;};
  const oldShow=showDept;
  showDept=function(k){oldShow(k);const b=document.querySelector('#modal .mbody');if(!b)return;const l=ledger();b.insertAdjacentHTML('afterbegin','<div class="budgetbox"><b>Department resources</b><div class="small">Discretionary allocation '+money(allowance(k))+' · used '+money(l.spent[k]||0)+' · remaining '+money(remaining(k))+'</div><div class="small">Workload '+deptBusy(k)+' / '+deptCapacity(k)+' · payroll '+money(deptCost(k))+'/wk</div><div class="small dim">Structural investment and emergency repairs remain centrally funded.</div></div>');};
+ const oldQueue=queueEvent;
+ queueEvent=function(tpl,ctx){const m=oldQueue(tpl,ctx);if(m&&tpl==='plan'){m.def=1;const need=deptProblem(ctx.dept);if(need)m.body+=' Current departmental concern: '+need;}return m;};
  const oldResolve=resolveMsg;
- resolveMsg=function(id,idx){const m=S.my.inbox.find(x=>x.id===id);if(m&&!m.done&&m.tpl==='plan'&&idx===0){const k=m.ctx.dept,p=PLANS[k]?.find(x=>x.k===m.ctx.k);if(!p||planCost(p)>remaining(k)||deptBusy(k)>=deptCapacity(k)){m.def=1;m.body+=' Department resources unavailable; proposal deferred.';return oldResolve(id,1);}}return oldResolve(id,idx);};
+ resolveMsg=function(id,idx){const m=S.my.inbox.find(x=>x.id===id);if(m&&!m.done&&m.tpl==='plan'&&idx===0){const k=m.ctx.dept,p=PLANS[k]?.find(x=>x.k===m.ctx.k);if(!p||deptBusy(k)>=deptCapacity(k)){m.def=1;m.body+=' Department resources unavailable; proposal deferred.';return oldResolve(id,1);}ownerApproval=true;try{return oldResolve(id,idx);}finally{ownerApproval=false;}}return oldResolve(id,idx);};
 })();
 
+
+/* D03–D05 foundations: needs-led initiatives and periodic performance records. */
+(function(){
+ const previous=staffWeekly;
+ staffWeekly=function(){
+   const my=S.my;
+   if(!my.org)return previous();
+   const result=previous();
+   if(S.week%4===0){
+     my.departmentReviews=my.departmentReviews||{};
+     for(const k of Object.keys(DEPTS)){
+       const d=OD(k);if(!d||!d.lvl)continue;
+       const list=my.departmentReviews[k]||(my.departmentReviews[k]=[]);
+       const row={year:S.year,week:S.week,problem:deptProblem(k),payroll:deptCost(k),busy:deptBusy(k),capacity:deptCapacity(k),spent:my.deptFunds?.spent[k]||0};
+       list.push(row);if(list.length>52)list.shift();
+     }
+   }
+   return result;
+ };
+ const prevShow=showDept;
+ showDept=function(k){prevShow(k);const b=document.querySelector('#modal .mbody'),r=S.my.departmentReviews?.[k]?.at(-1);if(!b||!r)return;b.insertAdjacentHTML('beforeend','<h4>Latest departmental review</h4><div class="small">Week '+r.week+' · '+r.year+' · '+esc(r.problem||'No immediate departmental concern identified.')+'</div><div class="small dim">Payroll '+money(r.payroll)+'/wk · workload '+r.busy+'/'+r.capacity+' · discretionary spend '+money(r.spent)+'</div>');};
+})();
 </script>
 </body>
 </html>

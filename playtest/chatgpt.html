@@ -1396,7 +1396,7 @@ function staffWeekly(){
     const P=governancePlan(r,affordable), cost=planCost(P);
     const disc=Math.min(Math.max(5000,my.cash*0.05),Math.max(0,Math.min(projLeft(),my.cash)));
     const fdObj=staff('finance')&&my.cash<cost*4&&r!=='finance';
-    if(my.auto[r]==='free'&&cost<=disc&&!fdObj&&my.cash>cost) startPlan(r,P.k);
+    if(my.auto[r]==='free'&&cost<=disc&&!fdObj&&my.cash>cost&&governanceAllowance(r)>=cost) startPlan(r,P.k);
     else queueEvent('plan',{dept:r,k:P.k,cost,fdObj});
   }
   // manager wants reinforcements outside the window
@@ -5490,7 +5490,7 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
  const oldOrder=placeOrder;
  placeOrder=function(id,tgt){const before=S.my.spentP||0;const result=oldOrder(id,tgt);charge(ORDERS[id].dept,(S.my.spentP||0)-before);return result;};
  const oldShow=showDept;
- showDept=function(k){oldShow(k);const b=document.querySelector('#modal .mbody');if(!b)return;const l=ledger();b.insertAdjacentHTML('afterbegin','<div class="budgetbox"><b>Department resources</b><div class="small">Discretionary allocation '+money(allowance(k))+' · used '+money(l.spent[k]||0)+' · remaining '+money(remaining(k))+'</div><div class="small">Workload '+deptBusy(k)+' / '+deptCapacity(k)+' · payroll '+money(deptCost(k))+'/wk</div><div class="small dim">Structural investment and emergency repairs remain centrally funded.</div></div>');};
+ showDept=function(k){oldShow(k);const b=document.querySelector('.mbody');if(!b)return;const l=ledger();b.insertAdjacentHTML('afterbegin','<div class="budgetbox"><b>Department resources</b><div class="small">Discretionary allocation '+money(allowance(k))+' · used '+money(l.spent[k]||0)+' · remaining '+money(remaining(k))+'</div><div class="small">Workload '+deptBusy(k)+' / '+deptCapacity(k)+' · payroll '+money(deptCost(k))+'/wk</div><div class="small dim">Structural investment and emergency repairs remain centrally funded.</div></div>');};
  const oldQueue=queueEvent;
  queueEvent=function(tpl,ctx){const m=oldQueue(tpl,ctx);if(m&&tpl==='plan'){m.def=1;const need=deptProblem(ctx.dept);if(need)m.body+=' Current departmental concern: '+need;}return m;};
  const oldResolve=resolveMsg;
@@ -5517,10 +5517,11 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
    return result;
  };
  const prevShow=showDept;
- showDept=function(k){prevShow(k);const b=document.querySelector('#modal .mbody'),r=S.my.departmentReviews?.[k]?.at(-1);if(!b||!r)return;b.insertAdjacentHTML('beforeend','<h4>Latest departmental review</h4><div class="small">Week '+r.week+' · '+r.year+' · '+esc(r.problem||'No immediate departmental concern identified.')+'</div><div class="small dim">Payroll '+money(r.payroll)+'/wk · workload '+r.busy+'/'+r.capacity+' · discretionary spend '+money(r.spent)+'</div>');};
+ showDept=function(k){prevShow(k);const b=document.querySelector('.mbody'),r=S.my.departmentReviews?.[k]?.at(-1);if(!b||!r)return;b.insertAdjacentHTML('beforeend','<h4>Latest departmental review</h4><div class="small">Week '+r.week+' · '+r.year+' · '+esc(r.problem||'No immediate departmental concern identified.')+'</div><div class="small dim">Payroll '+money(r.payroll)+'/wk · workload '+r.busy+'/'+r.capacity+' · discretionary spend '+money(r.spent)+'</div>');};
 })();
 
 /* Integrated governance: mandate-led selection, cross-department dependencies and measurable reviews. */
+function governanceAllowance(k){const m=S.my,l=m.deptFunds;const defaults={manager:20,dof:20,youth:20,medical:10,commercial:10,finance:5,ops:10,community:5,ceo:0};const w=l?.year===S.year?l.weights:defaults;return Math.max(0,Math.floor((m.budget.projects||0)*(w[k]||0)/100)-(l?.year===S.year?(l.spent[k]||0):0));}
 function governancePlan(r,options){
  const m=S.my, o=m.org, c=myClub(), mandate=m.man[r]||{};
  const priority=m.governancePriority?.[r]||'balanced';
@@ -5537,7 +5538,7 @@ function governancePlan(r,options){
  if(staff('dof')&&staff('youth')&&m.man.manager?.obj==='youth'&&acadPlayers().length<8)dlog('dof','Academy pathway is thin; recruitment and youth staff need to coordinate.');
  return result;};
  const oldShow=showDept;
- showDept=function(k){oldShow(k);const b=document.querySelector('#modal .mbody');if(!b)return;const priority=S.my.governancePriority?.[k]||'balanced';b.insertAdjacentHTML('afterbegin','<label class="sel"><span>Investment priority</span><select data-a="govPriority" data-x="'+k+'">'+['balanced','economy','development'].map(v=>'<option '+(v===priority?'selected':'')+' value="'+v+'">'+v+'</option>').join('')+'</select></label>');const row=S.my.governanceHistory?.[k]?.at(-1);if(row)b.insertAdjacentHTML('beforeend','<h4>Performance against targets</h4>'+row.metrics.map(v=>'<div class="small">'+esc(v.name)+': '+v.value+' / '+v.target+' <span class="'+(v.met?'good':'warn')+'">'+(v.met?'On target':'Below target')+'</span></div>').join(''));};
+ showDept=function(k){oldShow(k);const b=document.querySelector('.mbody');if(!b)return;const priority=S.my.governancePriority?.[k]||'balanced';b.insertAdjacentHTML('afterbegin','<label class="sel"><span>Investment priority</span><select data-a="govPriority" data-x="'+k+'">'+['balanced','economy','development'].map(v=>'<option '+(v===priority?'selected':'')+' value="'+v+'">'+v+'</option>').join('')+'</select></label>');const row=S.my.governanceHistory?.[k]?.at(-1);if(row)b.insertAdjacentHTML('beforeend','<h4>Performance against targets</h4>'+row.metrics.map(v=>'<div class="small">'+esc(v.name)+': '+v.value+' / '+v.target+' <span class="'+(v.met?'good':'warn')+'">'+(v.met?'On target':'Below target')+'</span></div>').join(''));};
  ACT.govPriority=(d,el)=>{if(!['balanced','economy','development'].includes(el.value))return;S.my.governancePriority=S.my.governancePriority||{};S.my.governancePriority[d.x]=el.value;showDept(d.x);};
 })();
 

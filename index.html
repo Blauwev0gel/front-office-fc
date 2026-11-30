@@ -4704,6 +4704,13 @@ for(const [r,rows] of Object.entries(DEVELOPMENT_PROJECTS))for(const [k,n,cost,w
  m[stat]=(m[stat]||0)+v;
  }});
 }
+/* D05.4: project effects respect existing engine saturation and finite sponsorship contracts. */
+const PROJECT_LIMITS={str:[0,4],scout:[0,10],youthQ:[0,12],inj:[.5,1],upkeep:[.65,1],merch:[1,2],att:[1,1.25],hosp:[1,2],rehab:[0,.5],pitch:[0,1],interest:[-.05,0]};
+function boundedProjectEffect(p){const old=p.fx;p.fx=()=>{const m=S.my.mods,before={...m};old();for(const [k,[lo,hi]] of Object.entries(PROJECT_LIMITS)){if(m[k]!==before[k]&&Number.isFinite(m[k]))m[k]=clamp(m[k],Math.min(lo,before[k]??lo),Math.max(hi,before[k]??hi));}};}
+for(const rows of Object.values(PLANS))for(const p of rows)boundedProjectEffect(p);
+const businessNight=PLANS.commercial.find(p=>p.k==='businessnight');
+businessNight.d='Local sponsor introductions: a one-season sponsorship agreement, not permanent income.';
+businessNight.fx=()=>{const c=myClub(),wk=Math.max(10,Math.round(100*planScale()));S.my.deals=S.my.deals||[];S.my.deals.push({n:'Local business partnership',wk,until:S.t+26});};
 function projectPriority(p,r){const cost=planCost(p),budget=Math.max(1,projectAvailable());return (p.rep?0.6:1.4)+(cost===0?0.7:0.5*(1-cost/budget))+(staff(r)?.skill||0)/40+rf(0,0.8);}
 function planBlock(r,k){const P=PLANS[r]?.find(x=>x.k===k);if(!P)return 'Project unavailable.';if(!staff(r)||P.req&&!P.req()||S.my.plans.some(x=>x.k===k&&x.st==='active')||S.my.done[k]&&!P.rep)return 'Project no longer available.';if(planCost(P)>projectAvailable())return 'Insufficient uncommitted project budget or cash.';return null;}
 function spendProj(v,cat){ if(!v) return; S.my.spentP=(S.my.spentP||0)+v; }

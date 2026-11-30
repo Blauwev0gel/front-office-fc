@@ -290,7 +290,7 @@ function archiveLine(){ const tl=S.my.hist.timeline; const pool=tl.filter(t=>[10
 function deepWeekly(){
   const my=S.my, c=myClub();
   checkStature(false);
-  if(my.unl.members){ const base=(my.attHist&&my.attHist.length)?my.attHist:(my.attHistPrev&&my.attHistPrev.length?my.attHistPrev:[1000]); const target=avg(base)*0.5*(my.sh.fans/60)*(hasDoc('community')?1.3:1); my.members=Math.max(0,Math.round((my.members||0)+(target-(my.members||0))*0.05)); const fee=[60,45,30,20][c.div]; if(my.members) book('Memberships',Math.round(my.members*fee/46)); }
+  if(my.unl.members){ const base=(my.attHist&&my.attHist.length)?my.attHist:(my.attHistPrev&&my.attHistPrev.length?my.attHistPrev:[1000]); const target=avg(base)*0.5*(my.sh.fans/60)*(hasDoc('community')?1.3:1); my.members=Math.max(0,Math.round((my.members||0)+(target-(my.members||0))*0.05)); const fee=([60,45,30,20,15,12,10,8][c.div]||8); if(my.members) book('Memberships',Math.round(my.members*fee/46)); }
   if(my.foundation){ book('Foundation',-Math.round(1500*planScale())); my.sh.council+=0.08; my.sh.fans+=0.04; idnAdd('community',0.15); my.secrets=Math.max(0,my.secrets-0.02); if(S.week%8===0) addMem(editor(),1,'Foundation work',true); }
   // the board fills long vacancies with an interim appointment
   my.vacW=my.vacW||{};

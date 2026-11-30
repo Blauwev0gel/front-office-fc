@@ -5538,7 +5538,7 @@ function governancePlan(r,options){
  return result;};
  const oldShow=showDept;
  showDept=function(k){oldShow(k);const b=document.querySelector('#modal .mbody');if(!b)return;const priority=S.my.governancePriority?.[k]||'balanced';b.insertAdjacentHTML('afterbegin','<label class="sel"><span>Investment priority</span><select data-a="govPriority" data-x="'+k+'">'+['balanced','economy','development'].map(v=>'<option '+(v===priority?'selected':'')+' value="'+v+'">'+v+'</option>').join('')+'</select></label>');const row=S.my.governanceHistory?.[k]?.at(-1);if(row)b.insertAdjacentHTML('beforeend','<h4>Performance against targets</h4>'+row.metrics.map(v=>'<div class="small">'+esc(v.name)+': '+v.value+' / '+v.target+' <span class="'+(v.met?'good':'warn')+'">'+(v.met?'On target':'Below target')+'</span></div>').join(''));};
- ACT.govPriority=d=>{S.my.governancePriority=S.my.governancePriority||{};S.my.governancePriority[d.x]=d.value||d.y||'balanced';showDept(d.x);};
+ ACT.govPriority=(d,el)=>{if(!['balanced','economy','development'].includes(el.value))return;S.my.governancePriority=S.my.governancePriority||{};S.my.governancePriority[d.x]=el.value;showDept(d.x);};
 })();
 
 </script>

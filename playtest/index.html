@@ -1510,6 +1510,7 @@ function takeLoan(amt,rate){ S.my.loans.push({id:uid('l'),bal:amt,rate,pay:Math.
 /* ================= FAMILY & DYNASTY ================= */
 function familyIds(){ const o=owner(); const ids=[]; if(o.spouse&&S.P[o.spouse]&&S.P[o.spouse].alive) ids.push(o.spouse); for(const k of allDescendants(o)) ids.push(k); return ids; }
 function allDescendants(p,acc=[]){ for(const k of p.kids||[]){ const c=S.P[k]; if(c&&c.alive){ acc.push(k); allDescendants(c,acc);} } return acc; }
+function activeDynastyIds(){ return dynastyMembers().filter(p=>p.id!==S.my.owner).map(p=>p.id); }
 function dynastyMembers(){ return Object.values(S.P).filter(p=>p.fam==='dyn'&&p.alive); }
 function heirCandidates(){ return dynastyMembers().filter(p=>p.id!==S.my.owner&&p.sk); }
 function currentHeir(){
@@ -1527,7 +1528,7 @@ function familyWeekly(){
   if(my.lifestyle==='lavish'&&S.week%10===0) for(const id of familyIds()) addMem(S.P[id],1,'Living well',true);
   if(my.wealth<0&&S.week%4===0){ for(const id of familyIds()) addMem(S.P[id],-2,'Money troubles',true); if(my.lifestyle!=='modest'){ my.lifestyle='modest'; inform(null,'Belt-tightening','With your personal finances in the red, the household has cut back to a modest lifestyle.',2); } }
   // child events
-  for(const k of familyIds().map(id=>S.P[id]).filter(p=>p.sk&&p.id!==o.spouse)){
+  for(const k of activeDynastyIds().map(id=>S.P[id]).filter(p=>p.sk&&p.id!==o.spouse)){
     const a=age(k);
     if(a>=10&&a<=16&&!k.asked&&chance(0.01)){ k.asked=1; queueEvent('kidFootball',{pid:k.id}); }
     if(a>=18&&k.traits.includes('Reckless')&&chance(0.006)&&!evOnCd('heirScandal')){ queueEvent('heirScandal',{pid:k.id}); setCd('heirScandal',40); }
@@ -2118,7 +2119,7 @@ function vAssembly(){
 }
 function assemblyHint(k){ const c=myClub(); const v=ASSEMBLY[k].interest(c); return v>5?'<b class="good">good for us</b>':v<-5?'<b class="bad">bad for us</b>':'roughly neutral'; }
 function vPeople(){
-  const my=S.my; const ids=new Set([...Object.values(my.staff).filter(Boolean),...my.board,...Object.keys(my.shares),my.town.mayor,my.town.trust,my.town.editor,...my.town.investors,...familyIds()]);
+  const my=S.my; const ids=new Set([...Object.values(my.staff).filter(Boolean),...my.board,...Object.keys(my.shares),my.town.mayor,my.town.trust,my.town.editor,...my.town.investors,...activeDynastyIds()]);
   const rv=S.C[myClub().rival]; if(rv) ids.add(rv.own);
   ids.delete(my.owner);
   const ps=[...ids].map(id=>S.P[id]).filter(p=>p&&p.alive).sort((a,b)=>opinion(b)-opinion(a));
@@ -2138,7 +2139,7 @@ function vFamily(){
   h+=sec('THE CHAIRMAN',`<div class="staff-h">${face(o,64)}<div class="grow"><div class="big">${esc(pname(o))}</div><div>Age ${age(o)} · Generation ${my.gen} · ${o.traits.map(t=>`<span class="trait" title="${esc(TRAITS[t])}">${t}</span>`).join(' ')}</div><div>Health ${bar(o.hp,100,o.hp<40?'r':o.hp>70?'g':'')} ${Math.round(o.hp)}</div></div></div>${skillBars(o.sk)}<div class="small dim">Skills grow through successful pursuits. Charisma 16+ unlocks an extra agenda slot.</div>
   <div class="ctl">${heir&&age(heir)>=18&&heir.id!==o.spouse?`<button class="btn sm ghost" data-a="abdicate">Hand over to ${esc(heir.fn)}</button>`:''}</div>`);
   h+=familySuccessionPanel();
-  const mem=familyIds().map(id=>S.P[id]);
+  const mem=activeDynastyIds().map(id=>S.P[id]);
   h+=sec('THE FAMILY',mem.map(p=>{ const a=age(p); const isH=heir&&heir.id===p.id; const op=opinion(p); return `<div class="fam ${isH?'heir':''}"><div class="row click" data-a="person" data-x="${p.id}">${face(p,44)}<div class="grow"><b>${esc(pname(p))}</b> ${isH?'<span class="tag t-heir">HEIR</span>':''}<div class="small">${a} · ${p.id===o.spouse?'Spouse':p.parents.includes(o.id)?'Child':'Family'} · <span class="${opCls(op)}">${opWord(op)}</span>${p.player?' · in the academy':''}${p.spouse&&p.id!==o.spouse?' · married to '+esc(S.P[p.spouse].fn):''}</div>${famLine(p)}</div></div>
     ${p.sk&&p.id!==o.spouse?`<div class="mini">${Object.keys(SKILLN).map(k=>`${SKILLN[k].slice(0,3)} <b>${Math.floor(p.sk[k])}</b>`).join(' · ')}</div>`:''}
     ${p.sk&&a>=6&&a<=17?`<label class="sel"><span>Education</span><select data-a="edu" data-x="${p.id}"><option value="">Rounded</option>${Object.keys(SKILLN).map(k=>`<option value="${k}" ${p.edu===k?'selected':''}>${SKILLN[k]}</option>`).join('')}</select></label>`:''}
@@ -2438,7 +2439,7 @@ const ACT={
  askLoan:()=>{ const debt=sum(S.my.loans,l=>l.bal); if(debt>annualRevenue()*0.8){ toast('The bank will not lend more.'); return; } addOpp('loan',{}); showOpp(S.my.opps[0].id); },
  avote:d=>{ S.assembly.myVote=d.x===''?null:d.x==='1'; render(); },
  edu:(d,el)=>{ S.P[d.x].edu=el.value||null; render(); },
- setHeir:d=>{ S.my.heir=d.x; const p=S.P[d.x]; addMem(p,15,'Named as heir'); for(const id of familyIds()) if(id!==d.x&&S.P[id].sk&&age(S.P[id])>=14) addMem(S.P[id],-8,'Passed over as heir'); toast(p.fn+' is now your heir.'); render(); },
+ setHeir:d=>{ S.my.heir=d.x; const p=S.P[d.x]; addMem(p,15,'Named as heir'); for(const id of activeDynastyIds()) if(id!==d.x&&S.P[id].sk&&age(S.P[id])>=14) addMem(S.P[id],-8,'Passed over as heir'); toast(p.fn+' is now your heir.'); render(); },
  nepo:d=>{ const p=S.P[d.x]; openModal(mhead('A JOB FOR '+esc(p.fn.toUpperCase()),'Nepotism has a price')+`<div class="mbody"><p>Appointing family puts loyalty above merit. Directors and staff will notice; ${esc(p.fn)} will love it.</p>${roles().filter(r=>r!=='manager').map(r=>`<button class="choice" data-a="nepoDo" data-x="${d.x}" data-y="${r}"><b>${ROLEN[r]}</b><span>Would have skill ~${nepoSkill(p,r)} (current: ${staff(r)?staff(r).skill:'vacant'})</span></button>`).join('')}</div>`); },
  nepoDo:d=>{ const p=S.P[d.x], r=d.y; if(staff(r)) sackStaff(r); p.skill=nepoSkill(p,r); p.phil=pick(PHIL[r].opts); p.wage=staffWage(p.skill,r); const keepFam=p.fam; appointStaff(r,p.id); p.fam=keepFam; p.title=ROLEN[r]; addMem(p,15,'Given a job at the club'); for(const id of S.my.board) addMem(S.P[id],-5,'Nepotism'); addTimeline(pname(p)+' appointed '+ROLEN[r]+'.'); closeModal(); render(); },
  abdicate:()=>{ const h=currentHeir(); confirmBox('Hand over to '+esc(pname(h))+'?',esc(pname(h))+' becomes chairman and inherits your shares. You retire as Chairman Emeritus. This cannot be undone.','abdicateDo','','','Abdicate'); },
@@ -2776,7 +2777,7 @@ function careerStep(p){
 }
 function familyCareerSeason(){
   const my=S.my, o=owner(), heir=currentHeir();
-  for(const p of familyIds().map(id=>S.P[id])){
+  for(const p of activeDynastyIds().map(id=>S.P[id])){
     if(!p||!p.sk||p.id===o.spouse) continue; const a=age(p);
     if(a>=16&&!p.goal) assignGoal(p);
     if(a<18) continue;
@@ -3015,7 +3016,7 @@ Object.assign(AGENDA,{
 /* ---------- elections: stand yourself, or put family forward ---------- */
 EV.election={make:c=>{ const my=S.my, E=my.election; const a=S.P[E.inc], b=S.P[E.ch]; const o=owner();
   const acts=['endA$','endB$','endA','endB','none'];
-  const fam=familyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=25&&p.career==='politics'&&p.cl>=2&&p.id!==a.id);
+  const fam=activeDynastyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=25&&p.career==='politics'&&p.cl>=2&&p.id!==a.id);
   if(a.fam!=='dyn'){ if(o.sk.cha>=9&&o.office!=='Mayor') acts.push('self'); if(fam[0]) acts.push('fam'); }
   c.acts=acts; c.fam=fam[0]?fam[0].id:null;
   const label={endA$:'Endorse '+a.fn+' + donate '+money(50000),endB$:'Endorse '+b.fn+' + donate '+money(50000),endA:'Endorse '+a.fn,endB:'Endorse '+b.fn,none:'Stay neutral',self:'Stand for mayor yourself',fam:fam[0]?'Put '+fam[0].fn+' forward as candidate':''};
@@ -3084,7 +3085,7 @@ function familySuccessionPanel(){
   const my=S.my; const lg=my.legit==null?70:my.legit;
   return sec('SUCCESSION',`<label class="sel"><span>Inheritance law</span><select data-a="law">${Object.entries(LAWN).map(([k,n])=>`<option value="${k}" ${my.law===k?'selected':''}>${n.split(' — ')[0]}</option>`).join('')}</select></label><div class="small dim">${LAWN[my.law]}</div><div>Legitimacy ${bar(lg,100,lg<45?'r':lg>70?'g':'')} ${lg}</div><div class="small dim">How firmly the boardroom accepts the current chairman. Low legitimacy invites challenges; it grows each season you survive.</div>`);
 }
-function bizMgrSel(b){ const fam=familyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=18); if(!fam.length) return ''; return `<label class="sel"><span>Run by</span><select data-a="bizMgr" data-x="${b.id}"><option value="">A hired manager</option>${fam.map(p=>`<option value="${p.id}" ${b.mgr===p.id?'selected':''}>${esc(pname(p))} (Bus ${Math.floor(p.sk.biz)})</option>`).join('')}</select></label>`; }
+function bizMgrSel(b){ const fam=activeDynastyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=18); if(!fam.length) return ''; return `<label class="sel"><span>Run by</span><select data-a="bizMgr" data-x="${b.id}"><option value="">A hired manager</option>${fam.map(p=>`<option value="${p.id}" ${b.mgr===p.id?'selected':''}>${esc(pname(p))} (Bus ${Math.floor(p.sk.biz)})</option>`).join('')}</select></label>`; }
 function vChronicle(){
   const my=S.my; let h='';
   const open=my.threads.filter(t=>t.open), shut=my.threads.filter(t=>!t.open);
@@ -4778,7 +4779,7 @@ function bizWeekly(){
 function tutorFor(p){ return p.tutor&&S.P[p.tutor]&&S.P[p.tutor].alive?S.P[p.tutor]:null; }
 function childSeason(){
   const my=S.my; const L=my.legacy||[];
-  for(const p of familyIds().map(id=>S.P[id]).filter(p=>p&&p.sk&&p.id!==owner().spouse)){
+  for(const p of activeDynastyIds().map(id=>S.P[id]).filter(p=>p&&p.sk&&p.id!==owner().spouse)){
     const a=age(p); const t=tutorFor(p);
     if(a>=6&&a<=17&&t){ const best=t.sk?Object.keys(t.sk).sort((x,y)=>t.sk[y]-t.sk[x])[0]:{manager:'foot',dof:'foot',youth:'foot',commercial:'biz',finance:'biz',ops:'biz',community:'cha',medical:'cha',ceo:'biz'}[t.job]||'cha'; p.sk[best]=clamp(p.sk[best]+rf(0.6,1.4),0,20); addMem(p,2,'Learning from '+t.fn,true); }
     if(a===16&&!p.coa){ p.coa=1; const score=avg(Object.values(p.sk))+(t?2:0)+rf(-2,2); let res='an average student'; if(score>=8){ res='an outstanding student'; if(!p.traits.includes('Diligent')) p.traits.push('Diligent'); } else if(score<4){ res='a disappointing student'; if(!p.traits.includes('Reckless')&&chance(0.5)) p.traits.push('Reckless'); }
@@ -4843,7 +4844,7 @@ function rpgPanel(){
   const my=S.my,o=owner(); o.xp=o.xp||{}; o.perks=o.perks||[];
   const st=Math.round(o.stress||0);
   const rows=Object.keys(SKILLN).map(k=>{ const x=xpInfo(o,k); const ps=PERKS[k].map(t=>t.find(p=>o.perks.includes(p[0]))).filter(Boolean); return `<div class="rp"><span class="rp-i">${icon(PERK_ICON[k],12)}</span><span class="rp-n">${SKILLN[k]} <b>${Math.floor(o.sk[k])}</b></span><i class="mbar xp"><i style="width:${Math.round(x.pct*100)}%"></i></i><span class="rp-t">${'◆'.repeat(x.tier)}<i>${'◆'.repeat(3-x.tier)}</i></span></div>${ps.length?`<div class="rp-p">${ps.map(p=>`<span class="perk" title="${esc(p[2])}">${esc(p[1])}</span>`).join('')}</div>`:''}`; }).join('');
-  const kids=familyIds().map(id=>S.P[id]).filter(p=>p&&p.sk&&age(p)>=6&&age(p)<=17);
+  const kids=activeDynastyIds().map(id=>S.P[id]).filter(p=>p&&p.sk&&age(p)>=6&&age(p)<=17);
   const tutors=roles().map(r=>staff(r)).filter(Boolean).concat([S.P[o.spouse]].filter(p=>p&&p.alive)).concat(Object.values(S.P).filter(p=>p.fam==='dyn'&&p.alive&&p.title==='Chairman Emeritus'));
   const up=kids.map(k=>`<div class="sel"><span>${esc(k.fn)} (${age(k)})</span><select data-a="tutor" data-x="${k.id}"><option value="">No tutor</option>${tutors.map(t=>`<option value="${t.id}" ${k.tutor===t.id?'selected':''}>${esc(pname(t))}${t.job?' — '+esc(ROLEN[t.job]):''}</option>`).join('')}</select></div>`).join('');
   const L=my.legacy||[];

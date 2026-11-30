@@ -2775,6 +2775,27 @@ function careerRecord(p){
   if(!p.careerMilestones) p.careerMilestones={[p.career]:clamp(p.cl||0,0,5)};
   p.cl=clamp(p.cl||0,0,5);
 }
+const CAREER_SKILL={business:'biz',politics:'cun',media:'cha',football:'foot'};
+const CAREER_GOAL={wealth:'business',fame:'media',chair:'football'};
+function careerFit(p,c){ return (p.sk[CAREER_SKILL[c]]||0)+(CAREER_GOAL[p.goal]===c?3:0); }
+function careerChoice(p){ return Object.keys(CAREER_SKILL).sort((a,b)=>careerFit(p,b)-careerFit(p,a))[0]; }
+function careerNews(p,txt){ phist(p,txt); inform(null,'Family: '+pname(p),txt,2); thread('career_'+p.id,pname(p)+': a life of their own',txt,[p.id]); addTimeline(txt); }
+function careerReview(p,a,heir){
+  if(p.role==='manager'||p.role==='mayor'||p.office==='Mayor'||S.my.town.mayor===p.id||p.defected) return false;
+  if(p.lastCareerReview!=null&&S.year-p.lastCareerReview<3) return false;
+  p.lastCareerReview=S.year;
+  let goal=null;
+  if(a>=30&&p.goal==='chair'&&p.id!==heir?.id&&p.cl>=3&&opinion(p)>=0&&chance(0.30)) goal='career';
+  else if(a>=30&&p.goal!=='love'&&p.spouse&&p.traits.includes('Humble')&&chance(0.25)) goal='love';
+  else if(p.goal==='career'&&p.cl>=3&&p.traits.includes('Greedy')&&chance(0.25)) goal='wealth';
+  else if(p.goal==='career'&&p.cl>=3&&p.traits.includes('Charming')&&chance(0.25)) goal='fame';
+  if(goal&&goal!==p.goal){p.goal=goal;careerNews(p,pname(p)+' has changed their priorities: '+GOALN[goal]+'.');}
+  const next=careerChoice(p);
+  if(a<60&&next!==p.career&&careerFit(p,next)>=careerFit(p,p.career)+3&&p.cl<=2&&!S.my.biz.some(b=>b.mgr===p.id)&&chance(p.traits.includes('Reckless')?0.45:0.25)){
+    const old=p.career;p.cl=0;careerOfficeSync(p);p.career=next;p.cl=0;careerNews(p,pname(p)+' left '+CAREERN[old].toLowerCase()+' to pursue '+CAREERN[next].toLowerCase()+'.');return true;
+  }
+  return false;
+}
 function careerStep(p){
   const my=S.my; careerRecord(p); const previous=p.cl; p.cl=Math.min(5,p.cl+1); const L=p.cl; p.careerMilestones=p.careerMilestones||{}; const milestone=L>(p.careerMilestones[p.career]||0); p.careerMilestones[p.career]=Math.max(L,p.careerMilestones[p.career]||0); let txt=null;
   if(p.career==='business'){ if(L>previous) p.sk.biz=clamp(p.sk.biz+1,0,20);
@@ -2800,14 +2821,12 @@ function familyCareerSeason(){
     if(!p||!p.sk||p.id===o.spouse) continue; const a=age(p);
     if(a>=16&&!p.goal) assignGoal(p);
     if(a<18) continue;
-    if(!p.career){ const best=Object.keys(p.sk).sort((x,y)=>p.sk[y]-p.sk[x])[0]; p.career={biz:'business',cun:'politics',cha:'media',foot:'football'}[best]; p.cl=0; phist(p,'Began a career in '+CAREERN[p.career].toLowerCase()); }
+    if(!p.career){ p.career=careerChoice(p); p.cl=0; phist(p,'Began a career in '+CAREERN[p.career].toLowerCase()); }
     careerRecord(p);
     if(!Object.values(my.staff).includes(p.id)&&p.title!=='Chairman Emeritus'&&a<70&&!p.defected){
-      if(p.goal==='chair'&&p.id!==heir?.id&&a>=30&&p.cl>=3&&opinion(p)>=0&&chance(0.12)){
-        p.goal='career'; phist(p,'Chose to build a career of their own'); inform(null,'Family: '+pname(p),pname(p)+' is now focused on their own career rather than the chairmanship.',2);
-      }
+      if(careerReview(p,a,heir)) continue;
       const drive=p.goal==='career'||p.goal==='fame'?0.12:p.goal==='love'?-0.08:0;
-      const odds=clamp(0.15+skillFor(p)*0.025+drive+(p.traits.includes('Diligent')?0.12:0)-(p.traits.includes('Reckless')?0.08:0),0.08,0.85);
+      const odds=clamp(0.15+skillFor(p)*0.025+drive+(p.goal==='wealth'&&p.career==='business'?0.08:0)+(p.traits.includes('Diligent')?0.12:0)-(p.traits.includes('Reckless')?0.08:0),0.08,0.85);
       if(chance(odds)) careerStep(p);
       else if((p.cl||0)>0&&chance(p.traits.includes('Reckless')?0.25:0.10)){
         p.cl=Math.max(0,p.cl-1); careerOfficeSync(p); phist(p,'Career setback in '+CAREERN[p.career].toLowerCase());

@@ -5453,6 +5453,27 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
  inboxExpire=function(){for(const m of S.my.inbox)if(!m.done&&(m.tpl==='deptRequest'||m.tpl==='facilityFail'))m.def=1;return priorExpire();};
 })();
 
+
+/* D01.2: recurring commitments must be affordable before autonomous hiring. */
+(function(){
+ let staffing=false;
+ const oldStaffing=deptStaffing;
+ deptStaffing=function(){staffing=true;try{return oldStaffing();}finally{staffing=false;}};
+ const oldHire=hireEmp;
+ hireEmp=function(k,spec,quiet){
+   if(!staffing)return oldHire(k,spec,quiet);
+   const d=OD(k), my=S.my;
+   const ceiling=empWage(Math.min(20,ORGCAP[d.lvl]+2),d.lvl);
+   const reserved=my.inbox.filter(m=>!m.done&&m.tpl==='plan'&&!m.ctx.budgetBlocked).reduce((n,m)=>n+Math.max(0,Number(m.ctx.cost)||0),0);
+   const runway=my.cash-reserved+13*Math.min(0,projectedWeekly()-ceiling);
+   if(!Number.isFinite(runway)||runway<0||my.admin){
+     if(S.week%8===1)dlog(k,'Recruitment deferred: Finance cannot cover the next 13 weeks of projected commitments.');
+     return null;
+   }
+   return oldHire(k,spec,quiet);
+ };
+})();
+
 </script>
 </body>
 </html>

@@ -76,7 +76,7 @@ function doAdvance(){
   if(S.my.gameOver){ showGameOver(); return; }
   if(S.my.pending.includes('agm')){ showAGM(); return; }
   const sn=snapWeek(); let R=null;
-  try{ advance(); }catch(e){ console.error(e); toast('Error: '+e.message); }
+  try{ advance(); }catch(e){ console.error(e); toast('Error: '+e.message); return; }
   autosave();
   try{ R=weekReport(sn); }catch(e){ console.error(e); }
   S.my.lastWeek=R?{pos:R.pos,move:R.move,fans:R.fans,net:R.money?R.money.net:0,dec:R.desk.filter(d=>d.dec).length,match:R.match?{score:R.match.score,res:R.match.res}:null,paper:R.paper,w:R.from.w,y:R.from.y}:null;

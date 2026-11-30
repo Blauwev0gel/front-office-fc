@@ -1559,7 +1559,7 @@ function familySeason(){
 }
 function die(p){
   p.alive=false; p.died=S.year; const my=S.my;
-  if(p.fam==='dyn') personalEstate(p);
+  if(p.fam==='dyn'){ personalEstate(p); dynastyShareEstate(p); }
   if(my.town.mayor===p.id&&p.fam==='dyn'){ const m=newPerson({role:'mayor',age:ri(40,60),extra:{stance:pick(['developer','community'])}}); m.title='Mayor of '+S.towns[myClub().town].n; my.town.mayor=m.id; }
   if(p.id===my.owner){ succession('death'); return; }
   if(p.fam==='dyn'){ inform(null,'Bereavement',pname(p)+' has died, aged '+age(p)+'.',3); addTimeline('Death of '+pname(p)+'.'); return; }
@@ -2758,7 +2758,7 @@ const GOALN={chair:'Wants to run the club',career:'Wants a career of their own',
 const CAREERN={business:'Business',politics:'Politics',media:'Media',football:'Football'};
 const LAWN={chosen:'Chosen heir — you name your successor',primogeniture:'Eldest child inherits — no favourites',partition:'Partition — the heir leads, siblings share half your stake'};
 function assignGoal(p){ const t=p.traits; p.goal=t.includes('Ambitious')?'chair':t.includes('Greedy')?'wealth':t.includes('Charming')?'fame':t.includes('Humble')||t.includes('Honest')?'love':t.includes('Diligent')?'career':pick(['chair','career','wealth','fame','love','career']); }
-function skillFor(p){ return {business:p.sk.biz,politics:p.sk.cun,media:p.sk.cha,football:p.sk.foot}[p.career]||5; }
+function skillFor(p){ return {business:p.sk.biz,politics:p.sk.cun,media:p.sk.cha,football:p.sk.foot}[p.career]??5; }
 function careerOfficeSync(p){
   if(p.defected||p.office==='Mayor'||p.role==='mayor'||S.my.town.mayor===p.id) return;
   const L=p.cl||0;
@@ -2781,15 +2781,24 @@ function personalCareerFinance(p){
   p.careerReputation=clamp(Math.round((p.careerReputation||0)*0.85+L*3),0,100);
   if(p.goal==='wealth'&&p.personalWealth>=50000) addMem(p,2,'Financially independent',true);
 }
+function dynastyShareEstate(p){
+  const my=S.my, stake=my.shares[p.id]||0;
+  if(p.id===my.owner||!stake)return;
+  const heirs=[...new Set((p.kids||[]).filter(id=>S.P[id]?.alive&&S.P[id].fam==='dyn'))];
+  if(!heirs.length&&p.spouse&&S.P[p.spouse]?.alive&&S.P[p.spouse].fam==='dyn')heirs.push(p.spouse);
+  if(!heirs.length)heirs.push(my.owner);
+  delete my.shares[p.id];my.board=my.board.filter(id=>id!==p.id);
+  for(const id of heirs){my.shares[id]=(my.shares[id]||0)+stake/heirs.length;if(id!==my.owner&&!my.board.includes(id))my.board.push(id);}
+}
 function personalEstate(p){
   const amount=Math.max(0,p.personalWealth||0); if(!amount) return;
   const heirs=[...new Set((p.kids||[]).filter(id=>S.P[id]?.alive))];
   if(!heirs.length&&p.spouse&&S.P[p.spouse]?.alive) heirs.push(p.spouse);
   if(!heirs.length) return;
   const share=Math.floor(amount/heirs.length);
-  for(const id of heirs) S.P[id].personalWealth=(S.P[id].personalWealth||0)+share;
+  for(const [i,id] of heirs.entries()) S.P[id].personalWealth=(S.P[id].personalWealth||0)+share+(i===0?amount-share*heirs.length:0);
   p.personalWealth=0;
-  addTimeline(pname(p)+' left a personal estate of '+money(share*heirs.length)+' to '+heirs.length+' family heir(s).');
+  addTimeline(pname(p)+' left a personal estate of '+money(amount)+' to '+heirs.length+' family heir(s).');
 }
 function careerRecord(p){
   if(!p.career) return;
@@ -3102,7 +3111,7 @@ function migrate(){
   if(!S.council) initCouncil();
   checkStature(true);
   if(!my.amb&&!my.inbox.some(m=>!m.done&&m.tpl==='chooseAmbition')) queueEvent('chooseAmbition',{});
-  for(const p of Object.values(S.P)) if(p.career) careerRecord(p);
+  for(const p of Object.values(S.P)){if(p.career) careerRecord(p);if(p.fam==='dyn'&&!p.alive)dynastyShareEstate(p);}
   S.ver=2;
 }
 

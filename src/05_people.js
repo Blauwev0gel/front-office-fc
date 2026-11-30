@@ -334,6 +334,7 @@ function takeLoan(amt,rate){ S.my.loans.push({id:uid('l'),bal:amt,rate,pay:Math.
 /* ================= FAMILY & DYNASTY ================= */
 function familyIds(){ const o=owner(); const ids=[]; if(o.spouse&&S.P[o.spouse]&&S.P[o.spouse].alive) ids.push(o.spouse); for(const k of allDescendants(o)) ids.push(k); return ids; }
 function allDescendants(p,acc=[]){ for(const k of p.kids||[]){ const c=S.P[k]; if(c&&c.alive){ acc.push(k); allDescendants(c,acc);} } return acc; }
+function activeDynastyIds(){ return dynastyMembers().filter(p=>p.id!==S.my.owner).map(p=>p.id); }
 function dynastyMembers(){ return Object.values(S.P).filter(p=>p.fam==='dyn'&&p.alive); }
 function heirCandidates(){ return dynastyMembers().filter(p=>p.id!==S.my.owner&&p.sk); }
 function currentHeir(){
@@ -351,7 +352,7 @@ function familyWeekly(){
   if(my.lifestyle==='lavish'&&S.week%10===0) for(const id of familyIds()) addMem(S.P[id],1,'Living well',true);
   if(my.wealth<0&&S.week%4===0){ for(const id of familyIds()) addMem(S.P[id],-2,'Money troubles',true); if(my.lifestyle!=='modest'){ my.lifestyle='modest'; inform(null,'Belt-tightening','With your personal finances in the red, the household has cut back to a modest lifestyle.',2); } }
   // child events
-  for(const k of familyIds().map(id=>S.P[id]).filter(p=>p.sk&&p.id!==o.spouse)){
+  for(const k of activeDynastyIds().map(id=>S.P[id]).filter(p=>p.sk&&p.id!==o.spouse)){
     const a=age(k);
     if(a>=10&&a<=16&&!k.asked&&chance(0.01)){ k.asked=1; queueEvent('kidFootball',{pid:k.id}); }
     if(a>=18&&k.traits.includes('Reckless')&&chance(0.006)&&!evOnCd('heirScandal')){ queueEvent('heirScandal',{pid:k.id}); setCd('heirScandal',40); }

@@ -434,7 +434,8 @@ const BIZNAMES={pub:['The Red Lion','The Kings Arms','The Turnstile','The Crown 
 
 /* ================= WORLD GENERATION ================= */
 function wageFor(ab){ return Math.max(60, Math.round(10*Math.pow(1.09,ab)/10)*10); }
-function staffWage(skill,role){ return Math.round((90+skill*skill*4)*(role==='manager'?1.5:1)/10)*10; }
+/* D05.9: part-time market rates apply to new contracts, never retrospectively. */
+function staffWage(skill,role){const d=S?.my?myClub()?.div:0;const rate=[1,1,.95,.85,.7,.55,.42,.32][d]??1;return Math.max(10,Math.round((90+skill*skill*4)*(role==='manager'?1.5:1)*rate/10)*10); }
 function age(p){ return S.year-p.born; }
 function valueFor(p){
   const a=age(p); let v=0.4*Math.pow(1.105,p.ab)*1000;

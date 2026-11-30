@@ -100,7 +100,7 @@ function attendance(c,opp,cup){
 
 /* ---------- money ---------- */
 function hcCost(role){ if(S.my.org) return 0; const l=S.my.hc[role]; const d=myClub().div; return [0,0,600,1800][l]*(1+(3-d)*0.4); }
-function facUpkeep(c){ let u=0; for(const k in FAC){ const lvl=c.fac[k]; let tot=0; for(let i=1;i<=lvl;i++) tot+=FAC[k].cost[i]||0; u+=tot*0.0022+(k==='stadium'?FAC.stadium.cap[lvl]*0.12:0); } return Math.round(u*S.my.mods.upkeep*(S.my.org?(1-pw('finance','Accountant')*0.03)*opsUpkeepMul():1)); }
+function facUpkeep(c){ let u=0; for(const k in FAC){ const lvl=c.fac[k]; let tot=0; for(let i=1;i<=lvl;i++) tot+=FAC[k].cost[i]||0; u+=tot*0.0022+(k==='stadium'?FAC.stadium.cap[lvl]*0.12:0); } return Math.round(u*S.my.mods.upkeep*clamp(1-(skillOf('finance')-6)*.025,.65,1.15)*(S.my.org?(1-pw('finance','Accountant')*0.06)*opsUpkeepMul():1)); }
 function playerWages(c){ return sum(squadPlayers(c),p=>p.wage); }
 function staffWages(){ return sum(roles(),r=>(staff(r)?staff(r).wage:0)+hcCost(r)); }
 function merchIncome(c){ return Math.round(Math.pow(c.rep,1.5)*3*(1+c.fac.shop*0.45)*S.my.mods.merch*(S.my.org?1+pw('commercial','Retail Manager')*0.25+pw('commercial','Sales Executive')*0.05:1+(S.my.hc.commercial-1)*0.1)*(hasBiz('sports')?1.2:1)*(1+(skillOf('commercial')-10)*0.02)*(hasDoc('commerce')?1.25:1)); }
@@ -158,7 +158,7 @@ function develop(){
     if(club){ tr=1+3.1*facilityGain(Math.max(0,club.fac.training-1))*(.25+.75*facilityCondition(club,'training')); const m=S.P[club.mgr]; ms=m?m.skill:6; if(club.mine) hc=S.my.org?Math.min(0.35,pw('manager','Coach')*0.12+pw('manager','Assistant Manager')*0.08+pw('manager','Goalkeeping Coach')*(p.pos==='GK'?0.25:0)):(S.my.hc.manager-1)*0.07; }
     if(!club) tr=1;
     const played=(p.sApps>Math.max(1,S.week/4)||p.loan)?1.2:(club&&club.mine&&((S.my.feeder&&a<=21)||(club.fac.academy>=4&&a<=23))?1.1:0.8);
-    if(a<=23){ const rate=0.044*(1+(tr-1)*0.12*(ms/12)+(ms-10)*0.025+hc)*played*clamp(1-(p.ab-74)/28,0.2,1); p.ab+=(p.pot-p.ab)*rate*rf(0.4,1.6); }
+    if(a<=23){ const rate=0.044*(1+(tr-1)*0.12*(ms/12)+(ms-10)*0.055+hc)*played*clamp(1-(p.ab-74)/28,0.2,1); p.ab+=(p.pot-p.ab)*rate*rf(0.4,1.6); }
     else if(a<=29){ p.ab+=(p.pot>p.ab?(p.pot-p.ab)*0.03:0)+gauss()*0.25; }
     else p.ab-=(a-29)*0.12*rf(0.4,1.6)*(club?1-.13*facilityGain(club.fac.medical)*facilityCondition(club,'medical'):1);
     p.ab=clamp(p.ab,10,99); if(p.ab>p.pot) p.pot=p.ab;
@@ -194,7 +194,7 @@ function willingToJoin(p,c){
 function demandWage(p,c){
   let w=wageFor(p.ab)*(p.club?1.1:1)*(p.pers==='Ambitious'?1.15:1);
   const ap=clubAppeal(c); if(p.ab>ap) w*=1+(p.ab-ap)*0.04;
-  w*=1-(skillOf('finance')-10)*0.01-(S.my.org?pw('finance','Accountant')*0.02:0);
+  w*=clamp(1-(skillOf('finance')-10)*0.022-(S.my.org?pw('finance','Accountant')*0.035:0),.72,1.22);
   return Math.round(w/10)*10;
 }
 function askPrice(p,buyer){
@@ -224,7 +224,7 @@ function squadNeeds(c){
   for(const pos of POS){
     const ps=squadPlayers(c).filter(p=>p.pos===pos).sort((a,b)=>b.ab-a.ab);
     const depth=f[pos]+(pos==='GK'?1:2), starters=ps.slice(0,f[pos]);
-    const weak=starters.length?starters[starters.length-1].ab:20;
+    const weak=starters.length?starters[starters.length-1].ab:Math.max(5,DIVAB[c.div]-12);
     const risk=starters.filter(p=>p.con<=1||age(p)>=(pos==='GK'?34:31));
     const cover=ps.slice(f[pos]).filter(p=>p.con>1&&age(p)<31&&p.ab>=weak-3).length;
     const prospect=S.my.org&&acadPlayers().some(p=>p.pos===pos&&age(p)>=17&&scoutEst(p)>=weak-4&&scoutPot(p)>=target);
@@ -268,7 +268,7 @@ function dofWork(){
   // listed players
   for(const p of squadPlayers(c).filter(p=>p.flag==='list'||p.flag==='unhappy')){ if(chance(0.35)){ const fee=Math.round(valueFor(p)*rf(0.6,0.95));const buyers=Object.values(S.C).filter(x=>Math.abs(x.div-c.div)<=1&&affordableAIBuyer(x,p,fee));if(!buyers.length)continue;const buyer=pick(buyers);transferPlayer(p,c,buyer,fee); slog('dof','Moved on '+p.fn+' '+p.ln+' to '+buyer.name+' for '+money(fee)+'.'); wire(1,p.ln+' leaves '+c.short,'Joins '+buyer.name+'.'); } }
   if(my.winDeals>=2+orgLvl('dof')) return;
-  if(!chance(0.45+orgLvl('dof')*0.1)) return;
+  if(!chance(clamp(.20+skillOf('dof')*.035+orgLvl('dof')*.07,.15,.95))) return;
   const needs=squadNeeds(c); if(!needs.length) return;
   let n=null,t=[]; for(const candidate of needs){ if(my.flags['skip'+candidate.pos]>S.t||my.inbox.some(m=>!m.done&&m.tpl==='shortlist'&&m.ctx.pos===candidate.pos)) continue; const targets=findTargets(c,candidate); if(targets.length){n=candidate;t=targets;break;} } if(!n)return;
   if(n!==needs[0]) slog('dof','No suitable target for our first priority; pursuing '+POSN[n.pos].toLowerCase()+' instead.');
@@ -286,7 +286,7 @@ function attemptSign(t){
   const from=p.club?S.C[p.club]:null;
   if(t.wage>my.budget.wage-playerWages(c)||!Number.isFinite(t.wage)||t.wage<0){ slog('dof','Signing blocked by the available wage budget.'); return false; }
   if(t.fee>my.budget.transfer-my.spentT+1||t.fee+t.wage*4>my.cash){ slog('dof','Could not afford '+p.ln+' any more.'); return false; }
-  const ok=chance(0.72+(skillOf('dof')-10)*0.02);
+  const ok=chance(clamp(0.65+(skillOf('dof')-10)*0.035,.25,.95));
   if(!ok){ slog('dof','Talks to sign '+p.fn+' '+p.ln+(from?' from '+from.name:'')+' broke down.'); return false; }
   const rp=S.my.org&&S.my.org.rep[p.id]; if(rp){ const sc=S.P[rp.by]; if(sc){ if(Math.abs(rp.est-p.ab)<4) sc.hits=(sc.hits||0)+1; else sc.miss=(sc.miss||0)+1; } dlog('dof','Signed '+pname(p)+' on the strength of '+(sc?pname(sc)+'\'s':'our')+' report.'); }
   if(S.my.org) S.my.org.kpi.sign=(S.my.org.kpi.sign||0)+1;
@@ -384,7 +384,7 @@ function seasonEnd(){
   autosave();
 }
 function squadFinancialStress(c){const w=Math.max(1,playerWages(c));const cash=c.mine?S.my.cash:(c.eco?.cash??w*16);return clamp((16-cash/w)/24,0,1);}
-function contractRetention(c,p){const stress=squadFinancialStress(c);const excess=Math.max(0,p.ab-clubAppeal(c)-5);return clamp(.88-.45*stress-.025*excess-(p.pers==='Ambitious'?.12:0)+(p.pers==='Loyal'?.10:0),.15,.95);}
+function contractRetention(c,p){const stress=squadFinancialStress(c);const excess=Math.max(0,p.ab-clubAppeal(c)-5);return clamp(.88-.45*stress-.025*excess+(c.mine?clamp((skillOf('dof')-8)*.012,-.08,.12):0)-(p.pers==='Ambitious'?.12:0)+(p.pers==='Loyal'?.10:0),.15,.95);}
 function aiAcademyIntake(c){const e=c.eco,m=S.P[c.mgr],cond=facilityCondition(c,'academy'),lvl=c.fac.academy||1;const quality=DIVAB[c.div]-7+facilityGain(lvl)*3.2*cond+((m?.skill||6)-10)*.25;const candidates=[];const n=4+lvl*2;for(let i=0;i<n;i++)candidates.push(genPlayer(quality,pick(POS),{age:ri(17,18),yth:true}));const slots=Math.min(4,1+Math.floor(lvl/2)+(e?.strategy==='academy'?1:0));const selected=new Set();for(let i=0;i<slots;i++){const xi=pickXI(c);const score=p=>p.ab+.55*(p.pot-p.ab)+(xi[p.pos].length?Math.max(0,quality-Math.min(...xi[p.pos].map(q=>q.ab)))*.25:4);const p=candidates.filter(q=>!selected.has(q.id)).sort((a,b)=>score(b)-score(a))[0];if(!p)break;selected.add(p.id);addToClub(p,c);}for(const p of candidates)if(!selected.has(p.id))delete S.PL[p.id];}
 function playerSeasonEnd(){
   const my=S.my, c=myClub();

@@ -235,7 +235,7 @@ function commercialWeekly(){
     const val=Math.round((150+c.rep*c.rep*0.28)*DIVMULT[c.div]*(local?0.7:1.2)*rf(0.7,1.3)/10)*10;
     org.pipe.push({id:uid('sp'),n,local,st:0,prog:0,val});
   }
-  const power=(3+pw('commercial','Sales Executive')*14+(head?head.skill*0.5:0))*busyFactor('commercial');
+  const power=(3+pw('commercial','Sales Executive')*14+(head?head.skill*.85:0))*busyFactor('commercial');
   for(const it of org.pipe.slice().sort((a,b)=>b.st-a.st).slice(0,3)){
     it.prog+=power*rf(0.6,1.4)*(it.local?1.1:0.9);
     if(it.prog<100) continue; it.prog=0; it.st++;

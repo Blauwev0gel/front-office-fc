@@ -111,13 +111,13 @@ function staffSeasonEnd(){
 function vacate(r){ const s=staff(r); if(s){ s.role='none'; s.club=null; s.title='Former '+ROLEN[r]; } S.my.staff[r]=null; if(r==='manager'){ myClub().mgr=null; } S.my.vacancy=r; }
 function hireCandidates(role){
   const my=S.my; if(my.cands&&my.cands.role===role&&S.t-my.cands.t<6) return my.cands.ids;
-  const c=myClub(); const lvl=5+c.rep/9+(3-c.div)*0.6;
+  const c=myClub(); const lvl=5+c.rep/12+(7-c.div)*.38;
   const ids=[0,1,2,3].map(i=>{ const p=genStaff(role,lvl+(i===0?3:i===3?-1:0)); return p.id; });
   const known=Object.values(S.P).filter(p=>p.alive&&p.role==='none'&&p.job===role&&age(p)<66&&p.fam!=='dyn'&&p.hist).sort((a,b)=>b.skill-a.skill)[0];
   if(known){ known.wage=staffWage(known.skill,role); ids[3]=known.id; }
   my.cands={role,t:S.t,ids}; return ids;
 }
-function willingStaff(p){ if(p.mem&&p.mem.length){ const o=opinion(p); if(o<-20) return false; if(o>25) return true; } const c=myClub(); const lvl=5+c.rep/9+(3-c.div)*0.6; return p.skill<=lvl+3.5||p.traits.includes('Loyal')||(p.lowered); }
+function willingStaff(p){ if(p.mem&&p.mem.length){ const o=opinion(p); if(o<-20) return false; if(o>25) return true; } const c=myClub(); const lvl=5+c.rep/12+(7-c.div)*.38; return p.skill<=lvl+3.5||p.traits.includes('Loyal')||(p.lowered); }
 function sackStaff(r){ const s=staff(r); if(!s) return; const comp=Math.round(s.wage*Math.max(1,s.con)*12); book('Compensation',-comp); slog(r,pname(s)+' was dismissed ('+money(comp)+' compensation).'); for(const o of roles()) if(o!==r&&staff(o)) addMem(staff(o),-2,'Saw a colleague sacked',true); if(r==='manager') wire(3,myClub().name+' sack '+pname(s),'The search for a new manager begins.'); vacate(r); }
 
 /* ================= WORLD AUTONOMY ================= */
@@ -462,7 +462,7 @@ function sponsorRenewal(){
   const my=S.my,c=myClub();
   if(my.sponsor&&my.sponsor.yrs>1){ my.sponsor.yrs--; return; }
   const cs=skillOf('commercial'); const loc=my.man.commercial.spon==='local';
-  const val=Math.round((600+c.rep*c.rep*1.5)*DIVMULT[c.div]*(0.8+cs/25)*(loc?0.85:1.15)*(hasDoc('ambition')?1.1:1)*(hasDoc('commerce')?1.15:1)*(0.8+my.sh.sponsors/250)*my.mods.sponMult*(S.econ||1)/10)*10;
+  const val=Math.round((600+c.rep*c.rep*1.5)*DIVMULT[c.div]*(.65+cs*.065)*(loc?0.85:1.15)*(hasDoc('ambition')?1.1:1)*(hasDoc('commerce')?1.15:1)*(0.8+my.sh.sponsors/250)*my.mods.sponMult*(S.econ||1)/10)*10;
   const town=S.towns[c.town].n;
   const name=loc?pick([town+' Building Society',town+' Motors',pick(SUR)+'\'s Bakery',town+' Steelworks',pick(SUR)+' & Sons']):pick(['Vortex Electronics','Nordline Ferries','Kestrel Lager','Apex Insurance','Meridian Computers','Sunburst Cola']);
   my.sponsor={name,wk:val,yrs:ri(1,3),local:loc};

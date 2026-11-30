@@ -37,7 +37,7 @@ function teamRating(c,xi){
   const gk=a('GK'),df=a('DF'),mf=a('MF'),fw=a('FW');
   const m=S.P[c.mgr];
   const all=xiList(xi);
-  let mods=(avg(all,p=>p.mor)-60)/9 + ((m?m.skill:6)-10)*0.4 + (c.coh-60)/14 + avg(all,p=>p.form)*0.6;
+  let mods=(avg(all,p=>p.mor)-60)/9 + ((m?m.skill:3)-10)*0.85 + (c.coh-60)/14 + avg(all,p=>p.form)*0.6;
   mods-=squadFinancialStress(c)*2.5;
   if(c.mine){ mods+=effectiveProject('manager','str')+(S.my.dossier||0); if(S.my.dressing) mods+=S.my.dressingFx||0; }
   const style=m?m.style:'balanced';

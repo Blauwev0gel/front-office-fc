@@ -152,6 +152,6 @@ tvDistMult=function(d){const t=S.rules.tvDist||'balanced';return t==='top'?[1.25
 clubAppeal=function(c){const range=DIVREP[c.div],mid=(range[0]+range[1])/2;return DIVAB[c.div]-5+clamp((c.rep-mid)*.3,-5,5)+(c.mine&&hasDoc('ambition')?2:0);};
 willingToJoin=function(p,c){const ap=clubAppeal(c)+(c.mine?Math.min(3,idAppeal(p)*.3):0);const lim=ap+7+(c.mine&&p.loc?3:0)+(p.club?0:3)-(p.pers==='Ambitious'?4:0)-(p.pers==='Loyal'&&p.club?3:0);if(p.ab>lim)return false;if(p.club&&S.C[p.club]&&clubAppeal(S.C[p.club])>ap+8&&age(p)<30)return false;return true;};
 function freeAgentBase(){const d=Math.min(DIVAB.length-1,Math.floor(Math.sqrt(rnd())*DIVAB.length));return DIVAB[d]-3;}
-function clubOperatingCost(c){return Math.round(65+(TV[c.div]||0)*.075+(DIVAB.length-c.div)*40);}
+function clubOperatingCost(c){const base=65+(TV[c.div]||0)*.075+(DIVAB.length-c.div)*40;const efficiency=c.mine?clamp(1-(skillOf('finance')-6)*.035-(S.my.man.finance.stance==='prudent'?.12:0),.48,1.18):1;return Math.round(base*efficiency);}
 function projectedGate(c){const my=S.my;const h=my.attHist?.length?my.attHist:my.attHistPrev;const att=Math.min(facCap(c),h?.length?avg(h):Math.min(500,facCap(c)));return att*ticketPrice(c)*15/SEASON_WEEKS;}
 function affordableAIBuyer(b,p,fee){if(!b||b.mine||b.sq.length>=28||!willingToJoin(p,b))return false;const w=Math.max(1,playerWages(b));const cash=b.eco?.cash??Math.max(15000,w*16);return p.ab>=clubTarget(b)-10&&cash-fee-p.wage*12>=w*8&&p.wage<=Math.max(60,w*.16);}

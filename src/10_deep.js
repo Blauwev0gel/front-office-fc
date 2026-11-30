@@ -208,7 +208,7 @@ function careerStep(p){
 }
 function familyCareerSeason(){
   const my=S.my, o=owner(), heir=currentHeir();
-  for(const p of familyIds().map(id=>S.P[id])){
+  for(const p of activeDynastyIds().map(id=>S.P[id])){
     if(!p||!p.sk||p.id===o.spouse) continue; const a=age(p);
     if(a>=16&&!p.goal) assignGoal(p);
     if(a<18) continue;
@@ -447,7 +447,7 @@ Object.assign(AGENDA,{
 /* ---------- elections: stand yourself, or put family forward ---------- */
 EV.election={make:c=>{ const my=S.my, E=my.election; const a=S.P[E.inc], b=S.P[E.ch]; const o=owner();
   const acts=['endA$','endB$','endA','endB','none'];
-  const fam=familyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=25&&p.career==='politics'&&p.cl>=2&&p.id!==a.id);
+  const fam=activeDynastyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=25&&p.career==='politics'&&p.cl>=2&&p.id!==a.id);
   if(a.fam!=='dyn'){ if(o.sk.cha>=9&&o.office!=='Mayor') acts.push('self'); if(fam[0]) acts.push('fam'); }
   c.acts=acts; c.fam=fam[0]?fam[0].id:null;
   const label={endA$:'Endorse '+a.fn+' + donate '+money(50000),endB$:'Endorse '+b.fn+' + donate '+money(50000),endA:'Endorse '+a.fn,endB:'Endorse '+b.fn,none:'Stay neutral',self:'Stand for mayor yourself',fam:fam[0]?'Put '+fam[0].fn+' forward as candidate':''};

@@ -1389,11 +1389,11 @@ function staffWeekly(){
   for(const r of roles()){
     const s=staff(r); if(!s) continue;
     const active=my.plans.filter(p=>p.dept===r&&p.st==='active').length;
-    if(active>=deptCapacity(r)) continue;
+    if(deptBusy(r)>=deptCapacity(r)) continue;
     if(!chance(0.05+s.skill*0.004+(s.traits.includes('Diligent')?0.03:0))) continue;
     const opts=PLANS[r].filter(p=>(!my.done[p.k]||p.rep)&&(!p.req||p.req())&&!my.plans.some(x=>x.k===p.k&&x.st==='active')&&!my.inbox.some(m=>!m.done&&m.tpl==='plan'&&m.ctx.k===p.k));
     const affordable=opts.filter(p=>planCost(p)<=Math.max(0,Math.min(projLeft(),my.cash)));if(!affordable.length)continue;
-    const P=pick(affordable), cost=planCost(P);
+    const P=governancePlan(r,affordable), cost=planCost(P);
     const disc=Math.min(Math.max(5000,my.cash*0.05),Math.max(0,Math.min(projLeft(),my.cash)));
     const fdObj=staff('finance')&&my.cash<cost*4&&r!=='finance';
     if(my.auto[r]==='free'&&cost<=disc&&!fdObj&&my.cash>cost) startPlan(r,P.k);
@@ -5519,6 +5519,28 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
  const prevShow=showDept;
  showDept=function(k){prevShow(k);const b=document.querySelector('#modal .mbody'),r=S.my.departmentReviews?.[k]?.at(-1);if(!b||!r)return;b.insertAdjacentHTML('beforeend','<h4>Latest departmental review</h4><div class="small">Week '+r.week+' · '+r.year+' · '+esc(r.problem||'No immediate departmental concern identified.')+'</div><div class="small dim">Payroll '+money(r.payroll)+'/wk · workload '+r.busy+'/'+r.capacity+' · discretionary spend '+money(r.spent)+'</div>');};
 })();
+
+/* Integrated governance: mandate-led selection, cross-department dependencies and measurable reviews. */
+function governancePlan(r,options){
+ const m=S.my, o=m.org, c=myClub(), mandate=m.man[r]||{};
+ const priority=m.governancePriority?.[r]||'balanced';
+ const scores={scisport:(o.kpi.injWk||0)>S.week*1.5?8:1,teambond:c.coh<55?8:0,analysis:mandate.obj==='promotion'?5:1,setpiece:2,scoutnet:Object.keys(o.rep).length<30?8:2,datadept:mandate.focus==='potential'?6:2,agentnet:mandate.focus==='bargain'?8:2,schools:mandate.focus==='local'?8:3,ythscout:mandate.focus==='regional'?8:3,hostel:2,sponsor2:o.pipe.length<2?8:3,programme:3,juniors:mandate.tix==='affordable'?6:2,boxes:mandate.tix==='premium'?7:2,tour:1,audit:projectedWeekly()<0?9:2,refin:7,seasontix:3};
+ return options.map(p=>({p,v:(scores[p.k]||2)+(priority==='economy'?-planCost(p)/2000:priority==='development'?p.wk/3:0)})).sort((a,b)=>b.v-a.v||a.p.k.localeCompare(b.p.k))[0].p;
+}
+(function(){
+ const old=staffWeekly;
+ staffWeekly=function(){const result=old();if(!S.my.org||S.week%4!==0)return result;
+ const m=S.my,o=m.org,c=myClub();m.governanceHistory=m.governanceHistory||{};
+ const metrics={manager:[['Squad cohesion',c.coh,65],['League position',leaguePos(c.id),10,true]],dof:[['Scouting reports',Object.keys(o.rep).length,30]],youth:[['Academy players',acadPlayers().length,8]],medical:[['Injury weeks per week',(o.kpi.injWk||0)/Math.max(1,S.week),1.6,true]],commercial:[['Sponsor pipeline',o.pipe.length,2]],finance:[['Projected weekly balance',projectedWeekly(),0]],ops:[['Facility condition',avg(Object.keys(FAC).filter(f=>c.fac[f]>0),f=>o.cond[f]),70]],community:[['School links',o.links.schools,20]]};
+ for(const k of Object.keys(metrics)){if(!OD(k)?.lvl)continue;const rows=m.governanceHistory[k]||(m.governanceHistory[k]=[]);rows.push({year:S.year,week:S.week,metrics:metrics[k].map(([name,value,target,lower])=>({name,value:Math.round(value*10)/10,target,met:lower?value<=target:value>=target}))});if(rows.length>52)rows.shift();}
+ if(staff('manager')&&staff('medical')&&(o.kpi.injWk||0)>S.week*1.6&&c.coh<65)dlog('manager','Medical and coaching staff are reviewing availability and training priorities.');
+ if(staff('dof')&&staff('youth')&&m.man.manager?.obj==='youth'&&acadPlayers().length<8)dlog('dof','Academy pathway is thin; recruitment and youth staff need to coordinate.');
+ return result;};
+ const oldShow=showDept;
+ showDept=function(k){oldShow(k);const b=document.querySelector('#modal .mbody');if(!b)return;const priority=S.my.governancePriority?.[k]||'balanced';b.insertAdjacentHTML('afterbegin','<label class="sel"><span>Investment priority</span><select data-a="govPriority" data-x="'+k+'">'+['balanced','economy','development'].map(v=>'<option '+(v===priority?'selected':'')+' value="'+v+'">'+v+'</option>').join('')+'</select></label>');const row=S.my.governanceHistory?.[k]?.at(-1);if(row)b.insertAdjacentHTML('beforeend','<h4>Performance against targets</h4>'+row.metrics.map(v=>'<div class="small">'+esc(v.name)+': '+v.value+' / '+v.target+' <span class="'+(v.met?'good':'warn')+'">'+(v.met?'On target':'Below target')+'</span></div>').join(''));};
+ ACT.govPriority=d=>{S.my.governancePriority=S.my.governancePriority||{};S.my.governancePriority[d.x]=d.value||d.y||'balanced';showDept(d.x);};
+})();
+
 </script>
 </body>
 </html>

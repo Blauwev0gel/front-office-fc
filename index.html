@@ -2835,6 +2835,23 @@ function careerStep(p){
   careerOfficeSync(p);
   if(txt){ phist(p,txt); inform(null,'Family: '+pname(p),txt,2); thread('career_'+p.id,pname(p)+': a life of their own',txt,[p.id]); addTimeline(txt); }
 }
+function familyStakeOffer(p){
+  const my=S.my;
+  if(!p.alive||p.defected||p.id===my.owner||p.role==='manager'||p.role==='mayor'||p.office==='Mayor'||my.town.mayor===p.id||Object.values(my.staff).includes(p.id)||!['chair','wealth'].includes(p.goal)) return null;
+  const held=my.shares[p.id]||0;
+  if(held>=15||myShare()<10) return null;
+  const pct=Math.min(5,Math.floor(15-held),Math.floor(myShare()-5));
+  if(pct<1) return null;
+  const price=Math.ceil(clubValue()*pct/100);
+  if((p.personalWealth||0)<price) return null;
+  return {pid:p.id,pct,price,owner:my.owner};
+}
+function familyStakeSeason(p){
+  const key='familyStake'+p.id;
+  if(evOnCd(key)||S.my.inbox.some(m=>!m.done&&m.tpl==='familyStake'&&m.ctx.pid===p.id)) return;
+  const offer=familyStakeOffer(p);
+  if(offer&&chance(p.goal==='chair'?0.35:0.18)&&queueEvent('familyStake',offer)) setCd(key,138);
+}
 function familyCareerSeason(){
   const my=S.my, o=owner(), heir=currentHeir();
   for(const p of activeDynastyIds().map(id=>S.P[id])){
@@ -2854,6 +2871,7 @@ function familyCareerSeason(){
         inform(null,'Family: '+pname(p),pname(p)+' has suffered a career setback in '+CAREERN[p.career].toLowerCase()+'.',2);
       }
     }
+    if(a>=25) familyStakeSeason(p);
     if(p.goal==='chair'&&heir&&heir.id!==p.id&&a>=20&&((o.kids||[]).includes(p.id)||(my.shares[p.id]||0)>0)){ addMem(p,-4,'Passed over for the chairmanship',true); if(chance(0.3)&&!evOnCd('sib'+p.id)){ queueEvent('siblingRivalry',{pid:p.id,heir:heir.id}); setCd('sib'+p.id,92); } }
     if(p.goal==='wealth'&&(p.personalWealth||0)<50000&&familyIds().includes(p.id)) addMem(p,my.lifestyle==='lavish'?3:my.lifestyle==='modest'?-4:0,'The household purse',true);
     if(p.goal==='love'&&p.spouse) addMem(p,2,'Happy at home',true);
@@ -2992,6 +3010,8 @@ Object.assign(EV,{
    else if(c.kind==='dividend') payDividend(Math.round(Math.max(0,my.cash)*0.08));
    else book('Favours',-Math.round(25000*planScale()));
    addPerm(p,10,'Kept their word'); return 'Debt honoured.'; }},
+ familyStake:{make:c=>{const p=S.P[c.pid];if(!p||!p.alive)return null;return {from:p.id,title:p.fn+' wants to invest in the club',body:pname(p)+' offers '+money(c.price)+' from personal savings for '+c.pct+'% of your existing shares. The money goes to your family treasury, not the club. They want a voice in its future.',choices:[{t:'Sell the stake',tip:'Transfer shares and grant board access'},{t:'Decline the offer',tip:'Keep control; they may resent the refusal'}],def:1,exp:4};},
+ fx:(i,c)=>{const p=S.P[c.pid],my=S.my;if(!p||!p.alive||my.owner!==c.owner)return 'The offer is no longer valid.';if(i!==0){addMem(p,p.goal==='chair'?-8:-3,'Investment offer declined');return 'No shares changed hands.';}const now=familyStakeOffer(p);if(!now||now.pct<c.pct||p.personalWealth<c.price||myShare()-c.pct<5)return 'The offer is no longer affordable or available.';p.personalWealth-=c.price;wealth(c.price);my.shares[my.owner]-=c.pct;my.shares[p.id]=(my.shares[p.id]||0)+c.pct;if(!my.board.includes(p.id))my.board.push(p.id);addMem(p,8,'Bought a stake in the club');careerNews(p,pname(p)+' bought '+c.pct+'% of the club for '+money(c.price)+'.');return 'Stake transferred. '+money(c.price)+' received personally.';}},
  siblingRivalry:{make:c=>{ const p=S.P[c.pid], h=S.P[c.heir]; if(!p||!h||!p.alive||!h.alive) return null; return {from:c.pid,title:p.fn+' wants the succession',body:'"Why '+h.fn+'? I am '+(p.sk.biz+p.sk.cha+p.sk.cun>h.sk.biz+h.sk.cha+h.sk.cun?'more capable and everyone knows it':'just as much your child')+'. Name me heir — or at least give me a real stake in what this family has built."',choices:[{t:'Name '+p.fn+' as heir',tip:h.fn+' will feel betrayed'},{t:'Give '+p.fn+' 5% of your shares',tip:'A voice on the board — and a vote'},{t:'Refuse',tip:'Risk of a family rupture'}],def:2,exp:4}; },
   fx:(i,c)=>{ const p=S.P[c.pid], h=S.P[c.heir], my=S.my; if(i===0){ my.heir=p.id; addPerm(h,-25,'Disinherited for my sibling'); addMem(p,20,'Named heir'); thread('heirs','A house divided',p.fn+' replaced '+h.fn+' as heir.'); return p.fn+' is the new heir.'; }
    if(i===1){ if(myShare()>8) giftShares(p.id,5); return p.fn+' now has a say in the boardroom.'; }

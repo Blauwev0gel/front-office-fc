@@ -5116,6 +5116,18 @@ clubAppeal=function(c){return c.rep*.4+Math.max(-12,(3-c.div)*8)+38+(c.mine&&has
  h+=sec('QUALIFIED CLUBS',C.ids.map(id=>'<div>'+title(id)+'</div>').join(''));for(const [i,R] of C.rounds.entries())h+=sec(R.final?'FINAL':'ROUND '+(i+1),R.pairs.map(p=>'<div>'+title(p.a)+' — '+title(p.b)+p.legs.map(l=>'<div class="small">'+title(l.h)+' '+l.x+'–'+l.y+' '+title(l.a)+'</div>').join('')+(p.winner?'<div class="dim">Advances: '+title(p.winner)+'</div>':'')+'</div>').join(''));if(C.winner)h+=sec('WINNER',title(C.winner));h+=sec('COUNTRY COEFFICIENTS',rankings().map(c=>'<div>'+names[codes.indexOf(c)]+' · '+score(c).toFixed(2)+'</div>').join(''));h+=sec('HISTORY',E.history.filter(x=>x.name===C.name).slice(-20).reverse().map(x=>'<div>'+x.year+' · '+title(x.winner)+'</div>').join('')||'No completed seasons yet.');return h;};
 })();
 
+
+/* Connect world navigation to the active Football screen, not legacy League. */
+(function(){
+ const domestic=vFootball;
+ vFootball=function(){
+   const scope=UI.worldScope||'domestic';
+   if(scope!=='domestic')return vLeague();
+   const h='<div class="chips">'+['domestic','world','europe'].map(x=>'<button class="'+(scope===x?'on':'')+'" data-a="worldScope" data-x="'+x+'">'+x.toUpperCase()+'</button>').join('')+'</div>';
+   UI.worldCountry='NM';return h+domestic();
+ };
+})();
+
 </script>
 </body>
 </html>

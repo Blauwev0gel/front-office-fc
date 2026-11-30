@@ -305,7 +305,7 @@ function budgetModal(){ openModal(mhead('ADJUST BUDGETS')+`<div class="mbody"><d
 function doAdvance(){
   if(S.my.gameOver){ showGameOver(); return; }
   if(S.my.pending.includes('agm')){ showAGM(); return; }
-  try{ advance(); }catch(e){ console.error(e); toast('Error: '+e.message); }
+  try{ advance(); }catch(e){ console.error(e); toast('Error: '+e.message); return; }
   autosave();
   render(); window.scrollTo(0,0);
   if(S.lastMatch&&S.lastMatch.ev&&!S.opt.quick){ openMatch(S.lastMatch); return; }

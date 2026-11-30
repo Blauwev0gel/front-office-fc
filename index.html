@@ -3719,6 +3719,21 @@ function deptPerf(k){
    community:()=>'Schools '+Math.round(org.links.schools)+' · grassroots '+Math.round(org.links.grass)+' · supporters '+Math.round(org.links.sup),
    ceo:()=>'Manager–DoF relations '+((my.friction||0)<-15?'strained':'working')}[k]();
 }
+/* D05.7: read-only development information in existing department sections. */
+function deptDevelopment(k){
+ const my=S.my,c=myClub(),m=my.mods,cond=my.org?.cond||{},out=[];
+ const f=(n)=>Number(n||0).toFixed(2);
+ const pct=(n)=>Math.round(n*100)+'%';
+ const spec={manager:['str','Match strength'],dof:['scout','Scouting accuracy modifier'],youth:['youthQ','Youth quality modifier'],medical:['rehab','Recovery modifier'],ops:['pitch','Pitch modifier']}[k];
+ if(spec){const [key,label]=spec;out.push(label+': +'+f(effectiveProject(k,key))+' effective / +'+f(m[key])+' built · utilisation '+pct(projectUtilisation(k)));}
+ if(k==='manager')out.push('Training ground level '+c.fac.training+' · condition '+Math.round(cond.training??100)+'%.');
+ if(k==='youth')out.push('Academy level '+c.fac.academy+' · condition '+Math.round(cond.academy??100)+'% · academy quality '+f(acadQuality())+'.');
+ if(k==='medical')out.push('Medical centre level '+c.fac.medical+' · recovery duration '+pct(medDuration())+' of baseline.');
+ if(k==='commercial')out.push('Merchandise multiplier ×'+f(m.merch)+' · hospitality ×'+f(m.hosp)+' · attendance demand ×'+f(m.att)+'.');
+ if(k==='finance')out.push('Facility upkeep multiplier ×'+f(m.upkeep)+' · actual upkeep '+money(facUpkeep(c))+'/wk.');
+ const rows=PLANS[k]||[],done=rows.filter(p=>my.done[p.k]);if(rows.length)out.push(done.length+' of '+rows.length+' project types completed'+(done.length?': '+done.slice(-4).map(p=>p.n).join(', '):'')+'.');
+ return out;
+}
 function deptActivities(k){
   const my=S.my,org=my.org,c=myClub(),out=[];
   if(k==='manager'){ const m=staff('manager'); if(m) out.push('Playing '+m.form+', '+m.style+'.'); out.push(emps('manager','Coach').length+' coach(es) on the training ground'+(emps('manager','Fitness Coach').length?', fitness work under '+pname(emps('manager','Fitness Coach')[0]):'')+'.'); const cap=S.PL[org.captain]; if(cap&&cap.club===my.club) out.push('Captain: '+pname(cap)+'.'); }
@@ -3768,6 +3783,7 @@ function showDept(k){
   const act=deptActivities(k); if(act.length) h+=`<h4>What they are doing</h4>`+act.map(a=>`<div class="small">• ${esc(a)}</div>`).join('');
   const iss=deptIssues(k); if(iss.length) h+=`<h4>Problems & opportunities</h4>`+iss.map(a=>`<div class="small warn">⚠ ${esc(a)}</div>`).join('');
   h+=`<h4>Performance</h4><div class="small">${esc(deptPerf(k))}</div>`;
+  h+=deptDevelopment(k).map(a=>`<div class="small dim">${esc(a)}</div>`).join('');
   if(d&&d.hist.length) h+=d.hist.slice(0,6).map(x=>`<div class="small dim">${seasonLabel(x.y)} · ${ORGLV[x.lvl]} · ${esc(x.head)} · ${esc(x.t)}</div>`).join('');
   if(d){ h+=`<h4>Structure</h4><div class="ladder">${ORGLV.map((n,i)=>`<div class="${i<=lvl?'on':''}"><b>${n}</b> <span class="small">${i?'up to '+ORGMAX[i]+' staff, skill ≤'+ORGCAP[i]+(ORGSETUP[i]?', setup '+money(ORGSETUP[i]):'')+(ORGTIER[i]?', needs '+TIERS[ORGTIER[i]].n:''):''}</span></div>`).join('')}</div><div class="ctl">${lvl<4?`<button class="btn sm" data-a="deptLvl" data-x="${k}" data-y="${lvl+1}">Develop to ${ORGLV[lvl+1]}</button>`:''}${lvl>(k==='manager'?1:0)?`<button class="btn sm ghost" data-a="deptLvl" data-x="${k}" data-y="${lvl-1}">Scale back</button>`:''}</div>`; }
   if(d&&d.log.length) h+=`<h4>Department diary</h4>`+d.log.slice(0,10).map(l=>`<div class="small"><span class="dim">${l.w}/${String(l.y).slice(2)}</span> ${esc(l.t)}</div>`).join('');

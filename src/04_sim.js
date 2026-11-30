@@ -406,10 +406,7 @@ function playerSeasonEnd(){
     for(let i=0;i<2;i++){ const p=genPlayer(clubTarget(cl)-18,pick(POS),{age:ri(16,18),yth:true}); p.pot=clamp(p.pot+cl.fac.academy*2,p.ab,99); addToClub(p,cl); }
     const need={GK:3,DF:6,MF:6,FW:4};
     for(const pos of POS){ while(squadPlayers(cl).filter(p=>p.pos===pos).length<need[pos]) addToClub(genPlayer(clubTarget(cl)-5,pos,{age:ri(21,29)}),cl); }
-    const av=avg(squadPlayers(cl).sort((a,b)=>b.ab-a.ab).slice(0,11),p=>p.ab), t=clubTarget(cl);
-    if(av<t-3) for(let i=0;i<2;i++) addToClub(genPlayer(t-2,pick(POS),{age:ri(23,29)}),cl);
-    if(av>t+3&&cl.div===0){ const best=squadPlayers(cl).sort((a,b)=>b.ab-a.ab)[0]; if(best){ wire(1,best.ln+' leaves '+cl.name+' for a club abroad','A big-money move to the continent.','transfer'); removeFromClub(best); delete S.PL[best.id]; } }
-    if(av>t+3&&cl.div>0){ const best=squadPlayers(cl).sort((a,b)=>b.ab-a.ab)[0]; const up=pick(Object.values(S.C).filter(x=>!x.mine&&x.div===cl.div-1)); if(best&&up){ transferPlayer(best,cl,up,valueFor(best)); if(valueFor(best)>200000) wire(1,up.name+' sign '+best.ln+' from '+cl.name,money(valueFor(best))+'.','transfer'); } }
+    // Retain talent; recruitment and sales are handled by the budgeted market.
     while(cl.sq.length>25){ const w=squadPlayers(cl).sort((a,b)=>(a.ab-age(a)*0.3)-(b.ab-age(b)*0.3))[0]; transferPlayer(w,cl,null,0); }
   }
   // free agent pool refresh
@@ -429,7 +426,7 @@ function youthIntake(){
     p.pot=clamp(softCap(p.pot+c.fac.academy*1.0+(ys-10)*0.4+(focus==='fast'?-3:1)),p.ab,97); if(focus==='fast') p.ab+=3;
     p.wage=Math.max(60,Math.round(wageFor(p.ab)*0.5/10)*10); p.con=3; addToClub(p,c); got.push(p);
   }
-  if(focus==='regional') book('Academy scouting',-Math.round(15000*(1+(3-c.div)*0.5)));
+  if(focus==='regional') book('Academy scouting',-Math.round(15000*Math.max(.2,1+(3-c.div)*0.5)));
   const best=got.sort((a,b)=>b.pot-a.pot)[0];
   if(best){ inform('youth','Youth intake '+S.year,(y?y.fn+' '+y.ln:'The academy')+' presents '+got.length+' new scholars. The pick of the bunch: '+best.pos+' '+best.fn+' '+best.ln+' — "'+(best.pot>divLevel(Math.max(0,c.div-1))+5?'could be something really special':best.pot>divLevel(c.div)?'a proper prospect':'honest, hard-working lad')+'."',2); if(best.loc) idnAdd('youth',2); }
   // keep squad sane: release weakest surplus youth

@@ -1243,7 +1243,7 @@ const PLANS={
   {k:'seasontix',n:'Season-ticket drive',cost:3000,wk:3,rep:true,req:()=>S.week<=3,d:'Cash up front for next season.',fx:()=>{const c=myClub(); book('Season tickets',Math.round(avg(S.my.attHistPrev||[800])*0.25*ticketPrice(c)*8));}}
  ]
 };
-function planScale(){ const d=myClub().div; return 1+(3-d)*0.7; }
+function planScale(){ const d=myClub().div; return Math.max(0.3,1+(3-d)*0.7); }
 function planCost(p){ return Math.round(p.cost*planScale()*(ceoStyle('controller')?0.85:1)/500)*500; }
 function deptCapacity(r){ return 1+((S.my.org?orgLvl(r)>=3:S.my.hc[r]>=2)?1:0)+(skillOf(r)>=15?1:0)+(S.my.mods.cap||0)+(ceoStyle('delegator')&&r!=='ceo'?1:0); }
 function staffWeekly(){
@@ -1258,10 +1258,10 @@ function staffWeekly(){
     const opts=PLANS[r].filter(p=>(!my.done[p.k]||p.rep)&&(!p.req||p.req())&&!my.plans.some(x=>x.k===p.k&&x.st==='active')&&!my.inbox.some(m=>!m.done&&m.tpl==='plan'&&m.ctx.k===p.k));
     const affordable=opts.filter(p=>planCost(p)<=projectAvailable());
     if(!affordable.length){if(opts.length) departmentWish(r,opts);continue;}
-    const P=pick(affordable), cost=planCost(P);
+    const P=affordable.map(p=>({p,score:projectPriority(p,r)})).sort((a,b)=>b.score-a.score)[0].p, cost=planCost(P);
     const disc=Math.min(Math.max(5000,my.cash*0.05),projectAvailable());
-    const fdObj=staff('finance')&&my.cash<cost*4&&r!=='finance';
-    if(my.auto[r]==='free'&&cost<=disc&&!fdObj&&my.cash>cost) startPlan(r,P.k);
+    const fdObj=cost>0&&staff('finance')&&my.cash<cost*4&&r!=='finance';
+    if(my.auto[r]==='free'&&cost<=disc&&!fdObj&&my.cash>=cost) startPlan(r,P.k);
     else queueEvent('plan',{dept:r,k:P.k,cost,fdObj});
   }
   // manager wants reinforcements outside the window
@@ -4694,6 +4694,17 @@ function departmentWish(r,opts){
 }
 function projectReserved(){return sum(S.my.inbox.filter(m=>!m.done&&m.tpl==='plan'),m=>Math.max(0,m.ctx.cost||0));}
 function projectAvailable(){return Math.max(0,Math.min(projLeft(),S.my.cash)-projectReserved());}
+/* D05.3: bounded, one-off development projects using existing engine effects. */
+const DEVELOPMENT_PROJECTS={"manager":[["trainingreview","Training review",0,2,"str",0.15],["recoveryroutine","Recovery routines",500,3,"inj",0.98],["coachclinic","Coaching clinic",2000,5,"str",0.25,"trainingreview"],["performanceunit","Performance unit",35000,16,"str",0.8,"analysis"]],"dof":[["localcontacts","Local scouting contacts",500,3,"scout",0.4],["trialnetwork","Non-league trial network",1000,4,"scout",0.5,"localcontacts"],["regionaldesk","Regional recruitment desk",4000,8,"scout",0.8],["internationaldesk","International recruitment desk",45000,20,"scout",1.5,"datadept"]],"youth":[["talentday","Local talent day",500,2,"youthQ",0.4],["coachmentors","Volunteer youth coach mentoring",0,3,"youthQ",0.3],["schoollinks","School partnerships",1500,5,"youthQ",0.6,"talentday"],["academycentre","Academy development centre",75000,30,"youthQ",2,"hostel"]],"commercial":[["businessnight","Local business evening",500,2,"sponX",100],["merchstall","Volunteer merchandise stall",1000,3,"merch",1.025],["membership","Membership relaunch",3500,6,"att",1.025],["hospitalitynetwork","Corporate sales network",35000,16,"hosp",1.1,"boxes"]],"finance":[["ledgerreview","Internal ledger review",0,2,"upkeep",0.99],["supplierreview","Supplier tender",500,3,"upkeep",0.985],["cashforecast","Cash forecasting system",2000,5,"upkeep",0.98,"ledgerreview"],["financeplatform","Finance systems overhaul",15000,12,"upkeep",0.96,"audit"]],"medical":[["injuryprotocol","Injury prevention protocol",0,2,"inj",0.98],["firstaid","First aid training",500,3,"inj",0.99],["physiopartner","Local physiotherapy partnership",3000,6,"rehab",0.04],["rehabcentre","Rehabilitation centre",40000,20,"rehab",0.1,"rehab"]],"ops":[["volunteerworks","Volunteer maintenance day",500,2,"upkeep",0.99],["pitchreview","Pitch maintenance review",0,3,"pitch",0.05],["pitchrepair","Training pitch restoration",5000,8,"pitch",0.15,"pitchreview"],["trainingcomplex","Training complex improvements",100000,40,"pitch",0.3,"drainage"]],"community":[["volunteers","Volunteer recruitment",0,3,"fans",2],["communityday","Community open day",500,2,"fans",2],["grassroots","Grassroots partnerships",2000,6,"council",3],["communitycentre","Community outreach centre",50000,24,"council",8,"grassroots"]]};
+const DEV_EFFECTS={str:'Training performance',inj:'Injury risk reduction',scout:'Scouting quality',youthQ:'Youth intake quality',sponX:'Sponsor income',merch:'Merchandise income',att:'Attendance',hosp:'Hospitality income',upkeep:'Operating cost reduction',rehab:'Recovery speed',pitch:'Pitch quality',fans:'Supporter relations',council:'Council relations'};
+for(const [r,rows] of Object.entries(DEVELOPMENT_PROJECTS))for(const [k,n,cost,wk,stat,v,prereq] of rows){
+ PLANS[r].push({k,n,cost,wk,d:DEV_EFFECTS[stat]+(prereq?' · requires '+PLANS[r].find(p=>p.k===prereq).n:''),req:()=>!prereq||!!S.my.done[prereq],fx:()=>{
+ const m=S.my.mods;if(stat==='fans'){fans(v);return;}if(stat==='council'){council(v);return;}
+ if(['inj','upkeep','merch','att','hosp'].includes(stat)){m[stat]=clamp((m[stat]||1)*v,0.5,2);return;}
+ m[stat]=(m[stat]||0)+v;
+ }});
+}
+function projectPriority(p,r){const cost=planCost(p),budget=Math.max(1,projectAvailable());return (p.rep?0.6:1.4)+(cost===0?0.7:0.5*(1-cost/budget))+(staff(r)?.skill||0)/40+rf(0,0.8);}
 function planBlock(r,k){const P=PLANS[r]?.find(x=>x.k===k);if(!P)return 'Project unavailable.';if(!staff(r)||P.req&&!P.req()||S.my.plans.some(x=>x.k===k&&x.st==='active')||S.my.done[k]&&!P.rep)return 'Project no longer available.';if(planCost(P)>projectAvailable())return 'Insufficient uncommitted project budget or cash.';return null;}
 function spendProj(v,cat){ if(!v) return; S.my.spentP=(S.my.spentP||0)+v; }
 function projLine(){ const my=S.my; const l=projLeft(); return `Projects budget: <b class="${l<0?'bad':l<(my.budget.projects||0)*0.2?'warn':'good'}">${money(l)}</b> left of ${money(my.budget.projects||0)} · ${money(projectReserved())} reserved${Object.entries(my.projectWishes||{}).filter(([r,w])=>PLANS[r]?.some(p=>p.k===w.k&&(!my.done[p.k]||p.rep))).map(([r,w])=>`<div class="small dim">${esc(ROLEN[r]||r)} wishlist: ${esc(PLANS[r].find(p=>p.k===w.k).n)} (${money(w.cost)})</div>`).join('')}`; }

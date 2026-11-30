@@ -147,3 +147,11 @@ Zelfde stijl, andere ordening (`src/17_ux.js`, CSS in `shell.html`).
 - **Bedrijven moeilijker:** lager rendement, 25% belasting, sterkere economische cycli en recessies, management telt (familielid of zelf), schokken (brand, verloren contract) en booms, krimp zonder investering, duurdere uitbreidingen (niveau 4 alleen met Magnate), minder aanbod. Huishouden kost meer met elk volwassen familielid en met vermogen. Passief daalt het vermogen langzaam; een actief bedrijvenimperium vraagt jaren en kapitaal.
 - **Getest (licht):** 6 seizoenen passief vs. "magnaat": geen fouten; vermogen passief 1,06m → 0,82m, magnaat investeert ~1m en bouwt ~£8k/wk bedrijfsinkomen op.
 - **Live link:** het spel staat ook als artifact op claude.ai (privé link). Opslaan gebeurt in de browser (autosave per week + 3 slots) en blijft bewaard bij updates van dezelfde link. Export via het klembord ("Copy / export save") en import via "Paste save", omdat downloads daar geblokkeerd zijn.
+
+## 21. Northmarch VI.1 — Leesbaarheid & spel-UI (november 2026) — Gebouwd, Getest
+`src/23_polish.js` + CSS-overrides in `shell.html`. Geen functies veranderd.
+- **Leesbare tekst:** lopende tekst in een smalle, heldere sans (Barlow Semi Condensed); de pixel-letter blijft voor koppen, knoppen, score, teletekst en wedstrijdverslag. Groottes en regelhoogtes herzien.
+- **Actiebalk i.p.v. grote gele knop:** compacte balk boven de tabs met tegenstander (badge), competitie/thuis-uit, waarschuwing voor beslissingen die verlopen, en één knop: PLAY (groen, wedstrijdweek), NEXT WEEK of AGM. Geen tekst meer onder de balk door.
+- **Tabbalk met iconen** en een duidelijke actieve tab; subtabs als gesegmenteerde balk.
+- **Vensters als paneel van onderen** op telefoon (met vaste kop), lichtere panelen en rustigere achtergrond.
+- **Getest (licht):** visueel gecontroleerd op 390px, 70 weken via de flow zonder fouten.

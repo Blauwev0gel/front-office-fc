@@ -1449,6 +1449,7 @@ function voteStance(p,issue){
   if(p.amb==='community'){ s+=issue.community?20:k==='shares'?-8:0; why='Cares about the community'; }
   if(p.traits.includes('Visionary')&&k==='spend') s+=10;
   if(p.traits.includes('Traditionalist')&&k==='shares') s-=10;
+  const bloc=familyFactionVote(p,issue); if(bloc){s+=bloc.shift;why+=' · '+bloc.why;}
   return {yes:s>=0,s,why};
 }
 function boardVote(issue){
@@ -2852,6 +2853,40 @@ function familyStakeSeason(p){
   const offer=familyStakeOffer(p);
   if(offer&&chance(p.goal==='chair'?0.35:0.18)&&queueEvent('familyStake',offer)) setCd(key,138);
 }
+function familyFactionPreference(p){
+  const h=currentHeir();
+  if(!p||!p.alive||p.defected||p.id===S.my.owner||p.fam!=='dyn'||age(p)<18) return null;
+  if(p.goal==='chair'&&h&&h.id!==p.id&&opinion(p)<10) return 'succession';
+  if(p.goal==='wealth') return 'prudence';
+  if(p.goal==='fame'||p.goal==='career'&&p.career==='football') return 'growth';
+  return null;
+}
+const FAMILY_FACTION_NAMES={succession:'Succession opposition',prudence:'Financial conservatives',growth:'Sporting ambition'};
+function familyFaction(p){
+  const k=familyFactionPreference(p);
+  if(!k||p.familyFaction!==k||!(S.my.shares[p.id]>0)) return null;
+  const peers=Object.keys(S.my.shares).map(id=>S.P[id]).filter(q=>q&&q.id!==p.id&&S.my.shares[q.id]>0&&q.familyFaction===k&&familyFactionPreference(q)===k);
+  return peers.length?{k,peers}:null;
+}
+function familyFactionSeason(){
+  const members=Object.keys(S.my.shares).map(id=>S.P[id]).filter(Boolean);
+  const before=new Map(members.map(p=>[p.id,familyFaction(p)?.k||null]));
+  for(const p of members) p.familyFaction=familyFactionPreference(p);
+  for(const k of Object.keys(FAMILY_FACTION_NAMES)){
+    const group=members.filter(p=>familyFaction(p)?.k===k);
+    if(group.length>=2&&group.some(p=>before.get(p.id)!==k)){
+      const stake=group.reduce((n,p)=>n+S.my.shares[p.id],0);
+      const txt=group.map(p=>pname(p)).join(' and ')+' are coordinating as '+FAMILY_FACTION_NAMES[k].toLowerCase()+' ('+stake.toFixed(1)+'% of shares).';
+      inform(null,'Family: a voting bloc forms',txt,3);addTimeline(txt);
+    }
+  }
+}
+function familyFactionVote(p,issue){
+  const f=familyFaction(p);if(!f)return null;
+  const k=issue.kind;
+  const shift=f.k==='succession'?(k==='shares'?-18:-10):f.k==='prudence'?(k==='loan'?-18:k==='spend'?-12:0):f.k==='growth'?(k==='spend'?15:0):0;
+  return shift?{shift,why:FAMILY_FACTION_NAMES[f.k]}:null;
+}
 function familyCareerSeason(){
   const my=S.my, o=owner(), heir=currentHeir();
   for(const p of activeDynastyIds().map(id=>S.P[id])){
@@ -2978,7 +3013,7 @@ function deepSeasonEnd(season){
   for(const pid of my.pacts.slice()){ const p=S.P[pid]; if(!p||!p.alive||opinion(p)<5){ my.pacts=my.pacts.filter(x=>x!==pid); closeThread('pact_'+pid,'The alliance dissolved.'); if(p) inform(null,'Alliance ended',pname(p)+' no longer considers themselves bound to you.',2); } }
   if(S.council&&S.council.seats.includes(my.club)&&chance(0.25)){ my.secrets+=0.5; wire(2,'Conflict of interest?','The Gazette questions the chairman\'s dual role at the League.'); }
   for(const h of my.hof){ const p=Object.values(S.P).find(x=>x.legendPid===h.id&&x.alive); if(p) fans(0.5); }
-  familyCareerSeason(); bailSeason();
+  familyCareerSeason(); familyFactionSeason(); bailSeason();
 }
 function deepSeasonStart(){
   const my=S.my, c=myClub();
@@ -3173,7 +3208,7 @@ function personDeep(p,me){
   if(p.hist&&p.hist.length) h+=`<h4>Life story</h4><div class="mems">${p.hist.slice().reverse().slice(0,10).map(x=>`<div><span>${esc(x.t)}</span><b class="dim">${x.y}</b></div>`).join('')}</div>`;
   return h;
 }
-function famLine(p){ const my=S.my; const bits=[]; if(p.goal) bits.push(GOALN[p.goal]); if(p.career) bits.push(CAREERN[p.career]+(p.office?': '+p.office:'')); if(p.personalWealth>0) bits.push('Personal savings '+money(p.personalWealth)); if(p.careerReputation>0) bits.push('Career reputation '+p.careerReputation+'/100'); if(my.shares[p.id]) bits.push('holds '+my.shares[p.id].toFixed(1)+'%'); if(p.defected) bits.push('<span class="bad">estranged</span>'); return bits.length?`<div class="small dim">${bits.map(b=>b.startsWith('<')?b:esc(b)).join(' · ')}</div>`:''; }
+function famLine(p){ const my=S.my; const bits=[]; if(p.goal) bits.push(GOALN[p.goal]); if(p.career) bits.push(CAREERN[p.career]+(p.office?': '+p.office:'')); if(p.personalWealth>0) bits.push('Personal savings '+money(p.personalWealth)); if(p.careerReputation>0) bits.push('Career reputation '+p.careerReputation+'/100'); if(my.shares[p.id]) bits.push('holds '+my.shares[p.id].toFixed(1)+'%'); const bloc=familyFaction(p); if(bloc) bits.push(FAMILY_FACTION_NAMES[bloc.k]); if(p.defected) bits.push('<span class="bad">estranged</span>'); return bits.length?`<div class="small dim">${bits.map(b=>b.startsWith('<')?b:esc(b)).join(' · ')}</div>`:''; }
 function familySuccessionPanel(){
   const my=S.my; const lg=my.legit==null?70:my.legit;
   return sec('SUCCESSION',`<label class="sel"><span>Inheritance law</span><select data-a="law">${Object.entries(LAWN).map(([k,n])=>`<option value="${k}" ${my.law===k?'selected':''}>${n.split(' — ')[0]}</option>`).join('')}</select></label><div class="small dim">${LAWN[my.law]}</div><div>Legitimacy ${bar(lg,100,lg<45?'r':lg>70?'g':'')} ${lg}</div><div class="small dim">How firmly the boardroom accepts the current chairman. Low legitimacy invites challenges; it grows each season you survive.</div>`);

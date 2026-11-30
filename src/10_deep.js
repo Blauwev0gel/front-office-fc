@@ -189,33 +189,41 @@ const LAWN={chosen:'Chosen heir — you name your successor',primogeniture:'Elde
 function assignGoal(p){ const t=p.traits; p.goal=t.includes('Ambitious')?'chair':t.includes('Greedy')?'wealth':t.includes('Charming')?'fame':t.includes('Humble')||t.includes('Honest')?'love':t.includes('Diligent')?'career':pick(['chair','career','wealth','fame','love','career']); }
 function skillFor(p){ return {business:p.sk.biz,politics:p.sk.cun,media:p.sk.cha,football:p.sk.foot}[p.career]||5; }
 function careerStep(p){
-  const my=S.my; p.cl=(p.cl||0)+1; const L=p.cl; let txt=null;
+  const my=S.my; p.cl=Math.min(5,(p.cl||0)+1); const L=p.cl; p.careerMilestones=p.careerMilestones||{}; const milestone=L>(p.careerMilestones[p.career]||0); p.careerMilestones[p.career]=Math.max(L,p.careerMilestones[p.career]||0); let txt=null;
   if(p.career==='business'){ p.sk.biz=clamp(p.sk.biz+1,0,20);
-    if(L===2){ const types=Object.keys(BIZ).filter(t=>!hasBiz(t)); if(types.length){ const t=pick(types); const b=addBusiness(t,true); b.mgr=p.id; b.name=p.fn+'\'s '+BIZ[t].n; txt=pname(p)+' founded '+b.name+' — a new family business.'; } }
-    else if(L===4){ const v=Math.round(200000*rf(0.5,1.5)*(S.econ||1)); wealth(v); txt=pname(p)+' sold a venture and put '+money(v)+' into the family fortune.'; }
-    else if(L===5) txt=pname(p)+' is now one of the richest people in the region.'; }
+    if(milestone&&L===2){ const types=Object.keys(BIZ).filter(t=>!hasBiz(t)); if(types.length){ const t=pick(types); const b=addBusiness(t,true); b.mgr=p.id; b.name=p.fn+'\'s '+BIZ[t].n; txt=pname(p)+' founded '+b.name+' — a new family business.'; } }
+    else if(milestone&&L===4){ const v=Math.round(200000*rf(0.5,1.5)*(S.econ||1)); wealth(v); txt=pname(p)+' sold a venture and put '+money(v)+' into the family fortune.'; }
+    else if(milestone&&L===5) txt=pname(p)+' is now one of the richest people in the region.'; }
   if(p.career==='politics'){ p.sk.cun=clamp(p.sk.cun+1,0,20);
-    if(L===2&&p.office!=='Mayor'){ p.office='Councillor'; council(5); txt=pname(p)+' was elected to the town council.'; }
-    else if(L===4&&p.office!=='Mayor'){ p.office='Council leader'; council(5); txt=pname(p)+' now leads the council group — a run for mayor beckons.'; } }
+    if(milestone&&L===2&&p.office!=='Mayor'){ p.office='Councillor'; council(5); txt=pname(p)+' was elected to the town council.'; }
+    else if(milestone&&L===4&&p.office!=='Mayor'){ p.office='Council leader'; council(5); txt=pname(p)+' now leads the council group — a run for mayor beckons.'; } }
   if(p.career==='media'){ p.sk.cha=clamp(p.sk.cha+1,0,20);
-    if(L===2){ p.office='Gazette columnist'; addMem(editor(),8,'A family member writes for us'); txt=pname(p)+' landed a weekly column in the Gazette.'; }
-    else if(L===4){ p.office='TV pundit'; fans(4); prestige(3); txt=pname(p)+' is now a regular on regional television.'; } }
+    if(milestone&&L===2){ p.office='Gazette columnist'; addMem(editor(),8,'A family member writes for us'); txt=pname(p)+' landed a weekly column in the Gazette.'; }
+    else if(milestone&&L===4){ p.office='TV pundit'; fans(4); prestige(3); txt=pname(p)+' is now a regular on regional television.'; } }
   if(p.career==='football'){ p.sk.foot=clamp(p.sk.foot+1,0,20);
-    if(L===2){ p.office='Coach'; txt=pname(p)+' qualified as a football coach.'; }
+    if(milestone&&L===2){ p.office='Coach'; txt=pname(p)+' qualified as a football coach.'; }
     else if(L>=4&&!Object.values(my.staff).includes(p.id)&&p.role!=='manager'&&chance(0.6)){ const cl=pick(Object.values(S.C).filter(c=>!c.mine&&c.div>=Math.max(0,myClub().div-1)));
       if(cl){ const old=S.P[cl.mgr]; if(old){ old.role='none'; old.club=null; old.job='manager'; } p.role='manager'; p.club=cl.id; cl.mgr=p.id; p.form=pick(Object.keys(FORMS)); p.style=pick(['attacking','balanced','defensive']); p.phil='tophalf'; p.skill=clamp(nepoSkill(p,'manager')+2,4,18); p.office='Manager of '+cl.name; txt=pname(p)+' has been appointed manager of '+cl.name+'! Family on the opposite bench.'; } } }
   if(txt){ phist(p,txt); inform(null,'Family: '+pname(p),txt,2); thread('career_'+p.id,pname(p)+': a life of their own',txt,[p.id]); addTimeline(txt); }
 }
 function familyCareerSeason(){
   const my=S.my, o=owner(), heir=currentHeir();
-  for(const p of familyIds().map(id=>S.P[id])){
+  for(const p of activeDynastyIds().map(id=>S.P[id])){
     if(!p||!p.sk||p.id===o.spouse) continue; const a=age(p);
     if(a>=16&&!p.goal) assignGoal(p);
     if(a<18) continue;
     if(!p.career){ const best=Object.keys(p.sk).sort((x,y)=>p.sk[y]-p.sk[x])[0]; p.career={biz:'business',cun:'politics',cha:'media',foot:'football'}[best]; p.cl=0; phist(p,'Began a career in '+CAREERN[p.career].toLowerCase()); }
-    if(!Object.values(my.staff).includes(p.id)&&chance(0.25+skillFor(p)*0.025)) careerStep(p);
-    if(p.goal==='chair'&&heir&&heir.id!==p.id&&a>=20){ addMem(p,-4,'Passed over for the chairmanship',true); if(chance(0.3)&&!evOnCd('sib'+p.id)){ queueEvent('siblingRivalry',{pid:p.id,heir:heir.id}); setCd('sib'+p.id,92); } }
-    if(p.goal==='wealth') addMem(p,my.lifestyle==='lavish'?3:my.lifestyle==='modest'?-4:0,'The household purse',true);
+    if(!Object.values(my.staff).includes(p.id)&&p.title!=='Chairman Emeritus'&&a<70){
+      const drive=p.goal==='career'||p.goal==='fame'?0.12:p.goal==='love'?-0.08:0;
+      const odds=clamp(0.15+skillFor(p)*0.025+drive+(p.traits.includes('Diligent')?0.12:0)-(p.traits.includes('Reckless')?0.08:0),0.08,0.85);
+      if(chance(odds)) careerStep(p);
+      else if((p.cl||0)>0&&chance(p.traits.includes('Reckless')?0.25:0.10)){
+        p.cl=Math.max(0,p.cl-1); phist(p,'Career setback in '+CAREERN[p.career].toLowerCase());
+        inform(null,'Family: '+pname(p),pname(p)+' has suffered a career setback in '+CAREERN[p.career].toLowerCase()+'.',2);
+      }
+    }
+    if(p.goal==='chair'&&heir&&heir.id!==p.id&&a>=20&&((o.kids||[]).includes(p.id)||(my.shares[p.id]||0)>0)){ addMem(p,-4,'Passed over for the chairmanship',true); if(chance(0.3)&&!evOnCd('sib'+p.id)){ queueEvent('siblingRivalry',{pid:p.id,heir:heir.id}); setCd('sib'+p.id,92); } }
+    if(p.goal==='wealth'&&familyIds().includes(p.id)) addMem(p,my.lifestyle==='lavish'?3:my.lifestyle==='modest'?-4:0,'The household purse',true);
     if(p.goal==='love'&&p.spouse) addMem(p,2,'Happy at home',true);
     if(p.goal==='fame'&&p.office) addMem(p,3,'Making a name for myself',true);
   }
@@ -290,7 +298,7 @@ function archiveLine(){ const tl=S.my.hist.timeline; const pool=tl.filter(t=>[10
 function deepWeekly(){
   const my=S.my, c=myClub();
   checkStature(false);
-  if(my.unl.members){ const base=(my.attHist&&my.attHist.length)?my.attHist:(my.attHistPrev&&my.attHistPrev.length?my.attHistPrev:[1000]); const target=avg(base)*0.5*(my.sh.fans/60)*(hasDoc('community')?1.3:1); my.members=Math.max(0,Math.round((my.members||0)+(target-(my.members||0))*0.05)); const fee=[60,45,30,20][c.div]; if(my.members) book('Memberships',Math.round(my.members*fee/46)); }
+  if(my.unl.members){ const base=(my.attHist&&my.attHist.length)?my.attHist:(my.attHistPrev&&my.attHistPrev.length?my.attHistPrev:[1000]); const target=avg(base)*0.5*(my.sh.fans/60)*(hasDoc('community')?1.3:1); my.members=Math.max(0,Math.round((my.members||0)+(target-(my.members||0))*0.05)); const fee=([60,45,30,20,15,12,10,8][c.div]||8); if(my.members) book('Memberships',Math.round(my.members*fee/46)); }
   if(my.foundation){ book('Foundation',-Math.round(1500*planScale())); my.sh.council+=0.08; my.sh.fans+=0.04; idnAdd('community',0.15); my.secrets=Math.max(0,my.secrets-0.02); if(S.week%8===0) addMem(editor(),1,'Foundation work',true); }
   // the board fills long vacancies with an interim appointment
   my.vacW=my.vacW||{};
@@ -447,7 +455,7 @@ Object.assign(AGENDA,{
 /* ---------- elections: stand yourself, or put family forward ---------- */
 EV.election={make:c=>{ const my=S.my, E=my.election; const a=S.P[E.inc], b=S.P[E.ch]; const o=owner();
   const acts=['endA$','endB$','endA','endB','none'];
-  const fam=familyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=25&&p.career==='politics'&&p.cl>=2&&p.id!==a.id);
+  const fam=activeDynastyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=25&&p.career==='politics'&&p.cl>=2&&p.id!==a.id);
   if(a.fam!=='dyn'){ if(o.sk.cha>=9&&o.office!=='Mayor') acts.push('self'); if(fam[0]) acts.push('fam'); }
   c.acts=acts; c.fam=fam[0]?fam[0].id:null;
   const label={endA$:'Endorse '+a.fn+' + donate '+money(50000),endB$:'Endorse '+b.fn+' + donate '+money(50000),endA:'Endorse '+a.fn,endB:'Endorse '+b.fn,none:'Stay neutral',self:'Stand for mayor yourself',fam:fam[0]?'Put '+fam[0].fn+' forward as candidate':''};

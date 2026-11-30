@@ -1002,14 +1002,19 @@ function transferPlayer(p,from,to,fee){
   if(to&&to.mine){ book('Transfer fees',-fee); to.coh=Math.max(20,to.coh-5); const r=S.my.hist.records; if(fee&&(!r.buy||fee>r.buy.v)) r.buy={v:fee,n:p.fn+' '+p.ln,y:S.year}; }
 }
 function squadNeeds(c){
-  const m=S.P[c.mgr]; const f=FORMS[(m&&m.form)||'4-4-2'];
-  const obj=S.my.man.manager.obj; const target=divLevel(c.div)+(obj==='promotion'?4:obj==='survive'?-2:obj==='youth'?-1:1);
-  const out=[];
+  const m=S.P[c.mgr], f=FORMS[(m&&m.form)||'4-4-2'];
+  const obj=S.my.man.manager.obj, target=divLevel(c.div)+(obj==='promotion'?4:obj==='survive'?-2:obj==='youth'?-1:1);
+  const out=[], focus=dofFocus();
   for(const pos of POS){
     const ps=squadPlayers(c).filter(p=>p.pos===pos).sort((a,b)=>b.ab-a.ab);
-    const depth=f[pos]+(pos==='GK'?1:2);
+    const depth=f[pos]+(pos==='GK'?1:2), starters=ps.slice(0,f[pos]);
+    const weak=starters.length?starters[starters.length-1].ab:20;
+    const risk=starters.filter(p=>p.con<=1||age(p)>=(pos==='GK'?34:31));
+    const cover=ps.slice(f[pos]).filter(p=>p.con>1&&age(p)<31&&p.ab>=weak-3).length;
+    const prospect=S.my.org&&acadPlayers().some(p=>p.pos===pos&&age(p)>=17&&scoutEst(p)>=weak-4&&scoutPot(p)>=target);
     if(ps.length<depth) out.push({pos,gap:12+(depth-ps.length)*2,why:'depth',weak:ps.length?ps[ps.length-1].ab:20});
-    else { const starters=ps.slice(0,f[pos]); const weak=starters[starters.length-1].ab; const gap=target-weak; if(gap>2) out.push({pos,gap,why:'quality',weak}); }
+    else if(target-weak>2) out.push({pos,gap:target-weak,why:'quality',weak});
+    else if(risk.length>cover&&!(prospect&&(focus==='potential'||obj==='youth'))) out.push({pos,gap:Math.min(8,3+(risk.length-cover)*2),why:risk.some(p=>p.con<=1)?'contract':'succession',weak:weak-2});
   }
   return out.sort((a,b)=>b.gap-a.gap);
 }
@@ -1024,7 +1029,7 @@ function findTargets(c,need){
     const est=scoutEst(p); if(est<need.weak+(need.why==='depth'?-4:2)) continue;
     if(!willingToJoin(p,c)) continue;
     const fee=askPrice(p,c); if(fee>budgetLeft) continue; if(planHas('books')&&fee>Math.max(15000,budgetLeft*0.3)) continue;
-    const wage=demandWage(p,c); if(wage>wageRoom+(need.why==='depth'?0:sellableWage(c,need.pos))) continue;
+    const wage=demandWage(p,c); if(wage>wageRoom) continue;
     const a=age(p); let sc=est-fee/Math.max(20000,budgetLeft)*6;
     if(!p.club&&!(S.my.org&&S.my.org.rep[p.id])) sc-=3;
     if(focus==='potential'){ sc+=a<=23?(scoutPot(p)-est)*0.4:a>28?-6:0; }
@@ -1043,14 +1048,14 @@ function dofWork(){
   aiBidsForMine();
   if(my.wantsOut){ const p=S.PL[my.wantsOut]; my.wantsOut=null; if(p&&p.club===c.id) queueEvent('transferRequest',{pid:p.id}); }
   // trim surplus
-  if(squadPlayers(c).length>25){ const w=squadPlayers(c).filter(p=>p.flag!=='keep').sort((a,b)=>(a.ab-age(a)*0.2)-(b.ab-age(b)*0.2))[0]; if(w){ const buyer=pick(Object.values(S.C).filter(x=>!x.mine&&x.div>=c.div)); const fee=Math.round(valueFor(w)*0.7); transferPlayer(w,c,buyer,fee); slog('dof','Sold surplus '+w.pos+' '+w.fn+' '+w.ln+' to '+buyer.name+' for '+money(fee)+'.'); } }
+  if(squadPlayers(c).length>25){ const w=squadPlayers(c).filter(p=>p.flag!=='keep'&&squadPlayers(c).filter(q=>q.pos===p.pos).length>FORMS[(S.P[c.mgr]&&S.P[c.mgr].form)||'4-4-2'][p.pos]+(p.pos==='GK'?1:2)).sort((a,b)=>(a.ab-age(a)*0.2)-(b.ab-age(b)*0.2))[0]; if(w){ const buyer=pick(Object.values(S.C).filter(x=>!x.mine&&x.div>=c.div)); const fee=Math.round(valueFor(w)*0.7); transferPlayer(w,c,buyer,fee); slog('dof','Sold surplus '+w.pos+' '+w.fn+' '+w.ln+' to '+buyer.name+' for '+money(fee)+'.'); } }
   // listed players
   for(const p of squadPlayers(c).filter(p=>p.flag==='list'||p.flag==='unhappy')){ if(chance(0.35)){ const buyer=pick(Object.values(S.C).filter(x=>!x.mine&&Math.abs(x.div-c.div)<=1)); const fee=Math.round(valueFor(p)*rf(0.6,0.95)); transferPlayer(p,c,buyer,fee); slog('dof','Moved on '+p.fn+' '+p.ln+' to '+buyer.name+' for '+money(fee)+'.'); wire(1,p.ln+' leaves '+c.short,'Joins '+buyer.name+'.'); } }
   if(my.winDeals>=2+orgLvl('dof')) return;
   if(!chance(0.45+orgLvl('dof')*0.1)) return;
   const needs=squadNeeds(c); if(!needs.length) return;
-  const n=needs[0]; if(my.flags['skip'+n.pos]>S.t||my.inbox.some(m=>!m.done&&m.tpl==='shortlist'&&m.ctx.pos===n.pos)) return;
-  const t=findTargets(c,n);
+  let n=null,t=[]; for(const candidate of needs){ if(my.flags['skip'+candidate.pos]>S.t||my.inbox.some(m=>!m.done&&m.tpl==='shortlist'&&m.ctx.pos===candidate.pos)) continue; const targets=findTargets(c,candidate); if(targets.length){n=candidate;t=targets;break;} } if(!n)return;
+  if(n!==needs[0]) slog('dof','No suitable target for our first priority; pursuing '+POSN[n.pos].toLowerCase()+' instead.');
   if(!t.length){ if(!my.flags['noT'+S.year+'_'+S.week]&&chance(0.4)){ slog('dof','Searched for a '+POSN[n.pos].toLowerCase()+' but found nobody suitable who would come within budget.'); my.flags['noT'+S.year+'_'+S.week]=1; } return; }
   const best=t[0]; const p=S.PL[best.pid];
   const big=best.fee>Math.max(15000,my.budget.transfer*0.4)||best.wage>wageFor(divLevel(c.div))*1.6;
@@ -1063,6 +1068,7 @@ function attemptSign(t){
   const my=S.my,c=myClub(),p=S.PL[t.pid]; if(!p) return false;
   if(p.club===c.id) return false;
   const from=p.club?S.C[p.club]:null;
+  if(t.wage>my.budget.wage-playerWages(c)||!Number.isFinite(t.wage)||t.wage<0){ slog('dof','Signing blocked by the available wage budget.'); return false; }
   if(t.fee>my.budget.transfer-my.spentT+1){ slog('dof','Could not afford '+p.ln+' any more.'); return false; }
   const ok=chance(0.72+(skillOf('dof')-10)*0.02);
   if(!ok){ slog('dof','Talks to sign '+p.fn+' '+p.ln+(from?' from '+from.name:'')+' broke down.'); return false; }
@@ -1190,10 +1196,7 @@ function playerSeasonEnd(){
     for(let i=0;i<2;i++){ const p=genPlayer(clubTarget(cl)-18,pick(POS),{age:ri(16,18),yth:true}); p.pot=clamp(p.pot+cl.fac.academy*2,p.ab,99); addToClub(p,cl); }
     const need={GK:3,DF:6,MF:6,FW:4};
     for(const pos of POS){ while(squadPlayers(cl).filter(p=>p.pos===pos).length<need[pos]) addToClub(genPlayer(clubTarget(cl)-5,pos,{age:ri(21,29)}),cl); }
-    const av=avg(squadPlayers(cl).sort((a,b)=>b.ab-a.ab).slice(0,11),p=>p.ab), t=clubTarget(cl);
-    if(av<t-3) for(let i=0;i<2;i++) addToClub(genPlayer(t-2,pick(POS),{age:ri(23,29)}),cl);
-    if(av>t+3&&cl.div===0){ const best=squadPlayers(cl).sort((a,b)=>b.ab-a.ab)[0]; if(best){ wire(1,best.ln+' leaves '+cl.name+' for a club abroad','A big-money move to the continent.','transfer'); removeFromClub(best); delete S.PL[best.id]; } }
-    if(av>t+3&&cl.div>0){ const best=squadPlayers(cl).sort((a,b)=>b.ab-a.ab)[0]; const up=pick(Object.values(S.C).filter(x=>!x.mine&&x.div===cl.div-1)); if(best&&up){ transferPlayer(best,cl,up,valueFor(best)); if(valueFor(best)>200000) wire(1,up.name+' sign '+best.ln+' from '+cl.name,money(valueFor(best))+'.','transfer'); } }
+    // Retain talent; recruitment and sales are handled by the budgeted market.
     while(cl.sq.length>25){ const w=squadPlayers(cl).sort((a,b)=>(a.ab-age(a)*0.3)-(b.ab-age(b)*0.3))[0]; transferPlayer(w,cl,null,0); }
   }
   // free agent pool refresh
@@ -1213,7 +1216,7 @@ function youthIntake(){
     p.pot=clamp(softCap(p.pot+c.fac.academy*1.0+(ys-10)*0.4+(focus==='fast'?-3:1)),p.ab,97); if(focus==='fast') p.ab+=3;
     p.wage=Math.max(60,Math.round(wageFor(p.ab)*0.5/10)*10); p.con=3; addToClub(p,c); got.push(p);
   }
-  if(focus==='regional') book('Academy scouting',-Math.round(15000*(1+(3-c.div)*0.5)));
+  if(focus==='regional') book('Academy scouting',-Math.round(15000*Math.max(.2,1+(3-c.div)*0.5)));
   const best=got.sort((a,b)=>b.pot-a.pot)[0];
   if(best){ inform('youth','Youth intake '+S.year,(y?y.fn+' '+y.ln:'The academy')+' presents '+got.length+' new scholars. The pick of the bunch: '+best.pos+' '+best.fn+' '+best.ln+' — "'+(best.pot>divLevel(Math.max(0,c.div-1))+5?'could be something really special':best.pot>divLevel(c.div)?'a proper prospect':'honest, hard-working lad')+'."',2); if(best.loc) idnAdd('youth',2); }
   // keep squad sane: release weakest surplus youth
@@ -1570,6 +1573,7 @@ function takeLoan(amt,rate){ S.my.loans.push({id:uid('l'),bal:amt,rate,pay:Math.
 /* ================= FAMILY & DYNASTY ================= */
 function familyIds(){ const o=owner(); const ids=[]; if(o.spouse&&S.P[o.spouse]&&S.P[o.spouse].alive) ids.push(o.spouse); for(const k of allDescendants(o)) ids.push(k); return ids; }
 function allDescendants(p,acc=[]){ for(const k of p.kids||[]){ const c=S.P[k]; if(c&&c.alive){ acc.push(k); allDescendants(c,acc);} } return acc; }
+function activeDynastyIds(){ return dynastyMembers().filter(p=>p.id!==S.my.owner).map(p=>p.id); }
 function dynastyMembers(){ return Object.values(S.P).filter(p=>p.fam==='dyn'&&p.alive); }
 function heirCandidates(){ return dynastyMembers().filter(p=>p.id!==S.my.owner&&p.sk); }
 function currentHeir(){
@@ -1587,7 +1591,7 @@ function familyWeekly(){
   if(my.lifestyle==='lavish'&&S.week%10===0) for(const id of familyIds()) addMem(S.P[id],1,'Living well',true);
   if(my.wealth<0&&S.week%4===0){ for(const id of familyIds()) addMem(S.P[id],-2,'Money troubles',true); if(my.lifestyle!=='modest'){ my.lifestyle='modest'; inform(null,'Belt-tightening','With your personal finances in the red, the household has cut back to a modest lifestyle.',2); } }
   // child events
-  for(const k of familyIds().map(id=>S.P[id]).filter(p=>p.sk&&p.id!==o.spouse)){
+  for(const k of activeDynastyIds().map(id=>S.P[id]).filter(p=>p.sk&&p.id!==o.spouse)){
     const a=age(k);
     if(a>=10&&a<=16&&!k.asked&&chance(0.01)){ k.asked=1; queueEvent('kidFootball',{pid:k.id}); }
     if(a>=18&&k.traits.includes('Reckless')&&chance(0.006)&&!evOnCd('heirScandal')){ queueEvent('heirScandal',{pid:k.id}); setCd('heirScandal',40); }
@@ -2178,7 +2182,7 @@ function vAssembly(){
 }
 function assemblyHint(k){ const c=myClub(); const v=ASSEMBLY[k].interest(c); return v>5?'<b class="good">good for us</b>':v<-5?'<b class="bad">bad for us</b>':'roughly neutral'; }
 function vPeople(){
-  const my=S.my; const ids=new Set([...Object.values(my.staff).filter(Boolean),...my.board,...Object.keys(my.shares),my.town.mayor,my.town.trust,my.town.editor,...my.town.investors,...familyIds()]);
+  const my=S.my; const ids=new Set([...Object.values(my.staff).filter(Boolean),...my.board,...Object.keys(my.shares),my.town.mayor,my.town.trust,my.town.editor,...my.town.investors,...activeDynastyIds()]);
   const rv=S.C[myClub().rival]; if(rv) ids.add(rv.own);
   ids.delete(my.owner);
   const ps=[...ids].map(id=>S.P[id]).filter(p=>p&&p.alive).sort((a,b)=>opinion(b)-opinion(a));
@@ -2198,7 +2202,7 @@ function vFamily(){
   h+=sec('THE CHAIRMAN',`<div class="staff-h">${face(o,64)}<div class="grow"><div class="big">${esc(pname(o))}</div><div>Age ${age(o)} · Generation ${my.gen} · ${o.traits.map(t=>`<span class="trait" title="${esc(TRAITS[t])}">${t}</span>`).join(' ')}</div><div>Health ${bar(o.hp,100,o.hp<40?'r':o.hp>70?'g':'')} ${Math.round(o.hp)}</div></div></div>${skillBars(o.sk)}<div class="small dim">Skills grow through successful pursuits. Charisma 16+ unlocks an extra agenda slot.</div>
   <div class="ctl">${heir&&age(heir)>=18&&heir.id!==o.spouse?`<button class="btn sm ghost" data-a="abdicate">Hand over to ${esc(heir.fn)}</button>`:''}</div>`);
   h+=familySuccessionPanel();
-  const mem=familyIds().map(id=>S.P[id]);
+  const mem=activeDynastyIds().map(id=>S.P[id]);
   h+=sec('THE FAMILY',mem.map(p=>{ const a=age(p); const isH=heir&&heir.id===p.id; const op=opinion(p); return `<div class="fam ${isH?'heir':''}"><div class="row click" data-a="person" data-x="${p.id}">${face(p,44)}<div class="grow"><b>${esc(pname(p))}</b> ${isH?'<span class="tag t-heir">HEIR</span>':''}<div class="small">${a} · ${p.id===o.spouse?'Spouse':p.parents.includes(o.id)?'Child':'Family'} · <span class="${opCls(op)}">${opWord(op)}</span>${p.player?' · in the academy':''}${p.spouse&&p.id!==o.spouse?' · married to '+esc(S.P[p.spouse].fn):''}</div>${famLine(p)}</div></div>
     ${p.sk&&p.id!==o.spouse?`<div class="mini">${Object.keys(SKILLN).map(k=>`${SKILLN[k].slice(0,3)} <b>${Math.floor(p.sk[k])}</b>`).join(' · ')}</div>`:''}
     ${p.sk&&a>=6&&a<=17?`<label class="sel"><span>Education</span><select data-a="edu" data-x="${p.id}"><option value="">Rounded</option>${Object.keys(SKILLN).map(k=>`<option value="${k}" ${p.edu===k?'selected':''}>${SKILLN[k]}</option>`).join('')}</select></label>`:''}
@@ -2498,7 +2502,7 @@ const ACT={
  askLoan:()=>{ const debt=sum(S.my.loans,l=>l.bal); if(debt>annualRevenue()*0.8){ toast('The bank will not lend more.'); return; } addOpp('loan',{}); showOpp(S.my.opps[0].id); },
  avote:d=>{ S.assembly.myVote=d.x===''?null:d.x==='1'; render(); },
  edu:(d,el)=>{ S.P[d.x].edu=el.value||null; render(); },
- setHeir:d=>{ S.my.heir=d.x; const p=S.P[d.x]; addMem(p,15,'Named as heir'); for(const id of familyIds()) if(id!==d.x&&S.P[id].sk&&age(S.P[id])>=14) addMem(S.P[id],-8,'Passed over as heir'); toast(p.fn+' is now your heir.'); render(); },
+ setHeir:d=>{ S.my.heir=d.x; const p=S.P[d.x]; addMem(p,15,'Named as heir'); for(const id of activeDynastyIds()) if(id!==d.x&&S.P[id].sk&&age(S.P[id])>=14) addMem(S.P[id],-8,'Passed over as heir'); toast(p.fn+' is now your heir.'); render(); },
  nepo:d=>{ const p=S.P[d.x]; openModal(mhead('A JOB FOR '+esc(p.fn.toUpperCase()),'Nepotism has a price')+`<div class="mbody"><p>Appointing family puts loyalty above merit. Directors and staff will notice; ${esc(p.fn)} will love it.</p>${roles().filter(r=>r!=='manager').map(r=>`<button class="choice" data-a="nepoDo" data-x="${d.x}" data-y="${r}"><b>${ROLEN[r]}</b><span>Would have skill ~${nepoSkill(p,r)} (current: ${staff(r)?staff(r).skill:'vacant'})</span></button>`).join('')}</div>`); },
  nepoDo:d=>{ const p=S.P[d.x], r=d.y; if(staff(r)) sackStaff(r); p.skill=nepoSkill(p,r); p.phil=pick(PHIL[r].opts); p.wage=staffWage(p.skill,r); const keepFam=p.fam; appointStaff(r,p.id); p.fam=keepFam; p.title=ROLEN[r]; addMem(p,15,'Given a job at the club'); for(const id of S.my.board) addMem(S.P[id],-5,'Nepotism'); addTimeline(pname(p)+' appointed '+ROLEN[r]+'.'); closeModal(); render(); },
  abdicate:()=>{ const h=currentHeir(); confirmBox('Hand over to '+esc(pname(h))+'?',esc(pname(h))+' becomes chairman and inherits your shares. You retire as Chairman Emeritus. This cannot be undone.','abdicateDo','','','Abdicate'); },
@@ -2529,7 +2533,7 @@ function budgetModal(){ openModal(mhead('ADJUST BUDGETS')+`<div class="mbody"><d
 function doAdvance(){
   if(S.my.gameOver){ showGameOver(); return; }
   if(S.my.pending.includes('agm')){ showAGM(); return; }
-  try{ advance(); }catch(e){ console.error(e); toast('Error: '+e.message); }
+  try{ advance(); }catch(e){ console.error(e); toast('Error: '+e.message); return; }
   autosave();
   render(); window.scrollTo(0,0);
   if(S.lastMatch&&S.lastMatch.ev&&!S.opt.quick){ openMatch(S.lastMatch); return; }
@@ -2817,33 +2821,41 @@ const LAWN={chosen:'Chosen heir — you name your successor',primogeniture:'Elde
 function assignGoal(p){ const t=p.traits; p.goal=t.includes('Ambitious')?'chair':t.includes('Greedy')?'wealth':t.includes('Charming')?'fame':t.includes('Humble')||t.includes('Honest')?'love':t.includes('Diligent')?'career':pick(['chair','career','wealth','fame','love','career']); }
 function skillFor(p){ return {business:p.sk.biz,politics:p.sk.cun,media:p.sk.cha,football:p.sk.foot}[p.career]||5; }
 function careerStep(p){
-  const my=S.my; p.cl=(p.cl||0)+1; const L=p.cl; let txt=null;
+  const my=S.my; p.cl=Math.min(5,(p.cl||0)+1); const L=p.cl; p.careerMilestones=p.careerMilestones||{}; const milestone=L>(p.careerMilestones[p.career]||0); p.careerMilestones[p.career]=Math.max(L,p.careerMilestones[p.career]||0); let txt=null;
   if(p.career==='business'){ p.sk.biz=clamp(p.sk.biz+1,0,20);
-    if(L===2){ const types=Object.keys(BIZ).filter(t=>!hasBiz(t)); if(types.length){ const t=pick(types); const b=addBusiness(t,true); b.mgr=p.id; b.name=p.fn+'\'s '+BIZ[t].n; txt=pname(p)+' founded '+b.name+' — a new family business.'; } }
-    else if(L===4){ const v=Math.round(200000*rf(0.5,1.5)*(S.econ||1)); wealth(v); txt=pname(p)+' sold a venture and put '+money(v)+' into the family fortune.'; }
-    else if(L===5) txt=pname(p)+' is now one of the richest people in the region.'; }
+    if(milestone&&L===2){ const types=Object.keys(BIZ).filter(t=>!hasBiz(t)); if(types.length){ const t=pick(types); const b=addBusiness(t,true); b.mgr=p.id; b.name=p.fn+'\'s '+BIZ[t].n; txt=pname(p)+' founded '+b.name+' — a new family business.'; } }
+    else if(milestone&&L===4){ const v=Math.round(200000*rf(0.5,1.5)*(S.econ||1)); wealth(v); txt=pname(p)+' sold a venture and put '+money(v)+' into the family fortune.'; }
+    else if(milestone&&L===5) txt=pname(p)+' is now one of the richest people in the region.'; }
   if(p.career==='politics'){ p.sk.cun=clamp(p.sk.cun+1,0,20);
-    if(L===2&&p.office!=='Mayor'){ p.office='Councillor'; council(5); txt=pname(p)+' was elected to the town council.'; }
-    else if(L===4&&p.office!=='Mayor'){ p.office='Council leader'; council(5); txt=pname(p)+' now leads the council group — a run for mayor beckons.'; } }
+    if(milestone&&L===2&&p.office!=='Mayor'){ p.office='Councillor'; council(5); txt=pname(p)+' was elected to the town council.'; }
+    else if(milestone&&L===4&&p.office!=='Mayor'){ p.office='Council leader'; council(5); txt=pname(p)+' now leads the council group — a run for mayor beckons.'; } }
   if(p.career==='media'){ p.sk.cha=clamp(p.sk.cha+1,0,20);
-    if(L===2){ p.office='Gazette columnist'; addMem(editor(),8,'A family member writes for us'); txt=pname(p)+' landed a weekly column in the Gazette.'; }
-    else if(L===4){ p.office='TV pundit'; fans(4); prestige(3); txt=pname(p)+' is now a regular on regional television.'; } }
+    if(milestone&&L===2){ p.office='Gazette columnist'; addMem(editor(),8,'A family member writes for us'); txt=pname(p)+' landed a weekly column in the Gazette.'; }
+    else if(milestone&&L===4){ p.office='TV pundit'; fans(4); prestige(3); txt=pname(p)+' is now a regular on regional television.'; } }
   if(p.career==='football'){ p.sk.foot=clamp(p.sk.foot+1,0,20);
-    if(L===2){ p.office='Coach'; txt=pname(p)+' qualified as a football coach.'; }
+    if(milestone&&L===2){ p.office='Coach'; txt=pname(p)+' qualified as a football coach.'; }
     else if(L>=4&&!Object.values(my.staff).includes(p.id)&&p.role!=='manager'&&chance(0.6)){ const cl=pick(Object.values(S.C).filter(c=>!c.mine&&c.div>=Math.max(0,myClub().div-1)));
       if(cl){ const old=S.P[cl.mgr]; if(old){ old.role='none'; old.club=null; old.job='manager'; } p.role='manager'; p.club=cl.id; cl.mgr=p.id; p.form=pick(Object.keys(FORMS)); p.style=pick(['attacking','balanced','defensive']); p.phil='tophalf'; p.skill=clamp(nepoSkill(p,'manager')+2,4,18); p.office='Manager of '+cl.name; txt=pname(p)+' has been appointed manager of '+cl.name+'! Family on the opposite bench.'; } } }
   if(txt){ phist(p,txt); inform(null,'Family: '+pname(p),txt,2); thread('career_'+p.id,pname(p)+': a life of their own',txt,[p.id]); addTimeline(txt); }
 }
 function familyCareerSeason(){
   const my=S.my, o=owner(), heir=currentHeir();
-  for(const p of familyIds().map(id=>S.P[id])){
+  for(const p of activeDynastyIds().map(id=>S.P[id])){
     if(!p||!p.sk||p.id===o.spouse) continue; const a=age(p);
     if(a>=16&&!p.goal) assignGoal(p);
     if(a<18) continue;
     if(!p.career){ const best=Object.keys(p.sk).sort((x,y)=>p.sk[y]-p.sk[x])[0]; p.career={biz:'business',cun:'politics',cha:'media',foot:'football'}[best]; p.cl=0; phist(p,'Began a career in '+CAREERN[p.career].toLowerCase()); }
-    if(!Object.values(my.staff).includes(p.id)&&chance(0.25+skillFor(p)*0.025)) careerStep(p);
-    if(p.goal==='chair'&&heir&&heir.id!==p.id&&a>=20){ addMem(p,-4,'Passed over for the chairmanship',true); if(chance(0.3)&&!evOnCd('sib'+p.id)){ queueEvent('siblingRivalry',{pid:p.id,heir:heir.id}); setCd('sib'+p.id,92); } }
-    if(p.goal==='wealth') addMem(p,my.lifestyle==='lavish'?3:my.lifestyle==='modest'?-4:0,'The household purse',true);
+    if(!Object.values(my.staff).includes(p.id)&&p.title!=='Chairman Emeritus'&&a<70){
+      const drive=p.goal==='career'||p.goal==='fame'?0.12:p.goal==='love'?-0.08:0;
+      const odds=clamp(0.15+skillFor(p)*0.025+drive+(p.traits.includes('Diligent')?0.12:0)-(p.traits.includes('Reckless')?0.08:0),0.08,0.85);
+      if(chance(odds)) careerStep(p);
+      else if((p.cl||0)>0&&chance(p.traits.includes('Reckless')?0.25:0.10)){
+        p.cl=Math.max(0,p.cl-1); phist(p,'Career setback in '+CAREERN[p.career].toLowerCase());
+        inform(null,'Family: '+pname(p),pname(p)+' has suffered a career setback in '+CAREERN[p.career].toLowerCase()+'.',2);
+      }
+    }
+    if(p.goal==='chair'&&heir&&heir.id!==p.id&&a>=20&&((o.kids||[]).includes(p.id)||(my.shares[p.id]||0)>0)){ addMem(p,-4,'Passed over for the chairmanship',true); if(chance(0.3)&&!evOnCd('sib'+p.id)){ queueEvent('siblingRivalry',{pid:p.id,heir:heir.id}); setCd('sib'+p.id,92); } }
+    if(p.goal==='wealth'&&familyIds().includes(p.id)) addMem(p,my.lifestyle==='lavish'?3:my.lifestyle==='modest'?-4:0,'The household purse',true);
     if(p.goal==='love'&&p.spouse) addMem(p,2,'Happy at home',true);
     if(p.goal==='fame'&&p.office) addMem(p,3,'Making a name for myself',true);
   }
@@ -2918,7 +2930,7 @@ function archiveLine(){ const tl=S.my.hist.timeline; const pool=tl.filter(t=>[10
 function deepWeekly(){
   const my=S.my, c=myClub();
   checkStature(false);
-  if(my.unl.members){ const base=(my.attHist&&my.attHist.length)?my.attHist:(my.attHistPrev&&my.attHistPrev.length?my.attHistPrev:[1000]); const target=avg(base)*0.5*(my.sh.fans/60)*(hasDoc('community')?1.3:1); my.members=Math.max(0,Math.round((my.members||0)+(target-(my.members||0))*0.05)); const fee=[60,45,30,20][c.div]; if(my.members) book('Memberships',Math.round(my.members*fee/46)); }
+  if(my.unl.members){ const base=(my.attHist&&my.attHist.length)?my.attHist:(my.attHistPrev&&my.attHistPrev.length?my.attHistPrev:[1000]); const target=avg(base)*0.5*(my.sh.fans/60)*(hasDoc('community')?1.3:1); my.members=Math.max(0,Math.round((my.members||0)+(target-(my.members||0))*0.05)); const fee=([60,45,30,20,15,12,10,8][c.div]||8); if(my.members) book('Memberships',Math.round(my.members*fee/46)); }
   if(my.foundation){ book('Foundation',-Math.round(1500*planScale())); my.sh.council+=0.08; my.sh.fans+=0.04; idnAdd('community',0.15); my.secrets=Math.max(0,my.secrets-0.02); if(S.week%8===0) addMem(editor(),1,'Foundation work',true); }
   // the board fills long vacancies with an interim appointment
   my.vacW=my.vacW||{};
@@ -3075,7 +3087,7 @@ Object.assign(AGENDA,{
 /* ---------- elections: stand yourself, or put family forward ---------- */
 EV.election={make:c=>{ const my=S.my, E=my.election; const a=S.P[E.inc], b=S.P[E.ch]; const o=owner();
   const acts=['endA$','endB$','endA','endB','none'];
-  const fam=familyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=25&&p.career==='politics'&&p.cl>=2&&p.id!==a.id);
+  const fam=activeDynastyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=25&&p.career==='politics'&&p.cl>=2&&p.id!==a.id);
   if(a.fam!=='dyn'){ if(o.sk.cha>=9&&o.office!=='Mayor') acts.push('self'); if(fam[0]) acts.push('fam'); }
   c.acts=acts; c.fam=fam[0]?fam[0].id:null;
   const label={endA$:'Endorse '+a.fn+' + donate '+money(50000),endB$:'Endorse '+b.fn+' + donate '+money(50000),endA:'Endorse '+a.fn,endB:'Endorse '+b.fn,none:'Stay neutral',self:'Stand for mayor yourself',fam:fam[0]?'Put '+fam[0].fn+' forward as candidate':''};
@@ -3111,7 +3123,7 @@ function vGrowth(){
   <div class="ladder">${TIERS.map((T,i)=>`<div class="${i<=my.tier?'on':''}"><b>${T.n}</b>${T.unl.length?'<span class="small"> · '+T.unl.map(k=>UNLOCKS[k].n).join(', ')+'</span>':''}</div>`).join('')}</div>`);
   // doctrines
   h+=sec('CLUB DOCTRINES',`<div class="small dim">What the club stands for. Doctrines grow out of what you actually do (identity ≥35) and you can hold two. They bring real strengths — and real obligations.</div>`+Object.entries(DOCTRINES).map(([k,D])=>{ const v=Math.round(my.idn[D.idn]||0); const on=hasDoc(k); return `<div class="doc ${on?'on':''}"><b>${D.n}</b> ${on?'<span class="tag t-heir">ADOPTED</span>':''}<div>${bar(v,100,v>=35?'g':'')} <span class="small">${v}/35</span></div><div class="small good">+ ${esc(D.pro)}</div><div class="small bad">− ${esc(D.con)}</div>${on?`<button class="btn xs ghost" data-a="abandonDoc" data-x="${k}">Abandon</button>`:canAdopt(k)?`<button class="btn xs" data-a="adoptDoc" data-x="${k}">Adopt</button>`:''}</div>`; }).join(''));
-  if(my.unl.members) h+=sec('MEMBERSHIP',`<div class="kv"><span>Members</span><b>${(my.members||0).toLocaleString()}</b><span>Income</span><b>${money((my.members||0)*[60,45,30,20][c.div]/46)}/wk</b></div><div class="small dim">Members follow attendance and mood. Before big stadium decisions or naming deals you may consult them.</div>`);
+  if(my.unl.members) h+=sec('MEMBERSHIP',`<div class="kv"><span>Members</span><b>${(my.members||0).toLocaleString()}</b><span>Income</span><b>${money((my.members||0)*([60,45,30,20,15,12,10,8][c.div]||8)/46)}/wk</b></div><div class="small dim">Members follow attendance and mood. Before big stadium decisions or naming deals you may consult them.</div>`);
   if(my.unl.feeder){ const fc=my.feeder&&S.C[my.feeder.club]; const opts=Object.values(S.C).filter(x=>!x.mine&&x.div>=Math.max(c.div,2)&&x.id!==c.rival).sort((a,b)=>a.name.localeCompare(b.name));
     h+=sec('FEEDER CLUB',`${fc?`<div>Partner: ${cl(fc.id,16)} <span class="dim small">since ${my.feeder.since}</span></div>`:'<div class="dim">No partner yet.</div>'}<label class="sel"><span>${fc?'Change partner':'Choose partner'}</span><select data-a="feederSet"><option value="">—</option>${opts.map(o=>`<option value="${o.id}">${esc(o.name)} (${DIVN[o.div].replace('Division ','D')})</option>`).join('')}</select></label><div class="small dim">${money(20000*planScale())}/season. Young squad players develop as if playing; first refusal on their best prospect each summer; their chairman owes us.</div>`); }
   if(my.unl.foundation) h+=sec('CLUB FOUNDATION',`<div>${my.foundation?'<b class="good">Active</b>':'<span class="dim">Inactive</span>'} · ${money(1500*planScale())}/wk</div><div class="small dim">Schools, hospitals, food banks. Council and fans warm slowly; old scandals fade.</div><button class="btn sm" data-a="foundation">${my.foundation?'Wind it down':'Launch the Foundation'}</button>`);
@@ -3144,7 +3156,7 @@ function familySuccessionPanel(){
   const my=S.my; const lg=my.legit==null?70:my.legit;
   return sec('SUCCESSION',`<label class="sel"><span>Inheritance law</span><select data-a="law">${Object.entries(LAWN).map(([k,n])=>`<option value="${k}" ${my.law===k?'selected':''}>${n.split(' — ')[0]}</option>`).join('')}</select></label><div class="small dim">${LAWN[my.law]}</div><div>Legitimacy ${bar(lg,100,lg<45?'r':lg>70?'g':'')} ${lg}</div><div class="small dim">How firmly the boardroom accepts the current chairman. Low legitimacy invites challenges; it grows each season you survive.</div>`);
 }
-function bizMgrSel(b){ const fam=familyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=18); if(!fam.length) return ''; return `<label class="sel"><span>Run by</span><select data-a="bizMgr" data-x="${b.id}"><option value="">A hired manager</option>${fam.map(p=>`<option value="${p.id}" ${b.mgr===p.id?'selected':''}>${esc(pname(p))} (Bus ${Math.floor(p.sk.biz)})</option>`).join('')}</select></label>`; }
+function bizMgrSel(b){ const fam=activeDynastyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=18); if(!fam.length) return ''; return `<label class="sel"><span>Run by</span><select data-a="bizMgr" data-x="${b.id}"><option value="">A hired manager</option>${fam.map(p=>`<option value="${p.id}" ${b.mgr===p.id?'selected':''}>${esc(pname(p))} (Bus ${Math.floor(p.sk.biz)})</option>`).join('')}</select></label>`; }
 function vChronicle(){
   const my=S.my; let h='';
   const open=my.threads.filter(t=>t.open), shut=my.threads.filter(t=>!t.open);
@@ -4482,7 +4494,7 @@ function doAdvance(){
   if(S.my.gameOver){ showGameOver(); return; }
   if(S.my.pending.includes('agm')){ showAGM(); return; }
   const sn=snapWeek(); let R=null;
-  try{ advance(); }catch(e){ console.error(e); toast('Error: '+e.message); }
+  try{ advance(); }catch(e){ console.error(e); toast('Error: '+e.message); return; }
   autosave();
   try{ R=weekReport(sn); }catch(e){ console.error(e); }
   S.my.lastWeek=R?{pos:R.pos,move:R.move,fans:R.fans,net:R.money?R.money.net:0,dec:R.desk.filter(d=>d.dec).length,match:R.match?{score:R.match.score,res:R.match.res}:null,paper:R.paper,w:R.from.w,y:R.from.y}:null;
@@ -4838,7 +4850,7 @@ function bizWeekly(){
 function tutorFor(p){ return p.tutor&&S.P[p.tutor]&&S.P[p.tutor].alive?S.P[p.tutor]:null; }
 function childSeason(){
   const my=S.my; const L=my.legacy||[];
-  for(const p of familyIds().map(id=>S.P[id]).filter(p=>p&&p.sk&&p.id!==owner().spouse)){
+  for(const p of activeDynastyIds().map(id=>S.P[id]).filter(p=>p&&p.sk&&p.id!==owner().spouse)){
     const a=age(p); const t=tutorFor(p);
     if(a>=6&&a<=17&&t){ const best=t.sk?Object.keys(t.sk).sort((x,y)=>t.sk[y]-t.sk[x])[0]:{manager:'foot',dof:'foot',youth:'foot',commercial:'biz',finance:'biz',ops:'biz',community:'cha',medical:'cha',ceo:'biz'}[t.job]||'cha'; p.sk[best]=clamp(p.sk[best]+rf(0.6,1.4),0,20); addMem(p,2,'Learning from '+t.fn,true); }
     if(a===16&&!p.coa){ p.coa=1; const score=avg(Object.values(p.sk))+(t?2:0)+rf(-2,2); let res='an average student'; if(score>=8){ res='an outstanding student'; if(!p.traits.includes('Diligent')) p.traits.push('Diligent'); } else if(score<4){ res='a disappointing student'; if(!p.traits.includes('Reckless')&&chance(0.5)) p.traits.push('Reckless'); }
@@ -4903,7 +4915,7 @@ function rpgPanel(){
   const my=S.my,o=owner(); o.xp=o.xp||{}; o.perks=o.perks||[];
   const st=Math.round(o.stress||0);
   const rows=Object.keys(SKILLN).map(k=>{ const x=xpInfo(o,k); const ps=PERKS[k].map(t=>t.find(p=>o.perks.includes(p[0]))).filter(Boolean); return `<div class="rp"><span class="rp-i">${icon(PERK_ICON[k],12)}</span><span class="rp-n">${SKILLN[k]} <b>${Math.floor(o.sk[k])}</b></span><i class="mbar xp"><i style="width:${Math.round(x.pct*100)}%"></i></i><span class="rp-t">${'◆'.repeat(x.tier)}<i>${'◆'.repeat(3-x.tier)}</i></span></div>${ps.length?`<div class="rp-p">${ps.map(p=>`<span class="perk" title="${esc(p[2])}">${esc(p[1])}</span>`).join('')}</div>`:''}`; }).join('');
-  const kids=familyIds().map(id=>S.P[id]).filter(p=>p&&p.sk&&age(p)>=6&&age(p)<=17);
+  const kids=activeDynastyIds().map(id=>S.P[id]).filter(p=>p&&p.sk&&age(p)>=6&&age(p)<=17);
   const tutors=roles().map(r=>staff(r)).filter(Boolean).concat([S.P[o.spouse]].filter(p=>p&&p.alive)).concat(Object.values(S.P).filter(p=>p.fam==='dyn'&&p.alive&&p.title==='Chairman Emeritus'));
   const up=kids.map(k=>`<div class="sel"><span>${esc(k.fn)} (${age(k)})</span><select data-a="tutor" data-x="${k.id}"><option value="">No tutor</option>${tutors.map(t=>`<option value="${t.id}" ${k.tutor===t.id?'selected':''}>${esc(pname(t))}${t.job?' — '+esc(ROLEN[t.job]):''}</option>`).join('')}</select></div>`).join('');
   const L=my.legacy||[];
@@ -4923,6 +4935,159 @@ ACT.pasteSave=()=>{ openModal(mhead('PASTE A SAVE','Paste a save you copied earl
 ACT.pasteLoad=()=>{ const v=($('#pastebox')||{}).value||''; try{ const j=JSON.parse(v); if(!j.my) throw 0; loadState(j); closeModal(); autosave(); toast('Save loaded.'); }catch(e){ toast('That is not a Northmarch save.'); } };
 (function(){ const _sm=showMenu; showMenu=function(){ _sm(); const b=$('#modal .mbody'); if(!b) return; const h=[...b.querySelectorAll('h4')].find(x=>x.textContent==='File'); if(h){ const ctl=h.nextElementSibling; if(ctl){ const btn=ctl.querySelector('[data-a="exportSave"]'); if(btn) btn.textContent='Copy / export save'; ctl.insertAdjacentHTML('beforeend','<button class="btn sm" data-a="pasteSave">Paste save</button>'); } } }; })();
 
+
+/* Expanded national pyramid, phase 1. Existing saves retain their league count. */
+DIVN.push('National League','Regional League','District League','County League');
+DIVAB.push(36,30,24,18); DIVREP.push([14,30],[10,24],[7,18],[5,14]);
+TV.push(3000,2000,1200,800); TIXBASE.push(6,5,4,3); DIVMULT.push(.85,.7,.55,.45); PRIZE.push(40000,25000,15000,8000);
+newWorld=function newWorld(seed){
+  S={ v:1, seed, rs:seed|0, nid:1, year:1992, week:1, t:0, P:{}, PL:{}, C:{}, fa:[], L:[], cup:null, towns:TOWNS.map(t=>({n:t[0],pop:t[1],reg:t[2]})),
+      news:[], wire:[], rules:{tvMerit:false,wageCap:false,homegrown:false,allSeater:false}, assembly:null, my:null, opt:{speed:2,quick:false}, lastMatch:null };
+  const towns=shuffle(S.towns.map((t,i)=>i)); S.expandedWorld=1;
+  const clubs=[];
+  for(let d=0;d<8;d++){
+    for(let i=0;i<16;i++){
+      const ti=towns[(d*16+i)%towns.length]; const town=S.towns[ti];
+      const rep=Math.round(rf(DIVREP[d][0],DIVREP[d][1])+town.pop*0.6);
+      let col=[pick(PALETTE),pick(PALETTE)]; while(col[1]===col[0]) col[1]=pick(PALETTE);
+      const c=newClub({name:clubName(town.n),town:ti,col,pat:pick(PATTERNS),rep:clamp(rep,10,98),div:d});
+      c.fac.stadium=clamp([7,5,3,2,2,1,1,1][d]+ri(-1,1),1,8); c.fac.training=clamp(4-d+ri(-1,0),1,5); c.fac.academy=clamp(4-d+ri(-1,0),1,5);
+      c.fac.medical=clamp(3-d,0,3);
+      genSquad(c,clubTarget(c)-6);
+      const lvl=5+c.rep/9;
+      const m=genStaff('manager',lvl); m.role='manager'; m.club=c.id; c.mgr=m.id;
+      const o=newPerson({role:'owner',club:c.id,age:ri(40,72),amb:pick(['glory','profit','control','community']),extra:{wealth:Math.round(Math.pow(c.rep,2)*rf(300,900))}});
+      o.title='Chairman of '+c.name; c.own=o.id;
+      clubs.push(c);
+    }
+  }
+  // extra free agents
+  for(let i=0;i<60;i++){ const p=genPlayer(ri(30,62),pick(POS)); p.con=0; S.fa.push(p.id); }
+  S.L=Array.from({length:8},(_,i)=>i).map(d=>({clubs:clubs.filter(c=>c.div===d).map(c=>c.id)}));
+  return S;
+};
+foundClub=function foundClub(cfg){
+  const town=S.towns[cfg.town];
+  // the weakest Division Four club folds to make room
+  const d4=S.L[S.L.length-1].clubs.map(id=>S.C[id]).filter(c=>c.town!==cfg.town).sort((a,b)=>a.rep-b.rep);
+  const gone=d4[0];
+  S.L[S.L.length-1].clubs=S.L[S.L.length-1].clubs.filter(id=>id!==gone.id);
+  for(const pid of gone.sq.slice()){ const p=S.PL[pid]; removeFromClub(p); p.con=0; S.fa.push(pid); }
+  S.P[gone.mgr].role='none'; S.P[gone.mgr].club=null; S.P[gone.own].role='none'; S.P[gone.own].club=null;
+  delete S.C[gone.id];
+  const c=newClub({name:cfg.name,short:cfg.short,town:cfg.town,col:cfg.col,pat:cfg.pat,rep:15,div:S.L.length-1,mine:true,founded:S.year});
+  S.L[S.L.length-1].clubs.push(c.id);
+  const base=Math.max(10,Math.round(avg(d4.filter(x=>x.id!==gone.id),x=>avg(squadPlayers(x),p=>p.ab))))+(cfg.prio==='ambition'?3:0);
+  const plan={GK:3,DF:7,MF:7,FW:5};
+  for(const pos of POS) for(let i=0;i<plan[pos];i++){ const p=genPlayer(base,pos,{loc:chance(cfg.prio==='community'?0.6:0.3)}); p.yth=false; addToClub(p,c); }
+  if(cfg.prio==='academy') c.fac.academy=2;
+  if(cfg.prio==='commercial') c.fac.shop=1;
+  assignRivals();
+  const bg=BACKGROUNDS[cfg.bg];
+  // dynasty
+  const owner=newPerson({fn:cfg.fn,ln:cfg.ln,sex:cfg.sex||'m',age:42,role:'chairman',club:c.id,traits:cfg.traits||randTraits(2),fam:'dyn',extra:{sk:{...bg.sk},hp:85}});
+  owner.title='Chairman & Owner';
+  c.own=owner.id;
+  const spouse=newPerson({sex:owner.sex==='m'?'f':'m',ln:owner.ln,age:40,role:'family',fam:'dyn',extra:{sk:{biz:ri(4,12),cha:ri(6,14),cun:ri(4,12),foot:ri(1,8)},hp:85}});
+  owner.spouse=spouse.id; spouse.spouse=owner.id; spouse.title='Spouse';
+  for(const a of [14,11]){ const k=newPerson({ln:owner.ln,age:a,role:'family',fam:'dyn',parents:[owner.id,spouse.id],extra:{sk:{biz:ri(1,5),cha:ri(1,5),cun:ri(1,5),foot:ri(1,5)},hp:90,edu:null}}); owner.kids.push(k.id); spouse.kids.push(k.id); k.title='Child'; }
+  const cf=[0,1].map(()=>{ const p=newPerson({role:'board',club:c.id,age:ri(38,66),amb:pick(['control','profit','glory','community']),extra:{wealth:ri(150,600)*1000}}); p.title='Co-founder & Director'; p.base=10; return p; });
+  const mk=(role,title,o={})=>{ const p=newPerson({role,age:ri(35,62),...o}); p.title=title; return p; };
+  const mayor=mk('mayor','Mayor of '+town.n,{extra:{stance:pick(['developer','community'])}});
+  const trust=mk('trust','Chair, Supporters\' Trust'); const editor=mk('editor','Editor, '+town.n+' Gazette');
+  const inv=[0,1].map(()=>mk('investor','Local Businessperson',{amb:pick(['profit','glory','control']),extra:{wealth:ri(800,4000)*1000}}));
+  const rivalClub=S.C[c.rival];
+  const my={ club:c.id, owner:owner.id, dynName:owner.ln, gen:1, cash:cfg.prio==='ambition'?200000:120000, wealth:bg.w, lifestyle:'comfortable',
+    shares:{[owner.id]:70,[cf[0].id]:15,[cf[1].id]:15},
+    staff:{}, man:{manager:{obj:cfg.prio==='ambition'?'promotion':'tophalf'},dof:{focus:cfg.prio==='academy'?'potential':cfg.prio==='community'?'local':'proven',sell:'balance'},youth:{focus:'local'},commercial:{tix:cfg.prio==='community'?'affordable':'balanced',spon:'local'},finance:{stance:'balanced'}},
+    auto:{manager:'free',dof:'free',youth:'free',commercial:'free',finance:'free'}, hc:{manager:1,dof:1,youth:1,commercial:1,finance:1},
+    plans:[], done:{}, agenda:[], opps:[], inbox:[], log:[], projects:[], loans:[], biz:[], hooks:[], secrets:0,
+    budget:{transfer:cfg.prio==='ambition'?90000:30000,wage:9500}, spentT:0,
+    sh:{fans:55+(bg.fx.fans||0)+(cfg.prio==='community'?8:0)-(cfg.prio==='commercial'?5:0), council:50+(bg.fx.council||0)+(cfg.prio==='community'?8:0), sponsors:50},
+    mods:{merch:1,att:1,upkeep:1,inj:1,str:0,youthQ:0,scout:0,sponX:0,hosp:1,interest:0,sponMult:cfg.prio==='commercial'?1.3:1},
+    sponsor:null, fin:{}, finPrev:null, cashHist:[], weekFin:{}, prestige:0, idn:{youth:cfg.prio==='academy'?15:0,community:cfg.prio==='community'?15:0,ambition:cfg.prio==='ambition'?15:0,prudence:0},
+    hist:{seasons:[],timeline:[],trophies:[],chairmen:[{name:owner.fn+' '+owner.ln,id:owner.id,from:S.year,to:null}],records:{}}, legends:{},
+    town:{mayor:mayor.id,trust:trust.id,editor:editor.id,investors:inv.map(p=>p.id)}, board:cf.map(p=>p.id), dressing:false, lastFamily:0,
+    pressBase:bg.fx.press||0, heir:null, admin:0, negWeeks:0, gameOver:null, flags:{}, pending:[] , election:null, planning:[] , tixLock:0 };
+  S.my=my;
+  owner.title='Chairman & Owner';
+  for(const b of bg.biz) addBusiness(b,true);
+  if(rivalClub){ addTimeline('Founded in '+town.n+'. Local rivals: '+rivalClub.name+'.'); }
+  else addTimeline('Founded in '+town.n+'.');
+  // staff candidates
+  const lvl=7.5;
+  S.setupCands={};
+  for(const r of ROLES){ S.setupCands[r]=[genStaff(r,lvl+ (cfg.prio==='academy'&&r==='youth'?2:0)).id,genStaff(r,lvl).id]; }
+  return c;
+};
+seasonEnd=function seasonEnd(){
+  const my=S.my, c=myClub();
+  const y=S.year;
+  const pos=leaguePos(c.id); const div=c.div;
+  // record season
+  const tab=S.L[div].tab[c.id];
+  const scorers=squadPlayers(c).sort((a,b)=>b.sGls-a.sGls);
+  const cupR=S.cup.winner===c.id?'Winners':(()=>{ let r=0; S.cup.log.forEach((lg,i)=>{ if(lg&&lg.some(m=>m.h===c.id||m.a===c.id)) r=i; }); return CUP_ROUNDS[r]; })();
+  const season={y,div,pos,pts:tab.pts,w:tab.w,d:tab.d,l:tab.l,gf:tab.gf,ga:tab.ga,cup:cupR,top:scorers[0]?scorers[0].fn+' '+scorers[0].ln+' ('+scorers[0].sGls+')':'-',mgr:staff('manager')?staff('manager').fn+' '+staff('manager').ln:'-',chair:owner().fn+' '+owner().ln,att:Math.round(avg(my.attHist||[0])),profit:Math.round(sum(Object.values(my.fin)))};
+  // promotions
+  const moves=[];
+  for(let d=0;d<S.L.length;d++){ const t=sortedTable(d); if(d>0) for(const id of t.slice(0,3)) moves.push([id,d-1]); if(d<S.L.length-1) for(const id of t.slice(-3)) moves.push([id,d+1]);
+    const champ=S.C[t[0]]; wire(3,champ.name+' are '+DIVN[d]+' champions!',''); }
+  // rep updates
+  for(let d=0;d<S.L.length;d++){ const t=sortedTable(d); t.forEach((id,i)=>{ const cl=S.C[id]; const mid=(DIVREP[d][0]+DIVREP[d][1])/2; cl.rep=clamp(cl.rep+(8.5-(i+1))*0.5+(mid-cl.rep)*0.06+(cl.mine?0.5:0),5,99); }); }
+  // prize money
+  book('Prize money',Math.round(PRIZE[div]*(17-pos)/136));
+  let promoted=false, relegated=false;
+  for(const [id,nd] of moves){ const cl=S.C[id]; if(nd<cl.div){ cl.rep=clamp(cl.rep+5,5,99); if(cl.mine) promoted=true; } else { cl.rep=clamp(cl.rep-5,5,99); if(cl.mine) relegated=true; } cl.div=nd; }
+  S.L=Array.from({length:S.L.length},(_,i)=>i).map(d=>({clubs:Object.values(S.C).filter(x=>x.div===d).map(x=>x.id)}));
+  season.res=pos===1?'Champions':promoted?'Promoted':relegated?'Relegated':'';
+  my.hist.seasons.push(season);
+  if(pos===1){ my.hist.trophies.push({y,n:DIVN[div]+' Champions'}); prestige(Math.max(5,30-div*5)); }
+  if(promoted){ addTimeline('Promoted from '+DIVN[div]+' ('+pos+(pos===1?'st, champions':'th')+').'); prestige(15); my.sh.fans=clamp(my.sh.fans+12,0,100); }
+  if(relegated){ addTimeline('Relegated from '+DIVN[div]+'.'); prestige(-10); my.sh.fans=clamp(my.sh.fans-12,0,100); }
+  // objective judgement
+  const obj=my.man.manager.obj; const met= obj==='promotion'?promoted||pos===1 : obj==='tophalf'?pos<=8||promoted : obj==='survive'?!relegated : true;
+  my.lastObj={obj,met,pos,div,promoted,relegated};
+  deepSeasonEnd(season);
+  const mg=staff('manager'); if(mg) addMem(mg,met?10:-6,met?'Hit the season objective':'Missed the season objective');
+  for(const id of my.board){ const b=S.P[id]; if(!b) continue; if(b.amb==='glory') addMem(b,promoted?15:relegated?-20:met?4:-6,promoted?'Promotion!':relegated?'Relegation':'The season'); if(b.amb==='profit') addMem(b,season.profit>0?8:-10,season.profit>0?'A profitable season':'Losing money'); }
+  // identity from the season
+  const ythMins=squadPlayers(c).filter(p=>p.yth&&p.sApps>10).length; idnAdd('youth',Math.min(6,ythMins*0.8)); if(season.profit>0) idnAdd('prudence',3); if(my.man.commercial.tix==='affordable') idnAdd('community',3);
+  // players: contracts, retirements, youth
+  playerSeasonEnd();
+  staffSeasonEnd();
+  familySeason();
+  for(const p of Object.values(S.P)) if(p.mem&&p.mem.length){ for(const m of p.mem) m.v*=m.perm?0.9:0.6; p.mem=p.mem.filter(m=>Math.abs(m.v)>=(m.perm?0.8:1.5)); }
+  prunePeople();
+  my.finPrev={...my.fin}; my.fin={};
+  my.spentT=0; my.winDeals=0; my.attHistPrev=(my.attHist&&my.attHist.length)?my.attHist:my.attHistPrev; my.attHist=[];
+  S.year++; S.week=1;
+  setupSeason();
+  sponsorRenewal();
+  politicsSeason();
+  deepSeasonStart();
+  my.pending.push('agm');
+  my.agm={step:0, season, promoted, relegated, met};
+  autosave();
+};
+setupSeason=function setupSeason(){
+  for(const L of S.L){ L.fix=roundRobin(L.clubs); L.res=[]; L.tab={}; for(const id of L.clubs) L.tab[id]={p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}; }
+  const all=shuffle(S.L.flatMap(L=>L.clubs)); if(all.length>64){ const mine=S.my.club; const chosen=all.filter(id=>id!==mine).slice(0,63); all.splice(0,all.length,...shuffle([mine,...chosen])); }
+  S.cup={round:0,ties:[],log:[],alive:all,winner:null};
+  cupDraw();
+  for(const c of Object.values(S.C)) c.form=[];
+  for(const p of Object.values(S.PL)){ p.sApps=0; p.sGls=0; }
+};
+vTable=function vTable(){
+  const d=UI.div==null?myClub().div:UI.div; const L=S.L[d]; const t=sortedTable(d);
+  let h=`<div class="chips">${Array.from({length:S.L.length},(_,i)=>i).map(i=>`<button class="${i===d?'on':''}" data-a="div" data-x="${i}">${DIVN[i].replace('Division ','Div ')}</button>`).join('')}</div>`;
+  h+=sec(DIVN[d].toUpperCase()+' '+seasonLabel(S.year),`<table class="tbl lg"><tr><th>#</th><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>${t.map((id,i)=>{ const r=L.tab[id], c=S.C[id]; const z=(d>0&&i<3)?'up':(d<S.L.length-1&&i>12)?'dn':''; return `<tr class="${z} ${c.mine?'me':''} click" data-a="club" data-x="${id}"><td>${i+1}</td><td class="cn">${badge(c,14)} ${esc(c.name)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${sign(r.gf-r.ga)}</td><td><b>${r.pts}</b></td></tr>`; }).join('')}</table><div class="small dim">Top three promoted, bottom three relegated.</div>`);
+  return h;
+};
+planScale=function(){return Math.max(.35,1+(3-myClub().div)*.7);};
+tvDistMult=function(d){const t=S.rules.tvDist||'balanced';return t==='top'?[1.25,1,.85,.8][Math.min(d,3)]:t==='solidarity'?[.9,1,1.2,1.25][Math.min(d,3)]:1;};
+clubAppeal=function(c){return c.rep*.4+Math.max(-12,(3-c.div)*8)+38+(c.mine&&hasDoc('ambition')?6:0);};
+
 /* ================= NORTHMARCH VI.1: READABLE, GAME-LIKE CHROME ================= */
 function renderCont(){
   const my=S.my; const s=SCHED[S.week]||{t:'none'}; const nm=nextMatch(); let lbl='NEXT WEEK', main='', sub='', opp=null, ic='cal';
@@ -4939,6 +5104,146 @@ function renderNav(){
   const tabs=[['office','Home','house',pend?`<i class="dot">${pend}</i>`:unread?`<i class="dot hot">${unread}</i>`:''],['football','Football','ball',win?'<i class="dot hot">T</i>':''],['club','Club','shirt',''],['power','Power','crown',asm?'<i class="dot">!</i>':''],['dyn','Dynasty','star','']];
   $('#nav').innerHTML=tabs.map(([k,n,ic,b])=>`<button class="${UI.tab===k?'on':''}" data-a="tab" data-x="${k}">${icon(ic,16)}<span>${n}</span>${b}</button>`).join('');
 }
+
+
+/* Persistent lightweight foreign football markets. Independent competition IDs. */
+(function(){
+ const countries=[['DE','Germany',['Berlin','Hamburg','Munich','Cologne','Bremen','Leipzig','Dresden','Essen','Bonn','Kiel','Mainz','Augsburg','Ulm','Erfurt','Rostock','Potsdam','Lübeck','Trier']],['FR','France',['Paris','Lyon','Marseille','Lille','Nantes','Nice','Rennes','Bordeaux','Lens','Metz','Dijon','Tours','Rouen','Brest','Caen','Reims','Nancy','Toulon']],['ES','Spain',['Madrid','Barcelona','Valencia','Seville','Bilbao','Malaga','Granada','Vigo','Oviedo','Murcia','Cadiz','Girona','Toledo','Leon','Burgos','Huelva','Almeria','Cordoba']],['IT','Italy',['Rome','Milan','Turin','Naples','Genoa','Florence','Bologna','Bari','Parma','Pisa','Modena','Verona','Padua','Siena','Lecce','Como','Perugia','Ancona']],['NL','Netherlands',['Amsterdam','Rotterdam','Utrecht','Eindhoven','Groningen','Tilburg','Breda','Arnhem','Nijmegen','Leiden','Delft','Zwolle','Alkmaar','Haarlem','Venlo','Emmen','Gouda','Assen']]];
+ function init(){
+   if(S.foreign)return;
+   const F=S.foreign={clubs:{},leagues:[],history:[],cups:{},year:S.year};
+   for(const [code,name,towns] of countries)for(let tier=0;tier<4;tier++){
+     const L={id:code+'-'+tier,country:code,name:name+' Division '+(tier+1),tier,clubs:[]};F.leagues.push(L);
+     for(let i=0;i<18;i++){const id=L.id+'-'+i, strength=72-tier*11+ri(-5,5),town=towns[i];F.clubs[id]={id,name:town+' '+['Union','Athletic','Sporting','Racing'][tier],country:code,tier,rep:strength,cash:Math.round((4-tier)*250000),strength,squad:Array.from({length:18},()=>({id:uid('fp'),ab:clamp(strength+ri(-8,8),12,95),age:ri(18,32)}))};L.clubs.push(id);}
+   }
+   reset();
+ }
+ function reset(){
+   const F=S.foreign;F.year=S.year;
+   for(const L of F.leagues){L.fix=roundRobin(L.clubs);L.res=[];L.tab={};for(const id of L.clubs)L.tab[id]={p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};}
+   for(const [code] of countries)F.cups[code]={alive:shuffle(Object.values(F.clubs).filter(c=>c.country===code).map(c=>c.id)),winner:null};
+ }
+ function match(h,a){const H=S.foreign.clubs[h],A=S.foreign.clubs[a];return [poisson(clamp(1.4*Math.exp((H.strength-A.strength+2.5)*.045),.2,4.5)),poisson(clamp(1.3*Math.exp((A.strength-H.strength)*.045),.2,4.5))];}
+ function table(L){return L.clubs.slice().sort((a,b)=>L.tab[b].pts-L.tab[a].pts||(L.tab[b].gf-L.tab[b].ga)-(L.tab[a].gf-L.tab[a].ga)||L.tab[b].gf-L.tab[a].gf);}
+ function tick(){
+   init();const F=S.foreign,w=S.week;
+   if(w>=6&&w<=39){for(const L of F.leagues)for(const [h,a] of L.fix[w-6]){const [x,y]=match(h,a);(L.res||(L.res=[]))[w-6] ||= [];L.res[w-6].push({h,a,hg:x,ag:y});for(const [id,gf,ga] of [[h,x,y],[a,y,x]]){const t=L.tab[id];t.p++;t.gf+=gf;t.ga+=ga;t.pts+=gf>ga?3:gf===ga?1:0;t.w+=gf>ga?1:0;t.d+=gf===ga?1:0;t.l+=gf<ga?1:0;}}}
+   if([8,13,18,23,28,33,40].includes(w))for(const [code] of countries){const C=F.cups[code];if(C.winner)continue;const a=shuffle(C.alive.slice()),out=[];for(let i=0;i<a.length;i+=2){if(!a[i+1]){out.push(a[i]);continue;}const [x,y]=match(a[i],a[i+1]);out.push(x>y||x===y&&chance(.5)?a[i]:a[i+1]);}C.alive=out;if(out.length===1){C.winner=out[0];F.clubs[out[0]].cash+=100000;wire(1,F.clubs[out[0]].name+' win the '+code+' cup','International football news.');}}
+   for(const c of Object.values(F.clubs)){const income=(4-c.tier)*3500+c.rep*120,cost=sum(c.squad,p=>Math.round(10*Math.pow(1.075,p.ab)));c.cash+=income-cost;}
+   if(w===5||w===25)for(const [code] of countries){const cs=Object.values(F.clubs).filter(c=>c.country===code);for(const buyer of shuffle(cs.slice()).slice(0,8)){const seller=pick(cs.filter(c=>c!==buyer&&c.squad.length>16));if(!seller||buyer.squad.length>=22)continue;const p=seller.squad.slice().sort((a,b)=>b.ab-a.ab)[0],fee=Math.round(p.ab*p.ab*12);if(buyer.cash<fee+50000||p.ab<buyer.strength-3)continue;seller.squad.splice(seller.squad.indexOf(p),1);buyer.squad.push(p);buyer.cash-=fee;seller.cash+=fee;}}
+ }
+ function close(){
+   if(!S.foreign)return;const F=S.foreign, moves=[];
+   for(const L of F.leagues){const t=table(L);F.history.push({year:S.year,league:L.id,winner:t[0],cup:L.tier===0?F.cups[L.country].winner:null});if(L.tier>0)for(const id of t.slice(0,3))moves.push([id,L.tier-1]);if(L.tier<3)for(const id of t.slice(-3))moves.push([id,L.tier+1]);}
+   for(const [id,t] of moves)F.clubs[id].tier=t;
+   for(const c of Object.values(F.clubs)){for(const p of c.squad){p.age++;p.ab=clamp(p.ab+(p.age<24?ri(0,2):p.age>30?-ri(0,3):0),12,95);}c.squad=c.squad.filter(p=>p.age<36);while(c.squad.length<18)c.squad.push({id:uid('fp'),ab:clamp(c.strength-8+ri(-5,5),12,95),age:18});c.strength=avg(c.squad,p=>p.ab);c.rep=clamp(c.rep+(c.strength-c.rep)*.15,5,99);}
+   for(const L of F.leagues)L.clubs=Object.values(F.clubs).filter(c=>c.country===L.country&&c.tier===L.tier).map(c=>c.id);
+ }
+ const oldSetup=setupSeason;setupSeason=function(){oldSetup();init();};
+ const wf=weeklyFinance;weeklyFinance=function(){wf();tick();};
+ const se=seasonEnd;seasonEnd=function(){close();se();if(S.foreign)reset();};
+})();
+
+
+/* World browser: existing league components and styles only. */
+(function(){
+ const names={NM:'Northmarch',DE:'Germany',FR:'France',ES:'Spain',IT:'Italy',NL:'Netherlands'};
+ const oldLeague=vLeague,oldStats=vStats;
+ vStats=function(){return oldStats().replace(/<div class="chips">[\s\S]*?<\/div>/, '<div class="chips">'+S.L.map((_,i)=>'<button class="'+((UI.div??myClub().div)===i?'on':'')+'" data-a="div" data-x="'+i+'">'+esc(DIVN[i])+'</button>').join('')+'</div>');};
+ ACT.worldCountry=d=>{UI.worldCountry=d.x;UI.worldTier=0;UI.worldClub=null;render();};
+ ACT.worldTier=d=>{UI.worldTier=Number(d.x);UI.worldClub=null;render();};
+ ACT.worldClub=d=>{UI.worldClub=d.x;render();};
+ vLeague=function(){
+ const country=UI.worldCountry||'NM',F=S.foreign;
+ let h='<div class="chips">'+Object.entries(names).map(([id,n])=>'<button class="'+(country===id?'on':'')+'" data-a="worldCountry" data-x="'+id+'">'+n+'</button>').join('')+'</div>';
+ if(country==='NM')return h+oldLeague();
+ if(!F)return h+sec('WORLD FOOTBALL','Foreign leagues initialise when the season begins.');
+ const leagues=F.leagues.filter(l=>l.country===country),L=leagues[UI.worldTier||0]||leagues[0];
+ h+='<div class="chips">'+leagues.map((l,i)=>'<button class="'+(L===l?'on':'')+'" data-a="worldTier" data-x="'+i+'">Div '+(i+1)+'</button>').join('')+'</div>';
+ h+=subtabs('league',[['table','Tables'],['fix','Fixtures'],['cup','Cup'],['stats','Stats'],['wire','Wire']]);
+ const tab=UI.sub.league,cs=F.clubs;
+ if(tab==='table'){const ids=L.clubs.slice().sort((a,b)=>L.tab[b].pts-L.tab[a].pts||(L.tab[b].gf-L.tab[b].ga)-(L.tab[a].gf-L.tab[a].ga)||L.tab[b].gf-L.tab[a].gf);
+ h+=sec(esc(L.name)+' '+seasonLabel(S.year),'<table class="tbl lg"><tr><th>#</th><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>'+ids.map((id,i)=>{const t=L.tab[id];return '<tr class="click '+(L.tier>0&&i<3?'up':L.tier<3&&i>=15?'dn':'')+'" data-a="worldClub" data-x="'+id+'"><td>'+(i+1)+'</td><td class="cn">'+esc(cs[id].name)+'</td><td>'+t.p+'</td><td>'+t.w+'</td><td>'+t.d+'</td><td>'+t.l+'</td><td>'+sign(t.gf-t.ga)+'</td><td><b>'+t.pts+'</b></td></tr>';}).join('')+'</table>');}
+ else if(tab==='fix'){const rounds=L.fix.map((rd,i)=>{const res=L.res?.[i]||[];return '<div class="small dim">Round '+(i+1)+'</div><table class="tbl">'+rd.map(([a,b])=>{const m=res.find(x=>x.h===a&&x.a===b);return '<tr><td>'+esc(cs[a].name)+'</td><td><b>'+(m?m.hg+'–'+m.ag:'–')+'</b></td><td>'+esc(cs[b].name)+'</td></tr>';}).join('')+'</table>';});h+=sec('FIXTURES & RESULTS',rounds.join(''));}
+ else if(tab==='cup'){const C=F.cups[country];h+=sec(names[country].toUpperCase()+' CUP',C.winner?'Winner: '+esc(cs[C.winner].name):C.alive.map(id=>'<div>'+esc(cs[id].name)+'</div>').join(''));}
+ else if(tab==='stats'){h+=sec('CLUB REPUTATION',L.clubs.slice().sort((a,b)=>cs[b].rep-cs[a].rep).map(id=>'<div class="click" data-a="worldClub" data-x="'+id+'">'+esc(cs[id].name)+' · '+Math.round(cs[id].rep)+'</div>').join(''));}
+ else h+=vWire();
+ if(UI.worldClub&&cs[UI.worldClub]){const c=cs[UI.worldClub];h+=sec(esc(c.name),'<div class="kv"><span>Reputation</span><b>'+Math.round(c.rep)+'</b><span>Cash</span><b>'+money(c.cash)+'</b></div><table class="tbl"><tr><th>Player</th><th>Age</th><th>Ability</th></tr>'+c.squad.map(p=>'<tr><td>'+esc(p.name||p.id)+'</td><td>'+p.age+'</td><td>'+p.ab+'</td></tr>').join('')+'</table>');}
+ h+=sec('COMPETITION HISTORY',F.history.filter(x=>x.league===L.id).slice(-20).reverse().map(x=>'<div>'+x.year+' · '+esc(cs[x.winner].name)+'</div>').join('')||'<div class="dim">No completed seasons yet.</div>');
+ return h;
+ };
+})();
+
+
+/* European competitions: persistent qualification, results and rolling coefficients. */
+(function(){
+ const codes=['NM','DE','FR','ES','IT','NL'], names=['Northmarch','Germany','France','Spain','Italy','Netherlands'];
+ const club=id=>S.C[id]||S.foreign?.clubs[id], nation=id=>S.C[id]?'NM':club(id).country;
+ const strength=id=>{const c=club(id);return c.strength??c.rep;};
+ const title=id=>esc(club(id)?.name||id);
+ function init(){return S.europe||(S.europe={history:[],coeff:[],cups:[],year:null,last:null});}
+ function rankings(){return codes.slice().sort((a,b)=>score(b)-score(a));}
+ function score(c){return sum(init().coeff.slice(-5),x=>x[c]||0);}
+ function qualify(){const E=init(),used=new Set(), lists={},winners={};for(const c of codes){if(c==='NM'){lists[c]=sortedTable(0);winners[c]=S.cup.winner;}else{const L=S.foreign.leagues.find(l=>l.country===c&&l.tier===0);lists[c]=L.clubs.slice().sort((a,b)=>L.tab[b].pts-L.tab[a].pts||(L.tab[b].gf-L.tab[b].ga)-(L.tab[a].gf-L.tab[a].ga));winners[c]=S.foreign.cups[c].winner;}}
+ const take=(c,id)=>{const x=id&&!used.has(id)?id:lists[c].find(x=>!used.has(x));if(x)used.add(x);return x;};
+ const y=S.year+1,rank=rankings(),a=codes.map(c=>take(c));if(y>=1997)for(const c of rank.slice(0,2))a.push(take(c));
+ const b=codes.map(c=>take(c,y<1999?winners[c]:null));const d=codes.map(c=>take(c));for(const c of rank.slice(0,2))d.push(take(c));
+ E.next=[a,b,d];}
+ function start(){const E=init();if(E.year===S.year)return;E.year=S.year;E.last=null;E.points={};E.entries={};E.cups=[];if(!E.next)return;
+ const labels=['European Champions League',S.year<1999?'European Cup Winners’ Cup':S.year<2009?'UEFA Cup':'Europa League',S.year<1999?'UEFA Cup':S.year<2021?'European Challenge Cup':'Conference League'];
+ E.cups=E.next.map((ids,i)=>({name:labels[i],ids,alive:ids.slice(),rounds:[],winner:null,tier:i}));for(const c of codes){E.points[c]=0;E.entries[c]=E.next.flat().filter(id=>nation(id)===c).length;} }
+ function cash(id,n){const c=club(id);if(c.mine)book('europe',n);else if(S.foreign.clubs[id])c.cash+=n;}
+ function points(id,n){const E=init();E.points[nation(id)]+=n;}
+ function match(a,b){const delta=clamp((strength(a)-strength(b))*.045,-1,1);return [poisson(1.4*Math.exp(delta)),poisson(1.2*Math.exp(-delta))];}
+ function tick(){start();const E=init(),w=S.week;if(E.last===w)return;E.last=w;if(![10,11,20,21,34].includes(w))return;
+ for(const C of E.cups){if(C.winner)continue;const final=C.alive.length===2;let R=C.rounds[C.rounds.length-1];if(!R||R.done){if(w===11||w===21)continue;const ids=C.alive.slice().sort((a,b)=>strength(b)-strength(a));const pairs=[];while(ids.length>1)pairs.push({a:ids.shift(),b:ids.pop(),legs:[]});R={pairs,bye:ids,done:false,final};C.rounds.push(R);}
+ for(const p of R.pairs){const second=p.legs.length===1,h=second?p.b:p.a,a=second?p.a:p.b;const [x,y]=match(h,a);p.legs.push({h,a,x,y,week:w});points(h,x>y?2:x===y?1:0);points(a,y>x?2:x===y?1:0);cash(h,18000*(3-C.tier));cash(a,-4000);for(const id of [h,a])if(club(id).mine)wire(2,C.name+': '+club(h).name+' '+x+'–'+y+' '+club(a).name,'European football');if(R.final||second){let A=p.legs[0].x+(second?y:0),B=p.legs[0].y+(second?x:0);if(A===B){p.penalties=chance(.5)?p.a:p.b;p.winner=p.penalties;}else p.winner=A>B?p.a:p.b;}}
+ if(R.pairs.every(p=>p.winner)){R.done=true;C.alive=R.bye.concat(R.pairs.map(p=>p.winner));for(const id of C.alive){points(id,1);cash(id,25000*(3-C.tier));}if(C.alive.length===1){C.winner=C.alive[0];cash(C.winner,100000*(3-C.tier));E.history.push({year:S.year,name:C.name,winner:C.winner});wire(3,club(C.winner).name+' win the '+C.name,'European final');}}}}
+ const wf=weeklyFinance;weeklyFinance=function(){wf();tick();};
+ const se=seasonEnd;seasonEnd=function(){const E=init();qualify();if(E.points)E.coeff.push(Object.fromEntries(codes.map(c=>[c,(E.points[c]||0)/Math.max(1,E.entries[c]||0)])));se();start();};
+ const old=vLeague;ACT.worldScope=d=>{UI.worldScope=d.x;render();};ACT.euroCup=d=>{UI.euroCup=+d.x;render();};
+ vLeague=function(){const scope=UI.worldScope||'domestic';let h='<div class="chips">'+['domestic','world','europe'].map(x=>'<button class="'+(scope===x?'on':'')+'" data-a="worldScope" data-x="'+x+'">'+x.toUpperCase()+'</button>').join('')+'</div>';if(scope!=='europe'){if(scope==='domestic')UI.worldCountry='NM';else if(!UI.worldCountry||UI.worldCountry==='NM')UI.worldCountry='DE';let body=old();if(scope==='domestic')body=body.replace(/^<div class="chips">[\s\S]*?<\/div>/,'');else body=body.replace(/<button[^>]*data-x="NM"[^>]*>Northmarch<\/button>/,'');return h+body;}
+ const E=init();if(!E.cups.length)return h+sec('EUROPEAN QUALIFICATION','The first European entrants are determined by this season’s domestic results.');
+ const C=E.cups[UI.euroCup||0]||E.cups[0];h+='<div class="chips">'+E.cups.map((c,i)=>'<button class="'+(c===C?'on':'')+'" data-a="euroCup" data-x="'+i+'">'+esc(c.name)+'</button>').join('')+'</div>';
+ h+=sec('QUALIFIED CLUBS',C.ids.map(id=>'<div>'+title(id)+'</div>').join(''));for(const [i,R] of C.rounds.entries())h+=sec(R.final?'FINAL':'ROUND '+(i+1),R.pairs.map(p=>'<div>'+title(p.a)+' — '+title(p.b)+p.legs.map(l=>'<div class="small">'+title(l.h)+' '+l.x+'–'+l.y+' '+title(l.a)+'</div>').join('')+(p.winner?'<div class="dim">Advances: '+title(p.winner)+'</div>':'')+'</div>').join(''));if(C.winner)h+=sec('WINNER',title(C.winner));h+=sec('COUNTRY COEFFICIENTS',rankings().map(c=>'<div>'+names[codes.indexOf(c)]+' · '+score(c).toFixed(2)+'</div>').join(''));h+=sec('HISTORY',E.history.filter(x=>x.name===C.name).slice(-20).reverse().map(x=>'<div>'+x.year+' · '+title(x.winner)+'</div>').join('')||'No completed seasons yet.');return h;};
+})();
+
+
+/* Connect world navigation to the active Football screen, not legacy League. */
+(function(){
+ const domestic=vFootball;
+ vFootball=function(){
+   const scope=UI.worldScope||'domestic';
+   if(scope!=='domestic')return vLeague();
+   const h='<div class="chips">'+['domestic','world','europe'].map(x=>'<button class="'+(scope===x?'on':'')+'" data-a="worldScope" data-x="'+x+'">'+x.toUpperCase()+'</button>').join('')+'</div>';
+   UI.worldCountry='NM';return h+domestic();
+ };
+})();
+
+
+/* Engine integrity and persistent domestic AI finances. */
+(function(){
+ const baseAdvance=advance;
+ advance=function(){if(S.my.gameOver||S.my.pending.includes('agm'))return;const snapshot=JSON.stringify(S);try{baseAdvance();if(!Number.isFinite(S.my.cash)||!Number.isFinite(S.my.wealth))throw Error('Invalid financial state');for(const L of S.L)for(const id of L.clubs)if(!S.C[id]||!L.tab[id])throw Error('Invalid league membership');}catch(e){S=JSON.parse(snapshot);throw e;}};
+ const order=canOrder;canOrder=function(k,key){const why=order(k,key);if(why)return why;const cost=ORDERS[key].cost(),fd=staff('finance');if(cost&&fd&&(S.my.man.finance.stance==='prudent'||planHas('books'))&&S.my.cash<cost*5)return pname(fd)+' will not release discretionary money while cash is this tight.';return null;};
+ const busy=deptBusy;deptBusy=function(k){return busy(k)+S.my.plans.filter(p=>p.dept===k&&p.st==='active').length;};
+ function eco(c){return c.eco||(c.eco={cash:Math.max(15000,playerWages(c)*16),income:0,cost:0,fees:0,project:null,history:[],strategy:c.rep%3<1?'academy':c.rep%3<2?'prudent':'ambitious'});}
+ const tr=transferPlayer;transferPlayer=function(p,from,to,fee){tr(p,from,to,fee);if(from&&!from.mine){const e=eco(from);e.cash+=fee;e.fees+=fee;}if(to&&!to.mine){const e=eco(to);e.cash-=fee;e.fees-=fee;}};
+ const wf=weeklyFinance;weeklyFinance=function(){wf();for(const c of Object.values(S.C)){if(c.mine)continue;const e=eco(c),w=playerWages(c),inc=Math.round((TV[c.div]||0)+Math.max(400,c.rep*c.rep*2.5)+Math.round((DIVAB[c.div]**3)*.045)+Math.round(c.rep*c.rep*.3*(c.fac.shop||0))),cost=w+Math.round(w*.12)+Math.round((c.fac?.training||0)*100+(c.fac?.academy||0)*100+(c.fac?.shop||0)*100);e.cash+=inc-cost;e.income+=inc;e.cost+=cost;if(e.project&&--e.project.left<=0){c.fac[e.project.fac||'training']=e.project.level;e.project=null;wire(1,c.name+' complete training investment','Club development');}if(S.week%13===0&&!e.project&&c.fac){const fac=e.strategy==='academy'?'academy':e.strategy==='prudent'?'shop':'training',lvl=c.fac[fac],price=FAC[fac].cost[lvl+1],reserve=w*(e.strategy==='prudent'?40:24);if(Number.isFinite(price)&&price>0&&e.cash-price>reserve){e.cash-=price;e.project={left:12,level:lvl+1,fac};e.invested=(e.invested||0)+price;}}}};
+ aiTransfers=function(){for(const c of Object.values(S.C)){if(c.mine||!chance(.38))continue;const e=eco(c),w=playerWages(c);if(e.cash<w*8){const p=squadPlayers(c).filter(p=>squadPlayers(c).filter(q=>q.pos===p.pos).length>(p.pos==='GK'?2:4)).sort((a,b)=>b.wage-a.wage)[0];if(p&&c.sq.length>19)transferPlayer(p,c,null,0);continue;}const xi=pickXI(c),t=Math.max(clubTarget(c),divLevel(c.div)+(e.strategy==='ambitious'?4:0));const pos=POS.slice().sort((a,b)=>(xi[a].length?Math.min(...xi[a].map(p=>p.ab)):0)-(xi[b].length?Math.min(...xi[b].map(p=>p.ab)):0))[0];if(c.sq.length>=25){const weak=squadPlayers(c).filter(p=>p.pos===pos).sort((a,b)=>a.ab-b.ab)[0];if(!weak)continue;}for(let i=0;i<120;i++){const p=S.PL[pick(S._ids)];if(!p||p.acad||p.pos!==pos||p.club===c.id||p.ab<t-3||p.ab>t+12)continue;const from=p.club?S.C[p.club]:null;if(from&&(from.mine||from.sq.length<=20||from.rep>=c.rep&&eco(from).cash>playerWages(from)*8))continue;if(!willingToJoin(p,c))continue;const fee=from?valueFor(p):0;if(e.cash-fee<w*(e.strategy==='prudent'?24:12)||p.wage>w*.16)continue;const weak=squadPlayers(c).filter(q=>q.pos===pos).sort((a,b)=>a.ab-b.ab)[0];if(weak&&p.ab<weak.ab+3)continue;if(e.strategy==='academy'&&age(p)>23&&c.sq.length>=19)continue;transferPlayer(p,from,c,fee);if(c.sq.length>25&&weak)transferPlayer(weak,c,null,0);break;}}};
+ const se=seasonEnd;seasonEnd=function(){for(const c of Object.values(S.C)){if(c.mine)continue;const e=eco(c);e.history.push({year:S.year,div:c.div,cash:e.cash,income:e.income,cost:e.cost,fees:e.fees,strategy:e.strategy,invested:e.invested||0,fac:{...c.fac}});if(e.cash<0){e.strategy='prudent';for(const p of squadPlayers(c))if(p.con<=1)p.wage=Math.max(10,Math.round(p.wage*.85));}e.income=e.cost=e.fees=0;}se();};
+})();
+
+
+/* Transactional career loading and deferred weekly persistence. */
+(function(){
+ const rawLoad=loadState, rawAdvance=advance, rawSave=autosave;
+ let ticking=false, pendingSave=false;
+ autosave=function(){if(ticking){pendingSave=true;return;}return rawSave();};
+ advance=function(){if(ticking)throw Error('Nested simulation tick');ticking=true;pendingSave=false;let ok=false;try{const result=rawAdvance();ok=true;return result;}finally{ticking=false;if(ok&&pendingSave)rawSave();pendingSave=false;}};
+ function validate(s){if(!s||!s.my||!s.C||!s.PL||!s.P||!Array.isArray(s.L)||!s.C[s.my.club]||!s.P[s.my.owner])throw Error('Invalid career structure');if(!Number.isFinite(s.my.cash)||!Number.isFinite(s.my.wealth)||!Number.isInteger(s.week)||s.week<1||s.week>SEASON_WEEKS||!Number.isInteger(s.year))throw Error('Invalid career values');const clubs=new Set(),players=new Set();for(const [d,L] of s.L.entries()){if(!Array.isArray(L.clubs)||!L.tab)throw Error('Invalid league');for(const id of L.clubs){const c=s.C[id];if(!c||clubs.has(id)||c.div!==d||!L.tab[id]||!Array.isArray(c.sq))throw Error('Invalid club membership');clubs.add(id);for(const pid of c.sq){const p=s.PL[pid];if(!p||p.club!==id||players.has(pid)||!Number.isFinite(p.wage)||!Number.isFinite(p.ab))throw Error('Invalid squad membership');players.add(pid);}}}for(const id of Object.values(s.my.staff||{}))if(id&&!s.P[id])throw Error('Invalid staff reference');}
+ loadState=function(obj){const previous=S,tab=UI.tab,div=UI.div;const candidate=JSON.parse(JSON.stringify(obj));validate(candidate);try{S=candidate;delete S.label;S.opt=S.opt||{speed:3,quick:false};migrate();validate(S);UI.tab='office';UI.div=null;render();}catch(e){S=previous;UI.tab=tab;UI.div=div;throw e;}};
+})();
 
 </script>
 </body>

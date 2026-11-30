@@ -77,7 +77,7 @@ function bizWeekly(){
 function tutorFor(p){ return p.tutor&&S.P[p.tutor]&&S.P[p.tutor].alive?S.P[p.tutor]:null; }
 function childSeason(){
   const my=S.my; const L=my.legacy||[];
-  for(const p of familyIds().map(id=>S.P[id]).filter(p=>p&&p.sk&&p.id!==owner().spouse)){
+  for(const p of activeDynastyIds().map(id=>S.P[id]).filter(p=>p&&p.sk&&p.id!==owner().spouse)){
     const a=age(p); const t=tutorFor(p);
     if(a>=6&&a<=17&&t){ const best=t.sk?Object.keys(t.sk).sort((x,y)=>t.sk[y]-t.sk[x])[0]:{manager:'foot',dof:'foot',youth:'foot',commercial:'biz',finance:'biz',ops:'biz',community:'cha',medical:'cha',ceo:'biz'}[t.job]||'cha'; p.sk[best]=clamp(p.sk[best]+rf(0.6,1.4),0,20); addMem(p,2,'Learning from '+t.fn,true); }
     if(a===16&&!p.coa){ p.coa=1; const score=avg(Object.values(p.sk))+(t?2:0)+rf(-2,2); let res='an average student'; if(score>=8){ res='an outstanding student'; if(!p.traits.includes('Diligent')) p.traits.push('Diligent'); } else if(score<4){ res='a disappointing student'; if(!p.traits.includes('Reckless')&&chance(0.5)) p.traits.push('Reckless'); }
@@ -142,7 +142,7 @@ function rpgPanel(){
   const my=S.my,o=owner(); o.xp=o.xp||{}; o.perks=o.perks||[];
   const st=Math.round(o.stress||0);
   const rows=Object.keys(SKILLN).map(k=>{ const x=xpInfo(o,k); const ps=PERKS[k].map(t=>t.find(p=>o.perks.includes(p[0]))).filter(Boolean); return `<div class="rp"><span class="rp-i">${icon(PERK_ICON[k],12)}</span><span class="rp-n">${SKILLN[k]} <b>${Math.floor(o.sk[k])}</b></span><i class="mbar xp"><i style="width:${Math.round(x.pct*100)}%"></i></i><span class="rp-t">${'◆'.repeat(x.tier)}<i>${'◆'.repeat(3-x.tier)}</i></span></div>${ps.length?`<div class="rp-p">${ps.map(p=>`<span class="perk" title="${esc(p[2])}">${esc(p[1])}</span>`).join('')}</div>`:''}`; }).join('');
-  const kids=familyIds().map(id=>S.P[id]).filter(p=>p&&p.sk&&age(p)>=6&&age(p)<=17);
+  const kids=activeDynastyIds().map(id=>S.P[id]).filter(p=>p&&p.sk&&age(p)>=6&&age(p)<=17);
   const tutors=roles().map(r=>staff(r)).filter(Boolean).concat([S.P[o.spouse]].filter(p=>p&&p.alive)).concat(Object.values(S.P).filter(p=>p.fam==='dyn'&&p.alive&&p.title==='Chairman Emeritus'));
   const up=kids.map(k=>`<div class="sel"><span>${esc(k.fn)} (${age(k)})</span><select data-a="tutor" data-x="${k.id}"><option value="">No tutor</option>${tutors.map(t=>`<option value="${t.id}" ${k.tutor===t.id?'selected':''}>${esc(pname(t))}${t.job?' — '+esc(ROLEN[t.job]):''}</option>`).join('')}</select></div>`).join('');
   const L=my.legacy||[];

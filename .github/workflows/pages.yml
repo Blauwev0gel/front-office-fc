@@ -3,10 +3,11 @@ name: Publish Northmarch
 # One Pages deployment: official game from slimline-main, optional standalone playtest from main.
 on:
   push:
-    branches: [main]
+    branches: [test/ux-refresh-retro]
     paths:
       - '.github/workflows/pages.yml'
       - 'playtest/**'
+      - 'index.html'
   workflow_dispatch:
 
 permissions:
@@ -36,6 +37,13 @@ jobs:
           path: playtest-source
           sparse-checkout: playtest
           persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: test/ux-refresh-retro
+          path: ux-lab-source
+          sparse-checkout: index.html
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
@@ -50,6 +58,8 @@ jobs:
           cp playtest-source/playtest/index.html site/playtest/index.html
           mkdir -p site/chatgpt
           cp playtest-source/playtest/chatgpt.html site/chatgpt/index.html
+          mkdir -p site/ux-lab
+          cp ux-lab-source/index.html site/ux-lab/index.html
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

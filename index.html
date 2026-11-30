@@ -646,7 +646,7 @@ function teamRating(c,xi){
   const m=S.P[c.mgr];
   const all=xiList(xi);
   let mods=(avg(all,p=>p.mor)-60)/9 + ((m?m.skill:6)-10)*0.4 + (c.coh-60)/14 + avg(all,p=>p.form)*0.6;
-  if(c.mine){ mods+=S.my.mods.str+(S.my.dossier||0); if(S.my.dressing) mods+=S.my.dressingFx||0; }
+  if(c.mine){ mods+=effectiveProject('manager','str')+(S.my.dossier||0); if(S.my.dressing) mods+=S.my.dressingFx||0; }
   const style=m?m.style:'balanced';
   let att=0.6*fw+0.4*mf, def=0.5*df+0.3*gk+0.2*mf;
   if(style==='attacking'){ att+=2; def-=1.5; } else if(style==='defensive'){ att-=1.5; def+=2; }
@@ -899,7 +899,7 @@ function weeklyPlayers(){
 }
 function scoutEst(p){
   if(p.club&&S.C[p.club].mine) return Math.round(p.ab);
-  const sd=Math.max(1,(22-skillOf('dof')-(S.my.hc.dof-1)*2.5-S.my.mods.scout)*0.45);
+  const sd=Math.max(1,(22-skillOf('dof')-(S.my.hc.dof-1)*2.5-effectiveProject('dof','scout'))*0.45);
   return Math.round(p.ab+(hrand(p.id+'|'+S.my.staff.dof)*2-1)*sd*1.7);
 }
 function scoutPot(p){ const e=scoutEst(p); return Math.max(e,Math.round(p.pot+(hrand(p.id+'pot'+S.my.staff.dof)*2-1)*(24-skillOf('dof'))*0.5)); }
@@ -1146,7 +1146,7 @@ function youthIntake(){
   const n=2+c.fac.academy+(my.hc.youth-1);
   const focus=my.man.youth.focus;
   const ys=y?y.skill:4;
-  const q=divLevel(c.div)-21+c.fac.academy*2.2*(ys/12)+(ys-10)*0.5+(my.hc.youth-1)*1.5+my.mods.youthQ+(focus==='regional'?3:0)+(hasDoc('academy')?3:0);
+  const q=divLevel(c.div)-21+c.fac.academy*2.2*(ys/12)+(ys-10)*0.5+(my.hc.youth-1)*1.5+effectiveProject('youth','youthQ')+(focus==='regional'?3:0)+(hasDoc('academy')?3:0);
   const got=[];
   for(let i=0;i<n;i++){
     const p=genPlayer(q,pick(POS),{age:ri(16,17),yth:true,loc:focus==='local'?true:chance(0.3)});
@@ -3317,8 +3317,8 @@ Object.assign(MANDATES,{
  community:{focus:{label:'Community priority',opts:{schools:'Schools',grassroots:'Grassroots clubs',supporters:'Supporters'}}}
 });
 Object.assign(PHIL,{medical:{key:'focus',opts:['prevention','recovery','availability']},ops:{key:'focus',opts:['maintain','cheap','matchday']},community:{key:'focus',opts:['schools','grassroots','supporters']}});
-PLANS.medical=[{k:'rehab',n:'Hydrotherapy & rehab suite',cost:15000,wk:8,d:'Injured players recover faster.',fx:()=>{S.my.mods.rehab=(S.my.mods.rehab||0)+0.1;}},{k:'screening',n:'Pre-season screening',cost:5000,wk:3,rep:true,req:()=>S.week<=4,d:'Spot problems before they become injuries.',fx:()=>{S.my.mods.inj*=0.95;}}];
-PLANS.ops=[{k:'drainage',n:'New pitch drainage',cost:20000,wk:6,d:'A better surface all winter.',fx:()=>{S.my.mods.pitch=(S.my.mods.pitch||0)+0.3;}},{k:'turnstiles',n:'Modern turnstiles',cost:12000,wk:4,d:'Smoother matchdays.',fx:()=>{S.my.mods.att*=1.02;}}];
+PLANS.medical=[{k:'rehab',n:'Hydrotherapy & rehab suite',cost:15000,wk:8,d:'Injured players recover faster.',fx:()=>{S.my.mods.rehab=effectiveProject('medical','rehab')+0.1;}},{k:'screening',n:'Pre-season screening',cost:5000,wk:3,rep:true,req:()=>S.week<=4,d:'Spot problems before they become injuries.',fx:()=>{S.my.mods.inj*=0.95;}}];
+PLANS.ops=[{k:'drainage',n:'New pitch drainage',cost:20000,wk:6,d:'A better surface all winter.',fx:()=>{S.my.mods.pitch=effectiveProject('ops','pitch')+0.3;}},{k:'turnstiles',n:'Modern turnstiles',cost:12000,wk:4,d:'Smoother matchdays.',fx:()=>{S.my.mods.att*=1.02;}}];
 PLANS.community=[{k:'walking',n:'Walking football for the elderly',cost:3000,wk:4,d:'Small, warm, remembered.',fx:()=>{fans(2); council(2);}},{k:'kidscamp',n:'Summer kids\' camps',cost:6000,wk:4,rep:true,req:()=>S.week<=6,d:'Hundreds of children in club colours.',fx:()=>{const L=S.my.org.links; L.schools=clamp(L.schools+6,0,100); L.grass=clamp(L.grass+4,0,100);}}];
 function roles(){ if(!S||!S.my) return BASE_ROLES; const r=BASE_ROLES.slice(); if(S.my.unl&&S.my.unl.ceo) r.push('ceo'); if(S.my.org) for(const k of NEWROLES) if(S.my.org.d[k].lvl>=1) r.push(k); return r; }
 
@@ -3358,7 +3358,7 @@ function scoutPool(s){
 function fileReport(p,s){
   const R=S.my.org.rep; const r=R[p.id]||{conf:0,est:null,pot:null};
   const w=12+s.skill; const conf=Math.min(100,r.conf+w);
-  const sd=Math.max(0.8,(22-s.skill)*0.55*(1-conf/140)*(1-Math.min(0.4,pw('dof','Analyst')*0.12+S.my.mods.scout*0.03)));
+  const sd=Math.max(0.8,(22-s.skill)*0.55*(1-conf/140)*(1-Math.min(0.4,pw('dof','Analyst')*0.12+effectiveProject('dof','scout')*0.03)));
   const obs=p.ab+gauss()*sd, obsP=Math.max(obs,p.pot+gauss()*sd*1.6);
   r.est=r.est==null?obs:(r.est*r.conf+obs*w)/(r.conf+w); r.pot=r.pot==null?obsP:(r.pot*r.conf+obsP*w)/(r.conf+w);
   r.conf=conf; r.by=s.id; r.t=S.t; if(!r.first) r.first=S.t;
@@ -3399,7 +3399,7 @@ function groupsOn(){ const a=myClub().fac.academy; return AGEG.filter(g=>a>=g.fa
 function acadPlayers(){ return S.my.org.acad.map(id=>S.PL[id]).filter(Boolean); }
 function groupOf(p){ const a=age(p); return AGEG.find(g=>a>=g.min&&a<=g.max)||AGEG[2]; }
 function groupPlayers(k){ return acadPlayers().filter(p=>groupOf(p).k===k); }
-function acadQuality(){ const my=S.my,c=myClub(),y=staff('youth'); const L=my.org.links; return divLevel(c.div)-7+c.fac.academy*1.1+((y?y.skill:4)-10)*0.4+pw('youth','Youth Recruiter')*2+my.mods.youthQ*0.6+(hasDoc('academy')?2:0)+(my.man.youth.focus==='regional'?2:0)+L.grass/40; }
+function acadQuality(){ const my=S.my,c=myClub(),y=staff('youth'); const L=my.org.links; return divLevel(c.div)-7+c.fac.academy*1.1*projectUtilisation('youth')+((y?y.skill:4)-10)*0.4+pw('youth','Youth Recruiter')*2+effectiveProject('youth','youthQ')*0.6+(hasDoc('academy')?2:0)+(my.man.youth.focus==='regional'?2:0)+L.grass/40; }
 function recruitKid(ag,quiet){
   const my=S.my, L=my.org.links; const focus=my.man.youth.focus;
   const loc=focus==='local'?chance(0.85):chance(0.25+L.grass/250+L.schools/400);
@@ -3483,11 +3483,11 @@ function academyIntake(){
 
 /* ---------- medical ---------- */
 function medPrev(){ if(!S.my.org) return 1; const f=S.my.man.medical?S.my.man.medical.focus:'prevention'; return clamp(1.12-pw('medical','Sports Scientist')*0.12-(staff('medical')?skillOf('medical')*0.008:0)-pw('manager','Fitness Coach')*0.08-(f==='prevention'?0.08:0)+(f==='availability'?0.06:0),0.5,1.2); }
-function medDuration(){ return clamp(1-pw('medical','Club Doctor')*0.3-(S.my.mods.rehab||0),0.5,1); }
+function medDuration(){ return clamp(1-pw('medical','Club Doctor')*0.3-effectiveProject('medical','rehab'),0.5,1); }
 function medicalWeekly(){
   const my=S.my, c=myClub(); const f=my.man.medical?my.man.medical.focus:'prevention';
   const inj=squadPlayers(c).filter(p=>p.inj>0); my.org.kpi.injWk=(my.org.kpi.injWk||0)+inj.length;
-  const ch=0.1+pw('medical','Physio')*0.22+(f==='recovery'?0.08:f==='availability'?0.15:0)+(my.mods.rehab||0);
+  const ch=0.1+pw('medical','Physio')*0.22+(f==='recovery'?0.08:f==='availability'?0.15:0)+effectiveProject('medical','rehab');
   for(const p of inj) if(p.inj>1&&chance(ch)) p.inj--;
   const star=inj.filter(p=>p.inj>=2&&p.inj<=4).sort((a,b)=>b.ab-a.ab)[0];
   if(star&&staff('manager')&&staff('medical')&&star.ab>=avg(squadPlayers(c),p=>p.ab)+3&&!evOnCd('rush')&&chance(0.25)){ queueEvent('rushBack',{pid:star.id}); setCd('rush',12); }
@@ -3506,7 +3506,7 @@ function opsWeekly(){
   if(worst&&org.cond[worst]<35&&!evOnCd('fail')){ queueEvent('facilityFail',{fac:worst}); setCd('fail',16); }
 }
 function condCapMul(){ const c=S.my.org?S.my.org.cond.stadium:85; return c<50?0.7+c/167:1; }
-function pitchBonus(){ if(!S.my.org) return 0; return clamp(pw('ops','Groundsman')*0.8+(S.my.org.cond.stadium-70)/60+(S.my.mods.pitch||0),-0.6,1.2); }
+function pitchBonus(){ if(!S.my.org) return 0; return clamp(pw('ops','Groundsman')*0.8+(S.my.org.cond.stadium-70)/60+effectiveProject('ops','pitch'),-0.6,1.2); }
 function opsUpkeepMul(){ const f=S.my.man.ops?S.my.man.ops.focus:'maintain'; return f==='cheap'?0.92:1; }
 
 /* ---------- community ---------- */
@@ -4388,7 +4388,7 @@ function fileReport(p,s){
   const R=S.my.org.rep; const r=R[p.id]||{conf:0,raw:null,rawP:null};
   if(r.raw==null&&r.est!=null){ r.raw=r.est; r.rawP=r.pot; }
   const w=12+s.skill; const conf=Math.min(100,r.conf+w);
-  const sd=Math.max(0.8,(22-s.skill)*0.55*(1-conf/140)*(1-Math.min(0.4,pw('dof','Analyst')*0.12+S.my.mods.scout*0.03)));
+  const sd=Math.max(0.8,(22-s.skill)*0.55*(1-conf/140)*(1-Math.min(0.4,pw('dof','Analyst')*0.12+effectiveProject('dof','scout')*0.03)));
   const obs=p.ab+gauss()*sd, obsP=Math.max(obs,p.pot+gauss()*sd*1.6);
   r.raw=r.raw==null?obs:(r.raw*r.conf+obs*w)/(r.conf+w); r.rawP=r.rawP==null?obsP:(r.rawP*r.conf+obsP*w)/(r.conf+w);
   const pr=priorAb(p), k=conf/(conf+25);
@@ -4723,6 +4723,16 @@ recurringProject('ops','stadiummaintenance','Matchday maintenance',1500,4,20,'Re
 recurringProject('commercial','localrenewal','Local sponsor renewal',500,3,30,'Secure a finite local sponsorship.',()=>!!S.my.done.businessnight&&!S.my.deals?.some(d=>d.n==='Local business partnership'&&d.until>S.t),()=>{(S.my.deals||(S.my.deals=[])).push({n:'Local business partnership',wk:Math.max(10,Math.round(100*planScale())),until:S.t+26});});
 recurringProject('medical','injuryreview','Injury recovery review',0,2,12,'Review current injuries and accelerate recovery.',()=>squadPlayers(myClub()).filter(p=>p.inj>1).length>=3,()=>{for(const p of squadPlayers(myClub()))if(p.inj>1)p.inj--;});
 recurringProject('community','communityrenewal','Community volunteer week',0,2,26,'Rebuild supporter and council goodwill.',()=>S.my.sh.fans<75||S.my.sh.council<75,()=>{if(S.my.sh.fans<75)fans(2);if(S.my.sh.council<75)council(2);});
+/* D05.6: stored project improvements are utilised according to staff and facility readiness. */
+function projectUtilisation(r){
+ const my=S.my,c=myClub(),head=staff(r),cond=my.org?.cond||{};
+ const people=head?clamp(.65+head.skill/40,.65,1.15):.4;
+ const key={manager:'training',youth:'academy',ops:'stadium'}[r];
+ const readiness=key?clamp(.65+.35*(cond[key]??100)/100,.65,1):1;
+ const facility=r==='medical'? .75+.25*Math.min(1,c.fac.medical/2):1;
+ return clamp(people*readiness*facility,.25,1.15);
+}
+function effectiveProject(r,k){return (S.my.mods[k]||0)*projectUtilisation(r);}
 function projectPriority(p,r){const cost=planCost(p),budget=Math.max(1,projectAvailable());return (p.rep?0.6:1.4)+(cost===0?0.7:0.5*(1-cost/budget))+(staff(r)?.skill||0)/40+rf(0,0.8);}
 function planBlock(r,k){const P=PLANS[r]?.find(x=>x.k===k);if(!P)return 'Project unavailable.';if(!staff(r)||P.req&&!P.req()||S.my.plans.some(x=>x.k===k&&x.st==='active')||S.my.done[k]&&!P.rep)return 'Project no longer available.';if(planCost(P)>projectAvailable())return 'Insufficient uncommitted project budget or cash.';return null;}
 function spendProj(v,cat){ if(!v) return; S.my.spentP=(S.my.spentP||0)+v; }

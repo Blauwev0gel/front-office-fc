@@ -5317,6 +5317,26 @@ function renderNav(){
 
 
 
+
+/* Project budget integrity: live quotes, reserved proposals, explicit decisions. */
+(function(){
+ let approved=null;
+ function eligible(r,k){const P=PLANS[r]?.find(p=>p.k===k),my=S.my;if(!P||!staff(r)||(P.req&&!P.req())||my.plans.some(p=>p.k===k&&p.st==='active')||(my.done[k]&&!P.rep))return null;return P;}
+ function limit(){return Math.max(0,Math.min(projLeft(),S.my.cash));}
+ function allocation(){let left=limit();const map=new Map();const pending=S.my.inbox.filter(m=>!m.done&&m.tpl==='plan').sort((a,b)=>a.t-b.t||a.id.localeCompare(b.id,undefined,{numeric:true}));for(const m of pending){const P=eligible(m.ctx.dept,m.ctx.k),cost=P?planCost(P):0;const ok=!!P&&Number.isFinite(cost)&&cost>=0&&cost<=left;map.set(m.id,{P,cost,ok,available:left});if(ok)left-=cost;}return {left,map};}
+ function refresh(){if(!S?.my?.budget||!S.my.inbox)return;const a=allocation();for(const m of S.my.inbox){if(m.done||m.tpl!=='plan')continue;const q=a.map.get(m.id);m.def=1;m.exp=m.exp??(S.t+2);m.ctx.cost=q.cost;m.ctx.budgetBlocked=!q.ok;m.choices=[{t:'Approve',tip:q.ok?'Start work within the reserved budget':q.P?'Insufficient uncommitted project budget or cash':'Project is no longer available'},{t:'Not now',tip:'Defer without spending'}];m.body=q.P?'"'+q.P.d+'" Cost '+money(q.cost)+', '+q.P.wk+' weeks. Projects budget left: '+money(projLeft())+'. '+(q.ok?'Funds reserved for this proposal. Explicit approval is required.':'Not affordable now: '+money(q.available)+' uncommitted and available. No work will start without sufficient funds.')+' Without a reply, the proposal is deferred.':'This project is no longer available. No funds will be spent.';}}
+ const queue=queueEvent;queueEvent=function(tpl,ctx){if(tpl!=='plan')return queue(tpl,ctx);const P=eligible(ctx.dept,ctx.k);if(!P||planCost(P)>allocation().left)return null;if(S.my.inbox.some(m=>!m.done&&m.tpl==='plan'&&m.ctx.k===ctx.k))return null;const m=queue(tpl,{...ctx,cost:planCost(P)});if(m){m.exp=S.t+2;refresh();}return m;};
+ const start=startPlan;startPlan=function(r,k){const P=eligible(r,k);if(!P)return false;const cost=planCost(P);if(!Number.isFinite(cost)||cost<0||cost>(approved&&approved.dept===r&&approved.k===k?limit():allocation().left))return false;const before=S.my.spentP||0,cash=S.my.cash;const result=start(r,k);refresh();return result===true&&S.my.spentP===before+cost&&S.my.cash===cash-cost;};
+ const resolve=resolveMsg;resolveMsg=function(id,idx){refresh();const m=S.my.inbox.find(x=>x.id===id);if(!m||m.done||m.tpl!=='plan')return resolve(id,idx);if(idx===0){if(m.ctx.budgetBlocked){m.result='Approval blocked: insufficient uncommitted project budget, cash or availability.';return;}approved=m.ctx;}try{return resolve(id,idx);}finally{approved=null;refresh();}};
+ const expire=inboxExpire;inboxExpire=function(){refresh();expire();refresh();};
+ const order=canOrder;canOrder=function(k,key){const why=order(k,key);if(why)return why;const cost=ORDERS[key].cost();if(cost>0&&cost>allocation().left)return 'Only '+money(allocation().left)+' uncommitted project budget and cash available.';return null;};
+ const planning=applyPlanning;applyPlanning=function(f){const cost=Math.round(5000*planScale());if(cost>allocation().left||S.my.planning.some(p=>p.fac===f)){toast('Planning deferred: insufficient uncommitted project budget or application already pending.');return false;}planning(f);refresh();return true;};
+ const migration=migrate;migrate=function(){migration();refresh();};
+ const paint=render;render=function(){refresh();paint();};
+ const show=showMsg;showMsg=function(id){refresh();show(id);const m=S.my.inbox.find(x=>x.id===id);if(m&&!m.done&&m.tpl==='plan'&&m.ctx.budgetBlocked){const el=document.querySelector('#modal [data-a="choose"][data-y="0"]');if(el){el.disabled=true;el.setAttribute('aria-disabled','true');}}};
+ const planningAction=ACT.planning;ACT.planning=function(d){if(applyPlanning(d.x)){toast('Application submitted. Decision in 6 weeks.');}render();};
+})();
+
 /* UX01: presentation only; uses existing state and ACT routes, no simulation changes. */
 (function(){
 const btn=(a,x,y,label,sub,value,cls='')=>`<button class="ux-stat" data-a="${a}" data-x="${x}" data-y="${y}"><span>${label}</span><b class="${cls}">${value}</b><small>${sub}</small></button>`;

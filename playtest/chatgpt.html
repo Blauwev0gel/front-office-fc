@@ -5474,6 +5474,26 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
  };
 })();
 
+
+/* D02: departmental discretionary allocations and unified workload. */
+(function(){
+ const weights={manager:20,dof:20,youth:20,medical:10,commercial:10,finance:5,ops:10,community:5,ceo:0};
+ function ledger(){const m=S.my;if(!m.deptFunds||m.deptFunds.year!==S.year)m.deptFunds={year:S.year,spent:{},weights:{...weights}};return m.deptFunds;}
+ function allowance(k){const l=ledger();return Math.floor((S.my.budget.projects||0)*(l.weights[k]||0)/100);}
+ function remaining(k){return Math.max(0,allowance(k)-(ledger().spent[k]||0));}
+ function charge(k,n){if(n>0){const l=ledger();l.spent[k]=(l.spent[k]||0)+n;}}
+ const oldPlan=startPlan;
+ startPlan=function(k,id){const p=PLANS[k]?.find(x=>x.k===id);if(!p||deptBusy(k)>=deptCapacity(k)||planCost(p)>remaining(k))return false;const before=S.my.spentP||0;const result=oldPlan(k,id);charge(k,(S.my.spentP||0)-before);return result;};
+ const oldCan=canOrder;
+ canOrder=function(k,id){const why=oldCan(k,id);if(why)return why;const o=ORDERS[id];if(o.cost()>remaining(o.dept))return 'Department allocation exhausted.';return null;};
+ const oldOrder=placeOrder;
+ placeOrder=function(id,tgt){const before=S.my.spentP||0;const result=oldOrder(id,tgt);charge(ORDERS[id].dept,(S.my.spentP||0)-before);return result;};
+ const oldShow=showDept;
+ showDept=function(k){oldShow(k);const b=document.querySelector('#modal .mbody');if(!b)return;const l=ledger();b.insertAdjacentHTML('afterbegin','<div class="budgetbox"><b>Department resources</b><div class="small">Discretionary allocation '+money(allowance(k))+' · used '+money(l.spent[k]||0)+' · remaining '+money(remaining(k))+'</div><div class="small">Workload '+deptBusy(k)+' / '+deptCapacity(k)+' · payroll '+money(deptCost(k))+'/wk</div><div class="small dim">Structural investment and emergency repairs remain centrally funded.</div></div>');};
+ const oldResolve=resolveMsg;
+ resolveMsg=function(id,idx){const m=S.my.inbox.find(x=>x.id===id);if(m&&!m.done&&m.tpl==='plan'&&idx===0){const k=m.ctx.dept,p=PLANS[k]?.find(x=>x.k===m.ctx.k);if(!p||planCost(p)>remaining(k)||deptBusy(k)>=deptCapacity(k)){m.def=1;m.body+=' Department resources unavailable; proposal deferred.';return oldResolve(id,1);}}return oldResolve(id,idx);};
+})();
+
 </script>
 </body>
 </html>

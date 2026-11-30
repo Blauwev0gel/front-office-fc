@@ -1510,7 +1510,7 @@ function takeLoan(amt,rate){ S.my.loans.push({id:uid('l'),bal:amt,rate,pay:Math.
 
 /* ================= FAMILY & DYNASTY ================= */
 function familyIds(){ const o=owner(); const ids=[]; if(o.spouse&&S.P[o.spouse]&&S.P[o.spouse].alive) ids.push(o.spouse); for(const k of allDescendants(o)) ids.push(k); return ids; }
-function allDescendants(p,acc=[]){ for(const k of p.kids||[]){ const c=S.P[k]; if(c&&c.alive){ acc.push(k); allDescendants(c,acc);} } return acc; }
+function allDescendants(p,acc=[],seen=new Set()){ for(const k of p.kids||[]){ const c=S.P[k]; if(c&&!seen.has(k)){seen.add(k);if(c.alive)acc.push(k);allDescendants(c,acc,seen);} } return acc; }
 function activeDynastyIds(){ return dynastyMembers().filter(p=>p.id!==S.my.owner).map(p=>p.id); }
 function dynastyMembers(){ return Object.values(S.P).filter(p=>p.fam==='dyn'&&p.alive); }
 function heirCandidates(){ return dynastyMembers().filter(p=>p.id!==S.my.owner&&p.sk); }
@@ -1533,7 +1533,29 @@ function familyWeekly(){
     const a=age(k);
     if(a>=10&&a<=16&&!k.asked&&chance(0.01)){ k.asked=1; queueEvent('kidFootball',{pid:k.id}); }
     if(a>=18&&k.traits.includes('Reckless')&&chance(0.006)&&!evOnCd('heirScandal')){ queueEvent('heirScandal',{pid:k.id}); setCd('heirScandal',40); }
-    if(a>=20&&!k.spouse&&!k.mOff&&chance(0.012)){ k.mOff=1; queueEvent('marriage',{pid:k.id}); }
+    // Adult marriages are handled autonomously in the annual family lifecycle.
+  }
+}
+function dynastyChild(a,b,years){
+  const k=newPerson({ln:a.ln,age:years,role:'family',fam:'dyn',parents:[a.id,b.id],extra:{sk:{biz:ri(1,5),cha:ri(1,5),cun:ri(1,5),foot:ri(1,5)},hp:90,edu:null}});
+  a.kids.push(k.id);b.kids.push(k.id);k.title='Child';return k;
+}
+function dynastyPartner(p,years){
+  const q=newPerson({sex:p.sex==='m'?'f':'m',age:years,role:'family',fam:'dyn',extra:{sk:{biz:ri(4,12),cha:ri(4,12),cun:ri(4,12),foot:ri(2,10)},hp:85}});
+  p.spouse=q.id;q.spouse=p.id;q.title='Spouse of '+p.fn;return q;
+}
+function dynastyFoundingFamily(o){
+  const father=newPerson({ln:o.ln,sex:'m',age:69,role:'family',fam:'dyn',extra:{sk:{biz:9,cha:8,cun:8,foot:6},hp:75}});
+  const mother=dynastyPartner(father,67);father.kids.push(o.id);mother.kids.push(o.id);o.parents=[father.id,mother.id];
+  for(const years of [39,35]){const sib=dynastyChild(father,mother,years);sib.title='Sibling';const partner=dynastyPartner(sib,years-1);dynastyChild(sib,partner,years===39?12:7);dynastyChild(sib,partner,years===39?9:4);}
+}
+function dynastyMarriages(){
+  for(const p of dynastyMembers()){
+    const a=age(p);if(a<20||a>55||p.defected||p.spouse&&S.P[p.spouse]?.alive)continue;
+    if(p.spouse&&S.P[p.spouse]&&!S.P[p.spouse].alive&&a>48)continue;
+    if(!chance(a<=35?0.25:a<=45?0.15:0.06))continue;
+    const q=dynastyPartner(p,Math.max(20,a+ri(-4,3)));
+    const txt=pname(p)+' married '+pname(q)+'.';inform(null,'Family wedding',txt,2);addTimeline(txt);
   }
 }
 function familySeason(){
@@ -1550,11 +1572,12 @@ function familySeason(){
     if(p.fam!=='dyn'&&p.role!=='board'&&p.role!=='mayor'&&p.role!=='staff'&&p.role!=='owner') continue;
     if(chance(dc)) die(p);
   }
+  dynastyMarriages();
   // births (each couple once)
   const seen=new Set();
   for(const p of dynastyMembers()){ if(!p.spouse) continue; const sp=S.P[p.spouse]; if(!sp||!sp.alive) continue; const key=[p.id,sp.id].sort().join(); if(seen.has(key)) continue; seen.add(key);
     const blood=p.parents.length||p.id===my.owner||p.role==='chairman'?p:sp; const mom=p.sex==='f'?p:sp;
-    if(age(mom)>=20&&age(mom)<=42&&blood.kids.length<5&&chance(0.22)){ const kid=newPerson({ln:blood.ln,age:0,role:'family',fam:'dyn',parents:[p.id,sp.id],extra:{sk:{biz:ri(0,3),cha:ri(0,3),cun:ri(0,3),foot:ri(0,3)},hp:90,edu:null}}); kid.born=S.year; kid.title='Child'; p.kids.push(kid.id); sp.kids.push(kid.id); inform(null,'A birth in the family',pname(p)+' and '+pname(sp)+' welcome '+kid.fn+' into the world.',2); addTimeline('Birth: '+pname(kid)+'.'); } }
+    if(p.sex!==sp.sex&&age(mom)>=20&&age(mom)<=42&&blood.kids.length<4&&chance(blood.kids.length===0?0.42:blood.kids.length===1?0.32:0.18)){ const kid=newPerson({ln:blood.ln,age:0,role:'family',fam:'dyn',parents:[p.id,sp.id],extra:{sk:{biz:ri(0,3),cha:ri(0,3),cun:ri(0,3),foot:ri(0,3)},hp:90,edu:null}}); kid.born=S.year; kid.title='Child'; p.kids.push(kid.id); sp.kids.push(kid.id); inform(null,'A birth in the family',pname(p)+' and '+pname(sp)+' welcome '+kid.fn+' into the world.',2); addTimeline('Birth: '+pname(kid)+'.'); } }
   // aging board members, staff etc handled elsewhere
 }
 function die(p){
@@ -2135,12 +2158,21 @@ function vDyn(){
   return h;
 }
 function skillBars(sk){ return Object.keys(SKILLN).map(k=>`<div class="sk"><span>${SKILLN[k]}</span>${bar(sk[k],20)}<b>${Math.floor(sk[k])}</b></div>`).join(''); }
+function dynastyTree(){
+  const people=Object.values(S.P).filter(p=>p.fam==='dyn'), ids=new Set(people.map(p=>p.id)),seen=new Set(),heir=currentHeir();
+  const node=p=>'<button class="btn xs ghost" style="white-space:normal;text-align:left" data-a="person" data-x="'+p.id+'">'+esc(pname(p))+' · '+(p.alive?age(p)+' yrs':p.born+'–'+(p.died||'?'))+(p.id===S.my.owner?' · CHAIRMAN':p.id===heir?.id?' · HEIR':'')+'</button>';
+  function branch(p){if(seen.has(p.id))return '';seen.add(p.id);const q=S.P[p.spouse];if(q&&ids.has(q.id))seen.add(q.id);const kids=[...new Set([...(p.kids||[]),...(q?.kids||[])])].map(id=>S.P[id]).filter(k=>k&&ids.has(k.id)).sort((a,b)=>a.born-b.born);return '<div style="border-left:1px solid #777;padding:6px 0 6px 10px;margin:4px 0"><div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">'+node(p)+(q?' <span class="dim">+</span> '+node(q):'')+'</div>'+kids.map(branch).join('')+'</div>';}
+  const roots=people.filter(p=>!(p.parents||[]).some(id=>ids.has(id))).sort((a,b)=>a.born-b.born);
+  let html=roots.filter(p=>!S.P[p.spouse]?.parents?.some(id=>ids.has(id))).map(branch).join('');for(const p of people)if(!seen.has(p.id))html+=branch(p);
+  return sec('DYNASTY TREE','<div class="small dim">'+people.filter(p=>p.alive).length+' living · '+people.length+' recorded · click a person for details</div><div style="overflow-x:auto">'+html+'</div>');
+}
 function vFamily(){
   const my=S.my,o=owner(); let h='';
   const heir=currentHeir();
   h+=sec('THE CHAIRMAN',`<div class="staff-h">${face(o,64)}<div class="grow"><div class="big">${esc(pname(o))}</div><div>Age ${age(o)} · Generation ${my.gen} · ${o.traits.map(t=>`<span class="trait" title="${esc(TRAITS[t])}">${t}</span>`).join(' ')}</div><div>Health ${bar(o.hp,100,o.hp<40?'r':o.hp>70?'g':'')} ${Math.round(o.hp)}</div></div></div>${skillBars(o.sk)}<div class="small dim">Skills grow through successful pursuits. Charisma 16+ unlocks an extra agenda slot.</div>
   <div class="ctl">${heir&&age(heir)>=18&&heir.id!==o.spouse?`<button class="btn sm ghost" data-a="abdicate">Hand over to ${esc(heir.fn)}</button>`:''}</div>`);
   h+=familySuccessionPanel();
+  h+=dynastyTree();
   const mem=activeDynastyIds().map(id=>S.P[id]);
   h+=sec('THE FAMILY',mem.map(p=>{ const a=age(p); const isH=heir&&heir.id===p.id; const op=opinion(p); return `<div class="fam ${isH?'heir':''}"><div class="row click" data-a="person" data-x="${p.id}">${face(p,44)}<div class="grow"><b>${esc(pname(p))}</b> ${isH?'<span class="tag t-heir">HEIR</span>':''}<div class="small">${a} · ${p.id===o.spouse?'Spouse':p.parents.includes(o.id)?'Child':'Family'} · <span class="${opCls(op)}">${opWord(op)}</span>${p.player?' · in the academy':''}${p.spouse&&p.id!==o.spouse?' · married to '+esc(S.P[p.spouse].fn):''}</div>${famLine(p)}</div></div>
     ${p.sk&&p.id!==o.spouse?`<div class="mini">${Object.keys(SKILLN).map(k=>`${SKILLN[k].slice(0,3)} <b>${Math.floor(p.sk[k])}</b>`).join(' · ')}</div>`:''}
@@ -5057,6 +5089,7 @@ foundClub=function foundClub(cfg){
   const spouse=newPerson({sex:owner.sex==='m'?'f':'m',ln:owner.ln,age:40,role:'family',fam:'dyn',extra:{sk:{biz:ri(4,12),cha:ri(6,14),cun:ri(4,12),foot:ri(1,8)},hp:85}});
   owner.spouse=spouse.id; spouse.spouse=owner.id; spouse.title='Spouse';
   for(const a of [14,11]){ const k=newPerson({ln:owner.ln,age:a,role:'family',fam:'dyn',parents:[owner.id,spouse.id],extra:{sk:{biz:ri(1,5),cha:ri(1,5),cun:ri(1,5),foot:ri(1,5)},hp:90,edu:null}}); owner.kids.push(k.id); spouse.kids.push(k.id); k.title='Child'; }
+  dynastyFoundingFamily(owner);
   const cf=[0,1].map(()=>{ const p=newPerson({role:'board',club:c.id,age:ri(38,66),amb:pick(['control','profit','glory','community']),extra:{wealth:ri(150,600)*1000}}); p.title='Co-founder & Director'; p.base=10; return p; });
   const mk=(role,title,o={})=>{ const p=newPerson({role,age:ri(35,62),...o}); p.title=title; return p; };
   const mayor=mk('mayor','Mayor of '+town.n,{extra:{stance:pick(['developer','community'])}});

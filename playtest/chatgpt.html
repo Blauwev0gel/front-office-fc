@@ -2152,6 +2152,7 @@ function vFin(){
   const f=my.fin, fc=Object.keys(f).sort((a,b)=>f[b]-f[a]);
   h+=sec('THIS SEASON',`<table class="tbl">${fc.map(k=>`<tr><td>${k}</td><td class="r ${f[k]<0?'bad':'good'}">${money(f[k])}</td></tr>`).join('')}<tr><td><b>Net</b></td><td class="r"><b>${money(sum(Object.values(f)))}</b></td></tr></table>`);
   h+=sec('BUDGETS',`<div class="kv"><span>Transfers</span><b>${money(my.spentT)} of ${money(my.budget.transfer)}</b><span>Projects</span><b>${money(my.spentP||0)} of ${money(my.budget.projects||0)}</b><span>Player wages</span><b>${money(playerWages(c))} of ${money(my.budget.wage)}/wk</b><span>Ticket price</span><b>£${ticketPrice(c).toFixed(2)} (${MANDATES.commercial.tix.opts[my.man.commercial.tix]})</b><span>Shirt sponsor</span><b>${my.sponsor?esc(my.sponsor.name)+' '+money(my.sponsor.wk)+'/wk':'None'}</b><span>Other sponsors</span><b>${money(my.mods.sponX+sum(my.deals||[],d=>d.wk))}/wk</b></div><div class="ctl"><button class="btn sm" data-a="budgetEdit">Adjust budgets</button></div>`);
+  h+=centralDepartmentBudget();
   h+=sec('LOANS',(my.loans.map(l=>`<div>${money(l.bal)} outstanding · ${Math.round((l.rate+my.mods.interest)*100)}% · ${money(l.pay)}/wk</div>`).join('')||'<div class="dim">No bank debt. The bank occasionally offers credit — see Opportunities.</div>')+`<button class="btn sm" data-a="askLoan">Ask the bank for a loan</button>`);
   return h;
 }
@@ -5654,6 +5655,24 @@ function departmentTargetReview(k){
 function departmentInfrastructure(k){
  const h=duFacilities(k);return (h?'<h4>Infrastructure</h4>'+h:'')+(k==='finance'?'<div class="ctl">'+duButton('budgetEdit','','Adjust budgets')+duButton('inject','','Invest personal funds')+duButton('askLoan','','Ask for bank loan')+'</div>':'');
 }
+
+
+/* Central allocation: same live ledger and controls as the department screen. */
+function centralDepartmentBudget(){
+ const m=S.my,w=governanceWeights(),total=m.budget.projects||0,reserve=100-Object.values(w).reduce((a,b)=>a+b,0);
+ const rows=Object.keys(w).map(k=>{
+  const used=m.deptFunds?.year===S.year?(m.deptFunds.spent[k]||0):0;
+  if(k==='ceo'&&!m.unl?.ceo&&!w[k]&&!used)return '';
+  const economy=m.governancePriority?.[k]==='economy',allow=Math.floor(total*w[k]*(economy?.5:1)/100);
+  const opts=Array.from({length:Math.floor((w[k]+reserve)/5)+1},(_,i)=>i*5).map(v=>'<option value="'+v+'" '+(v===w[k]?'selected':'')+'>'+v+'%</option>').join('');
+  return '<tr><td>'+esc(DD(k).n)+(economy?'<div class="small dim">Economy · half allowance</div>':'')+'</td><td><select aria-label="'+esc(DD(k).n)+' project share" data-a="govWeightCentral" data-x="'+k+'">'+opts+'</select></td><td class="r">'+money(allow)+'</td><td class="r">'+money(used)+'</td><td class="r">'+money(governanceAllowance(k))+'</td></tr>';
+ }).join('');
+ return sec('DEPARTMENT PROJECT BUDGETS','<div class="kv"><span>Total project budget</span><b>'+money(total)+'</b><span>Central budget remaining</span><b>'+money(projLeft())+'</b><span>Unallocated share</span><b>'+reserve+'% · '+money(Math.floor(total*reserve/100))+'</b></div><div style="overflow-x:auto"><table class="tbl"><tr><th>Department</th><th>Share</th><th class="r">Limit</th><th class="r">Used</th><th class="r">Left</th></tr>'+rows+'</table></div><div class="small dim">Reduce one share to release funds, then increase another. All changes also apply inside each department. Limits are autonomous project allowances, not payroll or transfers. Existing spending and commitments remain; central cash and project limits still apply.</div>');
+}
+ACT.govWeightCentral=(d,el)=>{
+ if(!setGovernanceWeight(d.x,+el.value)){toast('Allocation exceeds 100%.');render();return;}
+ autosave();render();
+};
 
 </script>
 </body>

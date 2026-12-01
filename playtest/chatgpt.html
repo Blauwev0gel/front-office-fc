@@ -7412,6 +7412,166 @@ function lwReport(){const w=lw();return {rel:Object.keys(w.rel).length,tags:Obje
  const sq=vSquad;vSquad=function(){const h=sq();if(!S.my.lw)return h;const w=lw();if(!w.cliques.length&&!Object.keys(w.mentors).length)return h;return h+lwWorldPanel();};
 })();
 
+
+/* UX 09 — Department Desk.
+ * The departments talk to the chairman about the core of the game: a season briefing from every head,
+ * a transfer desk through each window, monthly department reports and, only where a real lever exists,
+ * a question for the chairman. All content is read from existing state; all levers are existing
+ * mandates, squad needs and academy promotion. */
+function desk(){const m=S.my;const d=m.desk||(m.desk={briefed:{},win:null,last:{},priority:null,stats:{}});d.briefed=d.briefed||{};d.last=d.last||{};d.stats=d.stats||{};return d;}
+function deskStat(k){const s=desk().stats;s[k]=(s[k]||0)+1;}
+function deskMsg(dept,title,lines,o={}){const p=staff(dept);const m={id:uid('m'),kind:'info',from:p?p.id:(o.from||null),dept,title,body:o.body||'',lines:lines.filter(Boolean),t:S.t,y:S.year,w:S.week,read:false,done:true,pri:o.pri||2,category:o.category||'Report',narr:true,desk:true};pushInbox(m);deskStat('reports');return m;}
+function deskAsk(kind,ctx){const msg=queueEvent('deskAsk',{kind,...ctx});if(msg){msg.category='Decision';deskStat('asks');}return msg;}
+function deskWindowBounds(){let s=S.week;while(s>1&&inWindow(s-1))s--;let e=S.week;while(e<SEASON_WEEKS&&inWindow(e+1))e++;return {start:s,end:e};}
+function deskNeedText(n){return POSN[n.pos]+' ('+(n.why==='depth'?'not enough players':n.why==='quality'?'starters below the level we need':n.why==='contract'?'starters out of contract':n.why==='priority'?'your priority':'ageing starters, no successor')+')';}
+function deskFinLine(){const r=financeRisk(),m=S.my;return 'Cash '+money(m.cash)+' · projected weekly '+money(r.net)+' · outlook '+r.level+(Number.isFinite(r.runway)?' · runway ~'+Math.round(r.runway)+' wk':'')+'.';}
+function deskEnvelope(){try{const c=myClub(),m=S.my,r=financeRisk();return recruitmentEnvelope({payroll:playerWages(c),budget:m.budget.wage,net:r.net,revenue:projectedRevenueWeek(),cash:m.cash,reserve:r.reserve,level:r.level});}catch(e){return null;}}
+function deskMarket(need){const c=myClub(),m=S.my,bl=Math.min(m.budget.transfer-(m.spentT||0),Math.max(0,m.cash));let scouted=0,fit=0;const wages=[];
+ for(const id of Object.keys(S.PL)){const p=S.PL[id];if(!p||p.pos!==need.pos||p.club===c.id||p.acad)continue;if(m.org&&p.club&&!(m.org.rep[p.id]&&m.org.rep[p.id].conf>=15))continue;if(p.club&&S.C[p.club]&&S.C[p.club].div<c.div-1)continue;scouted++;
+  if(scoutEst(p)<need.weak+(need.why==='depth'?-4:2)||!willingToJoin(p,c)||askPrice(p,c)>bl)continue;fit++;wages.push(demandWage(p,c));}
+ wages.sort((a,b)=>a-b);return {scouted,fit,wage:wages[0]||null};}
+function deskBlock(need){const m=S.my,c=myClub(),mk=deskMarket(need),u=m.desk&&m.desk.underwrite&&m.desk.underwrite.y===S.year?m.desk.underwrite.amt:0,fr=financeRisk(),budRoom=m.budget.wage-playerWages(c),netRoom=fr.net-Math.ceil(projectedRevenueWeek()*.05)+u;
+ if(!mk.fit)return {mk,A:0,B:0,text:mk.scouted?'None of the '+mk.scouted+' scouted '+POSN[need.pos].toLowerCase()+'s is good enough, willing to come and affordable.':'We have no scouting reports on suitable '+POSN[need.pos].toLowerCase()+'s yet.'};
+ const A=Math.max(0,Math.ceil((mk.wage-budRoom)/50)*50),B=mk.wage>netRoom?Math.ceil(((mk.wage-netRoom)*1.25+50)/50)*50:0;
+ const why=[];if(A)why.push('the wage budget leaves only '+money(Math.max(0,budRoom))+'/wk');if(B)why.push('the club is losing '+money(Math.max(0,-fr.net))+'/wk, so Finance clears '+money(Math.max(0,netRoom))+'/wk');
+ return {mk,A,B,text:mk.fit+' suitable '+POSN[need.pos].toLowerCase()+(mk.fit>1?'s':'')+' found; the cheapest wants '+money(mk.wage)+'/wk.'+(why.length?' Blocked: '+why.join(' and ')+'.':' We can afford him.')};}
+function deskMood(p){const v=p&&characterProfile(p);if(!v)return null;return pname(p)+' — priority: '+v.label.toLowerCase()+', satisfaction '+v.satisfaction+'/100'+(v.satisfaction<40?' (unhappy)':v.satisfaction>=75?' (content)':'')+'.';}
+
+/* ---------- season briefing ---------- */
+function deskSeasonBriefing(){
+ const d=desk(),m=S.my,c=myClub();if(!m||!c||d.briefed[S.year])return;d.briefed[S.year]=S.t;
+ const mgr=staff('manager'),dof=staff('dof'),fin=staff('finance'),yth=staff('youth'),com=staff('commercial');
+ const needs=squadNeeds(c),r=teamRating(c),rank=tableReady(c.div)?S.L[c.div].clubs.map(id=>teamRating(S.C[id]).overall).sort((a,b)=>b-a).indexOf(r.overall)+1:null;
+ const sq=squadPlayers(c),exp=sq.filter(p=>p.con<=1).length,env=deskEnvelope(),left=Math.max(0,m.budget.transfer-(m.spentT||0));
+ const lines=[];
+ lines.push('MANAGER'+(mgr?' · '+pname(mgr):'')+': '+(rank?'On paper we are the '+rank+ord(rank)+' strongest squad in '+DIVN[c.div]+'. ':'')+'Objective set by the board: '+MANDATES.manager.obj.opts[m.man.manager.obj]+'. '+sq.length+' players, '+exp+' in the final year of their contract.');
+ lines.push('DIRECTOR OF FOOTBALL'+(dof?' · '+pname(dof):'')+': '+(needs.length?'Priorities: '+needs.slice(0,3).map(deskNeedText).join('; ')+'.':'No urgent gaps in the squad.')+' Transfer budget '+money(left)+(env?' · room for '+money(env.room)+'/wk in new wages':'')+'. Recruitment focus: '+MANDATES.dof.focus.opts[m.man.dof.focus]+'.');
+ lines.push('FINANCE'+(fin?' · '+pname(fin):'')+': '+deskFinLine()+' Wage budget '+money(m.budget.wage)+'/wk, payroll '+money(playerWages(c))+'/wk.');
+ if(m.org){const ac=acadPlayers(),ready=ac.filter(p=>age(p)>=17).sort((a,b)=>scoutEst(b)-scoutEst(a));lines.push('ACADEMY'+(yth?' · '+pname(yth):'')+': '+ac.length+' players in the academy'+(ready[0]?'; closest to the first team: '+pname(ready[0])+' ('+ready[0].pos+', '+age(ready[0])+')':'')+'. Focus: '+MANDATES.youth.focus.opts[m.man.youth.focus]+'.');}
+ lines.push('COMMERCIAL'+(com?' · '+pname(com):'')+': '+(m.sponsor?'Shirt sponsor: '+m.sponsor.name+'.':'No shirt sponsor yet.')+' Ticket policy: '+MANDATES.commercial.tix.opts[m.man.commercial.tix]+(m.org?' · '+(m.org.pipe?.length||0)+' prospects in the pipeline':'')+'.');
+ deskMsg(mgr?'manager':'dof','Season briefing — '+seasonLabel(S.year),lines,{body:'Your heads of department report before the season. The transfer window '+(inWindow(S.week)?'is open now':'opens soon')+'.',pri:3});
+ if(dof&&inWindow(S.week))deskAsk('summer',{need:needs[0]?needs[0].pos:null});
+}
+
+/* ---------- transfer desk ---------- */
+function deskWindowTick(){
+ const d=desk(),m=S.my,c=myClub(),dof=staff('dof');
+ if(inWindow(S.week)){
+  if(!d.win||d.win.closed){const b=deskWindowBounds(),n=squadNeeds(c)[0];d.win={start:b.start,end:b.end,y:S.year,squad:c.sq.slice(),fees:m.fin['Transfer fees']||0,spent:m.spentT||0,need:n?{pos:n.pos,gap:n.gap,boost:!!(d.priority&&d.priority.y===S.year&&d.priority.pos===n.pos)}:null,seen:c.sq.slice(),closed:false};}
+  const w=d.win,now=c.sq,inn=now.filter(id=>!w.seen.includes(id)),out=w.seen.filter(id=>!now.includes(id));w.seen=now.slice();
+  const last=S.week===w.end,first=S.week===w.start;if(!first&&!last&&!inn.length&&!out.length)return;
+  const needs=squadNeeds(c),left=Math.max(0,m.budget.transfer-(m.spentT||0)),pend=pendingDecisions().filter(x=>['dofSign','bid','shortlist','transferRequest'].includes(x.tpl)).length;
+  const lines=[];
+  for(const id of inn){const p=S.PL[id];if(p)lines.push('IN: '+pname(p)+' ('+p.pos+', '+age(p)+')'+(p.yth&&p.joined===S.year?' — promoted from the academy':p.fee?' — '+money(p.fee):' — free')+' · '+money(p.wage)+'/wk');}
+  for(const id of out){const p=S.PL[id];lines.push('OUT: '+(p?pname(p)+(p.club&&S.C[p.club]?' → '+S.C[p.club].name:' (released)'):'a player'));}
+  const blk=needs.length?deskBlock(needs[0]):null;if(blk&&blk.text)lines.push(blk.text);
+  if(first&&blk&&staff('dof')){if(blk.mk.fit&&(blk.A||blk.B))deskAsk('unblock',{pos:needs[0].pos,tw:blk.mk.wage,A:blk.A,B:blk.B,fit:blk.mk.fit});else if(!blk.mk.fit&&!canOrder('dof','region'))deskAsk('scout',{pos:needs[0].pos,scouted:blk.mk.scouted});}
+  lines.push('Budget left '+money(left)+'.'+(pend?' '+pend+' transfer matter'+(pend>1?'s':'')+' await your decision.':''));
+  lines.push(needs.length?'Still looking: '+needs.slice(0,2).map(deskNeedText).join('; ')+'.':'The squad is complete for now.');
+  if(d.priority&&d.priority.y===S.year)lines.push('Your priority: '+POSN[d.priority.pos]+'.');
+  const title=first?'Transfer window open':last?'Deadline week':'Transfer desk — week '+(S.week-w.start+1)+' of '+(w.end-w.start+1);
+  deskMsg('dof',title,lines,{body:last?'The window closes this week. Anything not done now waits until the next window.':first?'Here is where we stand as the window opens.':'Movement this week:',pri:last?3:2});deskStat('window');
+  return;
+ }
+ if(d.win&&!d.win.closed){const w=d.win;w.closed=true;const now=c.sq,inn=now.filter(id=>!w.squad.includes(id)),out=w.squad.filter(id=>!now.includes(id)),net=(m.fin['Transfer fees']||0)-w.fees;
+  const mgr=staff('manager');let verdict='';
+  if(w.need){const g=squadNeeds(c).find(x=>x.pos===w.need.pos);const met=!g||g.gap<=w.need.gap-3-(w.need.boost?4:0);
+   if(mgr){if(met){addMem(mgr,4,'Got the players I needed',true);verdict=pname(mgr)+' is satisfied: the '+POSN[w.need.pos].toLowerCase()+' problem was addressed.';}
+    else{addMem(mgr,d.priority&&d.priority.pos===w.need.pos?-4:-2,'Reinforcements never came',true);const arr=inn.map(id=>S.PL[id]).filter(p=>p&&p.pos===w.need.pos);verdict=pname(mgr)+' is disappointed: '+(arr.length?arr.map(p=>p.ln).join(' and ')+' arrived, but '+POSN[w.need.pos].toLowerCase()+' is still a weakness.':POSN[w.need.pos].toLowerCase()+' remains a weakness.');}}
+   if(dof)trec(dof,met?'Addressed the '+POSN[w.need.pos].toLowerCase()+' need in the window':'Left the '+POSN[w.need.pos].toLowerCase()+' need unresolved',met?1:-1);}
+  deskMsg('dof','Window closed: '+inn.length+' in, '+out.length+' out',[inn.length?'Arrivals: '+inn.map(id=>S.PL[id]?pname(S.PL[id]):'?').join(', ')+'.':'No arrivals.',out.length?'Departures: '+out.map(id=>S.PL[id]?pname(S.PL[id]):'?').join(', ')+'.':'No departures.','Net transfer balance '+money(net)+'.',verdict].filter(Boolean),{pri:2});
+  if(d.priority&&d.priority.y===S.year)d.priority=null;deskStat('windowClose');}
+}
+
+/* ---------- monthly department reports ---------- */
+function deskReport(k){
+ const m=S.my,c=myClub(),p=staff(k),mood=deskMood(p),lines=[];if(!p)return;
+ if(k==='finance'){const r=financeRisk();lines.push(deskFinLine());lines.push('Payroll '+money(playerWages(c))+'/wk against a budget of '+money(m.budget.wage)+'/wk. Staff '+money(staffWages())+'/wk.');
+  const top=Object.entries(m.fin||{}).filter(e=>e[1]<0).sort((a,b)=>a[1]-b[1]).slice(0,3);if(top.length)lines.push('Largest costs this season: '+top.map(e=>e[0]+' '+money(-e[1])).join(', ')+'.');
+  if(mood)lines.push(mood);deskMsg('finance','Finance report — '+monthName(),lines);
+  if(['pressure','distress'].includes(r.level)&&m.man.finance.stance!=='prudent'&&!boardLocked('finance','stance'))deskAsk('tighten',{});}
+ else if(k==='manager'){const pos=tableReady(c.div)?leaguePos(c.id):null,target=mandateLeagueTarget(),f=c.form.slice(-5),inj=squadPlayers(c).filter(x=>x.inj>0);
+  lines.push((pos?'We are '+pos+ord(pos)+' (target '+target+ord(target)+'). ':'')+'Form: '+(f.join(' ')||'—')+'.');
+  lines.push(inj.length?'Injured: '+inj.slice(0,4).map(x=>x.ln+' ('+x.inj+'w)').join(', ')+'.':'No injuries.');
+  const low=squadPlayers(c).filter(x=>x.mor<35);if(low.length)lines.push('Unsettled: '+low.slice(0,3).map(x=>x.ln).join(', ')+'.');
+  const w=S.my.lw;if(w&&w.cliques.length)lines.push('Dressing room: '+w.cliques.map(q=>q.name+' (morale '+q.mood+')').join(', ')+'.');
+  if(mood)lines.push(mood);deskMsg('manager','Football report — '+monthName(),lines);
+  if(pos&&S.week>=12&&pos>target+4&&m.man.manager.obj==='promotion'&&!boardLocked('manager','obj'))deskAsk('objective',{pos,target});}
+ else if(k==='youth'){if(!m.org)return;const ac=acadPlayers().sort((a,b)=>scoutEst(b)-scoutEst(a)),needs=squadNeeds(c);
+  lines.push(ac.length+' players in the academy. Best prospects: '+(ac.slice(0,3).map(x=>pname(x)+' ('+x.pos+', '+age(x)+', ~'+Math.round(scoutEst(x))+' now / ~'+Math.round(scoutPot(x))+' potential)').join('; ')||'none')+'.');
+  const grads=squadPlayers(c).filter(x=>x.yth&&age(x)<=23);lines.push(grads.length+' academy graduates in the first-team squad; '+grads.filter(x=>(x.sApps||0)>0).length+' have played this season.');
+  if(mood)lines.push(mood);deskMsg('youth','Academy report — '+monthName(),lines);
+  const ready=ac.find(x=>age(x)>=17&&needs.some(n=>n.pos===x.pos&&scoutEst(x)>=n.weak-4));if(ready&&squadPlayers(c).length<25)deskAsk('promote',{pid:ready.id});}
+ else{const sp=m.sponsor,att=avg(m.attHist||[0]);lines.push(sp?'Shirt sponsor '+sp.name+(sp.until?' until '+seasonLabel(sp.until):'')+'.':'No shirt sponsor.');
+  if(m.org)lines.push((m.org.pipe?.length||0)+' commercial prospects in the pipeline.');if(att)lines.push('Average home attendance '+Math.round(att).toLocaleString()+'; supporters '+Math.round(m.sh.fans)+'%.');
+  const ops=staff('ops'),med=staff('medical');if(m.org&&m.org.cond){const cs=Object.entries(m.org.cond).filter(e=>myClub().fac[e[0]]>0);if(cs.length)lines.push('Facilities condition: '+cs.map(e=>(FAC[e[0]]?.n||e[0])+' '+Math.round(e[1])+'%').join(', ')+'.');}
+  if(med)lines.push('Medical: '+squadPlayers(c).filter(x=>x.inj>0).length+' injured.');
+  if(mood)lines.push(mood);deskMsg('commercial','Commercial & operations — '+monthName(),lines);
+  if(!sp&&m.org&&(m.org.pipe?.length||0)===0&&!boardLocked('commercial','spon'))deskAsk('sponsor',{});}
+ desk().last[k]=S.t;
+}
+function monthName(){return ['August','September','October','November','December','January','February','March','April','May','June','July'][Math.min(11,Math.floor((S.week-1)/4))]||'';}
+function deskMonthlyTick(){if(inWindow(S.week)&&S.week<=6)return;const order=['finance','manager','youth','commercial'],k=order[S.week%4],d=desk();if(S.t-(d.last[k]??-99)<4)return;if(!staff(k)&&k!=='commercial')return;deskReport(k);}
+
+/* ---------- chairman's levers ---------- */
+EV.deskAsk={
+ make:c=>{const m=S.my,dof=staff('dof');
+  if(c.kind==='summer'){if(!dof||!inWindow(S.week))return null;const needs=squadNeeds(myClub()),n=needs[0];const ch=[];
+   if(n)ch.push({t:'Make '+POSN[n.pos].toLowerCase()+' the priority',tip:'The DoF concentrates the search there this window.',v:'pos:'+n.pos});
+   if(needs[1])ch.push({t:'Make '+POSN[needs[1].pos].toLowerCase()+' the priority',tip:'The DoF concentrates the search there instead.',v:'pos:'+needs[1].pos});
+   if(m.man.dof.focus!=='proven'&&!boardLocked('dof','focus'))ch.push({t:'Buy proven quality',tip:'Recruitment focus: proven players. Costs more.',v:'focus:proven'});
+   if(m.man.dof.focus!=='potential'&&!boardLocked('dof','focus'))ch.push({t:'Invest in young potential',tip:'Recruitment focus: young potential.',v:'focus:potential'});
+   if(m.man.dof.focus!=='bargain'&&!boardLocked('dof','focus'))ch.push({t:'Keep the money — bargains only',tip:'Recruitment focus: bargain hunting.',v:'focus:bargain'});
+   ch.push({t:'Leave it to '+dof.fn,tip:'Current mandate and priorities stay.',v:'none'});c.opts=ch.map(x=>x.v);
+   return {from:dof.id,dept:'dof',title:'Transfer summer: your direction',body:'"The window is open. '+(n?'Our biggest need is '+deskNeedText(n)+'.':'The squad has no urgent gaps.')+' Budget '+money(Math.max(0,m.budget.transfer-(m.spentT||0)))+'. How do you want me to approach it?"',choices:ch.map(x=>({t:x.t,tip:x.tip})),def:ch.length-1,exp:2,pri:3};}
+  if(c.kind==='unblock'){const p=staff('dof');if(!p)return null;const ch=[],weeks=Math.max(1,SEASON_WEEKS-S.week+1);
+   if(c.A&&c.B)ch.push({t:'Raise the wage budget by '+money(c.A)+'/wk and underwrite '+money(c.B)+'/wk',tip:'Underwriting costs up to '+money(c.B*weeks)+' of your own wealth this season.',v:'both'});
+   else if(c.A)ch.push({t:'Raise the wage budget by '+money(c.A)+'/wk',tip:'The club can afford it, but Finance watches the wage bill.',v:'budget'});
+   else if(c.B)ch.push({t:'Underwrite '+money(c.B)+'/wk from your wealth',tip:'Up to '+money(c.B*weeks)+' this season (your wealth '+money(S.my.wealth||0)+').',v:'underwrite'});
+   if(!boardLocked('dof','sell'))ch.push({t:'Sell before we buy',tip:'Selling policy: cash in on offers.',v:'sell'});ch.push({t:'Work within our means',tip:'Free agents and the academy only.',v:'none'});c.opts=ch.map(x=>x.v);
+   return {from:p.id,dept:'dof',title:'We cannot sign a '+POSN[c.pos].toLowerCase(),body:'"I have '+c.fit+' suitable '+POSN[c.pos].toLowerCase()+(c.fit>1?'s':'')+' on my list. The cheapest wants '+money(c.tw)+'/wk. '+(c.A?'The wage budget does not stretch that far. ':'')+(c.B?'Finance will not clear more wages while we lose money every week. ':'')+'I need your decision."',choices:ch.map(x=>({t:x.t,tip:x.tip})),def:ch.length-1,exp:2,pri:3};}
+  if(c.kind==='scout'){const p=staff('dof');if(!p)return null;const O=ORDERS.region;return {from:p.id,dept:'dof',title:'We do not know the market',body:'"'+(c.scouted?'We have reports on '+c.scouted+' '+POSN[c.pos].toLowerCase()+'s, none of them right for us.':'We have no reports on suitable '+POSN[c.pos].toLowerCase()+'s.')+' A scouting sweep of one region takes '+O.wk+' weeks and costs '+money(O.cost())+'. Without it I can only look at free agents."',
+   choices:[{t:'Scour the north',tip:'Reports arrive over four weeks.'},{t:'Scour the south',tip:'Reports arrive over four weeks.'},{t:'Free agents only',tip:'No cost.'}],def:2,exp:2,pri:2};}
+  if(c.kind==='tighten'){const p=staff('finance');if(!p)return null;const r=financeRisk();return {from:p.id,dept:'finance',title:'Finance asks for a prudent stance',body:'"'+deskFinLine()+' I recommend a prudent financial mandate until the outlook improves."',choices:[{t:'Adopt a prudent stance',tip:'Mandate change: spending authority tightens.'},{t:'Keep the current stance',tip:'Finance may lose confidence.'}],def:1,exp:3,pri:3};}
+  if(c.kind==='objective'){const p=staff('manager');if(!p)return null;return {from:p.id,dept:'manager',title:'Revise the season objective?',body:'"We are '+c.pos+ord(c.pos)+'. Promotion was the target. I would rather be judged on something we can still reach."',choices:[{t:'Revise to a top-half finish',tip:'Mandate change; glory-minded directors grumble.'},{t:'Promotion remains the target',tip:'The manager feels the pressure.'}],def:1,exp:3,pri:3};}
+  if(c.kind==='promote'){const p=S.PL[c.pid],y=staff('youth');if(!p||!p.acad||!y)return null;return {from:y.id,dept:'youth',title:'Promote '+pname(p)+'?',body:'"'+pname(p)+' ('+p.pos+', '+age(p)+', ~'+Math.round(scoutEst(p))+' now, ~'+Math.round(scoutPot(p))+' potential) is ready to train with the first team, where we are short. A first contract would cost about '+money(Math.max(80,Math.round(wageFor(p.ab)*.6/10)*10))+'/wk."',choices:[{t:'Give him a first contract',tip:'He joins the first-team squad.'},{t:'Keep developing him',tip:'He stays in the academy.'}],def:1,exp:3,pri:2};}
+  if(c.kind==='sponsor'){const p=staff('commercial');if(!p)return null;return {from:p.id,dept:'commercial',title:'No sponsor in sight',body:'"We have no shirt sponsor and nothing in the pipeline. Which way do you want me to go?"',choices:[{t:'Local partners',tip:'Smaller deals, community goodwill.'},{t:'Highest bidder',tip:'Bigger money, less loyalty.'},{t:'Leave it to me',tip:'Current strategy.'}],def:2,exp:3,pri:2};}
+  return null;},
+ fx:(i,c)=>{const m=S.my,d=desk();
+  if(c.kind==='summer'){const v=(c.opts||[])[i];if(!v||v==='none')return 'The Director of Football works to the current mandate.';
+   if(v.startsWith('pos:')){d.priority={pos:v.slice(4),y:S.year,until:S.t+8};const dof=staff('dof');if(dof)addMem(dof,1,'Clear direction from the chairman',true);return POSN[d.priority.pos]+' is the priority this window.';}
+   if(v.startsWith('focus:')){if(boardLocked('dof','focus'))return 'The board has locked the recruitment focus.';m.man.dof.focus=v.slice(6);return 'Recruitment focus: '+MANDATES.dof.focus.opts[m.man.dof.focus]+'.';}}
+  if(c.kind==='unblock'){const p=staff('dof'),f=staff('finance'),v=(c.opts||[])[i];if(!v||v==='none'){if(p)addMem(p,-2,'No money to work with',true);return 'The DoF will look at free agents and the academy.';}
+   if(v==='sell'){if(boardLocked('dof','sell'))return 'The board has locked the selling policy.';m.man.dof.sell='sell';return 'The DoF will cash in on offers first.';}
+   if(v==='budget'||v==='both'){m.budget.wage+=c.A;if(f&&m.man.finance.stance==='prudent')addMem(f,-3,'Wage budget raised against advice',true);}
+   if(v==='underwrite'||v==='both'){const cur=d.underwrite&&d.underwrite.y===S.year?d.underwrite.amt:0;d.underwrite={amt:cur+c.B,y:S.year,paid:d.underwrite?.paid||0};addTimeline('The chairman underwrote '+money(c.B)+'/wk of wages from his own pocket.');}
+   if(p)addMem(p,4,'Chairman backed the recruitment',true);
+   const club=myClub(),n=squadNeeds(club).find(x=>x.pos===c.pos);S._ids=S._ids||Object.keys(S.PL);const t=n&&findTargets(club,n)[0];
+   if(!t)return 'The money is there; the DoF will keep searching this window.';const pl=S.PL[t.pid];
+   if(attemptSign(t)&&pl.club===club.id){S.my.winDeals=(S.my.winDeals||0)+1;return pname(pl)+' ('+pl.pos+', '+age(pl)+') signs'+(t.fee?' for '+money(t.fee):' on a free')+' at '+money(t.wage)+'/wk.';}
+   return 'The DoF made an offer for '+pname(pl)+', but the deal did not go through. He will keep trying.';}
+  if(c.kind==='scout'){if(i===2)return 'The DoF will work with free agents.';const why=canOrder('dof','region');if(why)return why;placeOrder('region',i===0?'N':'S');return 'The scouts are on their way.';}
+  if(c.kind==='tighten'){const p=staff('finance');if(i===0){if(boardLocked('finance','stance'))return 'The board has locked the financial stance.';m.man.finance.stance='prudent';if(p)addMem(p,4,'Chairman took my advice');return 'Prudent stance adopted.';}if(p)addMem(p,-3,'Chairman ignored my warning',true);return 'Stance unchanged.';}
+  if(c.kind==='objective'){const p=staff('manager');if(i===0){if(boardLocked('manager','obj'))return 'The board has locked the objective.';m.man.manager.obj='tophalf';if(p)addMem(p,5,'Realistic expectations');for(const id of m.board){const q=S.P[id];if(q?.alive&&q.amb==='glory')addMem(q,-3,'Ambition abandoned',true);}return 'Objective revised to a top-half finish.';}if(p)addMem(p,-2,'Kept an unrealistic target',true);return 'Promotion remains the target.';}
+  if(c.kind==='promote'){const p=S.PL[c.pid],y=staff('youth');if(i===0){if(!p||!p.acad)return 'He is no longer in the academy.';promoteYouth(p);if(y)addMem(y,4,'Chairman backed my graduate',true);return pname(p)+' joins the first team.';}return 'He stays in the academy.';}
+  if(c.kind==='sponsor'){if(i===2)return 'Commercial keeps its current strategy.';if(boardLocked('commercial','spon'))return 'The board has locked sponsor strategy.';m.man.commercial.spon=i===0?'local':'bidder';return 'Sponsor strategy: '+MANDATES.commercial.spon.opts[m.man.commercial.spon]+'.';}
+  return 'Noted.';}
+};
+
+/* ---------- wiring ---------- */
+(function(){
+ const ev=eventsTick;eventsTick=function(){try{deskWindowTick();deskMonthlyTick();}catch(e){console.error(e);narrError(e,{tpl:'desk'});}return ev();};
+ const needs=squadNeeds;squadNeeds=function(c){const out=needs(c);const d=S.my&&S.my.desk;if(!c||!c.mine||!d||!d.priority||d.priority.y!==S.year||!inWindow(S.week))return out;const pr=d.priority.pos;let n=out.find(x=>x.pos===pr);
+  if(n)n.gap+=4;else{const ps=squadPlayers(c).filter(p=>p.pos===pr).sort((a,b)=>b.ab-a.ab);const f=FORMS[(S.P[c.mgr]&&S.P[c.mgr].form)||'4-4-2'];const st=ps.slice(0,f[pr]);out.push({pos:pr,gap:3,why:'priority',weak:st.length?st[st.length-1].ab:20});}return out.sort((a,b)=>b.gap-a.gap);};
+ const q=queueEvent;queueEvent=function(tpl,ctx){if(EV[tpl]&&EV[tpl].w&&inWindow(S.week)&&S.week<=4)return null;return q(tpl,ctx);};
+ const env=recruitmentEnvelope;recruitmentEnvelope=function(input){const d=S.my&&S.my.desk,u=d&&d.underwrite&&d.underwrite.y===S.year?d.underwrite.amt:0;return env(u?{...input,net:input.net+u}:input);};
+ const wf=weeklyFinance;weeklyFinance=function(){const r=wf.apply(this,arguments);const d=S.my&&S.my.desk,u=d&&d.underwrite;if(u&&u.y===S.year){if((S.my.wealth||0)>=u.amt){wealth(-u.amt);book('Owner support',u.amt);u.paid+=u.amt;}else{d.underwrite=null;inform('finance','Owner support ended','The chairman can no longer cover the underwritten wages.',2);}}else if(u&&u.y!==S.year)d.underwrite=null;return r;};
+ const bg=beginGame;beginGame=function(){const r=bg.apply(this,arguments);try{deskSeasonBriefing();render();autosave();}catch(e){console.error(e);}return r;};
+ const agm=finishAGM;finishAGM=function(){const r=agm.apply(this,arguments);try{deskSeasonBriefing();}catch(e){console.error(e);}return r;};
+ const mig=migrate;migrate=function(){mig();if(S.my){desk();if(S.week<=3&&S.my.staff&&staff('dof')&&!desk().briefed[S.year])deskSeasonBriefing();}};
+ const nk=narrCaseKey;narrCaseKey=function(tpl,ctx,m){if(tpl==='deskAsk')return {key:'desk:'+ctx.kind,dom:'department',actors:m&&m.from?[m.from]:[]};return nk(tpl,ctx,m);};
+})();
+
 </script>
 </body>
 </html>

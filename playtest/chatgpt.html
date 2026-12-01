@@ -6635,6 +6635,24 @@ function intriguePanel(k=null){
  const oldRelations=boardRelationships;boardRelationships=function(k){return oldRelations(k)+intriguePanel(k);};
 })();
 
+/* UX 06.6 — unified inbox and initiative readability */
+function deskCategory(m){return m.category||(m.tpl==='plan'?'Proposal':m.kind==='dec'?'Decision':'Report');}
+function deskInbox(filter='all'){
+ const all=S.my.inbox, pending=all.filter(m=>!m.done), unread=all.filter(m=>!m.read), groups=['all','pending','unread','stories'];
+ const visible=all.filter(m=>filter==='all'||filter==='pending'&&!m.done||filter==='unread'&&!m.read||filter==='stories'&&!!m.situation);
+ const ordered=visible.slice().sort((a,b)=>Number(a.done)-Number(b.done)||b.t-a.t);
+ const labels=['All','Decisions','Unread','Stories'],counts=[all.length,pending.length,unread.length,all.filter(m=>m.situation).length];
+ const tabs='<div class="ro-grid">'+groups.map((k,i)=>'<button class="btn '+(filter===k?'':'ghost')+'" data-a="deskFilter" data-x="'+k+'">'+labels[i]+' · '+counts[i]+'</button>').join('')+'</div>';
+ const row=m=>'<div class="small dim" style="padding:4px 8px 0">'+esc(deskCategory(m))+(m.situation?' · Continuing story':'')+'</div>'+msgRow(m);
+ return mhead('CHAIRMAN’S INBOX',pending.length+' decisions · '+unread.length+' unread')+'<div class="mbody">'+tabs+dpPanel('Requires your attention',ordered.filter(m=>!m.done).map(row).join('')||'<div class="small dim">No outstanding decisions in this view.</div>')+dpPanel('Correspondence',ordered.filter(m=>m.done).map(row).join('')||'<div class="small dim">No correspondence in this view.</div>')+'</div>';
+}
+showInbox=function(){openModal(deskInbox('all'));};
+ACT.deskFilter=d=>openModal(deskInbox(d.x));
+(function(){
+ const old=showMsg;showMsg=function(id){const m=S.my.inbox.find(x=>x.id===id);if(!m)return;old(id);};
+ const oldProspects=initiativeProspects;initiativeProspects=function(a){return clamp(oldProspects(a)+.07,.12,.92);};
+})();
+
 </script>
 </body>
 </html>

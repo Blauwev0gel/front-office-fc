@@ -2524,7 +2524,7 @@ function showMenu(){
   <h4>Load</h4>${slots.map(s=>`<button class="choice" data-a="loadSlot" data-x="${s.i}" ${s.info==='empty'?'disabled':''}><b>Slot ${s.i}</b><span>${esc(s.info)}</span></button>`).join('')}<button class="choice" data-a="loadSlot" data-x="auto"><b>Autosave</b><span>Saved every week</span></button>
   <h4>File</h4><div class="ctl"><button class="btn sm" data-a="exportSave">Export save file</button><label class="btn sm">Import<input type="file" id="impf" accept=".json" hidden></label></div>
   <h4>Settings</h4><div class="ctl"><button class="btn sm ${S.opt.quick?'':'on'}" data-a="optQuick" data-x="0">Watch matches</button><button class="btn sm ${S.opt.quick?'on':''}" data-a="optQuick" data-x="1">Results only</button></div>
-  <h4>Game</h4><div class="ctl"><button class="btn sm" data-a="help">How to play</button><button class="btn sm ghost" data-a="newGame">New game</button></div></div>`);
+  <h4>Game · UX 03</h4><div class="ctl"><button class="btn sm" data-a="help">How to play</button><button class="btn sm ghost" data-a="newGame">New game</button></div></div>`);
   const f=$('#impf'); if(f) f.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>{ try{ loadState(JSON.parse(rd.result)); closeModal(); toast('Save imported.'); }catch(err){ toast('Could not read that file.'); } }; rd.readAsText(file); };
 }
 function saveLabel(){ return myClub().name+' · '+seasonLabel(S.year)+' wk '+S.week+' · '+DIVN[myClub().div]; }
@@ -3733,34 +3733,8 @@ function vStaff(){
   }
   return h;
 }
-function showDept(k){
-  UI.dept=k; const my=S.my, D=DD(k), d=OD(k), s=staff(k); const lvl=d?d.lvl:1;
-  let h=mhead(D.n.toUpperCase(),(d?ORGLV[lvl]+' · ':'')+money(deptCost(k))+'/wk');
-  h+=`<div class="mbody"><p class="small">${esc(D.resp)}</p>`;
-  h+=departmentAttention(k);
-  if(k==='dof') h+=dofBoardReport();
-  h+=`<h4>Leadership</h4>`;
-  if(s){ const o=opinion(s); const ph=PHIL[k]; h+=`<div class="staff-h click" data-a="person" data-x="${s.id}">${face(s,48)}<div class="grow"><b>${esc(pname(s))}</b> <span class="dim">${D.head}, ${age(s)}</span><div class="small">Skill ${s.skill} · ${s.traits.join(', ')} · <span class="${opCls(o)}">${opWord(o)}</span></div>${ph?`<div class="small dim">Believes in: ${MANDATES[k][ph.key].opts[s.phil]||'—'}</div>`:''}</div></div>`; }
-  else h+=`<div class="bad">No ${D.head}.</div>`;
-  if(MANDATES[k]&&my.man[k]) for(const key in MANDATES[k]){ const M=MANDATES[k][key]; const locked=k==='commercial'&&key==='tix'&&my.tixLock>S.t; h+=`<label class="sel"><span>${M.label}</span><select data-a="mandate" data-x="${k}" data-y="${key}" ${locked?'disabled':''}>${Object.entries(M.opts).map(([v,n])=>`<option value="${v}" ${my.man[k][key]===v?'selected':''}>${n}</option>`).join('')}</select></label>`; }
-  if(my.auto[k]) h+=`<div class="ctl"><button class="btn sm ${my.auto[k]==='free'?'on':''}" data-a="auto" data-x="${k}" data-y="free">Free hand</button><button class="btn sm ${my.auto[k]==='consult'?'on':''}" data-a="auto" data-x="${k}" data-y="consult">Consult me</button></div>`;
-  h+=`<div class="ctl"><button class="btn sm" data-a="hire" data-x="${k}">${s?'Replace':'Appoint'} ${D.head}</button>${s?`<button class="btn sm ghost" data-a="pact" data-x="sack" data-y="${s.id}">Dismiss</button>`:''}</div>`;
-  h+=departmentMandateResources(k);
-  if(d){
-    const es=emps(k);
-    h+=`<h4>The team (${es.length}/${wantedSpecs(k).length})</h4>`+(es.map(p=>{ const o=opinion(p); let x=''; if(p.spec==='Scout') x=' · '+REGN[p.reg||'N']+((p.hits||p.miss)?' · '+(p.hits||0)+' right, '+(p.miss||0)+' wrong':''); if(p.spec==='Youth Coach'){ const g=Object.keys(my.org.coach).find(g=>my.org.coach[g]===p.id); if(g) x=' · '+g; } return `<div class="row click" data-a="person" data-x="${p.id}">${face(p,26)}<div class="grow"><b>${esc(pname(p))}</b> <span class="dim small">${p.spec}, ${age(p)}</span><div class="small">Skill ${p.skill} · ${money(p.wage)}/wk · <span class="${opCls(o)}">${opWord(o)}</span>${x}</div></div></div>`; }).join('')||'<div class="dim small">Nobody yet.</div>')+`<div class="small dim">${s?pname(s)+' recruits':'The head recruits'} within the department's structure. Staff skill is capped at ${ORGCAP[lvl]} at this level.</div>`;
-  }
-  const act=deptActivities(k); if(act.length) h+=`<h4>What they are doing</h4>`+act.map(a=>`<div class="small">• ${esc(a)}</div>`).join('');
-  const iss=deptIssues(k); if(iss.length) h+=`<h4>Problems & opportunities</h4>`+iss.map(a=>`<div class="small warn">⚠ ${esc(a)}</div>`).join('');
-  h+=`<h4>Performance</h4><div class="small">${esc(deptPerf(k))}</div>`;
-  h+=departmentTargetReview(k);
-  if(d&&d.hist.length) h+=d.hist.slice(0,6).map(x=>`<div class="small dim">${seasonLabel(x.y)} · ${ORGLV[x.lvl]} · ${esc(x.head)} · ${esc(x.t)}</div>`).join('');
-  if(d){ h+=`<h4>Structure</h4><div class="ladder">${ORGLV.map((n,i)=>`<div class="${i<=lvl?'on':''}"><b>${n}</b> <span class="small">${i?'up to '+ORGMAX[i]+' staff, skill ≤'+ORGCAP[i]+(ORGSETUP[i]?', setup '+money(ORGSETUP[i]):'')+(ORGTIER[i]?', needs '+TIERS[ORGTIER[i]].n:''):''}</span></div>`).join('')}</div><div class="ctl">${lvl<4?`<button class="btn sm" data-a="deptLvl" data-x="${k}" data-y="${lvl+1}">Develop to ${ORGLV[lvl+1]}</button>`:''}${lvl>(k==='manager'?1:0)?`<button class="btn sm ghost" data-a="deptLvl" data-x="${k}" data-y="${lvl-1}">Scale back</button>`:''}</div>`; }
-  h+=departmentInfrastructure(k);
-  h+=governanceRelationsHTML(k);
-  if(d&&d.log.length) h+=`<h4>Department diary</h4>`+d.log.slice(0,10).map(l=>`<div class="small"><span class="dim">${l.w}/${String(l.y).slice(2)}</span> ${esc(l.t)}</div>`).join('');
-  h+='</div>'; openModal(h);
-}
+function showDept(k){showDepartmentPage(k);}
+
 function vAcademy(){
   const my=S.my,org=my.org,c=myClub(),y=staff('youth'); let h='';
   const gs=groupsOn();
@@ -4427,7 +4401,7 @@ function vOrgHome(){
   const my=S.my;
   const room=my.log.slice(0,8).map(l=>{ const s=my.staff[l.dept]&&S.P[my.staff[l.dept]]; return `<div class="log">${s?face(s,20):'<span class="ph sm"></span>'}<div><span class="tag t-${l.dept}">${esc(DEPTN[l.dept]||'')}</span> ${esc(l.txt)} <span class="dim small">wk ${l.w}</span></div></div>`; }).join('');
   if(UI.departmentPage&&orgKeys().includes(UI.departmentPage))return departmentPageHTML(UI.departmentPage);
-  return (room?`<details class="panel fold"><summary><h3>THE STAFF ROOM<span class="h3x">latest ${Math.min(8,my.log.length)}</span></h3></summary>${room}</details>`:'')+vStaff();
+  return '<div class="small dim" style="text-align:right">WORKSPACES · UX 03</div>'+(room?`<details class="panel fold"><summary><h3>THE STAFF ROOM<span class="h3x">latest ${Math.min(8,my.log.length)}</span></h3></summary>${room}</details>`:'')+vStaff();
 }
 
 /* ---------- HOME: football first, then what needs you, then the season, then your moves ---------- */
@@ -5805,7 +5779,7 @@ function dpContent(k,t){
 }
 function departmentPageHTML(k){
  const t=dpTab(k),D=DD(k),d=OD(k),head=staff(k),tabs=DP_TABS[k]||DP_TABS.ceo;
- return '<div class="dp-workspace"><div class="dp-breadcrumb"><button class="btn sm ghost" data-a="departmentBack">‹ Organisation</button><select aria-label="Department" data-a="departmentSwitch">'+orgKeys().map(v=>'<option value="'+v+'" '+(v===k?'selected':'')+'>'+esc(DD(v).n)+'</option>').join('')+'</select></div><div class="dp-header"><div><small>CLUB / ORGANISATION</small><h2>'+esc(k==='dof'?'Recruitment Office':D.n)+'</h2><div class="small dim">'+esc(d?ORGLV[d.lvl]:'Executive')+' · '+money(deptCost(k))+'/wk</div></div>'+(head?face(head,44):'')+'</div><div class="subtabs dp-tabs">'+tabs.map(([v,n])=>'<button class="'+(v===t?'on':'')+'" data-a="departmentTab" data-x="'+v+'" aria-pressed="'+(v===t)+'">'+esc(n)+'</button>').join('')+'</div><div class="dp-content">'+dpContent(k,t)+'</div></div>';
+ return '<div class="dp-workspace"><div class="dp-breadcrumb"><button class="btn sm ghost" data-a="departmentBack">‹ Organisation</button><select aria-label="Department" data-a="departmentSwitch">'+orgKeys().map(v=>'<option value="'+v+'" '+(v===k?'selected':'')+'>'+esc(DD(v).n)+'</option>').join('')+'</select></div><div class="dp-header"><div><small>CLUB / ORGANISATION · UX 03</small><h2>'+esc(k==='dof'?'Recruitment Office':D.n)+'</h2><div class="small dim">'+esc(d?ORGLV[d.lvl]:'Executive')+' · '+money(deptCost(k))+'/wk</div></div>'+(head?face(head,44):'')+'</div><div class="subtabs dp-tabs">'+tabs.map(([v,n])=>'<button class="'+(v===t?'on':'')+'" data-a="departmentTab" data-x="'+v+'" aria-pressed="'+(v===t)+'">'+esc(n)+'</button>').join('')+'</div><div class="dp-content">'+dpContent(k,t)+'</div></div>';
 }
 function showDepartmentPage(k,reset=false){if(!orgKeys().includes(k))return;const changed=UI.departmentPage!==k||UI.tab!=='club';UI.departmentPage=k;UI.dept=k;UI.tab='club';UI.sub.club='staff';if(changed||reset)UI.departmentTab='overview';closeModal();if(changed||reset)window.scrollTo(0,0);render();}
 showDept=function(k){showDepartmentPage(k);};

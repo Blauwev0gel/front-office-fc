@@ -1108,7 +1108,8 @@ function squadNeeds(c){
 function findTargets(c,need){
   const my=S.my, focus=dofFocus();
   const budgetLeft=Math.min(my.budget.transfer-my.spentT,Math.max(0,my.cash));
-  const wageRoom=c.mine?recruitmentPolicy().room:my.budget.wage-playerWages(c);
+  const envelope=c.mine?recruitmentPolicy():null;
+  const wageRoom=envelope?envelope.room:my.budget.wage-playerWages(c);
   const out=[];
   for(const id of S._ids){
     const p=S.PL[id]; if(p.pos!==need.pos) continue; if(p.club===c.id||p.acad) continue; if(S.my.org&&p.club&&!(S.my.org.rep[p.id]&&S.my.org.rep[p.id].conf>=15)) continue;
@@ -1116,7 +1117,7 @@ function findTargets(c,need){
     const est=scoutEst(p); if(est<need.weak+(need.why==='depth'?-4:2)) continue;
     if(!willingToJoin(p,c)) continue;
     const fee=askPrice(p,c); if(fee>budgetLeft) continue; if(planHas('books')&&fee>Math.max(15000,budgetLeft*0.3)) continue;
-    const wage=demandWage(p,c); if(wage>wageRoom||(c.mine&&!recruitmentAllows(wage,fee))) continue;
+    const wage=demandWage(p,c); if(wage>wageRoom||(envelope&&!recruitmentAllows(wage,fee,envelope))) continue;
     const a=age(p); let sc=est-fee/Math.max(20000,budgetLeft)*6;
     if(!p.club&&!(S.my.org&&S.my.org.rep[p.id])) sc-=3;
     if(focus==='potential'){ sc+=a<=23?(scoutPot(p)-est)*0.4:a>28?-6:0; }
@@ -6738,15 +6739,15 @@ function recruitmentEnvelope(input){
  const buffer=Math.max(0,Math.ceil(revenue*.05));
  const room=Math.max(0,Math.floor(Math.min(budget-payroll,net-buffer)));
  const feeRoom=Math.max(0,Math.floor(cash-reserve));
- return {room,feeRoom,ceiling:payroll+room,buffer,mode:stressed?'recovery':room===0?'freeze':'controlled'};
+ return {room,feeRoom,reserve,ceiling:payroll+room,buffer,mode:stressed?'recovery':room===0?'freeze':'controlled'};
 }
 function recruitmentPolicy(){
  const r=financeRisk(),m=S.my;
  return recruitmentEnvelope({payroll:playerWages(myClub()),budget:m.budget.wage,net:r.net,revenue:projectedRevenueWeek(),cash:m.cash,reserve:r.reserve,level:r.level});
 }
-function recruitmentAllows(wage,fee=0){
- const p=recruitmentPolicy(),m=S.my;
- return Number.isFinite(wage)&&wage>=0&&Number.isFinite(fee)&&fee>=0&&wage<=p.room&&fee<=Math.min(p.feeRoom,Math.max(0,m.budget.transfer-m.spentT))&&m.cash-fee-wage*4>=financeRisk().reserve;
+function recruitmentAllows(wage,fee=0,p=recruitmentPolicy()){
+ const m=S.my;
+ return Number.isFinite(wage)&&wage>=0&&Number.isFinite(fee)&&fee>=0&&wage<=p.room&&fee<=Math.min(p.feeRoom,Math.max(0,m.budget.transfer-m.spentT))&&m.cash-fee-wage*4>=p.reserve;
 }
 (function(){
  const sign=attemptSign;attemptSign=function(t){

@@ -3338,7 +3338,7 @@ function scoutWeekly(){
   sc.forEach((s,i)=>{
     if(!s.reg) s.reg=REGS[i%4];
     if(!s.asg||S.week%4===1){ const n=needs[i]; s.asg=n?{t:'need',pos:n.pos}:{t:(my.man.dof.focus==='potential'||i%3===2)?'youth':'region'}; }
-    const pool=scoutPool(s); const n=Math.max(1,Math.round((2+Math.floor(s.skill/6))*busyFactor('dof')));
+    const pool=scoutPool(s); const n=Math.max(1,Math.round((2+Math.floor(s.skill/6))*busyFactor('dof')*(1+governanceCooperation('dof')*0.2)));
     for(let j=0;j<n&&pool.length;j++) fileReport(pool.splice(ri(0,pool.length-1),1)[0],s);
   });
   const td=staff('dof');
@@ -3454,7 +3454,7 @@ function medDuration(){ return clamp(1-pw('medical','Club Doctor')*0.3-effective
 function medicalWeekly(){
   const my=S.my, c=myClub(); const f=my.man.medical?my.man.medical.focus:'prevention';
   const inj=squadPlayers(c).filter(p=>p.inj>0); my.org.kpi.injWk=(my.org.kpi.injWk||0)+inj.length;
-  const ch=0.1+pw('medical','Physio')*0.22+(f==='recovery'?0.08:f==='availability'?0.15:0)+(my.mods.rehab||0);
+  const ch=clamp(0.1+pw('medical','Physio')*0.22+(f==='recovery'?0.08:f==='availability'?0.15:0)+(my.mods.rehab||0)+governanceCooperation('medical')*0.06,0.02,0.85);
   for(const p of inj) if(p.inj>1&&chance(ch)) p.inj--;
   const star=inj.filter(p=>p.inj>=2&&p.inj<=4).sort((a,b)=>b.ab-a.ab)[0];
   if(star&&staff('manager')&&staff('medical')&&star.ab>=avg(squadPlayers(c),p=>p.ab)+3&&!evOnCd('rush')&&chance(0.25)){ queueEvent('rushBack',{pid:star.id}); setCd('rush',12); }
@@ -5477,7 +5477,7 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 /* D02: departmental discretionary allocations and unified workload. */
 (function(){
  const weights={manager:20,dof:20,youth:20,medical:10,commercial:10,finance:5,ops:10,community:5,ceo:0};
- function ledger(){const m=S.my;if(!m.deptFunds||m.deptFunds.year!==S.year)m.deptFunds={year:S.year,spent:{},weights:{...weights}};return m.deptFunds;}
+ function ledger(){const m=S.my;if(!m.deptFunds||m.deptFunds.year!==S.year)m.deptFunds={year:S.year,spent:{},weights:{...weights,...m.governanceWeights}};return m.deptFunds;}
  function allowance(k){const l=ledger();return Math.floor((S.my.budget.projects||0)*(l.weights[k]||0)*(S.my.governancePriority?.[k]==='economy'?0.5:1)/100);}
  function remaining(k){return Math.max(0,allowance(k)-(ledger().spent[k]||0));}
  function charge(k,n){if(n>0){const l=ledger();l.spent[k]=(l.spent[k]||0)+n;}}
@@ -5520,7 +5520,7 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 })();
 
 /* Integrated governance: mandate-led selection, cross-department dependencies and measurable reviews. */
-function governanceAllowance(k){const m=S.my,l=m.deptFunds;const defaults={manager:20,dof:20,youth:20,medical:10,commercial:10,finance:5,ops:10,community:5,ceo:0};const w=l?.year===S.year?l.weights:defaults;const factor=m.governancePriority?.[k]==='economy'?0.5:1;return Math.max(0,Math.floor((m.budget.projects||0)*(w[k]||0)*factor/100)-(l?.year===S.year?(l.spent[k]||0):0));}
+function governanceAllowance(k){const m=S.my,l=m.deptFunds;const defaults={manager:20,dof:20,youth:20,medical:10,commercial:10,finance:5,ops:10,community:5,ceo:0};const w=l?.year===S.year?l.weights:{...defaults,...m.governanceWeights};const factor=m.governancePriority?.[k]==='economy'?0.5:1;return Math.max(0,Math.floor((m.budget.projects||0)*(w[k]||0)*factor/100)-(l?.year===S.year?(l.spent[k]||0):0));}
 function governancePlan(r,options){
  const m=S.my, o=m.org, c=myClub(), mandate=m.man[r]||{};if(!o)return options[0];
  const priority=m.governancePriority?.[r]||'balanced';
@@ -5531,15 +5531,43 @@ function governancePlan(r,options){
  const old=staffWeekly;
  staffWeekly=function(){const result=old();if(!S.my.org||S.week%4!==0)return result;
  const m=S.my,o=m.org,c=myClub();m.governanceHistory=m.governanceHistory||{};
- const metrics={manager:[['Squad cohesion',c.coh,65],['League position',leaguePos(c.id),10,true]],dof:[['Scouting reports',Object.keys(o.rep).length,30]],youth:[['Academy players',acadPlayers().length,8]],medical:[['Injury weeks per week',(o.kpi.injWk||0)/Math.max(1,S.week),1.6,true]],commercial:[['Sponsor pipeline',o.pipe.length,2]],finance:[['Projected weekly balance',projectedWeekly(),0]],ops:[['Facility condition',avg(Object.keys(FAC).filter(f=>c.fac[f]>0),f=>o.cond[f]),70]],community:[['School links',o.links.schools,20]]};
+ const metrics={manager:[['Squad cohesion',c.coh,65],['League position',leaguePos(c.id),mandateLeagueTarget(),true]],dof:[['Scouting reports',Object.keys(o.rep).length,Math.min(120,12+emps('dof','Scout').length*18)]],youth:[['Academy players',acadPlayers().length,groupsOn().length?Math.min(24,groupsOn().reduce((n,g)=>n+g.size,0)):0]],medical:[['Injury weeks per week',(o.kpi.injWk||0)/Math.max(1,S.week),m.man.medical?.focus==='prevention'?1.4:1.6,true]],commercial:[['Sponsor pipeline',o.pipe.length,2]],finance:[['Projected weekly balance',projectedWeekly(),0]],ops:[['Facility condition',avg(Object.keys(FAC).filter(f=>c.fac[f]>0),f=>o.cond[f]),m.man.ops?.focus==='maintain'?80:65]],community:[['School links',o.links.schools,20]]};
  for(const k of Object.keys(metrics)){if(!OD(k)?.lvl)continue;const rows=m.governanceHistory[k]||(m.governanceHistory[k]=[]);rows.push({year:S.year,week:S.week,metrics:metrics[k].map(([name,value,target,lower])=>({name,value:Math.round(value*10)/10,target,met:lower?value<=target:value>=target}))});if(rows.length>52)rows.shift();}
  if(staff('manager')&&staff('medical')&&(o.kpi.injWk||0)>S.week*1.6&&c.coh<65)dlog('manager','Medical and coaching staff are reviewing availability and training priorities.');
  if(staff('dof')&&staff('youth')&&m.man.manager?.obj==='youth'&&acadPlayers().length<8)dlog('dof','Academy pathway is thin; recruitment and youth staff need to coordinate.');
  return result;};
  const oldShow=showDept;
- showDept=function(k){oldShow(k);const b=document.querySelector('.mbody');if(!b)return;const priority=S.my.governancePriority?.[k]||'balanced';b.insertAdjacentHTML('afterbegin','<label class="sel"><span>Investment priority</span><select data-a="govPriority" data-x="'+k+'">'+['balanced','economy','development'].map(v=>'<option '+(v===priority?'selected':'')+' value="'+v+'">'+({balanced:'Balanced',economy:'Economy — half discretionary allowance',development:'Development — prioritise longer projects'}[v])+'</option>').join('')+'</select></label>');const row=S.my.governanceHistory?.[k]?.at(-1);if(row)b.insertAdjacentHTML('beforeend','<h4>Performance against targets</h4>'+row.metrics.map(v=>'<div class="small">'+esc(v.name)+': '+v.value+' / '+v.target+' <span class="'+(v.met?'good':'warn')+'">'+(v.met?'On target':'Below target')+'</span></div>').join(''));};
+ showDept=function(k){oldShow(k);const b=document.querySelector('.mbody');if(!b)return;const priority=S.my.governancePriority?.[k]||'balanced';b.insertAdjacentHTML('afterbegin',governanceControls(k)+'<label class="sel"><span>Investment priority</span><select data-a="govPriority" data-x="'+k+'">'+['balanced','economy','development'].map(v=>'<option '+(v===priority?'selected':'')+' value="'+v+'">'+({balanced:'Balanced',economy:'Economy — half discretionary allowance',development:'Development — prioritise longer projects'}[v])+'</option>').join('')+'</select></label>');const row=S.my.governanceHistory?.[k]?.at(-1);if(row)b.insertAdjacentHTML('beforeend','<h4>Performance against targets</h4>'+row.metrics.map(v=>'<div class="small">'+esc(v.name)+': '+v.value+' / '+v.target+' <span class="'+(v.met?'good':'warn')+'">'+(v.met?'On target':'Below target')+'</span></div>').join(''));};
  ACT.govPriority=(d,el)=>{if(!['balanced','economy','development'].includes(el.value))return;S.my.governancePriority=S.my.governancePriority||{};S.my.governancePriority[d.x]=el.value;autosave();showDept(d.x);};
 })();
+
+
+/* Governance: owner-set discretionary allocation and operational cooperation. */
+function mandateLeagueTarget(){const n=S.L[myClub().div].clubs.length;return ({promotion:Math.min(3,n),tophalf:Math.ceil(n/2),survive:Math.max(1,n-3),youth:Math.ceil(n*0.75)})[S.my.man.manager.obj]||Math.ceil(n/2);}
+function governanceCooperation(k){
+ const m=S.my;if(!staff('manager')||!staff(k))return 0;
+ if(k==='dof')return clamp((m.friction||0)/40,-1,1);
+ if(k==='medical'){
+   const f=m.man.medical?.focus||'prevention',objective=m.man.manager.obj;
+   return f==='availability'&&objective==='promotion'?-0.5:f==='recovery'&&objective==='youth'?0.75:0.25;
+ }
+ return 0;
+}
+const GOV_WEIGHTS={manager:20,dof:20,youth:20,medical:10,commercial:10,finance:5,ops:10,community:5,ceo:0};
+function governanceWeights(){return {...GOV_WEIGHTS,...S.my.governanceWeights};}
+function setGovernanceWeight(k,v){
+ const w=governanceWeights();if(!(k in w)||!Number.isInteger(v)||v<0||v>100||v%5)return false;
+ w[k]=v;if(Object.values(w).reduce((a,b)=>a+b,0)>100)return false;
+ S.my.governanceWeights=w;if(S.my.deptFunds?.year===S.year)S.my.deptFunds.weights={...w};return true;
+}
+function governanceControls(k){
+ const w=governanceWeights();if(!(k in w))return '';
+ const reserve=100-Object.values(w).reduce((a,b)=>a+b,0),max=w[k]+reserve;
+ const options=Array.from({length:Math.floor(max/5)+1},(_,i)=>i*5).map(v=>'<option value="'+v+'" '+(v===w[k]?'selected':'')+'>'+v+'%</option>').join('');
+ const co=governanceCooperation(k);
+ return '<label class="sel"><span>Share of project budget</span><select data-a="govWeight" data-x="'+k+'">'+options+'</select></label><div class="small dim">Unallocated central share: '+reserve+'%. Reduce another department’s share to release more. Existing commitments are unaffected.</div>'+((k==='dof'||k==='medical')?'<div class="small">Cooperation with coaching: '+(co<0?'strained':co>0?'aligned':'neutral')+' — affects '+(k==='dof'?'scouting output':'injury recovery')+'.</div>':'');
+}
+ACT.govWeight=(d,el)=>{if(setGovernanceWeight(d.x,+el.value)){autosave();showDept(d.x);}else toast('Allocation exceeds 100%.');};
 
 </script>
 </body>

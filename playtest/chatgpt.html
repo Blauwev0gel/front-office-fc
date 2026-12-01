@@ -6227,7 +6227,7 @@ function situationTick(){
  let emitted=false;const records=Object.entries(state.records).sort((a,b)=>b[1].severity-a[1].severity||a[1].first-b[1].first||a[0].localeCompare(b[0]));
  for(const [key,s] of records){
   if(s.phase==='resolved')continue;
-  if(!active.has(key)){s.missing=(s.missing||0)+1;if(s.missing>=2&&!emitted){if(s.phase!=='observed'){situationNote(s,'Follow-up: '+s.title,'The original trigger has been absent for two consecutive reviews. The issue is no longer active.','Follow-up');closeThread('situation_'+s.id,'Original trigger has cleared.');emitted=true;}s.phase='resolved';s.last=S.t;}continue;}
+  if(!active.has(key)){s.streak=0;s.missing=(s.missing||0)+1;if(s.missing>=2&&(!emitted||s.phase==='observed')){if(s.phase!=='observed'){situationNote(s,'Follow-up: '+s.title,'The original trigger has been absent for two consecutive reviews. The issue is no longer active.','Follow-up');closeThread('situation_'+s.id,'Original trigger has cleared.');emitted=true;}const msg=S.my.inbox.find(x=>x.id===s.message&&!x.done);if(msg){msg.done=true;msg.chosen=msg.def;msg.auto=true;msg.result='The original circumstances have cleared. No decision was applied.';}s.phase='resolved';s.last=S.t;}continue;}
   if(emitted)continue;
   if(s.phase==='observed'&&s.streak>=2){situationNote(s,s.title,s.evidence+' This has persisted across two weekly reviews.','Report',2);thread('situation_'+s.id,s.title,s.evidence,s.actors);s.phase='reported';s.last=S.t;emitted=true;}
   else if(s.phase==='reported'&&S.t-s.last>=2&&pendingDecisions().length<5){

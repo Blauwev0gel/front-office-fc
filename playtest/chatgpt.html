@@ -6958,6 +6958,7 @@ function narrStat(k,v=1){const s=narr().stats;s[k]=(s[k]||0)+v;}
 /* ---------- cases ---------- */
 function narrCaseKey(tpl,ctx,m){
  ctx=ctx||{};
+ if(tpl==='lwBeat')return {key:ctx.case||('lw:'+ctx.act),dom:ctx.dom||'world',actors:(ctx.actors||[]).filter(id=>S.P[id])};
  if(tpl==='situationDecision'){const s=S.my.situationState?.records?.[ctx.key];if(s){if(s.link)return {key:'link:'+s.link,dom:'governance',actors:s.actors.slice()};if(s.kind==='results')return {key:'mgr:'+s.actors[0],dom:'football',actors:s.actors.slice()};return {key:'sit:'+s.kind+':'+s.actors[0],dom:s.kind,actors:s.actors.slice()};}}
  if(tpl==='clash'||tpl==='clashYouth'||tpl==='govDispute'){const link=tpl==='clash'?'recruitment':tpl==='clashYouth'?'pathway':ctx.link,l=GOV_LINKS[link];return {key:'link:'+link,dom:'governance',actors:l?[staff(l.a)?.id,staff(l.b)?.id].filter(Boolean):[]};}
  if(tpl==='intrigueDemand'||tpl==='narrLeak'){const q=intrigueRecords().find(x=>x.id===ctx.id);return {key:'bloc:'+(q?q.kind+':'+q.goal:ctx.id),dom:'politics',actors:q?q.actors.slice():[]};}
@@ -7114,7 +7115,7 @@ function narrReport(){const n=narr();return {cases:Object.keys(n.cases).length,s
   if(!pending||!m.done)return result;
   const cs=m.caseKey?n.cases[m.caseKey]:null,silent=!!n._expiring,choice=m.choices&&m.choices[m.chosen]?m.choices[m.chosen].t:null;
   if(cs)narrHistory(cs,{title:m.title,choice:silent?'No reply':choice,silent,result:(m.result||'').slice(0,160)});
-  if(silent&&NARR_PERSONAL.has(m.tpl)){
+  if(silent&&(NARR_PERSONAL.has(m.tpl)||(m.tpl==='lwBeat'&&m.ctx&&m.ctx.personal))){
    const ps=narrActorsAlive(cs?cs.actors:[m.from]);
    if(ps.length){for(const p of ps){addMem(p,p.traits.includes('Proud')?-6:p.traits.includes('Loyal')?-2:-4,'The chairman never answered me',true);characterTrust(p,-3,'silence');}
     narrNote('No reply: '+m.title,ps.map(pname).join(' and ')+(ps.length>1?' were':' was')+' left waiting for an answer that never came. '+(ps.some(p=>p.traits.includes('Proud'))?'Pride has been wounded. ':'')+'What happened by default: '+(m.result||'nothing changed.'),{from:ps[0].id,dept:m.dept,situation:m.situation||null});
@@ -7149,6 +7150,266 @@ function narrReport(){const n=narr();return {cases:Object.keys(n.cases).length,s
   return wkFx(i,c);};
  const oldLegend=legendPerson;legendPerson=function(pl,L){const p=oldLegend(pl,L);const h=S.my.narr?.her?.[pl.id];if(p&&h&&h.bond>=2)addPerm(p,10,'The chairman looked after my family');return p;};
  const oldMigrate=migrate;migrate=function(){oldMigrate();if(S.my)narr();};
+})();
+
+
+/* UX 08 — Living World: character agency engine.
+ * Characters (staff, players, directors, town figures, rival chairmen, exiles, legends) hold
+ * relationships with EACH OTHER, derive drives from simulated state and act on their own each week.
+ * Actions change the world (relationships, morale, development, governance, press, transfers) and
+ * produce facts. The chairman learns of a fact when it is public, reported by the club, or reaches
+ * him through a source; only matters that touch the club become correspondence, paced by the
+ * Narrative Director. Existing decision templates are reused with real causes wherever they exist. */
+function lw(){const m=S.my;const w=m.lw||(m.lw={rel:{},log:[],cliques:[],mentors:{},promises:{},interest:{},cd:{},serial:0,lastTick:-1,stats:{}});
+ for(const k of ['rel','mentors','promises','interest','cd','stats'])w[k]=w[k]||{};w.log=w.log||[];w.cliques=w.cliques||[];return w;}
+function lwE(id){return (id&&(S.P[id]||S.PL[id]))||null;}
+function lwN(id){const e=lwE(id);return e?pname(e):'—';}
+function lwStat(k){const s=lw().stats;s[k]=(s[k]||0)+1;}
+function lwKey(a,b){return a<b?a+'|'+b:b+'|'+a;}
+function lwTraits(e){return e?(e.traits||(e.pers?[e.pers]:[])):[];}
+const LW_PAIRS=[['Proud','Proud',-12],['Schemer','Honest',-15],['Traditionalist','Visionary',-12],['Temperamental','Temperamental',-10],['Temperamental','Calm',4],['Stubborn','Stubborn',-10],['Greedy','Honest',-8],['Loyal','Loyal',8],['Reckless','Calm',-5],['Diligent','Reckless',-6],
+ ['Professional','Lazy',-14],['Leader','Professional',10],['Leader','Temperamental',-8],['Flair','Flair',8],['Ambitious','Ambitious',-6],['Leader','Leader',-6],['Steady','Professional',5],['Lazy','Lazy',6]];
+function lwAffinity(a,b){
+ const x=lwE(a),y=lwE(b);if(!x||!y)return 0;const tx=lwTraits(x),ty=lwTraits(y);let v=0;
+ for(const [p,q,d] of LW_PAIRS)if((tx.includes(p)&&ty.includes(q))||(tx.includes(q)&&ty.includes(p)))v+=d;
+ for(const t of ['Charming','Humble','Loyal'])v+=(tx.includes(t)?4:0)+(ty.includes(t)?4:0);
+ if(x.amb&&x.amb===y.amb)v+=10;
+ if(S.PL[a]&&S.PL[b]){if(Math.abs(age(x)-age(y))<=4)v+=4;if(x.pos===y.pos)v-=4;if(x.yth&&y.yth)v+=6;}
+ return clamp(v,-40,40);
+}
+function lwRel(a,b){return lw().rel[lwKey(a,b)]||null;}
+function lwV(a,b){const r=lwRel(a,b);return r?r.v:lwAffinity(a,b);}
+function lwTag(a,b){const r=lwRel(a,b);return r?r.tag:null;}
+function lwAdj(a,b,d,why,tag){
+ if(!a||!b||a===b)return null;const w=lw(),k=lwKey(a,b);let r=w.rel[k];
+ if(!r){r=w.rel[k]={v:lwAffinity(a,b),tag:null,since:S.t,last:S.t,h:[]};}
+ const before=r.v;r.v=clamp(r.v+d,-100,100);r.last=S.t;if(why){r.h.push({t:S.t,y:S.year,w:S.week,why,d:Math.round(d)});if(r.h.length>4)r.h.shift();}
+ if(tag)r.tag=tag;else if(!['mentor','ally'].includes(r.tag)){if(r.v>=35)r.tag='friend';else if(r.v<=-35)r.tag='rival';else if(r.tag&&Math.abs(r.v)<25)r.tag=null;}
+ return {r,crossedUp:before<35&&r.v>=35,crossedDown:before>-35&&r.v<=-35};
+}
+function lwRelationsOf(id,limit=6){const w=lw(),out=[];for(const [k,r] of Object.entries(w.rel)){const [a,b]=k.split('|');if(a!==id&&b!==id)continue;const o=a===id?b:a;if(!lwE(o))continue;if(!r.tag&&Math.abs(r.v)<20)continue;out.push({id:o,...r});}return out.sort((x,y)=>Math.abs(y.v)-Math.abs(x.v)).slice(0,limit);}
+
+/* ---------- cast ---------- */
+function lwStaff(){return roles().map(r=>staff(r)).filter(p=>p&&p.alive);}
+function lwDirectors(){const m=S.my;return [...new Set([...m.board,...Object.keys(m.shares)])].filter(id=>id!==m.owner).map(id=>S.P[id]).filter(p=>p&&p.alive&&p.fam!=='dyn');}
+function lwSquad(){return squadPlayers(myClub()).filter(p=>p&&!p.loan);}
+function lwXI(){try{return new Set(xiList(pickXI(myClub())).map(p=>p.id));}catch(e){return new Set();}}
+function lwRoleOf(p){return characterRole(p);}
+function lwRival(){const c=myClub(),rv=c.rival&&S.C[c.rival];return rv?{club:rv,owner:S.P[rv.own],mgr:S.P[rv.mgr]}:null;}
+function lwCompetitors(){const c=myClub(),out=[];if(!tableReady(c.div))return out;const tab=sortedTable(c.div),pos=tab.indexOf(c.id);
+ for(const id of tab){const x=S.C[id];if(!x||x.mine)continue;const derby=c.rival===id||x.rival===c.id,near=Math.abs(tab.indexOf(id)-pos)<=3;if((derby||near)&&S.P[x.own]?.alive)out.push({club:x,owner:S.P[x.own],mgr:S.P[x.mgr],derby,gap:tab.indexOf(id)-pos});}
+ return out;}
+function lwSource(){
+ const o=owner(),ed=editor();if(ed&&ed.alive&&opinion(ed)>=15)return ed;
+ const loyal=[...lwStaff(),...lwDirectors()].filter(p=>opinion(p)>=20).sort((a,b)=>opinion(b)-opinion(a))[0];if(loyal)return loyal;
+ if(o&&o.sk&&o.sk.cun>=12)return o;return null;
+}
+
+/* ---------- facts ---------- */
+function lwFact(o){
+ const w=lw(),f={id:'f'+(++w.serial),t:S.t,y:S.year,wk:S.week,vis:'private',...o};w.log.unshift(f);if(w.log.length>160)w.log.length=160;
+ if(f.vis==='public'){wire(f.pri||1,f.head||f.text,f.sub||'',f.cat||'news');lwStat('public');}
+ if(f.hist)for(const id of [f.a,f.b])if(lwE(id))phist(lwE(id),f.hist);
+ if(f.vis==='rumour'){const src=lwSource();if(src&&(w.cd.intel||-1)<=S.t){f.known=true;f.source=src.id;w.cd.intel=S.t+2;narrNote('Word reaches you: '+f.head,(src.id===owner().id?'Your own contacts tell you: ':pname(src)+' tells you privately: ')+f.text,{from:src.id===owner().id?null:src.id,category:'Intelligence',pri:2});lwStat('rumours');}}
+ else f.known=f.vis!=='private';
+ if(f.vis==='club'&&f.note)narrNote(f.head,f.text,{from:f.from||null,dept:f.dept||null,category:'Report',pri:f.notePri||1});
+ lwStat('facts');return f;
+}
+function lwBeat(act,ctx){const msg=queueEvent('lwBeat',{act,...ctx});if(msg){msg.category='Decision';lwStat('beats');}return msg;}
+EV.lwBeat={make:ctx=>{const A=LW_ACTS[ctx.act];return A&&A.beat?A.beat(ctx):null;},fx:(i,ctx,m)=>{const A=LW_ACTS[ctx.act];return A&&A.respond?A.respond(i,ctx,m):'Moot.';}};
+function lwCd(k,weeks){const w=lw();if((w.cd[k]||-1)>S.t)return false;if(weeks)w.cd[k]=S.t+weeks;return true;}
+function lwReady(k){return (lw().cd[k]||-1)<=S.t;}
+
+/* ---------- action library ---------- */
+const LW_ACTS={
+ /* People who get on draw closer; heads who are friends cooperate better. */
+ bond:{gen(){const out=[],groups=[lwStaff(),lwDirectors(),lwSquad().filter(p=>p.mor>=45)];
+  for(const g of groups)for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){const a=g[i].id,b=g[j].id,aff=lwAffinity(a,b),v=lwV(a,b);if(aff>=6&&v<70&&lwReady('bond:'+lwKey(a,b)))out.push({a,b,u:.12+aff/120});}
+  for(const p of lwStaff())for(const d of lwDirectors()){const aff=lwAffinity(p.id,d.id),v=lwV(p.id,d.id);if(aff>=4&&v<60&&lwReady('bond:'+lwKey(p.id,d.id)))out.push({a:p.id,b:d.id,u:.07+aff/150});}return out;},
+  run(a,b){lw().cd['bond:'+lwKey(a,b)]=S.t+6;const x=lwAdj(a,b,ri(6,10),'Worked closely together');if(!x)return;
+   const ra=lwRoleOf(S.P[a]),rb=lwRoleOf(S.P[b]);const link=ra&&rb&&Object.keys(GOV_LINKS).find(k=>{const l=GOV_LINKS[k];return (l.a===ra&&l.b===rb)||(l.a===rb&&l.b===ra);});
+   if(link){const m=S.my;m.govRelations=m.govRelations||{};const q=m.govRelations[link]||(m.govRelations[link]={score:0,trend:0,last:0,heads:[staff(GOV_LINKS[link].a)?.id,staff(GOV_LINKS[link].b)?.id]});q.score=clamp(q.score+2,-60,60);}
+   if(x.crossedUp)lwFact({kind:'friendship',a,b,head:lwN(a)+' and '+lwN(b)+' are close',text:lwN(a)+' and '+lwN(b)+' have become firm friends.',hist:'Became close to a colleague',vis:'private'});}},
+ /* Friction from incompatible characters, competing for the same shirt or a strained governance link. */
+ quarrel:{gen(){const out=[],xi=lwXI();
+  const heads=lwStaff();for(let i=0;i<heads.length;i++)for(let j=i+1;j<heads.length;j++){const a=heads[i],b=heads[j],ra=lwRoleOf(a),rb=lwRoleOf(b);const link=Object.keys(GOV_LINKS).find(k=>{const l=GOV_LINKS[k];return (l.a===ra&&l.b===rb)||(l.a===rb&&l.b===ra);});const g=link?govRel(link).score:0,aff=lwAffinity(a.id,b.id);
+   if((aff<=-6||g<=-10)&&lwReady('quarrel:'+lwKey(a.id,b.id)))out.push({a:a.id,b:b.id,u:.1-aff/120-Math.min(0,g)/80+(lwTraits(a).includes('Temperamental')||lwTraits(b).includes('Temperamental')?.08:0),ctx:{link,g}});}
+  const sq=lwSquad();for(const p of sq){if(xi.has(p.id))continue;const rivals=sq.filter(q=>q.id!==p.id&&q.pos===p.pos&&xi.has(q.id)&&Math.abs(q.ab-p.ab)<=4);for(const q of rivals.slice(0,1))if(lwReady('quarrel:'+lwKey(p.id,q.id)))out.push({a:p.id,b:q.id,u:.08+(p.pers==='Ambitious'||p.pers==='Temperamental'?.12:0)+Math.max(0,50-p.mor)/200,ctx:{shirt:p.pos}});}
+  return out;},
+  run(a,b,ctx){lw().cd['quarrel:'+lwKey(a,b)]=S.t+5;const why=ctx.shirt?'Competing for the same place in the side':ctx.link?'Disagreement over '+GOV_LINKS[ctx.link].n.toLowerCase():'Personalities clashed';const x=lwAdj(a,b,-ri(8,13),why);if(!x)return;
+   if(ctx.link){const q=S.my.govRelations?.[ctx.link];if(q)q.score=clamp(q.score-2,-60,60);}
+   if(ctx.shirt){S.PL[a].mor=Math.max(5,S.PL[a].mor-3);S.PL[b].mor=Math.max(5,S.PL[b].mor-2);}
+   if(x.crossedDown)lwFact({kind:'feud',a,b,head:lwN(a)+' and '+lwN(b)+' fall out',text:lwN(a)+' and '+lwN(b)+' are barely speaking. Cause: '+why.toLowerCase()+'.',hist:'Fell out with '+lwN(b),vis:'club',note:true,notePri:2,dept:ctx.shirt?'manager':lwRoleOf(S.P[a])});}},
+ /* Veterans take young players under their wing: real development and morale effects. */
+ mentor:{gen(){const w=lw(),sq=lwSquad(),out=[];const vets=sq.filter(p=>age(p)>=28&&['Professional','Leader','Steady','Loyal'].includes(p.pers)&&!Object.values(w.mentors).includes(p.id));
+  for(const y of sq){if(age(y)>21||w.mentors[y.id]||y.ab>=y.pot)continue;for(const v of vets){if(v.pos!==y.pos&&v.pers!=='Leader')continue;const aff=lwV(v.id,y.id);if(aff<-5)continue;out.push({a:v.id,b:y.id,u:.18+(y.yth?.1:0)+aff/200});}}return out;},
+  run(a,b){const w=lw();w.mentors[b]=a;lwAdj(a,b,15,'Took him under his wing','mentor');lwFact({kind:'mentor',a,b,head:lwN(a)+' mentors '+lwN(b),text:'Veteran '+lwN(a)+' has taken '+lwN(b)+' ('+age(S.PL[b])+') under his wing.',hist:'Began mentoring a young team-mate',vis:'club',note:true,dept:'manager'});}},
+ /* A dressing-room group coalesces around a strong character. */
+ clique:{gen(){const w=lw();if(w.cliques.length>=3)return [];const inC=new Set(w.cliques.flatMap(c=>c.members)),sq=lwSquad().filter(p=>!inC.has(p.id)),out=[];
+  for(const s of sq){if(!['Leader','Temperamental','Flair'].includes(s.pers))continue;const m=sq.filter(p=>p.id!==s.id&&lwV(s.id,p.id)>=10);if(m.length>=2)out.push({a:s.id,b:null,u:.14+m.length*.03,ctx:{members:m.sort((x,y)=>lwV(s.id,y.id)-lwV(s.id,x.id)).slice(0,4).map(p=>p.id)}});}return out;},
+  run(a,b,ctx){const w=lw(),l=S.PL[a],ms=[a,...ctx.members].map(id=>S.PL[id]).filter(Boolean),avgAge=avg(ms,p=>age(p));
+   const name=ms.filter(p=>p.yth).length>=Math.ceil(ms.length*.6)?'the academy lads':avgAge>=29?'the old guard':ms.filter(p=>p.pers==='Flair').length>=2?'the entertainers':l.ln+'’s group';
+   const c={id:'cq'+(++w.serial),name,leader:a,members:ms.map(p=>p.id),since:S.t,mood:Math.round(avg(ms,p=>p.mor))};w.cliques.push(c);for(const p of ms)if(p.id!==a)lwAdj(a,p.id,5,'Same dressing-room group');
+   lwFact({kind:'clique',a,head:'A group forms around '+lwN(a),text:'In the dressing room, '+name+' ('+ms.map(p=>p.ln).join(', ')+') have formed around '+lwN(a)+'.',vis:'club',note:true,dept:'manager'});}},
+ /* Two groups whose leaders clash, one of them unhappy: the manager needs the chairman's support. */
+ rift:{gen(){const w=lw(),out=[],xi=lwXI();for(let i=0;i<w.cliques.length;i++)for(let j=i+1;j<w.cliques.length;j++){const x=w.cliques[i],y=w.cliques[j];if(x.riftUntil>S.t||y.riftUntil>S.t)continue;const v=lwV(x.leader,y.leader);
+   if(v<=0&&Math.min(x.mood,y.mood)<48&&x.members.some(id=>xi.has(id))&&y.members.some(id=>xi.has(id))&&lwReady('rift:'+x.id+y.id))out.push({a:x.leader,b:y.leader,u:.2+(48-Math.min(x.mood,y.mood))/60,ctx:{x:x.id,y:y.id}});}return out;},
+  run(a,b,ctx){lw().cd['rift:'+ctx.x+ctx.y]=S.t+16;lwAdj(a,b,-12,'Dressing-room rift');lwFact({kind:'rift',a,b,head:'Dressing-room rift',text:'Tension between '+lwCq(ctx.x).name+' and '+lwCq(ctx.y).name+'.',vis:'club'});lwBeat('rift',{x:ctx.x,y:ctx.y,a,b,case:'squad:rift',dom:'squad',actors:[S.my.staff.manager].filter(Boolean),personal:true});},
+  beat(c){const x=lwCq(c.x),y=lwCq(c.y),m=staff('manager');if(!x||!y)return null;const sen=avg(x.members.map(id=>S.PL[id]).filter(Boolean),p=>age(p))>=avg(y.members.map(id=>S.PL[id]).filter(Boolean),p=>age(p))?x:y,jun=sen===x?y:x;
+   return {from:m?m.id:null,dept:'manager',title:'Dressing-room rift: '+x.name+' v '+y.name,body:(m?pname(m)+': ':'')+'"'+lwN(x.leader)+' and '+lwN(y.leader)+' are pulling the squad in two directions. Morale in the groups: '+x.mood+' and '+y.mood+'. I need to know the boardroom is behind me."',
+    choices:[{t:'Back the manager to restore order',tip:'Manager gains authority; both groups lose a little morale.'},{t:'Side with '+sen.name,tip:'Seniors placated, the others resent it; the manager feels bypassed.'},{t:'Stay out of the dressing room',tip:'The rift festers for a few weeks.'}],def:2,exp:3,pri:3};},
+  respond(i,c){const x=lwCq(c.x),y=lwCq(c.y),m=staff('manager');if(!x||!y)return 'The groups have broken up.';const all=[...x.members,...y.members].map(id=>S.PL[id]).filter(Boolean);
+   if(i===0){if(m)addMem(m,5,'Chairman backed my authority',true);for(const p of all)p.mor=Math.max(5,p.mor-3);lwAdj(c.a,c.b,8,'Order restored by the manager');return 'The manager’s word is final. Grumbling, but the rift closes.';}
+   if(i===1){const sen=avg(x.members.map(id=>S.PL[id]).filter(Boolean),p=>age(p))>=avg(y.members.map(id=>S.PL[id]).filter(Boolean),p=>age(p))?x:y,jun=sen===x?y:x;for(const id of sen.members)if(S.PL[id])S.PL[id].mor=Math.min(100,S.PL[id].mor+8);for(const id of jun.members)if(S.PL[id])S.PL[id].mor=Math.max(5,S.PL[id].mor-8);if(m)addMem(m,-4,'Chairman meddled in the dressing room',true);return sen.name+' are happy; '+jun.name+' feel abandoned.';}
+   x.riftUntil=y.riftUntil=S.t+4;return 'The rift will run its course.';}},
+ /* A good player out of the side demands minutes. */
+ playtime:{gen(){const xi=lwXI(),sq=lwSquad(),out=[],top=sq.slice().sort((a,b)=>b.ab-a.ab).slice(0,8).map(p=>p.id);
+  for(const p of sq){if(xi.has(p.id)||p.inj>0||age(p)<19||age(p)>31||p.flag||lw().promises[p.id])continue;const pos=sq.filter(q=>q.pos===p.pos&&xi.has(q.id)),worst=pos.length?Math.min(...pos.map(q=>q.ab)):0;
+   if(p.ab>=worst-1&&(p.sApps||0)<=Math.floor(S.week/4)&&p.mor<60&&lwReady('playtime:'+p.id))out.push({a:p.id,b:null,u:.16+(p.pers==='Ambitious'||p.pers==='Flair'?.15:0)+(top.includes(p.id)?.1:0),ctx:{star:top.includes(p.id)}});}return out;},
+  run(a,b,ctx){lw().cd['playtime:'+a]=S.t+20;const p=S.PL[a];p.mor=Math.max(5,p.mor-3);const m=staff('manager');if(m)lwAdj(a,m.id,-6,'Left out of the side');
+   if(!ctx.star){lwFact({kind:'playtime',a,head:pname(p)+' wants more minutes',text:pname(p)+' has asked the manager why he is not playing.',vis:'club'});return;}
+   lwBeat('playtime',{pid:a,case:'pl:'+a,dom:'squad',actors:[m&&m.id].filter(Boolean),personal:true});},
+  beat(c){const p=S.PL[c.pid],m=staff('manager');if(!p||p.club!==S.my.club)return null;return {from:m?m.id:null,dept:'manager',title:pname(p)+' demands to play',body:pname(p)+' ('+age(p)+', '+p.pos+', '+(p.sApps||0)+' appearances this season) has come to the boardroom. He believes he is better than the players picked ahead of him. Morale '+Math.round(p.mor)+'. '+(m?pname(m)+' picks the team.':''),
+   choices:[{t:'Ask the manager to give him a chance',tip:'Player lifted; the manager may resent interference. If he still does not play, it gets worse.'},{t:'Back the manager’s selection',tip:'Manager pleased; the player sulks and may ask to leave.'},{t:'Make him available for transfer',tip:'Listed; the problem leaves with him.'}],def:1,exp:3,pri:2};},
+  respond(i,c){const p=S.PL[c.pid],m=staff('manager');if(!p||p.club!==S.my.club)return 'He has gone.';
+   if(i===0){p.mor=Math.min(100,p.mor+12);if(m&&!(S.my.man.manager.obj==='youth'&&p.yth))addMem(m,-5,'Chairman interfered with selection',true);lw().promises[p.id]={t:S.t,apps:p.sApps||0,until:S.t+6};return 'He leaves the meeting believing he will play.';}
+   if(i===1){p.mor=Math.max(5,p.mor-8);if(m)addMem(m,3,'Chairman respected my selection',true);return 'He sulks. The manager is grateful.';}
+   p.flag='list';return pname(p)+' is on the transfer list.';}},
+ /* An unhappy player hands in a request: reuse the existing decision, with the real cause. */
+ leave:{gen(){const out=[],w=lw();for(const p of lwSquad()){if(p.flag||p.mor>=30||!lwReady('leave:'+p.id)||pendingDecisions().some(m=>m.tpl==='transferRequest'&&m.ctx.pid===p.id))continue;
+   const cq=w.cliques.find(c=>c.members.includes(p.id)&&c.riftUntil>S.t),broken=w.promises[p.id]&&w.promises[p.id].broken;if(!broken&&!cq&&p.pers!=='Ambitious'&&p.mor>=15)continue;
+   out.push({a:p.id,b:null,u:.15+(p.pers==='Ambitious'?.2:0)+(broken?.25:0)+(cq?.1:0),ctx:{why:broken?'He says the club broke its word about playing time.':cq?'The rift in the dressing room has worn him down.':p.pers==='Ambitious'?'He wants a bigger stage.':'He is unhappy with his situation.'}});}return out;},
+  run(a,b,ctx){lw().cd['leave:'+a]=S.t+26;const m=queueEvent('transferRequest',{pid:a});if(m){m.body+=' '+ctx.why;lwStat('beats');}lwFact({kind:'request',a,head:lwN(a)+' asks to leave',text:ctx.why,vis:'club'});}},
+ /* Agents feed the press, unsettle the player and a real bid follows. */
+ agent:{gen(){const c=myClub(),sq=lwSquad(),top=sq.slice().sort((a,b)=>b.ab-a.ab).slice(0,5),out=[];if(c.div===0)return out;
+  for(const p of top){if(p.con>1||p.flag||lw().interest[p.id]||!lwReady('agent:'+p.id))continue;out.push({a:p.id,b:null,u:.14+(p.form>0?.08:0)+(p.pers==='Ambitious'?.1:0)});}return out;},
+  run(a){lw().cd['agent:'+a]=S.t+30;const p=S.PL[a],c=myClub(),big=Object.values(S.C).filter(x=>!x.mine&&x.div<c.div).sort((x,y)=>y.rep-x.rep).slice(0,6);if(!big.length)return;const b=big[ri(0,big.length-1)];
+   lw().interest[a]={club:b.id,t:S.t,bidAt:S.t+ri(3,6)};p.mor=Math.max(5,p.mor-4);
+   lwFact({kind:'interest',a,head:b.name+' watching '+pname(p),sub:'His contract has '+p.con+' season left. His agent is talking.',text:b.name+' are watching '+pname(p)+'.',vis:'public',cat:'transfer'});}},
+ /* Ambitious or unhappy staff are courted by bigger clubs — sometimes by a man you sacked. */
+ courted:{gen(){const c=myClub(),out=[],ex=S.my.narr?.exiles||{};for(const p of lwStaff()){const r=lwRoleOf(p);if(!r||!['manager','dof','youth','commercial','finance','medical'].includes(r)||!lwReady('courted:'+p.id))continue;const v=characterProfile(p,r);if(!v)continue;
+   const want=(p.traits.includes('Ambitious')?.18:0)+Math.max(0,55-v.satisfaction)/100+(p.skill>=divLevel(c.div)/6?.05:0);if(want>.12)out.push({a:p.id,b:null,u:.08+want,ctx:{role:r}});}return out;},
+  run(a,b,ctx){lw().cd['courted:'+a]=S.t+26;const p=S.P[a],c=myClub(),ex=S.my.narr?.exiles||{};
+   const exClub=Object.values(S.C).find(x=>!x.mine&&ex[x.mgr]&&lwV(x.mgr,a)>=10);const pool=Object.values(S.C).filter(x=>!x.mine&&x.div<=c.div).sort((x,y)=>y.rep-x.rep).slice(0,8);const cl=exClub||pool[ri(0,Math.max(0,pool.length-1))];if(!cl)return;
+   const m=queueEvent('poach',{role:ctx.role,club:cl.id});if(m){m.body+=' '+(exClub?pname(S.P[cl.mgr])+', the manager you dismissed, is behind the approach — the two have stayed close.':p.traits.includes('Ambitious')?'He has made no secret of wanting a bigger stage.':'Friends say he no longer feels valued here.');lwStat('beats');}
+   lwFact({kind:'courted',a,head:cl.name+' approach '+pname(p),text:cl.name+' have approached '+pname(p)+'.',vis:'rumour'});}},
+ /* Staff talk to directors they are close to: their mood colours the board's view of you. */
+ lobby:{gen(){const out=[],ds=lwDirectors();for(const p of lwStaff()){const v=characterProfile(p);if(!v||(v.satisfaction>=45&&v.satisfaction<=75))continue;for(const d of ds){const rv=lwV(p.id,d.id);if(rv>=15&&lwReady('lobby:'+p.id))out.push({a:p.id,b:d.id,u:.1+rv/200,ctx:{unhappy:v.satisfaction<45}});}}return out;},
+  run(a,b,ctx){lw().cd['lobby:'+a]=S.t+10;addMem(S.P[b],ctx.unhappy?-3:2,'Heard from '+S.P[a].fn+' about life at the club',true);lwAdj(a,b,3,'Spoke privately');
+   lwFact({kind:'lobby',a,b,head:lwN(a)+' has the ear of '+lwN(b),text:lwN(a)+' has been speaking privately to director '+lwN(b)+' — '+(ctx.unhappy?'and not kindly about the boardroom.':'full of praise for the way the club is run.'),vis:'rumour'});}},
+ /* Schemers undermine rivals; if it comes out, the chairman must judge. */
+ undermine:{gen(){const out=[];for(const p of lwStaff()){if(!p.traits.includes('Schemer'))continue;for(const q of lwStaff()){if(q.id===p.id||lwTag(p.id,q.id)!=='rival'||!lwReady('undermine:'+p.id))continue;out.push({a:p.id,b:q.id,u:.22,ctx:{}});}}return out;},
+  run(a,b){lw().cd['undermine:'+a]=S.t+14;const q=S.P[b];if(q.professional)q.professional.satisfaction=clamp(q.professional.satisfaction-5,0,100);lwAdj(a,b,-6,'Undermined behind closed doors');
+   const caught=rnd()<.3+(lwTraits(q).includes('Diligent')?.15:0)+(lwTraits(q).includes('Calm')?.05:0);
+   if(!caught){lwFact({kind:'undermine',a,b,head:lwN(a)+' is working against '+lwN(b),text:lwN(a)+' has been quietly briefing against '+lwN(b)+'.',vis:'rumour'});return;}
+   lwFact({kind:'undermine',a,b,head:lwN(a)+' caught undermining '+lwN(b),text:'Evidence that '+lwN(a)+' has been working against '+lwN(b)+'.',vis:'club'});lwBeat('undermine',{a,b,case:'rel:'+lwKey(a,b),dom:'governance',actors:[b],personal:true});},
+  beat(c){const p=S.P[c.a],q=S.P[c.b];if(!p?.alive||!q?.alive||!lwRoleOf(p)||!lwRoleOf(q))return null;return {from:q.id,dept:lwRoleOf(q),title:pname(q)+': “'+p.fn+' is working against me”',body:pname(q)+' has brought you evidence that '+pname(p)+' ('+ROLEN[lwRoleOf(p)]+') has been briefing against them with colleagues and directors. They have been rivals for some time.',
+   choices:[{t:'Discipline '+p.fn,tip:'The schemer resents it; '+q.fn+' feels protected.'},{t:'Let it go',tip:q.fn+' feels abandoned.'},{t:'Dismiss '+p.fn,tip:'Compensation is payable; the staff take note.'}],def:1,exp:3,pri:3};},
+  respond(i,c){const p=S.P[c.a],q=S.P[c.b];if(!p?.alive||!q?.alive||!lwRoleOf(p))return 'The matter has resolved itself.';
+   if(i===0){addMem(p,-8,'Disciplined by the chairman');addMem(q,5,'Chairman protected me');characterTrust(q,3,'lw:protect');return pname(p)+' has been formally warned.';}
+   if(i===1){addMem(q,-5,'Chairman tolerated the scheming');characterTrust(q,-3,'lw:tolerate');return 'Nothing is done. '+q.fn+' notices.';}
+   sackStaff(lwRoleOf(p));addMem(q,6,'Chairman protected me');return pname(p)+' has been dismissed.';}},
+ /* Directors with the same ambition form alliances; allied blocs press harder. */
+ alliance:{gen(){const ds=lwDirectors(),out=[];for(let i=0;i<ds.length;i++)for(let j=i+1;j<ds.length;j++){const a=ds[i],b=ds[j];if(a.amb!==b.amb||lwTag(a.id,b.id)==='ally')continue;const v=lwV(a.id,b.id);if(v>=18&&lwReady('alliance:'+lwKey(a.id,b.id)))out.push({a:a.id,b:b.id,u:.12+v/200});}return out;},
+  run(a,b){lw().cd['alliance:'+lwKey(a,b)]=S.t+20;lwAdj(a,b,8,'Formed a boardroom alliance','ally');lwFact({kind:'alliance',a,b,head:lwN(a)+' and '+lwN(b)+' align',text:'Directors '+lwN(a)+' and '+lwN(b)+' now vote together on '+AMBN[S.P[a].amb].toLowerCase()+' matters.',vis:'rumour'});}},
+ /* Those who like you speak up for you when you are under pressure. */
+ defend:{gen(){const m=S.my,out=[];const f5=myClub().form.slice(-5),pressure=m.sh.fans<45||pressScore()<40||boardScore()<50||f5.filter(x=>x==='L').length>=3;if(!pressure)return out;const ps=[...lwDirectors(),...[trustP(),mayorP()].filter(Boolean),...lwStaff()];
+  for(const p of ps){if(!p.alive||opinion(p)<30||!lwReady('defend:'+p.id))continue;out.push({a:p.id,b:null,u:.15+opinion(p)/300});}return out;},
+  run(a){lw().cd['defend:'+a]=S.t+20;const p=S.P[a];fans(S.my.sh.fans<45?2:1);for(const d of lwDirectors())if(d.id!==a&&lwV(a,d.id)>=20)addMem(d,2,pname(p)+' vouched for the chairman',true);
+   lwFact({kind:'defend',a,head:pname(p)+' backs the chairman',sub:'"People forget where this club was."',text:pname(p)+' spoke up for you in the Gazette.',vis:'public',hist:'Publicly defended the chairman'});}},
+ /* The rival chairman goes to the press before a derby; reuse the existing response. */
+ taunt:{gen(){const nm=nextMatch(),c=myClub();if(!nm||nm.w-S.week>2||nm.w<S.week)return [];const opp=nm.h===c.id?nm.a:nm.h,x=lwCompetitors().find(k=>k.club.id===opp);if(!x||!lwReady('taunt:'+opp))return [];const t=lwTraits(x.owner),mouthy=['Proud','Temperamental','Schemer','Reckless','Ambitious'].some(k=>t.includes(k));if(!x.derby&&!mouthy)return [];
+  return [{a:x.owner.id,b:owner().id,u:(x.derby?.3:.16)+Math.max(0,-lwV(x.owner.id,owner().id))/150,ctx:{club:opp,derby:x.derby,gap:x.gap}}];},
+  run(a,b,ctx){lw().cd['taunt:'+ctx.club]=S.t+(ctx.derby?20:40);lwAdj(a,b,-6,'Jibes in the press');lw().taunt={pid:a,club:ctx.club,t:S.t,derby:ctx.derby};
+   if(ctx.derby&&S.C[myClub().rival]?.id===ctx.club){const m=queueEvent('rivalTalk',{pid:a});if(m)lwStat('beats');}else lwBeat('taunt',{a,club:ctx.club,gap:ctx.gap,case:'rival:'+ctx.club,dom:'rivalry',actors:[a]});
+   lwFact({kind:'taunt',a,b,head:pname(S.P[a])+' goes to the press',text:'The '+S.C[ctx.club].name+' chairman had words for your club before the game.',vis:'club'});},
+  beat(c){const p=S.P[c.a],cl=S.C[c.club];if(!p?.alive||!cl)return null;const me=myClub(),q=c.gap<0?'"They sit above us in the table and they are already counting points. We will see on Saturday."':'"'+me.name+' are '+Math.abs(c.gap)+' place'+(Math.abs(c.gap)===1?'':'s')+' behind us and talk like champions. Their chairman should spend less time in the papers."';
+   return {from:p.id,title:pname(p)+' takes a swipe',body:'Ahead of the game, '+cl.name+' chairman '+pname(p)+' told the Gazette: '+q,choices:[{t:'Fire back in the press',tip:'Supporters and players fired up; it will sting if you lose.'},{t:'Rise above it',tip:'The Gazette respects it.'},{t:'Say nothing',tip:'Nothing changes.'}],def:2,exp:2,pri:2};},
+  respond(i,c){const p=S.P[c.a],w=lw();if(!p?.alive)return 'Moot.';if(i===0){fans(3);for(const pl of lwSquad())pl.mor=Math.min(100,pl.mor+2);lwAdj(c.a,owner().id,-10,'Public war of words');if(w.taunt)w.taunt.fired=true;wire(2,'Chairmen at war','The boardrooms trade insults before kick-off.');return 'The town is up for it. Now the team has to deliver.';}
+   if(i===1){addMem(editor(),3,'Dignified response',true);council(1);return 'A dignified silence, noted by the Gazette.';}return 'You let it pass.';}},
+ /* Rival clubs exploit unrest: a real bid for an unhappy player. */
+ raid:{gen(){const out=[],cs=lwCompetitors().concat(lwRival()&&lwRival().club.div<=myClub().div?[lwRival()]:[]);if(!cs.length)return out;for(const p of lwSquad()){if(p.mor>=45||p.flag||!lwReady('raid:'+p.id))continue;const offer=Math.round(valueFor(p)*1.1/1000)*1000;if(offer<=0)continue;const r=cs.find(k=>{const e=typeof eco==='function'?eco(k.club):null;return !e||e.cash>=offer;});if(!r)continue;out.push({a:r.owner?.id||r.club.id,b:p.id,u:.12+(45-p.mor)/150,ctx:{offer,club:r.club.id}});}return out;},
+  run(a,b,ctx){lw().cd['raid:'+b]=S.t+20;const p=S.PL[b],m=queueEvent('bid',{pid:b,buyer:ctx.club,offer:ctx.offer,rec:p.pers==='Ambitious'?0:1});if(m){m.body+=' The rivals know he is unhappy: morale '+Math.round(p.mor)+'.';lwStat('beats');}if(S.P[a])lwAdj(a,owner().id,-5,'Tried to poach a player');lwFact({kind:'raid',a,b,head:S.C[ctx.club].name+' move for '+pname(p),text:'The rivals bid for unsettled '+pname(p)+'.',vis:'public',cat:'transfer'});}},
+ /* Former staff with a grievance talk to the press. */
+ exile:{gen(){const ex=S.my.narr?.exiles||{},out=[];for(const [id,e] of Object.entries(ex)){const p=S.P[id];if(!p?.alive||opinion(p)>-15||!lwReady('exile:'+id))continue;out.push({a:id,b:owner().id,u:.08+(-opinion(p))/300+(e.broke?.1:0),ctx:{e}});}return out;},
+  run(a,b,ctx){lw().cd['exile:'+a]=S.t+40;const p=S.P[a],e=ctx.e;if(S.my.sh.fans<50)fans(-1);for(const s of lwStaff())if(lwV(a,s.id)>=20)addMem(s,-2,'Heard '+p.fn+'’s side of the story',true);
+   lwFact({kind:'exile',a,b,head:pname(p)+' speaks out',sub:e.broke?'"He promised me time. Weeks later I was gone."':'"I was never given a fair chance."',text:'Your former manager '+pname(p)+' gave the Gazette his side of the dismissal.',vis:'public'});}},
+ /* A hostile editor with a real story launches a campaign. */
+ campaign:{gen(){const ed=editor(),c=myClub(),m=S.my;if(!ed?.alive||(opinion(ed)>-15&&pressScore()>=40)||!lwReady('campaign'))return [];const f=c.form.slice(-5),bad=f.filter(x=>x==='L').length>=3,dist=['pressure','distress'].includes(financeRisk().level),broken=commitments().some(x=>x.status==='broken'&&S.t-x.closed<=8);
+  if(!bad&&!dist&&!broken)return [];return [{a:ed.id,b:owner().id,u:.2,ctx:{why:broken?'a broken boardroom promise':dist?'the club’s finances':'the team’s form'}}];},
+  run(a,b,ctx){lw().cd['campaign']=S.t+30;wire(2,'Gazette asks: where is the club going?','An editorial questions '+ctx.why+'.');lwFact({kind:'campaign',a,head:'Gazette campaign',text:'The Gazette has turned on the boardroom over '+ctx.why+'.',vis:'club'});lwBeat('campaign',{a,why:ctx.why,case:'press:'+a,dom:'press',actors:[a],personal:true});},
+  beat(c){const ed=S.P[c.a];if(!ed?.alive)return null;return {from:ed.id,title:'The Gazette turns on you',body:pname(ed)+'’s paper is running a series on '+c.why+'. Editor’s opinion of you: '+opWord(opinion(ed))+'. Supporters read every word.',
+   choices:[{t:'Give the editor an interview',tip:'Charisma check: win them round, or make it worse.'},{t:'Offer an exclusive on club plans',tip:'The editor softens; directors who value discretion grumble.'},{t:'Freeze the Gazette out',tip:'The campaign runs on; supporter mood suffers for weeks.'}],def:2,exp:3,pri:3};},
+  respond(i,c){const ed=S.P[c.a];if(!ed?.alive)return 'The editor has moved on.';
+   if(i===0){if(chaCheck(.45)){addMem(ed,8,'A candid interview');fans(2);return 'A fair hearing. The series ends.';}addMem(ed,-3,'A combative interview');fans(-2);return 'The interview became the story.';}
+   if(i===1){addMem(ed,6,'Given an exclusive');for(const d of lwDirectors())if(d.amb==='control')addMem(d,-2,'Club plans leaked to the press',true);return 'The paper changes its tone.';}
+   addMem(ed,-10,'Frozen out by the chairman');lw().campaignUntil=S.t+3;return 'The Gazette doubles down.';}},
+ /* Club legends offer their service — the past returns. */
+ legend:{gen(){const out=[];for(const p of Object.values(S.P)){if(!p.alive||!p.legendPid||p.role!=='none'||p.ambassador||age(p)<34||age(p)>72||opinion(p)<20||!lwReady('legend:'+p.id))continue;out.push({a:p.id,b:null,u:.1+opinion(p)/400});if(out.length>4)break;}return out;},
+  run(a){lw().cd['legend:'+a]=S.t+52;lwBeat('legend',{a,case:'legend:'+a,dom:'heritage',actors:[a]});},
+  beat(c){const p=S.P[c.a];if(!p?.alive||p.ambassador)return null;return {from:p.id,title:pname(p)+' wants to give something back',body:pname(p)+' ('+(p.title||'former player')+') would like to help the club again. '+((p.hist||[]).slice(-1)[0]?.t||''),
+   choices:[{t:'Make him club ambassador',tip:'Supporters and community identity rise.'},{t:'Ask him to work with the academy',tip:'Academy identity grows; the Head of Youth may welcome or resent it.'},{t:'Thank him, but decline',tip:'He is disappointed.'}],def:2,exp:3,pri:2};},
+  respond(i,c){const p=S.P[c.a];if(!p?.alive)return 'Moot.';if(i===0){p.ambassador=true;p.title='Club ambassador';fans(3);idnAdd('community',3);addMem(p,6,'Made club ambassador');phist(p,'Became club ambassador');wire(1,pname(p)+' returns as ambassador','A familiar face around the town again.');return 'He accepts with tears in his eyes.';}
+   if(i===1){p.ambassador=true;idnAdd('youth',2);addMem(p,5,'Invited to help the academy');const y=staff('youth');if(y)lwAdj(y.id,p.id,lwAffinity(y.id,p.id)>=0?8:-8,'Working together at the academy');phist(p,'Began helping at the academy');return 'He will be at the training ground on Tuesdays.';}
+   addMem(p,-4,'The club turned me away');return 'He understands. Or says he does.';}}
+};
+function lwCq(id){return lw().cliques.find(c=>c.id===id)||null;}
+
+/* ---------- ongoing processes ---------- */
+function lwProcesses(){
+ const w=lw(),c=myClub(),xi=lwXI();
+ for(const [y,v] of Object.entries(w.mentors)){const P=S.PL[y],V=S.PL[v];if(!P||!V||P.club!==S.my.club||V.club!==S.my.club||age(P)>23){if(P&&V)lwFact({kind:'mentorEnd',a:v,b:y,head:'Mentorship ends',text:lwN(v)+' and '+lwN(y)+' no longer work together.',vis:'private'});delete w.mentors[y];continue;}
+  P.mor=Math.min(100,P.mor+.4);if(S.week%4===0&&P.ab<P.pot)P.ab=Math.min(P.pot,P.ab+.35);}
+ for(const q of w.cliques.slice()){q.members=q.members.filter(id=>S.PL[id]&&S.PL[id].club===S.my.club);if(!q.members.includes(q.leader)||q.members.length<3){lwFact({kind:'cliqueEnd',a:q.leader,head:q.name+' break up',text:'The group known as '+q.name+' has broken up.',vis:'private'});w.cliques=w.cliques.filter(x=>x!==q);continue;}
+  const ms=q.members.map(id=>S.PL[id]);q.mood=Math.round(avg(ms,p=>p.mor));for(const p of ms)p.mor=clamp(p.mor+(q.mood-p.mor)*.06-(q.riftUntil>S.t?2:0),5,100);}
+ for(const [id,pr] of Object.entries(w.promises)){const p=S.PL[id];if(!p||p.club!==S.my.club){delete w.promises[id];continue;}if(pr.broken){if(S.t-pr.until>20)delete w.promises[id];continue;}
+  if(S.t>=pr.until){if((p.sApps||0)-pr.apps>=2){p.mor=Math.min(100,p.mor+5);lwFact({kind:'promiseKept',a:id,head:pname(p)+' gets his chance',text:pname(p)+' has played '+((p.sApps||0)-pr.apps)+' times since your intervention.',vis:'private',hist:'Was given his chance after speaking to the chairman'});delete w.promises[id];}
+   else{pr.broken=true;p.mor=Math.max(5,p.mor-15);const m=staff('manager');lwFact({kind:'promiseBroken',a:id,head:pname(p)+' feels misled',text:pname(p)+' was told he would get a chance. He has played '+((p.sApps||0)-pr.apps)+' times since. '+(m?pname(m)+' ignored your request.':''),vis:'club',note:true,notePri:2,dept:'manager'});if(m)lwAdj(id,m.id,-10,'Still not picked');}}}
+ for(const [id,it] of Object.entries(w.interest)){const p=S.PL[id],cl=S.C[it.club];if(!p||!cl||p.club!==S.my.club){delete w.interest[id];continue;}
+  if(S.t>=it.bidAt&&!it.bid){it.bid=true;if(p.con<=1&&!p.flag){const offer=Math.round(valueFor(p)*1.25/1000)*1000;const m=queueEvent('bid',{pid:id,buyer:cl.id,offer,rec:p.pers==='Ambitious'?0:1});if(m){m.body+=' This follows weeks of reports linking him with '+cl.name+'.';lwStat('beats');}}}
+  if(S.t-it.t>30)delete w.interest[id];}
+ if(w.campaignUntil>S.t)fans(-1);
+ const tt=w.taunt;if(tt&&S.lastMatch&&S.t-tt.t<=3){const m=S.lastMatch,h=m.h===c.id;const opp=h?m.a:m.h;if(opp===(tt.club||c.rival)){const gf=h?m.hg:m.ag,ga=h?m.ag:m.hg;if(gf>ga){wire(2,lwN(tt.pid)+' eats his words',c.name+' win '+gf+'–'+ga+'.');fans(1);lwFact({kind:'tauntAnswered',a:tt.pid,head:'Answered on the pitch',text:'Your side answered '+lwN(tt.pid)+' on the pitch.',vis:'private'});}else if(gf<ga&&tt.fired){fans(-4);wire(2,lwN(tt.pid)+' has the last laugh','After the war of words, defeat '+gf+'–'+ga+'.');lwFact({kind:'tauntLost',a:tt.pid,head:'Last laugh',text:'You fired back at '+lwN(tt.pid)+' and lost the game.',vis:'private'});}w.taunt=null;}}
+}
+function lwDecay(){const w=lw(),ks=Object.keys(w.rel);for(const k of ks){const r=w.rel[k];const [a,b]=k.split('|');if(!lwE(a)||!lwE(b)||(lwE(a).alive===false)||(lwE(b).alive===false)){delete w.rel[k];continue;}
+  if(!r.tag&&S.t-r.last>30&&Math.abs(r.v-lwAffinity(a,b))<8){delete w.rel[k];continue;}if(S.week%4===0&&r.tag!=='mentor')r.v+=(lwAffinity(a,b)-r.v)*.04;}
+ const left=Object.keys(w.rel);if(left.length>700){left.sort((x,y)=>w.rel[x].last-w.rel[y].last);for(const k of left.slice(0,left.length-600))delete w.rel[k];}
+ for(const [k,v] of Object.entries(w.cd))if(v<=S.t)delete w.cd[k];}
+
+/* ---------- weekly agency ---------- */
+function lwTick(){
+ const w=lw();if(w.lastTick===S.t)return;w.lastTick=S.t;
+ try{lwDecay();lwProcesses();}catch(e){console.error(e);narrError(e,{tpl:'lw:process'});}
+ const cands=[];for(const [id,A] of Object.entries(LW_ACTS)){let list=[];try{list=A.gen()||[];}catch(e){console.error(e);narrError(e,{tpl:'lw:gen:'+id});}for(const x of list)cands.push({act:id,...x,s:x.u*(.6+rnd()*.8)});}
+ cands.sort((x,y)=>y.s-x.s||String(x.act+x.a).localeCompare(String(y.act+y.a)));
+ const budget=3+(inWindow(S.week)?1:0),usedA=new Set(),usedAct={};let n=0;
+ for(const c of cands){if(n>=budget||c.s<.12)break;if(usedA.has(c.a)||(usedAct[c.act]||0)>=(c.act==='bond'||c.act==='quarrel'?2:1)||(w.cd['G:'+c.act]||-1)>S.t)continue;
+  try{LW_ACTS[c.act].run(c.a,c.b,c.ctx||{});usedA.add(c.a);if(c.b)usedA.add(c.b);usedAct[c.act]=(usedAct[c.act]||0)+1;if(LW_GLOBAL_CD[c.act])w.cd['G:'+c.act]=S.t+LW_GLOBAL_CD[c.act];n++;lwStat('acts');lwStat('act:'+c.act);}catch(e){console.error(e);narrError(e,{tpl:'lw:'+c.act});}}
+}
+
+/* ---------- presentation ---------- */
+const LW_GLOBAL_CD={raid:12,courted:12,taunt:6,leave:6,agent:8,playtime:6,undermine:8,campaign:30,legend:12,rift:10,exile:12,defend:8,lobby:4,alliance:6,clique:6,mentor:3};
+const LW_TAG={friend:'Friend',rival:'Rival',mentor:'Mentor',ally:'Ally'};
+function lwRelPanel(id){const rs=lwRelationsOf(id,8);const known=lw().log.filter(f=>f.known&&(f.a===id||f.b===id)).slice(0,5);const w=lw(),cq=w.cliques.find(c=>c.members.includes(id)),men=w.mentors[id],prot=Object.keys(w.mentors).find(k=>w.mentors[k]===id);
+ if(!rs.length&&!known.length&&!cq&&!men&&!prot)return '';
+ const row=r=>'<div class="row"><div class="grow"><b>'+esc(lwN(r.id))+'</b><div class="small dim">'+esc(r.h.length?r.h[r.h.length-1].why:(r.v>=0?'Gets on well':'Does not get on'))+'</div></div><b class="'+(r.v>=20?'good':r.v<=-20?'bad':'dim')+'">'+esc(r.tag?LW_TAG[r.tag]||r.tag:(r.v>0?'+':'')+Math.round(r.v))+'</b></div>';
+ return dpPanel('Relationships',(cq?'<div class="small">Dressing room: <b>'+esc(cq.name)+'</b>'+(cq.leader===id?' (leader)':'')+' · group morale '+cq.mood+'</div>':'')+(men?'<div class="small">Mentored by <b>'+esc(lwN(men))+'</b></div>':'')+(prot?'<div class="small">Mentoring <b>'+esc(lwN(prot))+'</b></div>':'')+rs.map(row).join('')+(known.length?'<div class="small dim" style="margin-top:6px">Recently</div>'+known.map(f=>'<div class="small">· '+esc(f.text)+' <span class="dim">(Wk '+f.wk+')</span></div>').join(''):''));}
+function lwWorldPanel(){const fs=lw().log.filter(f=>f.known).slice(0,10);const w=lw();
+ const room=w.cliques.length?'<div class="small">'+w.cliques.map(c=>'<b>'+esc(c.name)+'</b> ('+c.members.length+', morale '+c.mood+')').join(' · ')+'</div>':'';
+ const men=Object.entries(w.mentors).map(([y,v])=>esc(lwN(v))+' → '+esc(lwN(y))).join(' · ');
+ if(!fs.length&&!room&&!men)return '';
+ return dpPanel('Around the club',room+(men?'<div class="small">Mentors: '+men+'</div>':'')+fs.map(f=>'<div class="row"><div class="grow"><b>'+esc(f.head)+'</b><div class="small dim">'+esc(f.text)+'</div></div><span class="small dim">Wk '+f.wk+'</span></div>').join(''));}
+function lwReport(){const w=lw();return {rel:Object.keys(w.rel).length,tags:Object.values(w.rel).filter(r=>r.tag).length,cliques:w.cliques.length,mentors:Object.keys(w.mentors).length,log:w.log.length,stats:{...w.stats}};}
+
+/* ---------- wiring ---------- */
+(function(){
+ const ev=eventsTick;eventsTick=function(){try{lwTick();}catch(e){console.error(e);narrError(e,{tpl:'lw:tick'});}return ev();};
+ const mig=migrate;migrate=function(){mig();if(S.my)lw();};
+ const pressure=intriguePressure;intriguePressure=function(q){let v=pressure(q);if(q&&q.kind!=='staff'&&S.my.lw){for(let i=0;i<q.actors.length;i++)for(let j=i+1;j<q.actors.length;j++)if(lwTag(q.actors[i],q.actors[j])==='ally')v+=8;}return clamp(v,0,100);};
+ const sp=showPlayer;showPlayer=function(id){sp(id);const b=typeof $==='function'&&$('#modal .mbody');if(b&&S.PL[id]&&S.my.lw){const h=lwRelPanel(id);if(h)b.insertAdjacentHTML('beforeend',h);}};
+ const spe=showPerson;showPerson=function(id){spe(id);const b=typeof $==='function'&&$('#modal .mbody');if(b&&S.P[id]&&S.my.lw){const h=lwRelPanel(id);if(h)b.insertAdjacentHTML('beforeend',h);}};
+ const chr=vChronicle;vChronicle=function(){return (S.my.lw?lwWorldPanel():'')+chr();};
+ const sq=vSquad;vSquad=function(){const h=sq();if(!S.my.lw)return h;const w=lw();if(!w.cliques.length&&!Object.keys(w.mentors).length)return h;return h+lwWorldPanel();};
 })();
 
 </script>

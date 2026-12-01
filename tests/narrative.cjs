@@ -32,7 +32,7 @@ function narrRun(seed,seasons,policy){
  const repTitles=Object.entries(titles).filter(x=>x[1]>=4).sort((a,b)=>b[1]-a[1]).slice(0,10);
  const n=S.my.narr;
  return {seed,policy,weeks,thrown,errors:errs.length,errorSample:[...new Set(errs)].slice(0,4),messages:log.length,perWeek:+(log.length/Math.max(1,weeks)).toFixed(2),decisions,decPerWeek:+(decisions/Math.max(1,weeks)).toFixed(2),quietWeekShare:+(quiet/Math.max(1,weeks)).toFixed(2),repeatTopic,topicRep,repeatActorDecisions:repeatPair,repeatSample:repeats.slice(0,8),reviewRepeat,byCat,top,repTitles,cash:Math.round(S.my.cash),div:myClub().div,
-  narr:n?{cases:Object.keys(n.cases||{}).length,suppressed:n.stats&&n.stats.suppressed,deferred:n.stats&&n.stats.deferred,silence:n.stats&&n.stats.silence,recalls:n.stats&&n.stats.recalls,beats:n.stats&&n.stats.beats,bulletinLines:n.stats&&n.stats.bulletin,leaks:n.stats&&n.stats.leaks}:null};
+  narr:n?{cases:Object.keys(n.cases||{}).length,suppressed:n.stats&&n.stats.suppressed,deferred:n.stats&&n.stats.deferred,silence:n.stats&&n.stats.silence,recalls:n.stats&&n.stats.recalls,beats:n.stats&&n.stats.beats,bulletinLines:n.stats&&n.stats.bulletin,leaks:n.stats&&n.stats.leaks}:null,lw:S.my.lw?lwReport():null};
 }`;
 const run=new Function('document','window','localStorage',js+'\n'+harness+'\nreturn narrRun;');
 const narrRun=run({addEventListener(){},getElementById(){return null},querySelector(){return null}},{addEventListener(){}},{setItem(){},getItem(){return null},removeItem(){}});

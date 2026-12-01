@@ -1433,7 +1433,7 @@ function startPlan(r,k){
 }
 function staffSeasonEnd(){
   const my=S.my;
-  for(const r of roles()){ const s=staff(r); if(!s) continue; s.con--; if(s.con<=0){ if(opinion(s)>-20&&chance(0.85)){ s.con=ri(1,2); s.wage=Math.round(s.wage*1.08/10)*10; slog(r,pname(s)+' agreed a short extension.'); } else { inform(r,'Departure',pname(s)+' has left the club at the end of their contract.',3); vacate(r); } } }
+  for(const r of roles()){ const s=staff(r); if(!s) continue; s.con--; if(s.con<=0){ if(s.noRenew!==S.year&&opinion(s)>-20&&chance(characterRenewalChance(s))){ s.con=ri(1,2); s.wage=Math.round(s.wage*1.08/10)*10; slog(r,pname(s)+' agreed a short extension.'); } else { inform(r,'Departure',pname(s)+' has left the club at the end of their contract.',3); vacate(r); } } }
   for(const r of roles()){ const s=staff(r); if(s&&age(s)>=66&&chance(0.4)){ inform(r,'Retirement',pname(s)+' is retiring after a long career.',2); vacate(r); } }
   for(const r of roles()){ const s=staff(r); if(s&&chance(0.3)) s.skill=clamp(s.skill+(age(s)<45?1:age(s)>58?-1:0),1,20); }
 }
@@ -1849,8 +1849,8 @@ const EV={
   fx:(i)=>{ const m=staff('manager'),d=staff('dof'); if(!m||!d) return 'Moot.'; if(i===0){ addMem(m,12,'Backed me over the DoF'); addMem(d,-15,'Undermined by the chairman'); S.my.friction=10; return 'The manager has the upper hand.'; } if(i===1){ addMem(d,12,'Backed me over the manager'); addMem(m,-15,'Undermined by the chairman'); S.my.friction=0; return 'The DoF\'s authority is confirmed. The manager is sulking.'; } if(chaCheck(0.45)){ addMem(m,4,'Mediated fairly'); addMem(d,4,'Mediated fairly'); S.my.friction=15; return 'A frank meeting cleared the air.'; } addMem(m,-6,'Pointless meeting'); addMem(d,-6,'Pointless meeting'); S.my.friction=-15; return 'The meeting made things worse.'; }},
  poach:{make:c=>{ const s=staff(c.role), cl=S.C[c.club]; if(!s||!cl) return null; return {from:s.id,dept:c.role,title:cl.name+' approach '+pname(s),body:cl.name+' want '+pname(s)+' ('+ROLEN[c.role]+', skill '+s.skill+'). They would pay compensation of '+money(s.wage*30)+'. '+s.fn+' is clearly tempted.',choices:[{t:'Let them go',tip:'Compensation; vacancy to fill'},{t:'Offer a 30% raise',tip:'Likely stays'},{t:'Refuse to release them',tip:'May resent you'}],def:1}; },
   fx:(i,c)=>{ const s=staff(c.role); if(!s) return 'Moot.'; if(i===0){ book('Compensation',s.wage*30); wire(2,pname(s)+' leaves for '+S.C[c.club].name,''); vacate(c.role); return pname(s)+' has gone. Find a replacement under Club › Staff.'; } if(i===1){ s.wage=Math.round(s.wage*1.3/10)*10; addMem(s,12,'Rewarded my loyalty'); return pname(s)+' stays on improved terms.'; } addMem(s,-18,'Blocked my dream move'); if(chance(0.3)){ vacate(c.role); return pname(s)+' resigned in protest.'; } return pname(s)+' stays, unhappily.'; }},
- staffContract:{make:c=>{ const s=staff(c.role); if(!s) return null; const ask=Math.round(s.wage*(s.traits.includes('Greedy')?1.3:1.12)/10)*10; c.ask=ask; return {from:s.id,dept:c.role,title:pname(s)+': contract talks',body:'My contract runs out this summer. I would sign for two more years at '+money(ask)+'/wk (currently '+money(s.wage)+').',choices:[{t:'Agree',tip:'Two more years'},{t:'Let the contract run down',tip:'They leave in summer'}],def:opinion(s)>-10&&s.skill>=8?0:1}; },
-  fx:(i,c)=>{ const s=staff(c.role); if(!s) return 'Moot.'; if(i===0){ s.wage=c.ask; s.con=3; addMem(s,6,'Offered a new contract'); return 'Signed until '+(S.year+2)+'.'; } s.con=1; addMem(s,-10,'Not offered a new deal'); return 'They will leave at the end of the season.'; }},
+ staffContract:{make:c=>{ const s=staff(c.role); if(!s) return null; const ask=Math.round(s.wage*(s.traits.includes('Greedy')?1.3:1.12)/10)*10; c.ask=ask;c.person=s.id; return {from:s.id,dept:c.role,title:pname(s)+': contract talks',body:'My contract runs out this summer. My current priorities: '+characterProfile(s).label+'. I would sign for two more years at '+money(ask)+'/wk (currently '+money(s.wage)+').',choices:[{t:'Agree',tip:'Two more years'},{t:'Let the contract run down',tip:'They leave in summer'}],def:1}; },
+  fx:(i,c)=>{ const s=staff(c.role); if(!s||(c.person&&s.id!==c.person)) return 'The personnel have changed.'; if(i===0){if(characterProfile(s).satisfaction<20&&characterProfile(s).trust<30)return 'The terms were offered, but the relationship is too strained for a renewal.'; s.wage=c.ask; s.con=3; delete s.noRenew;addMem(s,6,'Offered a new contract'); return 'Signed until '+(S.year+2)+'.'; } s.con=1;s.noRenew=S.year; addMem(s,-10,'Not offered a new deal'); return 'They will leave at the end of the season.'; }},
  rivalTalk:{make:c=>{ const p=S.P[c.pid]; const rv=S.C[myClub().rival]; return {from:c.pid,title:pname(p)+' mocks the club',body:'Before the derby, '+rv.name+' chairman '+pname(p)+' told the press: "'+pick(['They are a tinpot outfit run by a hobbyist.','We will put them back in their box.','I didn\'t know they had a team.'])+'"',choices:[{t:'Fire back in the press',tip:'Fans +, players fired up, rival hates you'},{t:'Rise above it',tip:'Press respect; some fans want blood'}],def:1}; },
   fx:(i,c)=>{ const p=S.P[c.pid]; if(i===0){ fans(4); S.my.dressingFx=(S.my.dressingFx||0)+1.5; S.my.dressing=true; addMem(p,-15,'Public slanging match'); return 'The back pages loved it. The players are fired up.'; } addMem(editor(),5,'Dignified response'); fans(-1); return 'The Gazette praised your dignity.'; }},
  dig:{make:()=>({from:S.my.town.editor,title:'The Gazette is asking questions',body:'The editor has been asking about your business dealings and some of your "arrangements". A story is coming unless something changes.',choices:[{t:'Pay for silence',tip:money(25000)+' personal; risky'},{t:'Give an exclusive interview',tip:'Charisma check'},{t:'Ignore them',tip:'Story may run'}],def:2}),
@@ -2566,7 +2566,7 @@ function showMenu(){
   <h4>Load</h4>${slots.map(s=>`<button class="choice" data-a="loadSlot" data-x="${s.i}" ${s.info==='empty'?'disabled':''}><b>Slot ${s.i}</b><span>${esc(s.info)}</span></button>`).join('')}<button class="choice" data-a="loadSlot" data-x="auto"><b>Autosave</b><span>Saved every week</span></button>
   <h4>File</h4><div class="ctl"><button class="btn sm" data-a="exportSave">Export save file</button><label class="btn sm">Import<input type="file" id="impf" accept=".json" hidden></label></div>
   <h4>Settings</h4><div class="ctl"><button class="btn sm ${S.opt.quick?'':'on'}" data-a="optQuick" data-x="0">Watch matches</button><button class="btn sm ${S.opt.quick?'on':''}" data-a="optQuick" data-x="1">Results only</button></div>
-  <h4>Game · UX 06.1</h4><div class="ctl"><button class="btn sm" data-a="help">How to play</button><button class="btn sm ghost" data-a="newGame">New game</button></div></div>`);
+  <h4>Game · UX 06.2</h4><div class="ctl"><button class="btn sm" data-a="help">How to play</button><button class="btn sm ghost" data-a="newGame">New game</button></div></div>`);
   const f=$('#impf'); if(f) f.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>{ try{ loadState(JSON.parse(rd.result)); closeModal(); toast('Save imported.'); }catch(err){ toast('Could not read that file.'); } }; rd.readAsText(file); };
 }
 function saveLabel(){ return myClub().name+' · '+seasonLabel(S.year)+' wk '+S.week+' · '+DIVN[myClub().div]; }
@@ -4570,7 +4570,7 @@ function vOrgHome(){
   const my=S.my;
   const room=my.log.slice(0,8).map(l=>{ const s=my.staff[l.dept]&&S.P[my.staff[l.dept]]; return `<div class="log">${s?face(s,20):'<span class="ph sm"></span>'}<div><span class="tag t-${l.dept}">${esc(DEPTN[l.dept]||'')}</span> ${esc(l.txt)} <span class="dim small">wk ${l.w}</span></div></div>`; }).join('');
   if(UI.departmentPage&&orgKeys().includes(UI.departmentPage))return departmentPageHTML(UI.departmentPage);
-  return '<div class="small dim" style="text-align:right">WORKSPACES · UX 06.1</div>'+(room?`<details class="panel fold"><summary><h3>THE STAFF ROOM<span class="h3x">latest ${Math.min(8,my.log.length)}</span></h3></summary>${room}</details>`:'')+vStaff();
+  return '<div class="small dim" style="text-align:right">WORKSPACES · UX 06.2</div>'+(room?`<details class="panel fold"><summary><h3>THE STAFF ROOM<span class="h3x">latest ${Math.min(8,my.log.length)}</span></h3></summary>${room}</details>`:'')+vStaff();
 }
 
 /* ---------- HOME: football first, then what needs you, then the season, then your moves ---------- */
@@ -5755,7 +5755,7 @@ function governanceRelationsTick(){
  const a=staff(l.a),b=staff(l.b);if(!a||!b)continue;
  let q=m.govRelations[id]||(m.govRelations[id]={score:0,trend:0,last:0,heads:[a.id,b.id]});
  if(!q.heads||q.heads[0]!==a.id||q.heads[1]!==b.id){q.score*=0.25;q.heads=[a.id,b.id];delete q.agreement;}
- const raw=l.signal(),signal=q.agreement&&q.agreement.until>S.t?raw*(raw<0?(q.agreement.mode==='joint'?0.55:0.75):1):raw, temper=(a.traits.includes('Stubborn')||b.traits.includes('Stubborn'))?1.3:1;
+ const raw=l.signal()+characterCooperation(l.a,l.b),signal=q.agreement&&q.agreement.until>S.t?raw*(raw<0?(q.agreement.mode==='joint'?0.55:0.75):1):raw, temper=(a.traits.includes('Stubborn')||b.traits.includes('Stubborn'))?1.3:1;
  const diplomacy=staff('ceo')&&m.man.ceo?.style==='diplomat'?0.7:1;
  const change=signal*3*temper*(signal<0?diplomacy:1);
  q.trend=Math.round(change*10)/10;q.score=clamp(q.score*0.92+change,-60,60);if(q.agreement&&q.agreement.until<=S.t)delete q.agreement;
@@ -6010,7 +6010,7 @@ function dpContent(k,t){
 }
 function departmentPageHTML(k){
  const t=dpTab(k),D=DD(k),d=OD(k),head=staff(k),tabs=DP_TABS[k]||DP_TABS.ceo;
- return '<div class="dp-workspace"><div class="dp-breadcrumb"><button class="btn sm ghost" data-a="departmentBack">‹ Organisation</button><select aria-label="Department" data-a="departmentSwitch">'+orgKeys().map(v=>'<option value="'+v+'" '+(v===k?'selected':'')+'>'+esc(DD(v).n)+'</option>').join('')+'</select></div><div class="dp-header"><div><small>CLUB / ORGANISATION · UX 06.1</small><h2>'+esc(k==='dof'?'Recruitment Office':D.n)+'</h2><div class="small dim">'+esc(d?ORGLV[d.lvl]:'Executive')+' · '+money(deptCost(k))+'/wk</div></div>'+(head?face(head,44):'')+'</div><div class="subtabs dp-tabs">'+tabs.map(([v,n])=>'<button class="'+(v===t?'on':'')+'" data-a="departmentTab" data-x="'+v+'" aria-pressed="'+(v===t)+'">'+esc(n)+'</button>').join('')+'</div><div class="dp-content">'+dpContent(k,t)+'</div></div>';
+ return '<div class="dp-workspace"><div class="dp-breadcrumb"><button class="btn sm ghost" data-a="departmentBack">‹ Organisation</button><select aria-label="Department" data-a="departmentSwitch">'+orgKeys().map(v=>'<option value="'+v+'" '+(v===k?'selected':'')+'>'+esc(DD(v).n)+'</option>').join('')+'</select></div><div class="dp-header"><div><small>CLUB / ORGANISATION · UX 06.2</small><h2>'+esc(k==='dof'?'Recruitment Office':D.n)+'</h2><div class="small dim">'+esc(d?ORGLV[d.lvl]:'Executive')+' · '+money(deptCost(k))+'/wk</div></div>'+(head?face(head,44):'')+'</div><div class="subtabs dp-tabs">'+tabs.map(([v,n])=>'<button class="'+(v===t?'on':'')+'" data-a="departmentTab" data-x="'+v+'" aria-pressed="'+(v===t)+'">'+esc(n)+'</button>').join('')+'</div><div class="dp-content">'+dpContent(k,t)+'</div></div>';
 }
 function showDepartmentPage(k,reset=false){if(!orgKeys().includes(k))return;const changed=UI.departmentPage!==k||UI.tab!=='club';UI.departmentPage=k;UI.dept=k;UI.tab='club';UI.sub.club='staff';if(changed||reset)UI.departmentTab='overview';closeModal();if(changed||reset)window.scrollTo(0,0);render();}
 showDept=function(k){showDepartmentPage(k);};
@@ -6118,7 +6118,7 @@ ACT.medicalPolicyCard=d=>{if(!S.my.man.medical||!Object.hasOwn(MANDATES.medical.
 (function(){const prev=develop;develop=function(){const res=prev();if(S.week%4===0){const m=S.my,ps=squadPlayers(myClub());m.firstTeamProgress=m.firstTeamProgress||{};const ids=new Set(ps.map(p=>p.id));for(const id of Object.keys(m.firstTeamProgress))if(!ids.has(id))delete m.firstTeamProgress[id];for(const p of ps){const h=m.firstTeamProgress[p.id]||(m.firstTeamProgress[p.id]=[]);if(h.at(-1)?.t!==S.t)h.push({t:S.t,ab:Math.round(p.ab)});if(h.length>12)h.shift();}}return res;};})();
 (function(){const prev=medicalWeekly;medicalWeekly=function(){const ps=squadPlayers(myClub()),m=S.my;m.medicalHistory=m.medicalHistory||[];if(m.medicalHistory.at(-1)?.t!==S.t)m.medicalHistory.push({t:S.t,year:S.year,week:S.week,injured:ps.filter(p=>p.inj>0).length});if(m.medicalHistory.length>52)m.medicalHistory.shift();return prev();};})();
 
-/* UX 06.1 project catalogue: donor initiatives, existing UX budget and governance remain authoritative. */
+/* UX 06.2 project catalogue: donor initiatives, existing UX budget and governance remain authoritative. */
 /* D05.3: bounded, one-off development projects using existing engine effects. */
 const DEVELOPMENT_PROJECTS={"manager":[["trainingreview","Training review",0,2,"str",0.15],["recoveryroutine","Recovery routines",500,3,"inj",0.98],["coachclinic","Coaching clinic",2000,5,"str",0.25,"trainingreview"],["performanceunit","Performance unit",35000,16,"str",0.8,"analysis"]],"dof":[["localcontacts","Local scouting contacts",500,3,"scout",0.4],["trialnetwork","Non-league trial network",1000,4,"scout",0.5,"localcontacts"],["regionaldesk","Regional recruitment desk",4000,8,"scout",0.8],["internationaldesk","International recruitment desk",45000,20,"scout",1.5,"datadept"]],"youth":[["talentday","Local talent day",500,2,"youthQ",0.4],["coachmentors","Volunteer youth coach mentoring",0,3,"youthQ",0.3],["schoollinks","School partnerships",1500,5,"youthQ",0.6,"talentday"],["academycentre","Academy development centre",75000,30,"youthQ",2,"hostel"]],"commercial":[["businessnight","Local business evening",500,2,"sponX",100],["merchstall","Volunteer merchandise stall",1000,3,"merch",1.025],["membership","Membership relaunch",3500,6,"att",1.025],["hospitalitynetwork","Corporate sales network",35000,16,"hosp",1.1,"boxes"]],"finance":[["ledgerreview","Internal ledger review",0,2,"upkeep",0.99],["supplierreview","Supplier tender",500,3,"upkeep",0.985],["cashforecast","Cash forecasting system",2000,5,"upkeep",0.98,"ledgerreview"],["financeplatform","Finance systems overhaul",15000,12,"upkeep",0.96,"audit"]],"medical":[["injuryprotocol","Injury prevention protocol",0,2,"inj",0.98],["firstaid","First aid training",500,3,"inj",0.99],["physiopartner","Local physiotherapy partnership",3000,6,"rehab",0.04],["rehabcentre","Rehabilitation centre",40000,20,"rehab",0.1,"rehab"]],"ops":[["volunteerworks","Volunteer maintenance day",500,2,"upkeep",0.99],["pitchreview","Pitch maintenance review",0,3,"pitch",0.05],["pitchrepair","Training pitch restoration",5000,8,"pitch",0.15,"pitchreview"],["trainingcomplex","Training complex improvements",100000,40,"pitch",0.3,"drainage"]],"community":[["volunteers","Volunteer recruitment",0,3,"fans",2],["communityday","Community open day",500,2,"fans",2],["grassroots","Grassroots partnerships",2000,6,"council",3],["communitycentre","Community outreach centre",50000,24,"council",8,"grassroots"]]};
 const DEV_EFFECTS={str:'Training performance',inj:'Injury risk reduction',scout:'Scouting quality',youthQ:'Youth intake quality',sponX:'Sponsor income',merch:'Merchandise income',att:'Attendance',hosp:'Hospitality income',upkeep:'Operating cost reduction',rehab:'Recovery speed',pitch:'Pitch quality',fans:'Supporter relations',council:'Council relations'};
@@ -6171,7 +6171,7 @@ function boardProjectRoadmap(k){
  return dpPanel('Department initiatives','<div class="ro-grid">'+dpMetric('Active',active.length)+dpMetric('Completed',done.length)+dpMetric('Eligible',eligible.length)+dpMetric('Uncommitted club funds',money(projectAvailable()))+'</div>'+(wish?'<div class="bd-next"><small>HEAD’S WISHLIST</small><b>'+esc(wish.n)+'</b><div class="small">'+money(planCost(wish))+' · '+esc(wish.d)+'</div></div>':'')+(detail?'<details class="fold"><summary class="small">Available development projects · '+eligible.length+'</summary>'+detail+'</details>':'')+'<div class="small dim">Staff propose and execute initiatives within their mandate and financial authority.</div>');
 }
 
-/* UX 06.1 — Situation registry and evidence-led chairman correspondence.
+/* UX 06.2 — Situation registry and evidence-led chairman correspondence.
  * Reuses existing mandates, opinions, threads, governance and finance; no parallel simulation.
  * Render paths do not mutate the registry or draw randomness. */
 function situationState(){const m=S.my;return m.situationState||(m.situationState={records:{},projectDeferrals:{},serial:0});}
@@ -6188,7 +6188,7 @@ function situationSignals(){
  if(manager&&med&&ps.length>=14&&injured.length>=Math.max(4,Math.ceil(ps.length*.22)))add('availability','medical',[med,manager],'Selection options are narrowing',injured.length+' of '+ps.length+' first-team players injured; '+injured.filter(p=>p.inj>=3).length+' expected out for at least three weeks.',injured.length>=Math.ceil(ps.length*.35)?85:65,{link:'availability'});
  const trust=S.P[m.town.trust];
  if(com&&trust&&m.man.commercial.tix==='premium'&&m.sh.fans<47)add('supporters','commercial',[com,trust],'Supporter confidence under strain','Supporter approval '+Math.round(m.sh.fans)+'%; premium ticket policy remains in force.',m.sh.fans<33?85:65);
- for(const r of roles()){const p=staff(r);if(p&&opinion(p)<=-25)add('retention',r,[p],'Confidence in the chairman is weakening',pname(p)+' has an opinion of '+opinion(p)+'; contract remaining '+p.con+' season(s).',opinion(p)<=-50||p.con<=1?85:65);}
+ for(const r of roles()){const p=staff(r);if(p){const ch=characterProfile(p);if(opinion(p)<=-25||(ch.satisfaction<=32&&ch.trust<=45))add('retention',r,[p],'Confidence in the chairman is weakening',pname(p)+' · priority: '+ch.label+' · professional trust '+ch.trust+'/100 · satisfaction '+ch.satisfaction+'/100 · contract remaining '+p.con+' season(s). '+ch.reason,opinion(p)<=-50||ch.satisfaction<=20||p.con<=1?85:65);}}
  return out;
 }
 function situationKey(s){return s.kind+':'+s.actors.join(':');}
@@ -6245,6 +6245,77 @@ function situationTick(){
  const oldQueue=queueEvent;queueEvent=function(tpl,ctx){if((tpl==='plan'||tpl==='projectExtra')&&situationProjectDeferred(ctx.dept,ctx.k))return null;if(tpl==='govDispute'&&Object.values(S.my.situationState?.records||{}).some(s=>s.link===ctx.link&&s.phase==='decision'))return null;return oldQueue(tpl,ctx);};
  const oldResolve=resolveMsg;resolveMsg=function(id,idx){const m=S.my.inbox.find(x=>x.id===id),pending=m&&!m.done;const result=oldResolve(id,idx);if(pending&&m.done&&['plan','projectExtra'].includes(m.tpl)&&idx===1){situationState().projectDeferrals[m.ctx.dept+':'+m.ctx.k]={head:staff(m.ctx.dept)?.id,until:S.t+12};}return result;};
  const oldMigrate=migrate;migrate=function(){oldMigrate();situationState();};
+})();
+
+/* UX 06.2 — Professional interests and relationships.
+ * Opinion remains the existing personal relationship. Trust is professional reliability;
+ * alignment is derived from actual mandates; satisfaction is a slowly changing state.
+ * Influence is descriptive, never extra voting shares. */
+const CHARACTER_INTERESTS={
+ manager:{performance:'Sporting success',autonomy:'Control of football decisions',development:'Develop young players'},
+ dof:{recruitment:'Build a stronger squad',autonomy:'Recruitment independence',development:'Develop future talent'},
+ youth:{development:'Academy progression',community:'Local youth development',recognition:'Recognition of academy work'},
+ medical:{care:'Player welfare',autonomy:'Clinical independence',recognition:'Recognition of medical work'},
+ commercial:{growth:'Commercial growth',community:'Local partnerships',recognition:'Commercial recognition'},
+ finance:{stability:'Financial stability',growth:'Fund sustainable expansion',autonomy:'Financial independence'},
+ ops:{care:'Maintain facilities',stability:'Cost control',recognition:'Infrastructure development'},
+ community:{community:'Supporter and local ties',recognition:'Community recognition'},
+ ceo:{autonomy:'Executive authority',cooperation:'Department cooperation',growth:'Club development'}
+};
+function characterInterest(p,r){const t=p.traits||[],ph=p.phil;
+ if(t.includes('Greedy'))return 'reward';
+ if(t.includes('Ambitious')&&t.includes('Schemer'))return 'influence';
+ if(t.includes('Proud')||t.includes('Stubborn'))return CHARACTER_INTERESTS[r]?.autonomy?'autonomy':'recognition';
+ if(r==='manager')return ph==='youth'?'development':'performance';
+ if(r==='dof')return ph==='potential'?'development':'recruitment';
+ if(r==='youth')return ph==='local'?'community':'development';
+ if(r==='medical')return 'care';
+ if(r==='commercial')return ph==='local'?'community':'growth';
+ if(r==='finance')return ph==='bold'?'growth':'stability';
+ if(r==='ops')return 'care';
+ if(r==='community')return 'community';
+ if(r==='ceo')return 'cooperation';
+ return 'recognition';
+}
+function characterRole(p){return Object.keys(S.my.staff||{}).find(k=>S.my.staff[k]===p?.id)||null;}
+function characterAlignment(p,r){if(!r)return 50;const ph=PHIL[r],m=S.my.man[r]||{};if(!ph||!p.phil||m[ph.key]==null)return 60;if(m[ph.key]===p.phil)return 90;
+ if(r==='manager'&&['tophalf','survive'].includes(m.obj)&&['promotion','tophalf'].includes(p.phil))return 55;
+ return p.traits.includes('Stubborn')?25:40;}
+function characterEvidence(p,r,k){const m=S.my,c=myClub(),org=m.org,align=characterAlignment(p,r),authority=m.auto[r],busy=deptBusy(r),capacity=Math.max(1,deptCapacity(r));let value=60,reason='Current conditions are stable.';
+ if(k==='autonomy'){value=authority==='free'?86:authority==='consult'?64:35;reason='Current decision authority: '+(authority||'—')+'.';}
+ else if(k==='reward'){const rate=p.wage/Math.max(1,staffWage(p.skill,r));value=clamp(55+(rate-1)*45,20,90);reason='Pay relative to the current staff market: '+Math.round(rate*100)+'%.';}
+ else if(k==='performance'){const form=c.form.slice(-5),pos=leaguePos(c.id),target=mandateLeagueTarget();value=form.length<3?60:clamp(65+(target-pos)*4+(form.filter(x=>x==='W').length-form.filter(x=>x==='L').length)*5,20,95);reason='League position '+pos+' vs target '+target+'; form '+(form.join(' ')||'—')+'.';}
+ else if(k==='development'){const young=squadPlayers(c).filter(x=>x.yth&&age(x)<=23&&!x.loan),used=young.filter(x=>(x.sApps||0)>=Math.max(1,Math.floor(S.week/5))).length;value=S.week<8?60:young.length?35+55*used/young.length:45;reason=used+' of '+young.length+' young academy-origin players meet the current appearance benchmark.';}
+ else if(k==='recruitment'){const needs=squadNeeds(c);value=clamp(76-(needs[0]?.gap||0)*3,20,92);reason='Largest reported squad gap: '+Math.round(needs[0]?.gap||0)+'.';}
+ else if(k==='care'){if(r==='medical'){const ps=squadPlayers(c),fit=ps.filter(x=>x.inj<=0).length;value=ps.length?fit/ps.length*90:60;reason=fit+' of '+ps.length+' first-team players are fit.';}else{const keys=Object.keys(FAC).filter(f=>c.fac[f]>0);value=keys.length?avg(keys,f=>org?.cond?.[f]??85):60;reason='Mean active facility condition: '+Math.round(value)+'%.';}}
+ else if(k==='stability'){const net=projectedWeekly();value=net>=0?82:clamp(65+net/Math.max(1,playerWages(c)+staffWages())*75,15,65);reason='Projected weekly cash balance: '+money(net)+'.';}
+ else if(k==='community'){value=clamp((m.sh.fans+(org?.links?.schools??40))/2,10,95);reason='Supporter approval '+Math.round(m.sh.fans)+'%; school links '+Math.round(org?.links?.schools??0)+'/100.';}
+ else if(k==='growth'){value=clamp(45+(org?.pipe?.length||0)*8+c.rep*.2,20,90);reason=(org?.pipe?.length||0)+' commercial prospects; club reputation '+Math.round(c.rep)+'.';}
+ else if(k==='cooperation'){const links=Object.keys(GOV_LINKS).filter(id=>staff(GOV_LINKS[id].a)&&staff(GOV_LINKS[id].b));value=clamp(60+(links.length?avg(links,id=>govRel(id).score):0)*.6,15,95);reason='Executive priority is cooperation between department heads.';}
+ else if(k==='influence'){value=clamp(45+(m.auto[r]==='free'?15:0)+(m.shares[p.id]||0)*2+(r==='ceo'?20:0),15,95);reason='Authority, formal ownership and executive position determine influence.';}
+ else {const completed=m.plans.filter(x=>x.dept===r&&x.st==='done').length;value=clamp(52+completed*8+(busy>0?6:0),20,90);reason=completed+' recently completed departmental projects; '+busy+'/'+capacity+' workload.';}
+ return {value:Math.round(clamp(value,0,100)),reason,alignment:align};
+}
+function characterProfile(p,r=characterRole(p)){if(!p||!r)return null;const old=p.professional||{},k=old.interest||characterInterest(p,r),e=characterEvidence(p,r,k),label=CHARACTER_INTERESTS[r]?.[k]||({reward:'Fair personal reward',influence:'Greater influence',recognition:'Recognition'})[k]||k;
+ return {interest:k,label,reason:e.reason,alignment:e.alignment,trust:Math.round(clamp(old.trust??60,0,100)),satisfaction:Math.round(clamp(old.satisfaction??60,0,100)),fulfilment:e.value,influence:Math.round(clamp((r==='ceo'?55:35)+p.skill*1.3+(S.my.shares[p.id]||0)*.8,0,100)),last:old.last??null};
+}
+function characterInit(p,r){if(!p)return;const old=p.professional;if(old&&old.role===r)return;p.professional={role:r,interest:characterInterest(p,r),trust:old?.trust??60,satisfaction:old?.satisfaction??60,last:null,trustEvents:{},history:[]};}
+function characterTick(){for(const r of roles()){const p=staff(r);if(!p?.alive)continue;characterInit(p,r);const q=p.professional;if(q.last===S.t)continue;const v=characterProfile(p,r),capacity=Math.max(1,deptCapacity(r)),pressure=deptBusy(r)>capacity?10:0,personal=clamp(opinion(p),-60,60)*.1;
+ const target=clamp(v.fulfilment*.5+v.alignment*.25+v.trust*.25+personal-pressure,0,100);q.satisfaction=clamp(q.satisfaction+clamp((target-q.satisfaction)*.18,-5,5),0,100);q.last=S.t;
+ if(S.week%4===0){q.history.push({t:S.t,year:S.year,week:S.week,trust:Math.round(q.trust),satisfaction:Math.round(q.satisfaction),alignment:v.alignment});if(q.history.length>26)q.history.shift();}
+}}
+function characterTrust(p,delta,key){const r=characterRole(p);if(!r||!delta)return;characterInit(p,r);const q=p.professional;q.trustEvents=q.trustEvents||{};if(q.trustEvents[key]!=null&&S.t-q.trustEvents[key]<8)return;q.trust=clamp(q.trust+delta,0,100);q.trustEvents[key]=S.t;}
+function characterRenewalChance(p){const v=characterProfile(p);if(!v)return .85;return clamp(.85+(v.satisfaction-60)*.006+(v.trust-60)*.003+(p.traits.includes('Loyal')?.06:0),.15,.96);}
+function characterCooperation(a,b){const x=characterProfile(staff(a),a),y=characterProfile(staff(b),b);if(!x||!y)return 0;return clamp(((x.trust+y.trust)/2-60)/75+((x.satisfaction+y.satisfaction)/2-60)/100,-.9,.6);}
+function characterPanel(p){const v=characterProfile(p);if(!v)return '';const m=(n,x)=>dpMetric(n,x+'/100',x<35?'warn':x>=75?'good':'');return dpPanel('Professional interests','<div class="ro-brief"><b>'+esc(v.label)+'</b><div class="small dim">'+esc(v.reason)+'</div></div><div class="ro-grid">'+m('Professional trust',v.trust)+m('Mandate alignment',v.alignment)+m('Job satisfaction',v.satisfaction)+m('Interest fulfilled',v.fulfilment)+'</div><div class="small dim">Personal opinion is separate. Influence '+v.influence+'/100 is an estimate of role and standing, not extra board votes.</div>');}
+(function(){
+ const appoint=appointStaff;appointStaff=function(r,id){const result=appoint(r,id);if(staff(r)?.id===id)characterInit(staff(r),r);return result;};
+ const migration=migrate;migrate=function(){migration();for(const r of roles())if(staff(r))characterInit(staff(r),r);};
+ const events=eventsTick;eventsTick=function(){characterTick();return events();};
+ const mem=addMem;addMem=function(p,v,t,merge){const result=mem(p,v,t,merge);if(p&&v&&typeof t==='string'&&/Chairman backed|Chairman overruled|Chairman expressed confidence|Objective changed|Joint working agreement|Offered a new contract|Not offered a new deal|Blackmailed|Chairman took my advice|Chairman shelved my plan|Undermined by the chairman/i.test(t))characterTrust(p,clamp(Math.round(v*.5),-9,6),t);return result;};
+ const people=dpPeople;dpPeople=function(k){return people(k)+(staff(k)?characterPanel(staff(k)):'');};
+ const leader=boardLeader;boardLeader=function(k){const p=staff(k),v=p&&characterProfile(p,k);return leader(k)+(v?'<div class="ro-grid">'+dpMetric('Trust',v.trust+'/100')+dpMetric('Satisfaction',v.satisfaction+'/100',v.satisfaction<35?'warn':'')+'</div>':'');};
+ const personal=personDeep;personDeep=function(p,me){return personal(p,me)+(!me&&characterRole(p)?characterPanel(p):'');};
 })();
 
 </script>

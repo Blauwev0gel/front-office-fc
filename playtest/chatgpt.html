@@ -1394,7 +1394,7 @@ function staffWeekly(){
     const opts=PLANS[r].filter(p=>(!my.done[p.k]||p.rep)&&(!p.req||p.req())&&!my.plans.some(x=>x.k===p.k&&x.st==='active')&&!my.inbox.some(m=>!m.done&&m.tpl==='plan'&&m.ctx.k===p.k));
     const affordable=opts.filter(p=>planCost(p)<=Math.max(0,Math.min(projLeft(),my.cash)));if(!affordable.length)continue;
     const P=governancePlan(r,affordable), cost=planCost(P);
-    const disc=Math.min(Math.max(5000,my.cash*0.05),Math.max(0,Math.min(projLeft(),my.cash)));
+    const disc=Math.min(Math.max(5000,my.cash*0.05),Math.max(0,Math.min(projLeft(),my.cash)))*(1+govLinkEffect('investment')*0.25);
     const fdObj=staff('finance')&&my.cash<cost*4&&r!=='finance';
     if(!(my.auto[r]==='free'&&cost<=disc&&!fdObj&&my.cash>cost&&governanceAllowance(r)>=cost&&startPlan(r,P.k))) queueEvent('plan',{dept:r,k:P.k,cost,fdObj});
   }
@@ -3338,7 +3338,7 @@ function scoutWeekly(){
   sc.forEach((s,i)=>{
     if(!s.reg) s.reg=REGS[i%4];
     if(!s.asg||S.week%4===1){ const n=needs[i]; s.asg=n?{t:'need',pos:n.pos}:{t:(my.man.dof.focus==='potential'||i%3===2)?'youth':'region'}; }
-    const pool=scoutPool(s); const n=Math.max(1,Math.round((2+Math.floor(s.skill/6))*busyFactor('dof')*(1+governanceCooperation('dof')*0.2)));
+    const pool=scoutPool(s); const n=Math.max(1,Math.round((2+Math.floor(s.skill/6))*busyFactor('dof')*(1+(governanceCooperation('dof')+govLinkEffect('recruitment'))*0.1)));
     for(let j=0;j<n&&pool.length;j++) fileReport(pool.splice(ri(0,pool.length-1),1)[0],s);
   });
   const td=staff('dof');
@@ -3408,7 +3408,7 @@ function acadDevelop(){
     if(p.inj>0) continue;
     const g=groupOf(p); const co=S.P[my.org.coach[g.k]]; const cs=co?co.skill:(y?y.skill*0.6:4);
     const pm=p.pers==='Professional'?1.2:p.pers==='Lazy'?0.75:p.pers==='Leader'?1.05:1;
-    const rate=0.041*(.65+cs/18+facilityGain(c.fac.academy)*.22*cond+(p.mentor?.12:0))*pm*busyFactor('youth');
+    const rate=0.041*(.65+cs/18+facilityGain(c.fac.academy)*.22*cond+(p.mentor?.12:0))*pm*busyFactor('youth')*(1+govLinkEffect('pathway')*0.12);
     p.ab=clamp(p.ab+(p.pot-p.ab)*rate*rf(0.3,1.7),5,99);
   }
 }
@@ -3454,7 +3454,7 @@ function medDuration(){ return clamp(1-pw('medical','Club Doctor')*0.3-effective
 function medicalWeekly(){
   const my=S.my, c=myClub(); const f=my.man.medical?my.man.medical.focus:'prevention';
   const inj=squadPlayers(c).filter(p=>p.inj>0); my.org.kpi.injWk=(my.org.kpi.injWk||0)+inj.length;
-  const ch=clamp(0.1+pw('medical','Physio')*0.22+(f==='recovery'?0.08:f==='availability'?0.15:0)+(my.mods.rehab||0)+governanceCooperation('medical')*0.06,0.02,0.85);
+  const ch=clamp(0.1+pw('medical','Physio')*0.22+(f==='recovery'?0.08:f==='availability'?0.15:0)+(my.mods.rehab||0)+(governanceCooperation('medical')+govLinkEffect('availability'))*0.04,0.02,0.85);
   for(const p of inj) if(p.inj>1&&chance(ch)) p.inj--;
   const star=inj.filter(p=>p.inj>=2&&p.inj<=4).sort((a,b)=>b.ab-a.ab)[0];
   if(star&&staff('manager')&&staff('medical')&&star.ab>=avg(squadPlayers(c),p=>p.ab)+3&&!evOnCd('rush')&&chance(0.25)){ queueEvent('rushBack',{pid:star.id}); setCd('rush',12); }
@@ -3466,7 +3466,7 @@ function opsWeekly(){
   const decay=f==='cheap'?1.4:1;
   for(const k in FAC) if(c.fac[k]>0) org.cond[k]=clamp((org.cond[k]==null?85:org.cond[k])-(0.22+0.12*c.fac[k])*decay*rf(0.5,1.5),0,100);
   let cap=0.15+((head?head.skill*0.5:0)+pw('ops','Groundsman')*10+pw('ops','Maintenance Crew')*12+pw('ops','Stadium Manager')*5)*0.06*(f==='maintain'?1.3:f==='matchday'?0.85:1);
-  cap*=busyFactor('ops'); const ks=Object.keys(FAC).filter(k=>c.fac[k]>0).sort((a,b)=>org.cond[a]-org.cond[b]);
+  cap*=busyFactor('ops')*(1+govLinkEffect('maintenance')*0.15); const ks=Object.keys(FAC).filter(k=>c.fac[k]>0).sort((a,b)=>org.cond[a]-org.cond[b]);
   for(const k of ks){ if(cap<=0) break; const add=Math.min(cap,100-org.cond[k]); org.cond[k]+=add; cap-=add; }
   if((pw('ops','Stadium Manager')>0||orgLvl('ops')>=3)) for(const p of my.projects) if(p.left>1&&chance(0.08+pw('ops','Stadium Manager')*0.12)){ p.left--; if(chance(0.3)) dlog('ops','Construction of '+FAC[p.fac].n+' is ahead of schedule.'); }
   const worst=ks[0];
@@ -3494,12 +3494,12 @@ function commercialWeekly(){
   const L=org.links;
   const activeDeals=(my.deals||[]).filter(d=>d.n).length;
   if((S.week%6===0||(planHas('partners')&&S.week%6===3))&&org.pipe.length<1+emps('commercial','Sales Executive').length&&activeDeals<2+emps('commercial','Sales Executive').length){
-    const local=chance(my.man.commercial.spon==='local'?0.7:0.3+L.schools/300); const town=S.towns[c.town].n;
+    const local=chance(clamp((my.man.commercial.spon==='local'?0.7:0.3+L.schools/300)+govLinkEffect('localPartners')*0.1,0,1)); const town=S.towns[c.town].n;
     const n=local?pick([town+' Glass',town+' Timber',pick(SUR)+' Haulage',pick(SUR)+' Solicitors',town+' Dairies',pick(SUR)+' Printers']):pick(['Orion Tyres','Delta Airways','Northern Rail','Comet Electrical','Atlas Bank','Ridley Beer','Halcyon Foods']);
     const val=Math.round((150+c.rep*c.rep*0.28)*DIVMULT[c.div]*(local?0.7:1.2)*rf(0.7,1.3)/10)*10;
     org.pipe.push({id:uid('sp'),n,local,st:0,prog:0,val});
   }
-  const power=(3+pw('commercial','Sales Executive')*14+(head?head.skill*.85:0))*busyFactor('commercial');
+  const power=(3+pw('commercial','Sales Executive')*14+(head?head.skill*.85:0))*busyFactor('commercial')*(1+govLinkEffect('localPartners')*0.15);
   for(const it of org.pipe.slice().sort((a,b)=>b.st-a.st).slice(0,3)){
     it.prog+=power*rf(0.6,1.4)*(it.local?1.1:0.9);
     if(it.prog<100) continue; it.prog=0; it.st++;
@@ -3602,7 +3602,7 @@ function loanWindow(){
 function orgWeekly(){
   const my=S.my; if(!my.org) return;
   const s=SCHED[S.week];
-  scoutWeekly(); medicalWeekly(); opsWeekly(); communityWeekly(); commercialWeekly(); financeWeekly();
+  governanceRelationsTick(); scoutWeekly(); medicalWeekly(); opsWeekly(); communityWeekly(); commercialWeekly(); financeWeekly();
   if(s.t==='league') youthMatchday(); if(s.t==='cup') youthCupRound(s.r);
   if(S.week%4===0) acadDevelop();
   if(S.week%4===1) deptStaffing();
@@ -5565,9 +5565,54 @@ function governanceControls(k){
  const reserve=100-Object.values(w).reduce((a,b)=>a+b,0),max=w[k]+reserve;
  const options=Array.from({length:Math.floor(max/5)+1},(_,i)=>i*5).map(v=>'<option value="'+v+'" '+(v===w[k]?'selected':'')+'>'+v+'%</option>').join('');
  const co=governanceCooperation(k);
- return '<label class="sel"><span>Share of project budget</span><select data-a="govWeight" data-x="'+k+'">'+options+'</select></label><div class="small dim">Unallocated central share: '+reserve+'%. Reduce another department’s share to release more. Existing commitments are unaffected.</div>'+((k==='dof'||k==='medical')?'<div class="small">Cooperation with coaching: '+(co<0?'strained':co>0?'aligned':'neutral')+' — affects '+(k==='dof'?'scouting output':'injury recovery')+'.</div>':'');
+ return governanceRelationsHTML(k)+'<label class="sel"><span>Share of project budget</span><select data-a="govWeight" data-x="'+k+'">'+options+'</select></label><div class="small dim">Unallocated central share: '+reserve+'%. Reduce another department’s share to release more. Existing commitments are unaffected.</div>'+((k==='dof'||k==='medical')?'<div class="small">Cooperation with coaching: '+(co<0?'strained':co>0?'aligned':'neutral')+' — affects '+(k==='dof'?'scouting output':'injury recovery')+'.</div>':'');
 }
 ACT.govWeight=(d,el)=>{if(setGovernanceWeight(d.x,+el.value)){autosave();showDept(d.x);}else toast('Allocation exceeds 100%.');};
+
+
+/* D06: institutional relationships, evidence-driven disputes, lasting consequences. */
+const GOV_LINKS={
+ recruitment:{a:'manager',b:'dof',n:'Recruitment priorities',effect:'Scouting output',signal:()=>{const m=S.my;return clamp((m.friction||0)/25,-2,2);}},
+ pathway:{a:'manager',b:'youth',n:'Academy pathway',effect:'Academy development',signal:()=>{const m=S.my;return (m.man.manager.obj==='youth'?1:m.man.manager.obj==='promotion'&&m.man.youth.focus==='fast'?-1:0)+clamp((m.tens?.mgrYouth||0)/30,-1,1);}},
+ availability:{a:'manager',b:'medical',n:'Player availability',effect:'Injury recovery',signal:()=>{const m=S.my;return m.man.manager.obj==='promotion'&&m.man.medical?.focus==='availability'&&(m.org.kpi.injWk||0)>S.week*1.6?-2:m.man.medical?.focus==='recovery'?1:0;}},
+ localPartners:{a:'community',b:'commercial',n:'Local partnerships',effect:'Sponsor pipeline progress',signal:()=>{const m=S.my;return m.man.commercial.spon==='local'?1:m.man.commercial.tix==='premium'&&m.man.community?.focus==='supporters'?-1:0;}},
+ maintenance:{a:'ops',b:'finance',n:'Maintenance funding',effect:'Maintenance capacity',signal:()=>{const m=S.my;return m.man.ops?.focus==='maintain'&&m.man.finance.stance==='prudent'&&projectedWeekly()<0?-2:m.man.ops?.focus==='cheap'&&projectedWeekly()<0?1:0;}},
+ investment:{a:'finance',b:'dof',n:'Financial discipline',effect:'Autonomous spending threshold',signal:()=>{const m=S.my;return projectedWeekly()<0&&m.man.dof.focus==='proven'?-2:projectedWeekly()<0&&m.man.dof.focus==='bargain'?1:0;}}
+};
+function govRel(id){return S.my.govRelations?.[id]||{score:0,trend:0,last:0};}
+function govLinkEffect(id){const l=GOV_LINKS[id];if(!l||!staff(l.a)||!staff(l.b))return 0;return clamp(govRel(id).score/40,-1,1);}
+function governanceRelationsTick(){
+ if(S.week%4!==2)return;const m=S.my;m.govRelations=m.govRelations||{};
+ for(const [id,l] of Object.entries(GOV_LINKS)){
+ const a=staff(l.a),b=staff(l.b);if(!a||!b)continue;
+ let q=m.govRelations[id]||(m.govRelations[id]={score:0,trend:0,last:0,heads:[a.id,b.id]});
+ if(!q.heads||q.heads[0]!==a.id||q.heads[1]!==b.id){q.score*=0.25;q.heads=[a.id,b.id];}
+ const signal=l.signal(), temper=(a.traits.includes('Stubborn')||b.traits.includes('Stubborn'))?1.3:1;
+ const diplomacy=staff('ceo')&&m.man.ceo?.style==='diplomat'?0.7:1;
+ const change=signal*3*temper*(signal<0?diplomacy:1);
+ q.trend=Math.round(change*10)/10;q.score=clamp(q.score*0.92+change,-60,60);
+ if(q.score<-28&&S.t-q.last>=16&&!m.inbox.some(x=>!x.done&&x.tpl==='govDispute'&&x.ctx.link===id)){
+ const event=queueEvent('govDispute',{link:id,heads:[a.id,b.id]});if(event)q.last=S.t;
+ }
+ }
+}
+EV.govDispute={make:ctx=>{
+ const l=GOV_LINKS[ctx.link];if(!l)return null;const a=staff(l.a),b=staff(l.b);if(!a||!b)return null;
+ return {from:a.id,dept:l.a,title:'Board attention: '+l.n,body:pname(a)+' and '+pname(b)+' disagree on how the current mandates should be carried out. Their working relationship is now affecting '+l.effect.toLowerCase()+'. The chairman can clarify authority or require a joint working agreement.',choices:[{t:'Back '+DD(l.a).n,tip:'Clarify authority; the other head may resent it.'},{t:'Back '+DD(l.b).n,tip:'Clarify authority in the other direction.'},{t:'Require a joint agreement',tip:'Both heads must cooperate; incompatible mandates can undermine the agreement.'},{t:'Leave to the departments',tip:'No immediate change; existing tension continues.'}],def:3,exp:3,pri:3};
+},fx:(i,ctx)=>{
+ const l=GOV_LINKS[ctx.link],q=S.my.govRelations?.[ctx.link];if(!l||!q)return 'No longer relevant.';
+ const a=staff(l.a),b=staff(l.b);if(!a||!b||a.id!==ctx.heads[0]||b.id!==ctx.heads[1])return 'The personnel have changed; the dispute has lapsed.';
+ if(i===3)return 'The chairman left the matter to the departments.';
+ if(i===0||i===1){const win=i===0?a:b,lose=i===0?b:a;addMem(win,7,'Chairman backed my department');addMem(lose,-9,'Chairman overruled my department');q.score=clamp(q.score+12,-60,60);}
+ else if(i===2){const gain=l.signal()<0?8:22;q.score=clamp(q.score+gain,-60,60);addMem(a,2,'Joint working agreement');addMem(b,2,'Joint working agreement');}
+ dlog(l.a,l.n+': chairman intervened; working relationship '+Math.round(q.score)+'.');dlog(l.b,l.n+': chairman intervened; working relationship '+Math.round(q.score)+'.');
+ return 'Authority clarified. Future performance still depends on the mandates and people involved.';
+}};
+function governanceRelationsHTML(k){
+ const rows=Object.entries(GOV_LINKS).filter(([id,l])=>(l.a===k||l.b===k)&&staff(l.a)&&staff(l.b));
+ if(!rows.length)return '';
+ return '<h4>Working relationships</h4>'+rows.map(([id,l])=>{const q=govRel(id),other=l.a===k?l.b:l.a;return '<div class="small"><b>'+esc(DD(other).n)+'</b> · '+esc(l.n)+' · <span class="'+(q.score<-20?'warn':q.score>20?'good':'dim')+'">'+(q.score<-20?'Strained':q.score>20?'Aligned':'Working')+' ('+Math.round(q.score)+')</span></div><div class="small dim">Affects '+esc(l.effect.toLowerCase())+' · '+(q.trend<0?'Deteriorating':q.trend>0?'Improving':'Stable')+'</div>';}).join('');
+}
 
 </script>
 </body>

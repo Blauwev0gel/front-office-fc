@@ -6692,6 +6692,25 @@ function financeRiskTick(){
  const queue=queueEvent;queueEvent=function(tpl,ctx){if(['plan','projectExtra'].includes(tpl)&&['pressure','distress','administration'].includes(financeRisk().level))return null;return queue(tpl,ctx);};
 })();
 
+/* UX 06.7 — recovery mandate and final signing validation */
+function recoveryCandidates(){
+ const c=myClub(),ps=squadPlayers(c),xi=new Set(xiList(pickXI(c)).map(p=>p.id));
+ return ps.filter(p=>!xi.has(p.id)&&!p.flag&&ps.filter(q=>q.pos===p.pos).length>3).sort((a,b)=>b.wage-a.wage||a.id.localeCompare(b.id));
+}
+function recoveryActive(){return S.my.recovery?.until>S.t;}
+EV.financeRecovery={
+ make:()=>{const r=financeRisk(),p=staff('finance');if(!p||!['pressure','distress'].includes(r.level))return null;return {from:p.id,dept:'finance',title:'A financial recovery mandate',body:'Recurring weekly balance '+money(r.net)+'. Cash '+money(S.my.cash)+'. We recommend a twelve-week recovery mandate. The football department can market surplus players without selling first-team starters automatically.',choices:[{t:'Approve recovery mandate',tip:'Market surplus players; manager may object. Review in twelve weeks.'},{t:'Keep existing sporting priorities',tip:'No forced sales; financial risk remains.'}],def:1,exp:2,pri:3};},
+ fx:(i)=>{const r=financeRisk();if(!['pressure','distress'].includes(r.level))return 'The immediate financial pressure has eased.';const m=S.my,p=staff('finance'),mgr=staff('manager');m.recoveryNext=S.t+12;if(i!==0){if(p)addMem(p,-5,'Chairman rejected financial recovery');return 'Existing priorities retained.';}m.recovery={until:S.t+12,start:S.t,cash:m.cash,net:r.net,listed:[]};if(p)addMem(p,5,'Chairman backed my plans');if(mgr)addMem(mgr,-4,'Financial recovery limits squad ambitions');return 'Recovery mandate approved. No player has been sold automatically.';}
+};
+(function(){
+ const sign=attemptSign;attemptSign=function(t){const r=financeRisk();if(['pressure','distress','administration'].includes(r.level)&&(t.fee>Math.max(0,S.my.cash-r.reserve)||t.wage>Math.max(0,r.net))){slog('dof','Finance blocked signing: insufficient operating headroom.');return false;}return sign(t);};
+ const health=financeHealth;financeHealth=function(){health();const m=S.my,r=financeRisk();if(m.recovery&&m.recovery.until<=S.t){const q=m.recovery;inform('finance','Recovery mandate reviewed','Cash change '+money(m.cash-q.cash)+'. Recurring weekly balance change '+money(r.net-q.net)+'. '+(r.net>=0?'Recurring balance is non-negative.':'Structural losses remain.'),2);m.recovery=null;}
+ if(!recoveryActive()&&['pressure','distress'].includes(r.level)&&staff('finance')&&S.t>=(m.recoveryNext||0)&&!m.inbox.some(x=>!x.done&&x.tpl==='financeRecovery')){queueEvent('financeRecovery',{});m.recoveryNext=S.t+12;}
+ if(recoveryActive()&&r.net<0&&staff('dof')&&S.week%4===0&&m.recovery.listed.length<3){const p=recoveryCandidates()[0];if(p){p.flag='list';m.recovery.listed.push(p.id);inform('dof','Recovery: surplus player marketed',pname(p)+' is available for transfer. Potential wage saving '+money(p.wage)+'/wk if a buyer is found.',2);}}
+ };
+ const overview=dpOverview;dpOverview=function(k){const base=overview(k);if(k!=='finance')return base;const r=financeRisk();return dpPanel('Financial outlook','<div class="ro-grid">'+dpMetric('Risk',r.level)+dpMetric('Recurring balance / wk',money(r.net))+dpMetric('Operating reserve',money(r.reserve))+dpMetric('Loss runway',Number.isFinite(r.runway)?Math.floor(r.runway)+' wk':'No recurring deficit')+'</div><div class="small dim">'+(recoveryActive()?'Recovery mandate active · '+(S.my.recovery.until-S.t)+' weeks remaining':'No active recovery mandate')+'</div>')+base;};
+})();
+
 </script>
 </body>
 </html>

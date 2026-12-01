@@ -3338,12 +3338,12 @@ function scoutWeekly(){
   const my=S.my, org=my.org, c=myClub(); const sc=emps('dof','Scout'); const needs=squadNeeds(c);
   sc.forEach((s,i)=>{
     if(!s.reg) s.reg=REGS[i%4];
-    if(!s.asg||S.week%4===1){ const n=needs[i]; s.asg=n?{t:'need',pos:n.pos}:{t:(my.man.dof.focus==='potential'||i%3===2)?'youth':'region'}; }
+    if(!s.asg||S.week%4===1){ s.asg=dofScoutAssignment(needs,i); }
     const pool=scoutPool(s); const n=Math.max(1,Math.round((2+Math.floor(s.skill/6))*busyFactor('dof')*(1+(governanceCooperation('dof')+govLinkEffect('recruitment'))*0.1)));
     for(let j=0;j<n&&pool.length;j++) fileReport(pool.splice(ri(0,pool.length-1),1)[0],s);
   });
   const td=staff('dof');
-  if(td&&!sc.length&&S.week%2===0){ const s={id:td.id,skill:Math.max(3,td.skill-3),reg:pick(REGS.slice(0,4)),asg:needs[0]?{t:'need',pos:needs[0].pos}:{t:'region'}}; const pool=scoutPool(s); for(let j=0;j<2&&pool.length;j++) fileReport(pool.splice(ri(0,pool.length-1),1)[0],s); }
+  if(td&&!sc.length&&S.week%2===0){ const s={id:td.id,skill:Math.max(3,td.skill-3),reg:pick(REGS.slice(0,4)),asg:dofScoutAssignment(needs,0)}; const pool=scoutPool(s); for(let j=0;j<2&&pool.length;j++) fileReport(pool.splice(ri(0,pool.length-1),1)[0],s); }
   const ks=Object.keys(org.rep); if(ks.length>180){ ks.sort((a,b)=>org.rep[a].t-org.rep[b].t).slice(0,ks.length-180).forEach(k=>delete org.rep[k]); }
   for(const k of ks) if(!S.PL[k]||(S.PL[k].club===my.club)) delete org.rep[k];
   if(S.week%8===4) for(const s of sc){ const mine=Object.entries(org.rep).filter(([id,r])=>r.by===s.id&&r.rec==='Sign'&&S.t-r.first>8).length; if(mine>=3&&(s.traits.includes('Proud')||s.traits.includes('Ambitious'))){ addMem(s,-3,'My reports are ignored',true); dlog('dof',pname(s)+' complains that three of their "sign" recommendations have gathered dust.'); } }
@@ -3735,6 +3735,7 @@ function showDept(k){
     const es=emps(k);
     h+=`<h4>The team (${es.length}/${wantedSpecs(k).length})</h4>`+(es.map(p=>{ const o=opinion(p); let x=''; if(p.spec==='Scout') x=' · '+REGN[p.reg||'N']+((p.hits||p.miss)?' · '+(p.hits||0)+' right, '+(p.miss||0)+' wrong':''); if(p.spec==='Youth Coach'){ const g=Object.keys(my.org.coach).find(g=>my.org.coach[g]===p.id); if(g) x=' · '+g; } return `<div class="row click" data-a="person" data-x="${p.id}">${face(p,26)}<div class="grow"><b>${esc(pname(p))}</b> <span class="dim small">${p.spec}, ${age(p)}</span><div class="small">Skill ${p.skill} · ${money(p.wage)}/wk · <span class="${opCls(o)}">${opWord(o)}</span>${x}</div></div></div>`; }).join('')||'<div class="dim small">Nobody yet.</div>')+`<div class="small dim">${s?pname(s)+' recruits':'The head recruits'} within the department's structure. Staff skill is capped at ${ORGCAP[lvl]} at this level.</div>`;
   }
+  if(k==='dof') h+=dofBoardReport();
   const act=deptActivities(k); if(act.length) h+=`<h4>What they are doing</h4>`+act.map(a=>`<div class="small">• ${esc(a)}</div>`).join('');
   const iss=deptIssues(k); if(iss.length) h+=`<h4>Problems & opportunities</h4>`+iss.map(a=>`<div class="small warn">⚠ ${esc(a)}</div>`).join('');
   h+=`<h4>Performance</h4><div class="small">${esc(deptPerf(k))}</div>`;
@@ -5673,6 +5674,43 @@ ACT.govWeightCentral=(d,el)=>{
  if(!setGovernanceWeight(d.x,+el.value)){toast('Allocation exceeds 100%.');render();return;}
  autosave();render();
 };
+
+
+/* D07-2A: expose the existing recruitment engine without a parallel simulation. */
+const DOF_SCOUT_POLICIES={balanced:'Balance current and future needs',immediate:'First-team gaps first',succession:'Future talent and succession'};
+function dofScoutPolicy(){return S.my.dofScoutPolicy||'balanced';}
+function dofScoutAssignment(needs,i){
+ const policy=dofScoutPolicy(),focus=dofFocus(),n=needs[i%Math.max(1,needs.length)];
+ if(policy==='immediate')return n?{t:'need',pos:n.pos}:{t:'region'};
+ if(policy==='succession'&&(i%2===0||!n))return {t:'youth'};
+ if(policy==='balanced'&&i>0&&i%3===2)return {t:'youth'};
+ return n?{t:'need',pos:n.pos}:{t:focus==='potential'?'youth':'region'};
+}
+function dofBoardReport(){
+ const m=S.my,c=myClub(),o=m.org,head=staff('dof'),mgr=staff('manager'),formation=FORMS[mgr?.form||'4-4-2'],needs=squadNeeds(c),squad=squadPlayers(c);
+ const reports=Object.entries(o.rep).filter(([id,r])=>S.PL[id]&&S.PL[id].club!==c.id),fresh=reports.filter(([id,r])=>S.t-r.t<=8),sign=fresh.filter(([id,r])=>r.rec==='Sign'),watch=fresh.filter(([id,r])=>r.rec==='Watch'),conf=fresh.length?Math.round(avg(fresh,x=>x[1].conf)):0;
+ const target=divLevel(c.div)+(m.man.manager.obj==='promotion'?4:m.man.manager.obj==='survive'?-2:m.man.manager.obj==='youth'?-1:1);
+ const focus=MANDATES.dof.focus.opts,actual=dofFocus(),policy=dofScoutPolicy();
+ let h='<h4>Recruitment brief</h4><div class="kv"><span>Transfer window</span><b>'+ (inWindow(S.week)?'Open — deals can be made':'Closed — prepare for next window')+'</b><span>Agreed recruitment focus</span><b>'+esc(focus[m.man.dof.focus])+'</b><span>Director’s current approach</span><b>'+esc(head?focus[actual]:'No director appointed')+'</b><span>Transfer funds remaining</span><b>'+money(m.budget.transfer-m.spentT)+'</b><span>Weekly wage room</span><b>'+money(m.budget.wage-playerWages(c))+'</b></div>';
+ if(head&&actual!==m.man.dof.focus)h+='<div class="small warn">The director is interpreting the mandate differently from your instruction. His philosophy and autonomy influence this.</div>';
+ h+='<h4>Squad planning</h4><div class="small dim">The manager’s formation and season objective determine required depth and quality. The director prioritises the gaps below.</div><table class="tbl"><tr><th>Unit</th><th>Depth</th><th>Priority</th><th>Expiring</th></tr>'+POS.map(pos=>{
+ const ps=squad.filter(p=>p.pos===pos),n=needs.find(n=>n.pos===pos),desired=formation[pos]+(pos==='GK'?1:2),exp=ps.filter(p=>p.con<=1).length;
+ return '<tr><td>'+esc(POSN[pos])+'</td><td>'+ps.length+'/'+desired+'</td><td class="'+(n?'warn':'good')+'">'+esc(n?({depth:'Depth',quality:'Quality',contract:'Contracts',succession:'Succession'}[n.why]||n.why):'Covered')+'</td><td>'+exp+'</td></tr>';
+ }).join('')+'</table>';
+ h+='<div class="small">'+(needs.length?'First priority: '+esc(POSN[needs[0].pos])+' — '+esc(({depth:'insufficient depth',quality:'quality below the sporting objective',contract:'contracts at risk',succession:'ageing starters'})[needs[0].why]||needs[0].why)+'.':'No outstanding recruitment gap under current objectives.')+'</div>';
+ const aging=squad.filter(p=>age(p)>=(p.pos==='GK'?34:31)),expiring=squad.filter(p=>p.con<=1);
+ h+='<div class="kv"><span>Squad size</span><b>'+squad.length+'</b><span>Average age</span><b>'+avg(squad,p=>age(p)).toFixed(1)+'</b><span>Ageing players</span><b>'+aging.length+'</b><span>Contracts ending this season</span><b>'+expiring.length+'</b></div>';
+ const prospects=acadPlayers().filter(p=>age(p)>=17&&scoutPot(p)>=target);
+ h+='<h4>Succession outlook</h4><div class="small">'+(prospects.length?prospects.map(p=>esc(POSN[p.pos])+' · '+esc(pname(p))+' ('+age(p)+')').slice(0,5).join('<br>'):'No academy player aged 17+ currently assessed at the required potential.')+'</div><div class="small dim">Potential is an estimate, not a guarantee of first-team readiness.</div>';
+ h+='<h4>Scouting strategy</h4><label class="sel"><span>Coverage priority</span><select data-a="dofScoutPolicy" data-x="dof">'+Object.entries(DOF_SCOUT_POLICIES).map(([v,n])=>'<option value="'+v+'" '+(policy===v?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label><div class="small dim">Changes take effect on the next four-week assignment review. The director assigns individual scouts.</div><div class="kv"><span>Scouts</span><b>'+emps('dof','Scout').length+'</b><span>Reports updated in last 8 weeks</span><b>'+fresh.length+' / '+reports.length+'</b><span>Sign / watch recommendations</span><b>'+sign.length+' / '+watch.length+'</b><span>Recent report confidence</span><b>'+(fresh.length?conf+'%':'—')+'</b></div>';
+ if(!emps('dof','Scout').length&&head)h+='<div class="small dim">The director handles scouting personally every other week.</div>';
+ h+='<h4>Current recruitment recommendations</h4>'+(sign.sort((a,b)=>b[1].conf-a[1].conf||b[1].est-a[1].est).slice(0,5).map(([id,r])=>{const p=S.PL[id];return '<div class="row click" data-a="player" data-x="'+esc(id)+'"><div class="grow"><b>'+esc(pname(p))+'</b><div class="small">'+esc(POSN[p.pos])+' · '+age(p)+' · '+Math.round(r.conf)+'% confidence · updated '+(S.t-r.t)+' wk ago</div></div><span class="chev">›</span></div>';}).join('')||'<div class="small dim">No fresh signing recommendations. Staff continue to scout.</div>');
+ const hist=(m.dofDeals||[]).filter(d=>d.year===S.year),ins=hist.filter(d=>d.type==='in'),outs=hist.filter(d=>d.type==='out');
+ h+='<h4>Transfer record · this season</h4><div class="kv"><span>Arrivals recorded</span><b>'+ins.length+'</b><span>Departures recorded</span><b>'+outs.length+'</b><span>Fees paid / received</span><b>'+money(sum(ins,d=>d.fee))+' / '+money(sum(outs,d=>d.fee))+'</b></div>'+hist.slice(0,6).map(d=>'<div class="small"><span class="dim">Wk '+d.week+'</span> '+(d.type==='in'?'IN':'OUT')+' · '+esc(d.name)+' · '+money(d.fee)+'</div>').join('')+'<div class="small dim">Records are collected from this version onwards; older transfers are not reconstructed.</div>';
+ return h;
+}
+ACT.dofScoutPolicy=(d,el)=>{if(!Object.hasOwn(DOF_SCOUT_POLICIES,el.value))return;S.my.dofScoutPolicy=el.value;autosave();showDept('dof');};
+(function(){const tr=transferPlayer;transferPlayer=function(p,from,to,fee){const mineFrom=!!from?.mine,mineTo=!!to?.mine;const result=tr(p,from,to,fee);if(mineFrom!==mineTo){const m=S.my;m.dofDeals=m.dofDeals||[];m.dofDeals.unshift({year:S.year,week:S.week,type:mineTo?'in':'out',name:pname(p),pid:p.id,fee:Number(fee)||0});if(m.dofDeals.length>300)m.dofDeals.length=300;}return result;};})();
 
 </script>
 </body>

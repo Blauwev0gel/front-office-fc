@@ -1961,7 +1961,7 @@ function agmBudgetSuggestion(){
 }
 function agmConfidence(){
   const my=S.my; let yes=myShare(); const rows=[];
-  for(const id in my.shares){ if(id===my.owner) continue; const p=S.P[id]; if(!p) continue; let s=opinion(p)+10; if(p.amb==='control') s-=25; if(my.hooks.includes(id)) s+=100; const y=s>=0; if(y) yes+=my.shares[id]; rows.push({id,sh:my.shares[id],yes:y}); }
+  for(const id in my.shares){ if(id===my.owner) continue; const p=S.P[id]; if(!p) continue; let s=opinion(p)+10; if(p.amb==='control') s-=25; s+=intrigueConfidenceShift(p); if(my.hooks.includes(id)) s+=100; const y=s>=0; if(y) yes+=my.shares[id]; rows.push({id,sh:my.shares[id],yes:y}); }
   return {yes,pass:yes>50,rows};
 }
 function finishAGM(ch){
@@ -2567,7 +2567,7 @@ function showMenu(){
   <h4>Load</h4>${slots.map(s=>`<button class="choice" data-a="loadSlot" data-x="${s.i}" ${s.info==='empty'?'disabled':''}><b>Slot ${s.i}</b><span>${esc(s.info)}</span></button>`).join('')}<button class="choice" data-a="loadSlot" data-x="auto"><b>Autosave</b><span>Saved every week</span></button>
   <h4>File</h4><div class="ctl"><button class="btn sm" data-a="exportSave">Export save file</button><label class="btn sm">Import<input type="file" id="impf" accept=".json" hidden></label></div>
   <h4>Settings</h4><div class="ctl"><button class="btn sm ${S.opt.quick?'':'on'}" data-a="optQuick" data-x="0">Watch matches</button><button class="btn sm ${S.opt.quick?'on':''}" data-a="optQuick" data-x="1">Results only</button></div>
-  <h4>Game · UX 06.4</h4><div class="ctl"><button class="btn sm" data-a="help">How to play</button><button class="btn sm ghost" data-a="newGame">New game</button></div></div>`);
+  <h4>Game · UX 06.5</h4><div class="ctl"><button class="btn sm" data-a="help">How to play</button><button class="btn sm ghost" data-a="newGame">New game</button></div></div>`);
   const f=$('#impf'); if(f) f.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>{ try{ loadState(JSON.parse(rd.result)); closeModal(); toast('Save imported.'); }catch(err){ toast('Could not read that file.'); } }; rd.readAsText(file); };
 }
 function saveLabel(){ return myClub().name+' · '+seasonLabel(S.year)+' wk '+S.week+' · '+DIVN[myClub().div]; }
@@ -4571,7 +4571,7 @@ function vOrgHome(){
   const my=S.my;
   const room=my.log.slice(0,8).map(l=>{ const s=my.staff[l.dept]&&S.P[my.staff[l.dept]]; return `<div class="log">${s?face(s,20):'<span class="ph sm"></span>'}<div><span class="tag t-${l.dept}">${esc(DEPTN[l.dept]||'')}</span> ${esc(l.txt)} <span class="dim small">wk ${l.w}</span></div></div>`; }).join('');
   if(UI.departmentPage&&orgKeys().includes(UI.departmentPage))return departmentPageHTML(UI.departmentPage);
-  return '<div class="small dim" style="text-align:right">WORKSPACES · UX 06.4</div>'+(room?`<details class="panel fold"><summary><h3>THE STAFF ROOM<span class="h3x">latest ${Math.min(8,my.log.length)}</span></h3></summary>${room}</details>`:'')+vStaff();
+  return '<div class="small dim" style="text-align:right">WORKSPACES · UX 06.5</div>'+(room?`<details class="panel fold"><summary><h3>THE STAFF ROOM<span class="h3x">latest ${Math.min(8,my.log.length)}</span></h3></summary>${room}</details>`:'')+vStaff();
 }
 
 /* ---------- HOME: football first, then what needs you, then the season, then your moves ---------- */
@@ -6012,7 +6012,7 @@ function dpContent(k,t){
 }
 function departmentPageHTML(k){
  const t=dpTab(k),D=DD(k),d=OD(k),head=staff(k),tabs=DP_TABS[k]||DP_TABS.ceo;
- return '<div class="dp-workspace"><div class="dp-breadcrumb"><button class="btn sm ghost" data-a="departmentBack">‹ Organisation</button><select aria-label="Department" data-a="departmentSwitch">'+orgKeys().map(v=>'<option value="'+v+'" '+(v===k?'selected':'')+'>'+esc(DD(v).n)+'</option>').join('')+'</select></div><div class="dp-header"><div><small>CLUB / ORGANISATION · UX 06.4</small><h2>'+esc(k==='dof'?'Recruitment Office':D.n)+'</h2><div class="small dim">'+esc(d?ORGLV[d.lvl]:'Executive')+' · '+money(deptCost(k))+'/wk</div></div>'+(head?face(head,44):'')+'</div><div class="subtabs dp-tabs">'+tabs.map(([v,n])=>'<button class="'+(v===t?'on':'')+'" data-a="departmentTab" data-x="'+v+'" aria-pressed="'+(v===t)+'">'+esc(n)+'</button>').join('')+'</div><div class="dp-content">'+dpContent(k,t)+'</div></div>';
+ return '<div class="dp-workspace"><div class="dp-breadcrumb"><button class="btn sm ghost" data-a="departmentBack">‹ Organisation</button><select aria-label="Department" data-a="departmentSwitch">'+orgKeys().map(v=>'<option value="'+v+'" '+(v===k?'selected':'')+'>'+esc(DD(v).n)+'</option>').join('')+'</select></div><div class="dp-header"><div><small>CLUB / ORGANISATION · UX 06.5</small><h2>'+esc(k==='dof'?'Recruitment Office':D.n)+'</h2><div class="small dim">'+esc(d?ORGLV[d.lvl]:'Executive')+' · '+money(deptCost(k))+'/wk</div></div>'+(head?face(head,44):'')+'</div><div class="subtabs dp-tabs">'+tabs.map(([v,n])=>'<button class="'+(v===t?'on':'')+'" data-a="departmentTab" data-x="'+v+'" aria-pressed="'+(v===t)+'">'+esc(n)+'</button>').join('')+'</div><div class="dp-content">'+dpContent(k,t)+'</div></div>';
 }
 function showDepartmentPage(k,reset=false){if(!orgKeys().includes(k))return;const changed=UI.departmentPage!==k||UI.tab!=='club';UI.departmentPage=k;UI.dept=k;UI.tab='club';UI.sub.club='staff';if(changed||reset)UI.departmentTab='overview';closeModal();if(changed||reset)window.scrollTo(0,0);render();}
 showDept=function(k){showDepartmentPage(k);};
@@ -6120,7 +6120,7 @@ ACT.medicalPolicyCard=d=>{if(!S.my.man.medical||!Object.hasOwn(MANDATES.medical.
 (function(){const prev=develop;develop=function(){const res=prev();if(S.week%4===0){const m=S.my,ps=squadPlayers(myClub());m.firstTeamProgress=m.firstTeamProgress||{};const ids=new Set(ps.map(p=>p.id));for(const id of Object.keys(m.firstTeamProgress))if(!ids.has(id))delete m.firstTeamProgress[id];for(const p of ps){const h=m.firstTeamProgress[p.id]||(m.firstTeamProgress[p.id]=[]);if(h.at(-1)?.t!==S.t)h.push({t:S.t,ab:Math.round(p.ab)});if(h.length>12)h.shift();}}return res;};})();
 (function(){const prev=medicalWeekly;medicalWeekly=function(){const ps=squadPlayers(myClub()),m=S.my;m.medicalHistory=m.medicalHistory||[];if(m.medicalHistory.at(-1)?.t!==S.t)m.medicalHistory.push({t:S.t,year:S.year,week:S.week,injured:ps.filter(p=>p.inj>0).length});if(m.medicalHistory.length>52)m.medicalHistory.shift();return prev();};})();
 
-/* UX 06.4 project catalogue: donor initiatives, existing UX budget and governance remain authoritative. */
+/* UX 06.5 project catalogue: donor initiatives, existing UX budget and governance remain authoritative. */
 /* D05.3: bounded, one-off development projects using existing engine effects. */
 const DEVELOPMENT_PROJECTS={"manager":[["trainingreview","Training review",0,2,"str",0.15],["recoveryroutine","Recovery routines",500,3,"inj",0.98],["coachclinic","Coaching clinic",2000,5,"str",0.25,"trainingreview"],["performanceunit","Performance unit",35000,16,"str",0.8,"analysis"]],"dof":[["localcontacts","Local scouting contacts",500,3,"scout",0.4],["trialnetwork","Non-league trial network",1000,4,"scout",0.5,"localcontacts"],["regionaldesk","Regional recruitment desk",4000,8,"scout",0.8],["internationaldesk","International recruitment desk",45000,20,"scout",1.5,"datadept"]],"youth":[["talentday","Local talent day",500,2,"youthQ",0.4],["coachmentors","Volunteer youth coach mentoring",0,3,"youthQ",0.3],["schoollinks","School partnerships",1500,5,"youthQ",0.6,"talentday"],["academycentre","Academy development centre",75000,30,"youthQ",2,"hostel"]],"commercial":[["businessnight","Local business evening",500,2,"sponX",100],["merchstall","Volunteer merchandise stall",1000,3,"merch",1.025],["membership","Membership relaunch",3500,6,"att",1.025],["hospitalitynetwork","Corporate sales network",35000,16,"hosp",1.1,"boxes"]],"finance":[["ledgerreview","Internal ledger review",0,2,"upkeep",0.99],["supplierreview","Supplier tender",500,3,"upkeep",0.985],["cashforecast","Cash forecasting system",2000,5,"upkeep",0.98,"ledgerreview"],["financeplatform","Finance systems overhaul",15000,12,"upkeep",0.96,"audit"]],"medical":[["injuryprotocol","Injury prevention protocol",0,2,"inj",0.98],["firstaid","First aid training",500,3,"inj",0.99],["physiopartner","Local physiotherapy partnership",3000,6,"rehab",0.04],["rehabcentre","Rehabilitation centre",40000,20,"rehab",0.1,"rehab"]],"ops":[["volunteerworks","Volunteer maintenance day",500,2,"upkeep",0.99],["pitchreview","Pitch maintenance review",0,3,"pitch",0.05],["pitchrepair","Training pitch restoration",5000,8,"pitch",0.15,"pitchreview"],["trainingcomplex","Training complex improvements",100000,40,"pitch",0.3,"drainage"]],"community":[["volunteers","Volunteer recruitment",0,3,"fans",2],["communityday","Community open day",500,2,"fans",2],["grassroots","Grassroots partnerships",2000,6,"council",3],["communitycentre","Community outreach centre",50000,24,"council",8,"grassroots"]]};
 const DEV_EFFECTS={str:'Training performance',inj:'Injury risk reduction',scout:'Scouting quality',youthQ:'Youth intake quality',sponX:'Sponsor income',merch:'Merchandise income',att:'Attendance',hosp:'Hospitality income',upkeep:'Operating cost reduction',rehab:'Recovery speed',pitch:'Pitch quality',fans:'Supporter relations',council:'Council relations'};
@@ -6173,7 +6173,7 @@ function boardProjectRoadmap(k){
  return dpPanel('Department initiatives','<div class="ro-grid">'+dpMetric('Active',active.length)+dpMetric('Completed',done.length)+dpMetric('Eligible',eligible.length)+dpMetric('Uncommitted club funds',money(projectAvailable()))+'</div>'+(wish?'<div class="bd-next"><small>HEAD’S WISHLIST</small><b>'+esc(wish.n)+'</b><div class="small">'+money(planCost(wish))+' · '+esc(wish.d)+'</div></div>':'')+(detail?'<details class="fold"><summary class="small">Available development projects · '+eligible.length+'</summary>'+detail+'</details>':'')+'<div class="small dim">Staff propose and execute initiatives within their mandate and financial authority.</div>');
 }
 
-/* UX 06.4 — Situation registry and evidence-led chairman correspondence.
+/* UX 06.5 — Situation registry and evidence-led chairman correspondence.
  * Reuses existing mandates, opinions, threads, governance and finance; no parallel simulation.
  * Render paths do not mutate the registry or draw randomness. */
 function situationState(){const m=S.my;return m.situationState||(m.situationState={records:{},projectDeferrals:{},serial:0});}
@@ -6252,7 +6252,7 @@ function situationTick(){
  const oldMigrate=migrate;migrate=function(){oldMigrate();situationState();};
 })();
 
-/* UX 06.4 — Professional interests and relationships.
+/* UX 06.5 — Professional interests and relationships.
  * Opinion remains the existing personal relationship. Trust is professional reliability;
  * alignment is derived from actual mandates; satisfaction is a slowly changing state.
  * Influence is descriptive, never extra voting shares. */
@@ -6323,7 +6323,7 @@ function characterPanel(p){const v=characterProfile(p);if(!v)return '';const m=(
  const personal=personDeep;personDeep=function(p,me){return personal(p,me)+(!me&&characterRole(p)?characterPanel(p):'');};
 })();
 
-/* UX 06.4 — Time-bound board commitments. Existing promises and governance remain authoritative. */
+/* UX 06.5 — Time-bound board commitments. Existing promises and governance remain authoritative. */
 function commitments(){return S.my.commitments||[];}
 function activeLinkCommitment(link){return commitments().find(x=>x.status==='open'&&x.link===link&&x.kind==='joint');}
 function activeCommitmentForSituation(s){return commitments().find(x=>x.status==='open'&&(x.situation===s.id||(s.link&&x.link===s.link&&x.kind==='joint')||(x.scope===s.kind&&x.actors[0]===s.actors[0])));}
@@ -6350,7 +6350,7 @@ function commitmentMetric(c){
  if(c.kind==='joint')return Math.round(govRel(c.link).score);
  if(c.rule==='results')return leaguePos(myClub().id);
  if(c.rule==='manager')return staff('manager')?.id===c.expected?1:0;
- if(c.rule==='policy')return S.my.man[c.dept]?.[c.policy]===c.expected?1:0;return null;
+ if(c.rule==='policy')return (c.policy==='authority'?S.my.auto[c.dept]:S.my.man[c.dept]?.[c.policy])===c.expected?1:0;return null;
 }
 function commitmentFinish(c,status,reason){
  if(c.status!=='open')return false;c.status=status;c.closed=S.t;c.result=reason;c.final=commitmentMetric(c);
@@ -6366,7 +6366,7 @@ function commitmentPeopleChanged(c){
  if(c.kind==='joint'){const l=GOV_LINKS[c.link];return staff(l.a)?.id!==c.actors[0]||staff(l.b)?.id!==c.actors[1];}
  if(c.rule==='results')return staff('manager')?.id!==c.actors[0];
  if(c.scope==='pathway')return staff('youth')?.id!==c.actors[0]||staff('manager')?.id!==c.actors[1];
- if(c.scope==='supporters')return staff('commercial')?.id!==c.actors[0]||S.my.town.trust!==c.actors[1];return false;
+ if(c.scope==='supporters')return staff('commercial')?.id!==c.actors[0]||S.my.town.trust!==c.actors[1];if(c.scope==='intrigue'&&c.staffRole)return staff(c.staffRole)?.id!==c.actors[0];return false;
 }
 function commitmentCheck(c,observe=false){
  if(c.status!=='open')return;
@@ -6393,6 +6393,7 @@ function commitmentsPanel(k=null){
  const oldMigrate=migrate;migrate=function(){oldMigrate();S.my.commitments=S.my.commitments||[];};
  const oldQueue=queueEvent;queueEvent=function(tpl,ctx){if(tpl==='govDispute'&&activeLinkCommitment(ctx.link))return null;return oldQueue(tpl,ctx);};
  const oldMandate=ACT.mandate;ACT.mandate=function(d,el){const result=oldMandate(d,el);for(const c of commitments())commitmentCheck(c);return result;};
+ const oldAuto=ACT.auto;ACT.auto=function(d,el){const result=oldAuto(d,el);for(const c of commitments())commitmentCheck(c);return result;};
  const oldSack=sackStaff;sackStaff=function(r){if(r==='manager'&&staff(r))for(const c of commitments())if(c.status==='open'&&c.rule==='manager'&&c.expected===staff(r).id)c.ownerDismissal=true;return oldSack(r);};
  const oldVacate=vacate;vacate=function(r){const result=oldVacate(r);for(const c of commitments())commitmentCheck(c);return result;};
  const oldAppoint=appointStaff;appointStaff=function(r,id){if(r==='manager'&&staff(r)&&staff(r).id!==id)for(const c of commitments())if(c.status==='open'&&c.rule==='manager'&&c.expected===staff(r).id)c.ownerDismissal=true;const result=oldAppoint(r,id);for(const c of commitments())commitmentCheck(c);return result;};
@@ -6402,7 +6403,7 @@ function commitmentsPanel(k=null){
  const oldChronicle=vChronicle;vChronicle=function(){return commitmentsPanel()+oldChronicle();};
 })();
 
-/* UX 06.4 — Contextual chairman initiatives, shared time budget, phased negotiations. */
+/* UX 06.5 — Contextual chairman initiatives, shared time budget, phased negotiations. */
 AGENDA.initiative={n:'Chairman initiative',sk:null,wk:6};
 const INIT_APPROACH={
  dialogue:{n:'Private diplomacy',wk:7,skill:'cha',risk:'Low',d:'Build understanding and secure a voluntary agreement.'},
@@ -6425,10 +6426,12 @@ function initiativeOptions(){
  const board=m.board.map(id=>S.P[id]).filter(p=>p?.alive&&p.id!==m.owner&&opinion(p)<5).sort((a,b)=>opinion(a)-opinion(b));
  if(board.length&&boardScore()<50)add({key:'board:'+board[0].id,kind:'board',actors:[board[0].id],dept:null,title:'Rebuild board support',why:pname(board[0])+' is dissatisfied; board approval '+boardScore()+'%.',severity:60});
  const heir=currentHeir();if(heir?.alive&&age(heir)>=16&&heir.id!==owner().spouse&&opinion(heir)<15)add({key:'heir:'+heir.id,kind:'family',actors:[heir.id],dept:null,title:'Discuss the succession',why:pname(heir)+' has a strained relationship with the chairman.',severity:55});
+ for(const o of intrigueInitiativeOptions())add(o);
  return out.sort((a,b)=>b.severity-a.severity||a.key.localeCompare(b.key));
 }
 function initiativeLive(a){
  if(a.chair!==S.my.owner||a.actors.some(id=>!S.P[id]?.alive))return false;
+ if(a.kind==='intrigue')return !!intrigueActive(a.scheme)&&intrigueActorsValid(intrigueActive(a.scheme));
  if(a.link){const l=GOV_LINKS[a.link];if(!l||!staff(l.a)||!staff(l.b)||!a.actors.includes(staff(l.a).id)||!a.actors.includes(staff(l.b).id)||activeLinkCommitment(a.link))return false;}
  if(a.kind==='retention'||a.kind==='results')return staff(a.dept)?.id===a.actors[0];
  if(a.kind==='supporters')return staff('commercial')?.id===a.actors[0]&&S.my.town.trust===a.actors[1];
@@ -6464,6 +6467,7 @@ function initiativeResolve(a){
  else if(a.kind==='results'){const s={id:a.situation,kind:'results',actors:a.actors,dept:a.dept};const c=registerSituationCommitment(s,1,'');reason=c?'A four-week performance review was agreed.':'The parties agreed to review sporting performance.';}
  else if(a.kind==='supporters'){fans(4);reason='Supporter concerns were heard; approval improved modestly. Ticket policy was not changed.';}
  else if(a.kind==='retention'){reason='The department head agreed to continue discussions. No contract or salary was promised.';}
+ else if(a.kind==='intrigue'){const q=intrigueActive(a.scheme);if(!q)return initiativeFinish(a,'lapsed','The coalition no longer exists.');intrigueClose(q,'reconciled','The chairman negotiated a voluntary stand-down. No shares, spending or new authority were granted.');reason='The coalition agreed to stand down; coordinated pressure ended.';}
  else if(a.kind==='board'){reason='A director agreed to rebuild the working relationship. No voting shares changed.';}
  else reason='The succession discussion clarified family expectations. No inheritance or office was promised.';
  for(const p of ps){addMem(p,a.approach==='authority'?3:7,'Constructive chairman initiative',true);characterTrust(p,a.approach==='authority'?2:5,'initiative:'+a.id);}
@@ -6515,6 +6519,119 @@ function initiativeSelect(key){const o=initiativeOptions().find(x=>x.key===key);
  };
  ACT.initiativeSelect=d=>initiativeSelect(d.x);ACT.initiativeStart=d=>{if(!initiativeStart(d.x,d.y)){toast('The initiative is no longer available.');return agendaPicker();}closeModal();render();autosave();};
  ACT.initiativeView=d=>initiativeView(d.x);
+})();
+
+/* UX 06.5 — Autonomous political coalitions. Legal voting rights remain unchanged. */
+const INTRIGUE_NAMES={profit:'Financial restraint',glory:'Sporting ambition',control:'Board independence',community:'Community identity',succession:'Succession opposition',prudence:'Family financial conservatives',growth:'Family sporting ambition',autonomy:'Department autonomy',recognition:'Professional recognition',influence:'Executive influence'};
+function intrigueState(){return S.my.intrigueState||(S.my.intrigueState={schemes:[],cooldowns:{},lastTick:null});}
+function intrigueRecords(){return S.my.intrigueState?.schemes||[];}
+function intrigueActive(id){return intrigueRecords().find(q=>q.id===id&&q.status==='active');}
+function intrigueStake(q){return q.actors.reduce((n,id)=>n+(S.my.shares[id]||0),0);}
+function intriguePeople(q){return q.actors.map(id=>pname(S.P[id])).join(' / ');}
+function intrigueActorsValid(q){
+ if(!q||q.chair!==S.my.owner||q.actors.some(id=>!S.P[id]?.alive))return false;
+ if(q.kind==='staff')return staff(q.role)?.id===q.actors[0]&&q.actors.slice(1).every(id=>!!characterRole(S.P[id]));
+ if(q.kind==='family')return q.actors.every(id=>familyFaction(S.P[id])?.k===q.goal);
+ return q.actors.every(id=>id!==S.my.owner&&((S.my.shares[id]||0)>0||S.my.board.includes(id)))&&intrigueStake(q)>0;
+}
+function intriguePressure(q){
+ if(q.kind==='staff'){const p=S.P[q.actors[0]],v=characterProfile(p,q.role);return v?clamp(100-v.satisfaction+(v.fulfilment<45?10:0)+(p.traits.includes('Ambitious')?8:0),0,100):0;}
+ const ps=q.actors.map(id=>S.P[id]);return clamp(45-avg(ps,p=>opinion(p))*.65+Math.min(20,intrigueStake(q)*.5),0,100);
+}
+function intrigueCandidates(){
+ const m=S.my,out=[],ids=[...new Set([...Object.keys(m.shares),...m.board])].filter(id=>id!==m.owner),people=ids.map(id=>S.P[id]).filter(p=>p?.alive);
+ for(const goal of ['profit','glory','control','community']){
+  const group=people.filter(p=>p.fam!=='dyn'&&p.amb===goal&&opinion(p)<=5).sort((a,b)=>opinion(a)-opinion(b)||a.id.localeCompare(b.id)).slice(0,4);
+  if(group.length>=2&&group.some(p=>(m.shares[p.id]||0)>0))out.push({key:'board:'+goal,kind:'board',goal,actors:group.map(p=>p.id),title:INTRIGUE_NAMES[goal]+' bloc'});
+ }
+ for(const goal of ['succession','prudence','growth']){
+  const group=people.filter(p=>familyFaction(p)?.k===goal);
+  if(group.length>=2&&avg(group,p=>opinion(p))<=10)out.push({key:'family:'+goal,kind:'family',goal,actors:group.map(p=>p.id),title:INTRIGUE_NAMES[goal]});
+ }
+ for(const r of roles()){const p=staff(r),v=p&&characterProfile(p,r);if(!p||!v||v.satisfaction>47||!['autonomy','recognition','influence'].includes(v.interest))continue;
+  if(v.interest==='autonomy'?m.auto[r]!=='consult':v.fulfilment>60)continue;
+  const peers=roles().filter(k=>k!==r&&staff(k)?.alive).map(k=>staff(k)).filter(x=>{const z=characterProfile(x);return z&&z.satisfaction<=65&&z.trust<=70&&(z.interest===v.interest||x.traits.includes('Ambitious')||x.traits.includes('Proud'));}).sort((a,b)=>characterProfile(a).satisfaction-characterProfile(b).satisfaction||a.id.localeCompare(b.id));
+  if(peers.length)out.push({key:'staff:'+p.id,kind:'staff',goal:v.interest,role:r,actors:[p.id,peers[0].id],title:DD(r).n+' leadership lobby'});
+ }
+ return out;
+}
+function intrigueOpen(o){
+ const st=intrigueState();if(st.schemes.filter(q=>q.status==='active').length>=3||st.schemes.some(q=>q.status==='active'&&(q.key===o.key||q.actors.some(id=>o.actors.includes(id))))||(st.cooldowns[o.key]||0)>S.t)return null;
+ const q={...o,id:uid('ig'),chair:S.my.owner,status:'active',phase:'gathering',started:S.t,last:S.t,pressure:0,known:false,demanded:false};q.pressure=intriguePressure(q);st.schemes.unshift(q);return q;
+}
+function intrigueClose(q,status,reason){
+ if(q.status!=='active')return false;q.status=status;q.closed=S.t;q.result=reason;const st=intrigueState();st.cooldowns[q.key]=S.t+20;
+ for(const msg of S.my.inbox.filter(x=>!x.done&&x.tpl==='intrigueDemand'&&x.ctx.id===q.id)){msg.done=true;msg.chosen=msg.def;msg.result='The coalition is no longer active.';}
+ if(q.known){closeThread('intrigue_'+q.id,reason);addTimeline(q.title+': '+reason);situationNote({id:q.id,actors:q.actors,dept:q.role||null},q.title+' — '+status,reason,'Follow-up',2);}return true;
+}
+function intrigueDemandPolicy(q){
+ const m=S.my;
+ if(q.kind==='staff'&&q.goal==='autonomy'&&m.auto[q.role]==='consult')return {dept:q.role,key:'authority',value:'free',text:'Grant a free hand within existing budget and capacity'};
+ if(q.kind==='staff')return null;
+ if(['profit','prudence'].includes(q.goal)&&m.man.finance.stance!=='prudent')return {dept:'finance',key:'stance',value:'prudent',text:'Adopt a prudent financial mandate'};
+ if(['glory','growth'].includes(q.goal)&&m.man.manager.obj!=='promotion')return {dept:'manager',key:'obj',value:'promotion',text:'Set promotion as the sporting objective'};
+ if(q.goal==='community'&&m.man.commercial.spon!=='local')return {dept:'commercial',key:'spon',value:'local',text:'Prioritise local sponsor partnerships'};
+ return null;
+}
+function intriguePolicyConflict(p){return commitments().some(c=>c.status==='open'&&c.rule==='policy'&&c.dept===p.dept&&c.policy===p.key&&c.expected!==p.value);}
+EV.intrigueDemand={
+ make:ctx=>{const q=intrigueActive(ctx.id);if(!q||!q.known||!intrigueActorsValid(q))return null;const p=intrigueDemandPolicy(q);ctx.policy=p&&!intriguePolicyConflict(p)?p:null;
+ const choices=[{t:'Open private negotiations',tip:'A contextual Pursue becomes available; no policy promise yet.'},{t:'Reject the demand',tip:'Coordinated pressure remains; no automatic spending.'}];
+ if(ctx.policy)choices.unshift({t:ctx.policy.text,tip:'Make a six-week policy commitment. Existing budget restrictions remain.'});
+ return {from:q.actors[0],dept:q.role||null,title:'Private demand: '+q.title,body:intriguePeople(q)+' are coordinating around '+INTRIGUE_NAMES[q.goal].toLowerCase()+'. '+(q.kind==='staff'?'Staff influence is informal; no voting shares are created.':'Combined legal shareholding: '+intrigueStake(q).toFixed(1)+'%.')+' Current pressure '+Math.round(q.pressure)+'/100.',choices,def:choices.length-1,exp:3,pri:3};},
+ fx:(i,ctx)=>{const q=intrigueActive(ctx.id);if(!q||!intrigueActorsValid(q))return 'The coalition no longer applies.';if(S.my.agenda.some(a=>a.k==='initiative'&&a.scheme===q.id))return 'Your ongoing initiative already addresses this demand.';
+ const p=ctx.policy;
+ if(p&&i===0){const now=intrigueDemandPolicy(q);if(!now||now.dept!==p.dept||now.key!==p.key||now.value!==p.value||intriguePolicyConflict(p)||boardLocked(p.dept,p.key))return 'The proposed concession is no longer available; no instruction issued.';
+  if(p.key==='authority')S.my.auto[p.dept]=p.value;else S.my.man[p.dept][p.key]=p.value;
+  const c=commitmentCreate({key:'intrigue:'+q.id,scope:'intrigue',kind:'owner',rule:'policy',dept:p.dept,policy:p.key,expected:p.value,staffRole:q.kind==='staff'?q.role:null,title:q.title+' settlement',actors:q.actors.slice(),depts:[p.dept],due:S.t+6,terms:'Maintain the negotiated '+p.key+' policy ('+p.value+') for six weeks.'});
+  for(const id of q.actors){addMem(S.P[id],4,'Chairman accepted a negotiated concession',true);characterTrust(S.P[id],3,'intrigue:'+q.id);}
+  intrigueClose(q,'settled','A policy concession was agreed'+(c?' and recorded as a six-week commitment':'')+'.');return 'The coalition stands down. The agreed policy is now in force.';
+ }
+ if(i===(p?1:0)){q.phase='negotiating';q.last=S.t;thread('intrigue_'+q.id,q.title,'The chairman offered private negotiations.',q.actors);return 'Open Pursue to negotiate with the coalition.';}
+ q.phase='opposition';q.last=S.t;for(const id of q.actors)addMem(S.P[id],-4,'Chairman rejected a coordinated demand',true);thread('intrigue_'+q.id,q.title,'The demand was rejected; opposition continues.',q.actors);return 'The group remains active. No changes to legal ownership or budgets.';
+ }};
+function intrigueTick(){
+ const st=intrigueState();if(st.lastTick===S.t)return;st.lastTick=S.t;let notified=false;
+ for(const q of st.schemes.filter(q=>q.status==='active')){
+  if(!intrigueActorsValid(q)){intrigueClose(q,'lapsed','Participants or ownership changed.');continue;}
+  q.pressure=Math.round(clamp(q.pressure*.7+intriguePressure(q)*.3,0,100));
+  if(q.pressure<35&&S.t-q.started>=4){intrigueClose(q,'dissolved','The original grievances subsided.');continue;}
+  if(S.t-q.started>=24&&!S.my.agenda.some(a=>a.k==='initiative'&&a.scheme===q.id)){intrigueClose(q,'expired','The coalition lost momentum.');continue;}
+  if(q.phase==='gathering'&&S.t-q.started>=3){q.phase='organised';q.last=S.t;}
+  if(!q.known&&q.phase==='organised'&&S.t-q.last>=1&&!notified){
+   q.known=true;q.last=S.t;notified=true;thread('intrigue_'+q.id,q.title,'Private intelligence: '+intriguePeople(q)+' are coordinating around '+INTRIGUE_NAMES[q.goal].toLowerCase()+'.',q.actors);
+   situationNote({id:q.id,actors:q.actors,dept:q.role||null},'Confidential: '+q.title,intriguePeople(q)+' have begun coordinating their interests. '+(q.kind==='staff'?'Informal staff pressure.':intrigueStake(q).toFixed(1)+'% of legal voting shares.')+' No demand has been issued yet.','Intelligence',3);
+  }
+  if(q.known&&!q.demanded&&S.t-q.last>=2&&q.pressure>=50&&!notified&&pendingDecisions().length<5&&!S.my.agenda.some(a=>a.k==='initiative'&&a.scheme===q.id)){
+   const msg=queueEvent('intrigueDemand',{id:q.id});if(msg){msg.category='Decision';msg.situation=q.id;q.demanded=true;q.phase='demand';q.last=S.t;notified=true;}
+  }
+ }
+ if(S.week%2===0){const candidates=intrigueCandidates().sort((a,b)=>intriguePressure(b)-intriguePressure(a)||a.key.localeCompare(b.key));for(const o of candidates){if(intriguePressure(o)>=50&&intrigueOpen(o))break;}}
+ for(const [k,v] of Object.entries(st.cooldowns))if(v<=S.t)delete st.cooldowns[k];
+ if(st.schemes.length>70)st.schemes=st.schemes.filter(q=>q.status==='active').concat(st.schemes.filter(q=>q.status!=='active').slice(0,50));
+}
+function intrigueVotingShift(p,issue){
+ const q=intrigueRecords().find(x=>x.status==='active'&&x.kind==='board'&&x.phase!=='gathering'&&x.actors.includes(p.id)&&intrigueActorsValid(x));if(!q)return null;
+ const k=issue.kind,scale=clamp(q.pressure/75,.4,1),base=q.goal==='profit'?(k==='loan'?-14:k==='spend'?-10:0):q.goal==='glory'?(k==='spend'?12:0):q.goal==='control'?(k==='shares'?-16:-8):q.goal==='community'?(issue.community?10:k==='shares'?-8:0):0;
+ return base?{shift:Math.round(base*scale),why:q.known?q.title:'Coordinated interests'}:null;
+}
+function intrigueConfidenceShift(p){
+ const q=intrigueRecords().find(x=>x.status==='active'&&x.kind!=='staff'&&x.phase!=='gathering'&&x.actors.includes(p.id)&&intrigueActorsValid(x));return q?-Math.round(clamp(q.pressure/5,4,18)):0;
+}
+function intrigueInitiativeOptions(){
+ return intrigueRecords().filter(q=>q.status==='active'&&q.known&&intrigueActorsValid(q)).map(q=>({key:'intrigue:'+q.id,kind:'intrigue',scheme:q.id,actors:q.actors.slice(),dept:q.role||null,title:'Negotiate with '+q.title.toLowerCase(),why:'Coordinated '+INTRIGUE_NAMES[q.goal].toLowerCase()+' interests · pressure '+Math.round(q.pressure)+'/100.',severity:Math.round(q.pressure)}));
+}
+function intriguePanel(k=null){
+ const rows=intrigueRecords().filter(q=>q.known&&q.status==='active'&&intrigueActorsValid(q)&&(!k||q.actors.includes(staff(k)?.id)));
+ if(!rows.length)return k?'':dpPanel('Political intelligence','<div class="small dim">No organised political activity is currently known.</div>');
+ return dpPanel('Political intelligence',rows.map(q=>'<div class="ro-brief"><b>'+esc(q.title)+'</b><div class="small dim">'+esc(intriguePeople(q))+'</div><div class="small">'+esc(INTRIGUE_NAMES[q.goal])+' · '+esc(q.phase)+' · '+(q.kind==='staff'?'Informal staff pressure':intrigueStake(q).toFixed(1)+'% voting shares')+'</div>'+bar(q.pressure,100)+'<button class="btn sm" data-a="initiativeSelect" data-x="'+esc('intrigue:'+q.id)+'">Open negotiations</button></div>').join(''));
+}
+(function(){
+ const oldEvents=eventsTick;eventsTick=function(){intrigueTick();return oldEvents();};
+ const oldMigrate=migrate;migrate=function(){oldMigrate();intrigueState();};
+ const oldVote=voteStance;voteStance=function(p,issue){const v=oldVote(p,issue),s=intrigueVotingShift(p,issue);if(s){v.s+=s.shift;v.yes=v.s>=0;v.why+=' · '+s.why;}return v;};
+ const oldBoard=vBoard;vBoard=function(){return intriguePanel()+oldBoard();};
+ const oldRelations=boardRelationships;boardRelationships=function(k){return oldRelations(k)+intriguePanel(k);};
 })();
 
 </script>

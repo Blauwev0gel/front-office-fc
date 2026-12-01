@@ -6541,16 +6541,16 @@ function intriguePressure(q){
 function intrigueCandidates(){
  const m=S.my,out=[],ids=[...new Set([...Object.keys(m.shares),...m.board])].filter(id=>id!==m.owner),people=ids.map(id=>S.P[id]).filter(p=>p?.alive);
  for(const goal of ['profit','glory','control','community']){
-  const group=people.filter(p=>p.fam!=='dyn'&&p.amb===goal&&opinion(p)<=5).sort((a,b)=>opinion(a)-opinion(b)||a.id.localeCompare(b.id)).slice(0,4);
+  const group=people.filter(p=>p.fam!=='dyn'&&p.amb===goal&&opinion(p)<=18).sort((a,b)=>opinion(a)-opinion(b)||a.id.localeCompare(b.id)).slice(0,4);
   if(group.length>=2&&group.some(p=>(m.shares[p.id]||0)>0))out.push({key:'board:'+goal,kind:'board',goal,actors:group.map(p=>p.id),title:INTRIGUE_NAMES[goal]+' bloc'});
  }
  for(const goal of ['succession','prudence','growth']){
   const group=people.filter(p=>familyFaction(p)?.k===goal);
   if(group.length>=2&&avg(group,p=>opinion(p))<=10)out.push({key:'family:'+goal,kind:'family',goal,actors:group.map(p=>p.id),title:INTRIGUE_NAMES[goal]});
  }
- for(const r of roles()){const p=staff(r),v=p&&characterProfile(p,r);if(!p||!v||v.satisfaction>47||!['autonomy','recognition','influence'].includes(v.interest))continue;
+ for(const r of roles()){const p=staff(r),v=p&&characterProfile(p,r);if(!p||!v||v.satisfaction>55||!['autonomy','recognition','influence'].includes(v.interest))continue;
   if(v.interest==='autonomy'?m.auto[r]!=='consult':v.fulfilment>60)continue;
-  const peers=roles().filter(k=>k!==r&&staff(k)?.alive).map(k=>staff(k)).filter(x=>{const z=characterProfile(x);return z&&z.satisfaction<=65&&z.trust<=70&&(z.interest===v.interest||x.traits.includes('Ambitious')||x.traits.includes('Proud'));}).sort((a,b)=>characterProfile(a).satisfaction-characterProfile(b).satisfaction||a.id.localeCompare(b.id));
+  const peers=roles().filter(k=>k!==r&&staff(k)?.alive).map(k=>staff(k)).filter(x=>{const z=characterProfile(x);return z&&z.satisfaction<=70&&z.trust<=75&&(z.interest===v.interest||x.traits.includes('Ambitious')||x.traits.includes('Proud'));}).sort((a,b)=>characterProfile(a).satisfaction-characterProfile(b).satisfaction||a.id.localeCompare(b.id));
   if(peers.length)out.push({key:'staff:'+p.id,kind:'staff',goal:v.interest,role:r,actors:[p.id,peers[0].id],title:DD(r).n+' leadership lobby'});
  }
  return out;
@@ -6606,7 +6606,7 @@ function intrigueTick(){
    const msg=queueEvent('intrigueDemand',{id:q.id});if(msg){msg.category='Decision';msg.situation=q.id;q.demanded=true;q.phase='demand';q.last=S.t;notified=true;}
   }
  }
- if(S.week%2===0){const candidates=intrigueCandidates().sort((a,b)=>intriguePressure(b)-intriguePressure(a)||a.key.localeCompare(b.key));for(const o of candidates){if(intriguePressure(o)>=50&&intrigueOpen(o))break;}}
+ if(S.week%2===0){const candidates=intrigueCandidates().sort((a,b)=>intriguePressure(b)-intriguePressure(a)||a.key.localeCompare(b.key));for(const o of candidates){if(intriguePressure(o)>=45&&intrigueOpen(o))break;}}
  for(const [k,v] of Object.entries(st.cooldowns))if(v<=S.t)delete st.cooldowns[k];
  if(st.schemes.length>70)st.schemes=st.schemes.filter(q=>q.status==='active').concat(st.schemes.filter(q=>q.status!=='active').slice(0,50));
 }
@@ -6651,6 +6651,22 @@ ACT.deskFilter=d=>openModal(deskInbox(d.x));
 (function(){
  const old=showMsg;showMsg=function(id){const m=S.my.inbox.find(x=>x.id===id);if(!m)return;old(id);};
  const oldProspects=initiativeProspects;initiativeProspects=function(a){return clamp(oldProspects(a)+.07,.12,.92);};
+})();
+
+/* UX 06.6 — proposal pacing and initiative progress */
+(function(){
+ const oldQueue=queueEvent;queueEvent=function(tpl,ctx){
+ if(tpl==='plan'||tpl==='projectExtra'){
+ const m=S.my, recent=m.proposalPacing||{},r=ctx.dept;
+ if(m.inbox.some(x=>!x.done&&['plan','projectExtra'].includes(x.tpl)&&x.ctx.dept===r)||S.t-(recent[r]??-99)<8||S.t-(recent.global??-99)<2)return null;
+ const msg=oldQueue(tpl,ctx);if(msg){m.proposalPacing=m.proposalPacing||{};m.proposalPacing[r]=S.t;m.proposalPacing.global=S.t;}return msg;
+ }return oldQueue(tpl,ctx);
+ };
+ initiativeView=function(id){const a=S.my.agenda.find(x=>x.id===id&&x.k==='initiative');if(!a)return;const phase=a.waiting?1:a.elapsed<a.investigate?0:a.elapsed<a.negotiate?2:3;
+ const steps=['Investigate','Decision','Negotiate','Agreement'].map((n,i)=>'<div style="flex:1;min-width:0;text-align:center;border-top:3px solid currentColor;padding-top:6px" class="'+(i===phase?'good':i<phase?'':'dim')+'"><b>'+(i<phase?'✓':i+1)+'</b><div class="small">'+n+'</div></div>').join('');
+ const msg=S.my.inbox.find(m=>!m.done&&m.tpl==='initiativeCheckpoint'&&m.ctx.id===a.id);
+ openModal(mhead(esc(a.title),INIT_APPROACH[a.approach].n)+'<div class="mbody">'+dpPanel('Progress','<div style="display:flex;gap:6px">'+steps+'</div><div class="ro-brief">'+esc(a.why)+'</div>'+bar(a.elapsed,a.tot)+'<div class="ro-grid">'+dpMetric('Active weeks remaining',a.left)+dpMetric('Current prospects',Math.round(initiativeProspects(a)*100)+'%')+'</div>')+dpPanel('Participants',a.actors.map(id=>'<div class="row">'+face(S.P[id],32)+'<div class="grow"><b>'+esc(pname(S.P[id]))+'</b><div class="small dim">'+esc(opWord(opinion(S.P[id])))+'</div></div></div>').join(''))+(msg?'<button class="btn" data-a="msg" data-x="'+esc(msg.id)+'">Review negotiation decision</button>':'')+'<button class="btn ghost" data-a="dropAgenda" data-x="'+esc(a.id)+'">Withdraw initiative</button></div>');
+ };
 })();
 
 </script>

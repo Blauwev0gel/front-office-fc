@@ -445,6 +445,10 @@ body.nm-md-open #app{visibility:hidden}
 @media(min-width:700px){.md-body{padding:22px}.md-board{padding:18px}.md-lineups .md-player{grid-template-columns:35px 1fr}.md-player{font-size:16px}.md-newspaper{padding:22px}.md-paper-columns{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}.md-paper-columns>div{min-width:0}}
 @media(max-width:380px){.md-team b{font-size:15px}.md-score strong{font-size:30px}.md-foot button{font-size:14px}.md-player{font-size:13px}.md-player small{font-size:11px}}
 
+
+/* D07 — scoped to department pages; inherit the existing theme. */
+.du-body{display:flex;flex-direction:column;gap:8px}.du-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}.du-metrics>div{background:var(--panel2);border:1px solid var(--line);padding:9px;min-width:0}.du-metrics small,.du-tile-lead small{display:block;color:var(--dim);font-size:.8em}.du-metrics b{display:block;font-size:1.15em;overflow-wrap:anywhere}.du-section{border:1px solid var(--line);background:var(--panel);margin:0}.du-section>summary{cursor:pointer;padding:12px 10px;font-weight:700;color:var(--hi);list-style:none;display:flex;justify-content:space-between;align-items:center}.du-section>summary:after{content:'+'}.du-section[open]>summary:after{content:'−'}.du-section>summary::-webkit-details-marker{display:none}.du-content{padding:0 10px 12px}.du-content .sel{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.du-content select{max-width:100%;min-width:0}.du-content .btn,.du-content .choice{white-space:normal;max-width:100%;min-height:36px;margin:3px 3px 3px 0}.du-item{padding:8px 0;border-bottom:1px solid var(--line)}.du-sub{padding:8px 0}.du-tile-button{display:flex;flex-direction:column;text-align:left;gap:6px;width:100%;background:transparent;border:0;padding:10px;color:var(--txt);cursor:pointer}.du-tile-lead{display:flex;align-items:center;gap:8px;width:100%}.du-tile-lead>span:nth-child(2){flex:1;min-width:0}.du-tile-button:focus-visible,.du-section>summary:focus-visible{outline:2px solid var(--hi);outline-offset:-2px}@media(max-width:360px){.du-metrics>div{padding:6px}.du-content{padding:0 7px 8px}}
+
 </style>
 </head>
 <body>
@@ -5613,6 +5617,104 @@ function governanceRelationsHTML(k){
  if(!rows.length)return '';
  return '<h4>Working relationships</h4>'+rows.map(([id,l])=>{const q=govRel(id),other=l.a===k?l.b:l.a;return '<div class="small"><b>'+esc(DD(other).n)+'</b> · '+esc(l.n)+' · <span class="'+(q.score<-20?'warn':q.score>20?'good':'dim')+'">'+(q.score<-20?'Strained':q.score>20?'Aligned':'Working')+' ('+Math.round(q.score)+')</span></div><div class="small dim">Affects '+esc(l.effect.toLowerCase())+' · '+(q.trend<0?'Deteriorating':q.trend>0?'Improving':'Stable')+(q.agreement&&q.agreement.until>S.t?' · Working agreement: '+(q.agreement.until-S.t)+' wk remaining':'')+'</div>';}).join('');
 }
+
+
+/* D07: one coherent department workspace, using existing engine actions. */
+const DU_FAC={manager:['training'],youth:['academy'],medical:['medical'],commercial:['shop','hospitality'],ops:['stadium']};
+const DU_EXPLAIN={
+ manager:'Set the sporting objective. The manager selects the team, tactics and training; investment supports that work.',
+ dof:'Set recruitment priorities and sale policy. The director identifies targets and works within the transfer and wage budgets.',
+ youth:'Set the development pathway. Academy staff handle recruitment, coaching and professional contracts.',
+ medical:'Set the balance between prevention, rehabilitation and availability. Clinicians handle individual players.',
+ commercial:'Set pricing and sponsor strategy. The team develops partnerships and revenue.',
+ finance:'Set the risk appetite. Finance monitors cash, commitments and financial discipline.',
+ ops:'Set maintenance priorities. Operations handles upkeep and construction.',
+ community:'Set the focus of local engagement. Staff build relationships with schools, grassroots clubs and supporters.',
+ ceo:'Set executive management style. The chief executive coordinates the institution.'
+};
+function duKV(rows){return '<div class="kv">'+rows.map(([k,v])=>'<span>'+esc(k)+'</span><b>'+esc(String(v))+'</b>').join('')+'</div>';}
+function duSection(name,body,open=false){return '<details class="du-section" data-du="'+name+'" '+(open?'open':'')+'><summary>'+name+'</summary><div class="du-content">'+body+'</div></details>';}
+function duButton(a,x,label,y='',disabled=false){return '<button class="btn sm" data-a="'+a+'" data-x="'+esc(String(x))+'" data-y="'+esc(String(y))+'" '+(disabled?'disabled':'')+'>'+esc(label)+'</button>';}
+function duMetrics(k){
+ const m=S.my,c=myClub(),o=m.org,K=o.kpi,active=(m.deals||[]).filter(d=>d.until>S.t);
+ const rows={
+ manager:[['League position',leaguePos(c.id)+' / '+S.L[c.div].clubs.length],['Target',mandateLeagueTarget()+' or better'],['Squad cohesion',Math.round(c.coh)+'%'],['Recent form',c.form.slice(-5).join(' ')||'—']],
+ dof:[['Players on file',Object.keys(o.rep).length],['Signings this season',K.sign||0],['Transfer budget left',money(m.budget.transfer-m.spentT)],['Weekly wage room',money(m.budget.wage-playerWages(c))]],
+ youth:[['Academy players',acadPlayers().length],['Age groups',groupsOn().length],['Graduates this season',K.grad||0],['Graduates in squad',squadPlayers(c).filter(p=>p.yth).length]],
+ medical:[['Players injured',squadPlayers(c).filter(p=>p.inj>0).length],['Player-weeks lost',K.injWk||0],['Injury risk multiplier',medPrev().toFixed(2)+'×'],['Medical staff',emps(k).length]],
+ commercial:[['Active partners',active.length],['Sponsor prospects',o.pipe.length],['Partner revenue / wk',money(sum(active,d=>d.wk))],['Merchandise / wk',money(merchIncome(c))]],
+ finance:[['Club cash',money(m.cash)],['Projected weekly net',money(projectedWeekly())],['Projects budget left',money(projLeft())],['Bank debt',money(sum(m.loans,l=>l.bal))]],
+ ops:[['Average condition',Math.round(avg(Object.keys(FAC).filter(f=>c.fac[f]>0),f=>o.cond[f]))+'%'],['Construction projects',m.projects.length],['Facility upkeep / wk',money(facUpkeep(c))],['Ground capacity',facCap(c).toLocaleString()]],
+ community:[['School links',Math.round(o.links.schools)+'/100'],['Grassroots links',Math.round(o.links.grass)+'/100'],['Supporter links',Math.round(o.links.sup)+'/100'],['Supporter approval',Math.round(m.sh.fans)+'%']],
+ ceo:[['Departments staffed',orgKeys().filter(r=>staff(r)).length],['Open decisions',pendingDecisions().length],['Club cash',money(m.cash)],['Manager–DoF relation',Math.round(m.friction||0)]]
+ }[k]||[];
+ return '<div class="du-metrics">'+rows.map(([n,v])=>'<div><small>'+esc(n)+'</small><b>'+esc(String(v))+'</b></div>').join('')+'</div>';
+}
+function duPending(k){return S.my.inbox.filter(m=>!m.done&&(m.dept===k||m.ctx?.dept===k||m.ctx?.k===k||(m.tpl==='govDispute'&&[GOV_LINKS[m.ctx.link]?.a,GOV_LINKS[m.ctx.link]?.b].includes(k))));}
+function duFacilities(k){
+ const m=S.my,c=myClub();
+ return (DU_FAC[k]||[]).map(f=>{const F=FAC[f],lvl=c.fac[f],n=lvl+1,p=m.projects.find(p=>p.fac===f),a=m.planning.find(p=>p.fac===f),why=canStartProject(f);let action='';
+ if(p)action='<div class="small good">Under construction · '+p.left+' weeks remaining</div>';
+ else if(a)action='<div class="small">Council decision in '+a.left+' weeks</div>';
+ else if(n>F.max)action='<div class="small dim">Maximum level reached.</div>';
+ else if(why==='planning')action=duButton('planning',f,'Apply for planning · '+money(Math.round(5000*planScale())));
+ else action=duButton('build',f,'Build level '+n+' · '+money(projectCost(f,n)),'',!!why)+(why?'<div class="small warn">'+esc(why)+'</div>':'');
+ return '<div class="du-item"><b>'+esc(F.n)+'</b><div class="small">Level '+lvl+' / '+F.max+(lvl?' · '+Math.round(m.org.cond[f]??85)+'% condition':'')+'</div><div class="small dim">'+esc(F.desc)+'</div>'+(n<=F.max&&!p?'<div class="small">Next level: '+money(projectCost(f,n))+' · '+F.wk[n]+' weeks'+(needsBoard(projectCost(f,n))?' · board approval required':'')+'</div>':'')+action+'</div>';
+ }).join('');
+}
+function duResources(k){
+ const m=S.my,d=OD(k),s=staff(k),lvl=d?.lvl??1,w=governanceWeights(),used=m.deptFunds?.year===S.year?(m.deptFunds.spent[k]||0):0,allow=Math.floor((m.budget.projects||0)*(w[k]||0)*(m.governancePriority?.[k]==='economy'?.5:1)/100);
+ let h=duKV([['Autonomous allocation',money(allow)],['Department project spend',money(used)],['Autonomous funds left',money(governanceAllowance(k))],['Central projects budget left',money(projLeft())],['Department payroll / wk',money(deptCost(k))],['Work capacity',deptBusy(k)+' / '+deptCapacity(k)]]);
+ const reserve=100-Object.values(w).reduce((a,b)=>a+b,0),max=w[k]+reserve;
+ h+='<label class="sel"><span>Share of project budget</span><select data-a="govWeight" data-x="'+k+'">'+Array.from({length:Math.floor(max/5)+1},(_,i)=>i*5).map(v=>'<option value="'+v+'" '+(v===w[k]?'selected':'')+'>'+v+'%</option>').join('')+'</select></label><div class="small dim">Unallocated: '+reserve+'%. Reduce another department to release funds. Structural investment is centrally funded.</div>';
+ if(d){const es=emps(k),want=wantedSpecs(k);h+='<h4>People & structure</h4>'+duKV([['Department level',ORGLV[lvl]],['Employees',es.length+' / '+want.length],['Staff skill ceiling',ORGCAP[lvl]]]);
+ if(lvl<4){const cost=ORGSETUP[lvl+1],reserved=m.inbox.filter(q=>!q.done&&q.tpl==='plan'&&!q.ctx.budgetBlocked).reduce((n,q)=>n+(Number(q.ctx.cost)||0),0),why=m.tier<ORGTIER[lvl+1]?'Requires '+TIERS[ORGTIER[lvl+1]].n:cost>Math.max(0,Math.min(m.cash,projLeft())-reserved)?'Insufficient uncommitted cash or project budget.':'';
+ h+=duButton('deptLvl',k,'Develop to '+ORGLV[lvl+1]+' · '+money(cost),lvl+1,!!why)+(why?'<div class="small warn">'+esc(why)+'</div>':'')+'<div class="small dim">Up to '+ORGMAX[lvl+1]+' staff; skill ceiling '+ORGCAP[lvl+1]+'. Recurring payroll can increase as staff are hired.</div>';}
+ if(lvl>(k==='manager'?1:0))h+=duButton('deptLvl',k,'Scale back',lvl-1);
+ h+='<details class="du-sub"><summary>Staff roster ('+es.length+')</summary>'+(es.map(p=>'<div class="row click" data-a="person" data-x="'+p.id+'">'+face(p,26)+'<div class="grow"><b>'+esc(pname(p))+'</b><div class="small">'+esc(p.spec)+' · skill '+p.skill+' · '+money(p.wage)+'/wk</div></div></div>').join('')||'<div class="small dim">No employees yet.</div>')+'</details>';}
+ const fac=duFacilities(k);if(fac)h+='<h4>Infrastructure</h4>'+fac;
+ if(k==='finance')h+='<div class="ctl">'+duButton('budgetEdit','','Adjust club budgets')+duButton('inject','','Invest personal funds')+duButton('askLoan','','Ask for bank loan')+'</div>';
+ return h;
+}
+function duDirection(k){
+ const m=S.my,s=staff(k),D=DD(k);let h='<div class="small dim">'+esc(DU_EXPLAIN[k]||D.resp)+'</div>';
+ if(s)h+='<div class="staff-h click" data-a="person" data-x="'+s.id+'">'+face(s,40)+'<div class="grow"><b>'+esc(pname(s))+'</b><div class="small">Skill '+s.skill+' · '+esc(s.traits.join(', '))+' · '+opWord(opinion(s))+'</div></div></div>';
+ else h+='<div class="warn small">No '+esc(D.head)+' appointed.</div>';
+ const ph=PHIL[k];if(s&&ph&&MANDATES[k]?.[ph.key])h+='<div class="small dim">Personal philosophy: '+esc(MANDATES[k][ph.key].opts[s.phil]||'—')+'</div>';
+ for(const [key,M] of Object.entries(MANDATES[k]||{})){if(!m.man[k])continue;const locked=k==='commercial'&&key==='tix'&&m.tixLock>S.t;h+='<label class="sel"><span>'+esc(M.label)+'</span><select data-a="mandate" data-x="'+k+'" data-y="'+key+'" '+(locked?'disabled':'')+'>'+Object.entries(M.opts).map(([v,n])=>'<option value="'+v+'" '+(m.man[k][key]===v?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>';}
+ if(m.auto[k])h+='<h4>Decision authority</h4><div class="ctl">'+['free','consult'].map(v=>'<button class="btn sm '+(m.auto[k]===v?'on':'')+'" data-a="auto" data-x="'+k+'" data-y="'+v+'">'+(v==='free'?'Free hand':'Consult me')+'</button>').join('')+'</div><div class="small dim">Free hand permits eligible autonomous projects within financial and workload limits. Consult me brings project proposals to your desk.</div>';
+ const priority=m.governancePriority?.[k]||'balanced';h+='<label class="sel"><span>Investment priority</span><select data-a="govPriority" data-x="'+k+'">'+Object.entries({balanced:'Balanced',economy:'Economy — half discretionary allowance',development:'Development — longer projects'}).map(([v,n])=>'<option value="'+v+'" '+(priority===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
+ h+='<div class="ctl">'+duButton('hire',k,(s?'Replace ':'Appoint ')+D.head)+(s?duButton('pact','sack','Dismiss',s.id):'')+'</div>';return h;
+}
+function duOperations(k){
+ const m=S.my;let h=deptActivities(k).map(t=>'<div class="du-item small">'+esc(t)+'</div>').join('')||'<div class="small dim">No current activity reported.</div>';
+ const os=(m.orders||[]).filter(o=>o.dept===k);if(os.length)h+='<h4>Commissioned work in progress</h4>'+os.map(o=>'<div class="small">'+esc(ORDERS[o.k]?.n||o.k)+' · '+o.left+' wk remaining</div>').join('');
+ const choices=Object.entries(ORDERS).filter(([id,o])=>o.dept===k&&!o.tgt);
+ if(choices.length)h+='<h4>Commission work</h4><div class="small dim">Optional interventions. These use staff time; the department continues its normal work autonomously.</div>'+choices.map(([id,o])=>{const why=canOrder(k,id),cost=o.cost();return '<div class="du-item"><b>'+esc(o.n)+'</b><div class="small dim">'+esc(o.d)+' · '+o.wk+' wk · '+(cost?money(cost):'No fee')+'</div>'+(why?'<div class="small warn">'+esc(why)+'</div>':'')+(o.opts?o.opts.map(v=>duButton('order',id,REGN[v]||v,v,!!why)).join(''):duButton('order',id,'Commission','',''+(why||'')!==''))+'</div>';}).join('');
+ return h;
+}
+function duPerformance(k){
+ const m=S.my,d=OD(k),s=staff(k),r=m.governanceHistory?.[k]?.at(-1),review=m.departmentReviews?.[k]?.at(-1);
+ let h='<div class="small">'+esc(deptPerf(k))+'</div>';
+ if(r)h+='<h4>Latest review · week '+r.week+'</h4>'+r.metrics.map(v=>'<div class="du-item small"><b>'+esc(v.name)+'</b><div>'+v.value+' / target '+v.target+' · <span class="'+(v.met?'good':'warn')+'">'+(v.met?'On target':'Off target')+'</span></div></div>').join('');
+ else h+='<div class="small dim">First recorded target review pending.</div>';
+ if(review?.problem)h+='<div class="small warn">'+esc(review.problem)+'</div>';
+ const its=planItems().filter(i=>i.st==='open'&&i.owner===k);if(its.length)h+='<h4>Season commitments</h4>'+its.map(i=>'<div class="small">'+esc(PLAN_GOALS[i.k].n)+' · '+esc(planProgress(i).txt)+'</div>').join('');
+ if(s)h+=trackHtml(s);if(d?.hist.length)h+='<h4>Season history</h4>'+d.hist.slice(0,6).map(v=>'<div class="small dim">'+seasonLabel(v.y)+' · '+esc(v.t)+'</div>').join('');return h;
+}
+function duOverview(k){
+ const D=DD(k),d=OD(k),s=staff(k),issues=deptIssues(k),pending=duPending(k);
+ return '<div class="small dim">'+esc(D.resp)+'</div>'+duMetrics(k)+(s?'<div class="small">Led by <b>'+esc(pname(s))+'</b> · '+(d?ORGLV[d.lvl]:'Executive')+'</div>':'<div class="small warn">No department head appointed.</div>')+
+ '<h4>Chairman’s attention</h4>'+(pending.length?pending.map(m=>'<button class="choice" data-a="msg" data-x="'+m.id+'"><b>'+esc(m.title)+'</b><span>Decision due in '+Math.max(0,m.exp-S.t)+' wk</span></button>').join(''):'<div class="small dim">No decisions awaiting you.</div>')+
+ (issues.length?issues.slice(0,3).map(t=>'<div class="small warn">'+esc(t)+'</div>').join(''):'<div class="small good">No immediate issues reported.</div>');
+}
+function departmentWorkspace(k){
+ const D=DD(k),d=OD(k);if(!D)return '';
+ const links=governanceRelationsHTML(k),diary=d?.log||[];
+ return mhead(esc(D.n.toUpperCase()),(d?ORGLV[d.lvl]+' · ':'')+money(deptCost(k))+'/wk')+'<div class="mbody du-body">'+duOverview(k)+duSection('Direction & leadership',duDirection(k),true)+duSection('Resources & infrastructure',duResources(k))+duSection('Operations & commissions',duOperations(k))+duSection('Performance & history',duPerformance(k))+duSection('Working relationships',links||'<div class="small dim">No active cross-department relationship recorded. Appoint the relevant heads to establish one.</div>')+duSection('Department diary',diary.slice(0,10).map(l=>'<div class="small"><span class="dim">'+l.w+'/'+String(l.y).slice(2)+'</span> '+esc(l.t)+'</div>').join('')||'<div class="small dim">No diary entries yet.</div>')+'</div>';
+}
+showDept=function(k){if(!DD(k))return;UI.dept=k;const old=document.querySelector('#modal .du-body'),expanded=old&&UI.duDepartment===k?Array.from(old.querySelectorAll('details.du-section[open]')).map(x=>x.dataset.du):null;const scroll=document.querySelector('#modal .mbox')?.scrollTop||0;openModal(departmentWorkspace(k),'du-modal');UI.duDepartment=k;if(expanded){const root=document.querySelector('#modal .du-body');for(const d of root.querySelectorAll('details.du-section'))d.open=expanded.includes(d.dataset.du);const box=document.querySelector('#modal .mbox');if(box)box.scrollTop=scroll;}};
+vStaff=function(){const m=S.my;return sec('THE ORGANISATION',duKV([['Non-playing payroll / wk',money(staffWages()+orgWages())],['Departments',orgKeys().length],['Pending department decisions',m.inbox.filter(q=>!q.done&&q.dept&&orgKeys().includes(q.dept)).length]])+'<div class="small dim">Select a department to review its performance, mandate and investment.</div>')+orgKeys().map(k=>{const D=DD(k),d=OD(k),s=staff(k),issues=deptIssues(k),pending=duPending(k);return '<section class="panel dept du-tile"><h3>'+esc(D.n.toUpperCase())+'<span class="h3x">'+esc(d?ORGLV[d.lvl]:'Executive')+'</span></h3><button class="du-tile-button" data-a="dept" data-x="'+k+'"><span class="du-tile-lead">'+(s?face(s,36):'<span class="ph"></span>')+'<span><b>'+esc(s?pname(s):'No head appointed')+'</b><small>'+money(deptCost(k))+'/wk · '+deptBusy(k)+'/'+deptCapacity(k)+' workload</small></span><span class="chev">›</span></span><span class="small">'+esc(d?.lvl===0?D.resp:deptPerf(k))+'</span>'+(pending.length?'<span class="small warn">'+pending.length+' decision(s) awaiting you</span>':issues.length?'<span class="small warn">'+esc(issues[0])+'</span>':'<span class="small good">No immediate issues</span>')+'</button></section>';}).join('');};
 
 </script>
 </body>

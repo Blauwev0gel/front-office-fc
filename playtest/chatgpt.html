@@ -5767,11 +5767,11 @@ function governanceRelationsTick(){
  }
 }
 EV.govDispute={make:ctx=>{
- const l=GOV_LINKS[ctx.link];if(!l)return null;const a=staff(l.a),b=staff(l.b);if(!a||!b)return null;
- return {from:a.id,dept:l.a,title:'Board attention: '+l.n,body:pname(a)+' and '+pname(b)+' disagree on how the current mandates should be carried out. Their working relationship is now affecting '+l.effect.toLowerCase()+'. The chairman can clarify authority or require a joint working agreement.',choices:[{t:'Back '+DD(l.a).n,tip:'Clarify authority; the other head may resent it.'},{t:'Back '+DD(l.b).n,tip:'Clarify authority in the other direction.'},{t:'Require a joint agreement',tip:'Both heads must cooperate; incompatible mandates can undermine the agreement.'},{t:'Leave to the departments',tip:'No immediate change; existing tension continues.'}],def:3,exp:3,pri:3};
+ const l=GOV_LINKS[ctx.link];if(!l)return null;const a=staff(l.a),b=staff(l.b);if(!a||!b)return null;ctx.heads=ctx.heads||[a.id,b.id];if(ctx.heads[0]!==a.id||ctx.heads[1]!==b.id)return null;const score=govRel(ctx.link).score,band=score<=-40?'severely strained':score<=-25?'strained':score<=-10?'deteriorating':'stable';
+ return {from:a.id,dept:l.a,title:'Board attention: '+l.n,body:pname(a)+' and '+pname(b)+' disagree on how the current mandates should be carried out. Their working relationship is '+band+' and affects '+l.effect.toLowerCase()+'. The chairman can clarify authority or require a joint working agreement.',choices:[{t:'Back '+DD(l.a).n,tip:'Clarify authority; the other head may resent it.'},{t:'Back '+DD(l.b).n,tip:'Clarify authority in the other direction.'},{t:'Require a joint agreement',tip:'Both heads must cooperate; incompatible mandates can undermine the agreement.'},{t:'Leave to the departments',tip:'No immediate change; existing tension continues.'}],def:3,exp:3,pri:3};
 },fx:(i,ctx)=>{
  const l=GOV_LINKS[ctx.link],q=S.my.govRelations?.[ctx.link];if(!l||!q)return 'No longer relevant.';
- const a=staff(l.a),b=staff(l.b);if(!a||!b||a.id!==ctx.heads[0]||b.id!==ctx.heads[1])return 'The personnel have changed; the dispute has lapsed.';
+ const a=staff(l.a),b=staff(l.b);if(!a||!b||a.id!==ctx.heads?.[0]||b.id!==ctx.heads?.[1])return 'The personnel have changed; the dispute has lapsed.';
  if(i===3)return 'The chairman left the matter to the departments.';
  if(activeLinkCommitment(ctx.link))return 'A working agreement is already in force.';
  if(i===0||i===1){const win=i===0?a:b,lose=i===0?b:a;addMem(win,7,'Chairman backed my department');addMem(lose,-9,'Chairman overruled my department');q.score=clamp(q.score+12,-60,60);q.agreement={mode:i===0?'leadA':'leadB',until:S.t+12};}
@@ -7076,7 +7076,7 @@ function narrTick(){const n=narr();if(n.lastTick===S.t)return;n.lastTick=S.t;n.f
 }
 function narrFlushBulletin(){
  const n=narr(),b=n.bulletin;if(!b.length)return;n.bulletin=[];
- if(b.length===1){b[0].narr=true;pushInbox(b[0]);return;}
+ if(b.length===1){b[0].narr=true;const n=narr();const k=[b[0].dept,b[0].from,b[0].title,b[0].body].join('|');if(n.infoSeen)delete n.infoSeen[k];pushInbox(b[0]);return;}
  narrStat('bulletin',b.length);
  pushInbox({id:uid('m'),kind:'info',from:null,dept:null,title:'Office bulletin · '+b.length+' notes',body:'Routine notes from the departments this week.',lines:b.map(m=>(m.dept&&typeof DD==='function'&&DD(m.dept)?DD(m.dept).n+': ':'')+m.title+(m.body?' — '+m.body:'')),t:S.t,y:S.year,w:S.week,read:false,done:true,pri:1,category:'Report',narr:true});
 }
@@ -7085,7 +7085,7 @@ function narrReport(){const n=narr();return {cases:Object.keys(n.cases).length,s
 /* ---------- wiring ---------- */
 (function(){
  const oldPush=pushInbox;pushInbox=function(m){
-  const n=S.my&&narr();
+  const n=S.my&&narr();if(n&&m.kind==='info'&&(m.pri||1)<=1&&!m.situation&&!m.lines&&(!m.category||m.category==='Report')){const k=[m.dept,m.from,m.title,m.body].join('|');n.infoSeen=n.infoSeen||{};if(n.infoSeen[k]!=null&&S.t-n.infoSeen[k]<12){narrStat('infoGated');return;}n.infoSeen[k]=S.t;const keys=Object.keys(n.infoSeen);if(keys.length>220)delete n.infoSeen[keys[0]];}
   if(n&&n.inAdvance&&!m.narr&&m.kind==='info'&&(m.pri||1)<=1&&!m.situation&&!m.lines&&(!m.category||m.category==='Report')){n.bulletin.push(m);return;}
   if(!m.category)m.category=m.kind==='dec'?(m.tpl==='plan'?'Proposal':'Decision'):'Report';
   return oldPush(m);
@@ -7100,7 +7100,7 @@ function narrReport(){const n=narr();return {cases:Object.keys(n.cases).length,s
    const recent=cs.hist.filter(e=>e.choice&&S.t-e.t<=46).length,gap=Math.min(26,NARR_CASE_GAP*Math.pow(2,Math.max(0,recent-1))),sev=narrSeverity(tpl,ctx),escalated=sev!=null&&cs.lastSev!=null&&sev>=cs.lastSev+15;
    if(cs.lastDecision!=null&&S.t-cs.lastDecision<gap&&!escalated){narrWithdraw(m);narrStat('suppressed');return null;}
    cs.lastSev=sev;
-   if(cs.lastFp===fp&&!escalated){narrWithdraw(m);narrStat('gated');return null;}
+   if(cs.lastFp===fp&&!escalated&&cs.lastDecision!=null&&S.t-cs.lastDecision<92){narrWithdraw(m);narrStat('gated');return null;}
    if(n.week.t===S.t&&n.week.dec>=NARR_WEEKLY_DECISIONS){narrWithdraw(m);narrStat('deferred');return null;}
   }
   if(n.week.t!==S.t)n.week={t:S.t,dec:0};if(!exempt)n.week.dec++;
@@ -7115,7 +7115,7 @@ function narrReport(){const n=narr();return {cases:Object.keys(n.cases).length,s
   if(!pending||!m.done)return result;
   const cs=m.caseKey?n.cases[m.caseKey]:null,silent=!!n._expiring,choice=m.choices&&m.choices[m.chosen]?m.choices[m.chosen].t:null;
   if(cs)narrHistory(cs,{title:m.title,choice:silent?'No reply':choice,silent,result:(m.result||'').slice(0,160)});
-  if(silent&&(NARR_PERSONAL.has(m.tpl)||(m.tpl==='lwBeat'&&m.ctx&&m.ctx.personal))){
+  if(!m.failed&&silent&&(NARR_PERSONAL.has(m.tpl)||(m.tpl==='lwBeat'&&m.ctx&&m.ctx.personal))){
    const ps=narrActorsAlive(cs?cs.actors:[m.from]);
    if(ps.length){for(const p of ps){addMem(p,p.traits.includes('Proud')?-6:p.traits.includes('Loyal')?-2:-4,'The chairman never answered me',true);characterTrust(p,-3,'silence');}
     narrNote('No reply: '+m.title,ps.map(pname).join(' and ')+(ps.length>1?' were':' was')+' left waiting for an answer that never came. '+(ps.some(p=>p.traits.includes('Proud'))?'Pride has been wounded. ':'')+'What happened by default: '+(m.result||'nothing changed.'),{from:ps[0].id,dept:m.dept,situation:m.situation||null});
@@ -7123,8 +7123,8 @@ function narrReport(){const n=narr();return {cases:Object.keys(n.cases).length,s
   }
   if(silent&&['plan','projectExtra','deptRequest','facilityFail'].includes(m.tpl)&&m.dept)dlog(m.dept,'Decided in the chairman’s absence: '+m.title+' — '+(m.result||'deferred')+'.');
   if(['plan','projectExtra'].includes(m.tpl)&&m.chosen===1&&m.ctx){const k=m.ctx.dept+':'+m.ctx.k,c=(n.declines[k]=(n.declines[k]||0)+1),st=situationState();st.projectDeferrals[k]={head:staff(m.ctx.dept)?.id,until:S.t+Math.min(52,12*Math.pow(2,c-1))};}
-  if(m.tpl==='situationDecision'&&m.chosen===0&&cs&&cs.key.startsWith('mgr:'))narrBackManager(cs.actors[0],'situation');
-  if(m.tpl==='pressConf'&&m.chosen===0&&myClub().form.slice(-1)[0]==='L'&&staff('manager'))narrBackManager(staff('manager').id,'press');
+  if(!m.failed&&m.tpl==='situationDecision'&&m.chosen===0&&cs&&cs.key.startsWith('mgr:')&&/public support/.test(m.result||''))narrBackManager(cs.actors[0],'situation');
+  if(!m.failed&&m.tpl==='pressConf'&&m.chosen===0&&/Vote|confidence|manager/i.test(m.result||'')&&myClub().form.slice(-1)[0]==='L'&&staff('manager'))narrBackManager(staff('manager').id,'press');
   return result;
  };
  const oldExpire=inboxExpire;inboxExpire=function(){const n=narr();n._expiring=true;try{return oldExpire();}finally{n._expiring=false;}};

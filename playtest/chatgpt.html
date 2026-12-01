@@ -5013,7 +5013,7 @@ function movesCard(){
   const act=my.agenda.map(a=>{ const A=AGENDA[a.k]; return `<div class="mv">${icon('person',11)}<span ${a.k==='initiative'?'class="click" data-a="initiativeView" data-x="'+esc(a.id)+'"':''}>${esc(a.title||A.n)}${a.k==='initiative'?' · '+initiativePhase(a):''}</span><i class="mbar"><i style="width:${Math.round((a.tot-a.left)/a.tot*100)}%"></i></i><em data-a="dropAgenda" data-x="${a.id}">✕</em></div>`; })
    .concat((my.orders||[]).map(o=>{ const tot=Math.max(o.left,1)+0; return `<div class="mv">${icon('clip',11)}<span>${esc(ORDERS[o.k].n)}</span><em class="wk">${o.left}w</em></div>`; }));
   const opps=my.opps.map(o=>`<div class="mv opp click" data-a="opp" data-x="${o.id}">${icon('star',11,'var(--hi)')}<span>${esc(o.title)}</span>${oppFit(o)?'<b class="fit">PLAN</b>':''}<em class="wk">${o.exp-S.t}w</em></div>`);
-  return `<section class="panel mcard2"><div class="mv-btns"><button class="bigb" data-a="agendaPick" ${free?'':'disabled'}>${icon('person',20)}<b>Pursue</b><span>${free} of ${slots} free</span></button><button class="bigb" data-a="commission">${icon('clip',20)}<b>Commission</b><span class="${projLeft()<0?'neg':''}">${money(Math.max(0,projLeft()))} budget left</span></button></div>${act.join('')}${opps.join('')}</section>`;
+  return `<section class="panel mcard2"><div class="mv-btns"><button class="bigb" data-a="agendaPick">${icon('person',20)}<b>Pursue</b><span>${free} of ${slots} free</span></button><button class="bigb" data-a="commission">${icon('clip',20)}<b>Commission</b><span class="${projLeft()<0?'neg':''}">${money(Math.max(0,projLeft()))} budget left</span></button></div>${act.join('')}${opps.join('')}</section>`;
 }
 function footerCard(){
   const n=S.news[0]; const th=S.my.threads.filter(t=>t.open).length;
@@ -6412,15 +6412,16 @@ const INIT_APPROACH={
 function initiativeState(){return S.my.initiativeState||(S.my.initiativeState={cooldowns:{},history:[]});}
 function initiativePhase(a){return a.waiting?'Decision required':a.elapsed<a.investigate?'Investigate':a.elapsed<a.negotiate?'Negotiate':'Secure agreement';}
 function initiativeOptions(){
- const m=S.my,out=[],active=m.agenda,cd=m.initiativeState?.cooldowns||{};
- const add=o=>{if((cd[o.key]||0)>S.t||active.some(a=>a.k==='initiative'&&a.key===o.key))return;out.push(o);};
+ const m=S.my,out=[],active=m.agenda,cd=m.initiativeState?.cooldowns||{},signals=new Set(situationSignals().map(s=>situationKey(s)));
+ const add=o=>{if((o.kind==='retention'&&(cd['staff:'+o.actors[0]]||0)>S.t)||(cd[o.key]||0)>S.t||(o.link&&(cd['link:'+o.link]||0)>S.t)||active.some(a=>a.k==='initiative'&&(a.key===o.key||(o.link&&a.link===o.link))))return;out.push(o);};
  for(const s of Object.values(m.situationState?.records||{})){
-  if(!['reported','decision','review'].includes(s.phase)||activeCommitmentForSituation(s)||!situationSignals().some(x=>situationKey(x)===situationKey(s)))continue;
+  if(!['reported','decision','review'].includes(s.phase)||activeCommitmentForSituation(s)||!signals.has(situationKey(s)))continue;
   if(s.link&&govRel(s.link).agreement?.until>S.t)continue;
   const names={results:'Restore sporting confidence',recruitment:'Unite the football department',pathway:'Agree an academy pathway',availability:'Reconcile performance and player welfare',supporters:'Rebuild supporter trust',retention:'Retain a key department head'};
   add({key:'situation:'+situationKey(s),kind:s.link?'mediate':s.kind,scope:s.kind,situation:s.id,link:s.link||null,actors:s.actors.slice(),dept:s.dept,title:names[s.kind]||s.title,why:s.evidence,severity:s.severity});
  }
  for(const [id,l] of Object.entries(GOV_LINKS)){const a=staff(l.a),b=staff(l.b),q=govRel(id);if(a&&b&&q.score<=-12&&!activeLinkCommitment(id)&&!(q.agreement?.until>S.t)&&!out.some(x=>x.link===id)&&!active.some(x=>x.k==='initiative'&&x.link===id))add({key:'link:'+id,kind:'mediate',scope:id,link:id,actors:[a.id,b.id],dept:l.a,title:'Resolve '+l.n.toLowerCase(),why:'Working relationship '+Math.round(q.score)+'; affects '+l.effect.toLowerCase()+'.',severity:65});}
+ for(const r of roles()){const p=staff(r),v=p&&characterProfile(p,r);if(p&&v&&v.satisfaction<47&&v.fulfilment<45&&!out.some(x=>x.kind==='retention'&&x.actors[0]===p.id)&&!active.some(x=>x.k==='initiative'&&x.kind==='retention'&&x.actors[0]===p.id)&&!commitments().some(c=>c.status==='open'&&c.actors.includes(p.id)))add({key:'staff:'+p.id,kind:'retention',scope:'retention',actors:[p.id],dept:r,title:'Discuss '+p.fn+'’s professional future',why:'Priority: '+v.label+' · satisfaction '+v.satisfaction+'/100. '+v.reason,severity:58});}
  const board=m.board.map(id=>S.P[id]).filter(p=>p?.alive&&p.id!==m.owner&&opinion(p)<5).sort((a,b)=>opinion(a)-opinion(b));
  if(board.length&&boardScore()<50)add({key:'board:'+board[0].id,kind:'board',actors:[board[0].id],dept:null,title:'Rebuild board support',why:pname(board[0])+' is dissatisfied; board approval '+boardScore()+'%.',severity:60});
  const heir=currentHeir();if(heir?.alive&&age(heir)>=16&&heir.id!==owner().spouse&&opinion(heir)<15)add({key:'heir:'+heir.id,kind:'family',actors:[heir.id],dept:null,title:'Discuss the succession',why:pname(heir)+' has a strained relationship with the chairman.',severity:55});
@@ -6448,7 +6449,7 @@ function initiativeStart(key,approach){
 }
 function initiativeFinish(a,status,reason){
  const m=S.my;if(!m.agenda.includes(a))return false;m.agenda=m.agenda.filter(x=>x!==a);
- const st=initiativeState();st.cooldowns[a.key]=S.t+(status==='success'?20:12);if(a.link)st.cooldowns['link:'+a.link]=S.t+12;
+ const st=initiativeState();st.cooldowns[a.key]=S.t+(status==='success'?20:12);if(a.kind==='retention')st.cooldowns['staff:'+a.actors[0]]=S.t+20;if(a.link)st.cooldowns['link:'+a.link]=S.t+12;
  st.history.unshift({id:a.id,title:a.title,kind:a.kind,approach:a.approach,status,t:S.t,reason});if(st.history.length>50)st.history.pop();
  for(const msg of m.inbox.filter(x=>!x.done&&x.tpl==='initiativeCheckpoint'&&x.ctx.id===a.id)){msg.done=true;msg.chosen=msg.def;msg.result='Initiative closed; no further choice required.';}
  closeThread('initiative_'+a.id,status.toUpperCase()+': '+reason);addTimeline(a.title+': '+status+'. '+reason);
@@ -6505,6 +6506,7 @@ function initiativeSelect(key){const o=initiativeOptions().find(x=>x.key===key);
  const oldMigration=migrate;migrate=function(){oldMigration();initiativeState();};
  const oldDrop=ACT.dropAgenda;ACT.dropAgenda=d=>{const a=S.my.agenda.find(x=>x.id===d.x);if(a?.k==='initiative'){initiativeFinish(a,'withdrawn','The chairman withdrew.');closeModal();render();autosave();}else if(a){initiativeState().cooldowns['legacy:'+a.k+':'+(a.tgt||'')]=S.t+4;oldDrop(d);}};
  const oldQueue=queueEvent;queueEvent=function(tpl,ctx){if(tpl==='govDispute'&&S.my.agenda.some(a=>a.k==='initiative'&&a.link===ctx.link))return null;return oldQueue(tpl,ctx);};
+ const oldDispute=EV.govDispute.fx;EV.govDispute.fx=function(i,ctx,msg){if(S.my.agenda.some(a=>a.k==='initiative'&&a.link===ctx.link))return 'Your personal initiative is already addressing this dispute.';return oldDispute(i,ctx,msg);};
  const oldSituation=EV.situationDecision.fx;EV.situationDecision.fx=function(i,ctx,msg){const s=S.my.situationState?.records[ctx.key];if(s&&S.my.agenda.some(a=>a.k==='initiative'&&(a.situation===s.id||(s.link&&a.link===s.link))))return 'Your personal initiative is already addressing this issue.';return oldSituation(i,ctx,msg);};
  agendaPicker=function(){
   const m=S.my,free=agendaSlots()-m.agenda.length,opts=initiativeOptions(),heir=currentHeir(),legacy=Object.entries(AGENDA).filter(([k,A])=>k!=='initiative'&&A.tgt!=='person'&&legacyPursuitEligible(k,k==='mentor'?heir?.id:null));

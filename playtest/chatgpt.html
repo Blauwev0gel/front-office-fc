@@ -1107,6 +1107,7 @@ function squadNeeds(c){
 }
 function findTargets(c,need){
   const my=S.my, focus=dofFocus();
+  if(c.mine&&need.why!=='depth'&&my.acRecruit?.history?.some(x=>x.pos===need.pos&&S.t-x.t<4&&S.PL[x.pid]?.club===c.id))return [];
   const budgetLeft=Math.min(my.budget.transfer-my.spentT,Math.max(0,my.cash));
   const envelope=c.mine?recruitmentPolicy():null;
   const wageRoom=envelope?envelope.room:my.budget.wage-playerWages(c);
@@ -6777,6 +6778,45 @@ GOV_LINKS.sportingFinance={a:'finance',b:'manager',n:'Sporting affordability',ef
  const choices=situationChoiceSet;situationChoiceSet=function(s){if(s.kind!=='sportingFinance')return choices(s);return [{t:'Back Finance',tip:'Maintain financial controls; clarify Finance authority.'},{t:'Back the Manager',tip:'Support sporting ambition within existing financial limits.'},{t:'Require a joint working agreement',tip:'Twelve-week review of cooperation; no additional spending.'},{t:'Leave departments to work',tip:'Current mandate remains.'}];};
  const needs=squadNeeds;squadNeeds=function(c){const out=needs(c);if(!c.mine||!staff('finance')||!staff('manager'))return out;const q=govRel('sportingFinance').agreement;if(!q||q.until<=S.t||q.mode==='leadB'||recruitmentPolicy().room>recruitmentPolicy().buffer)return out;return out.sort((a,b)=>(b.why==='depth')-(a.why==='depth')||b.gap-a.gap);};
  const overview=dpOverview;dpOverview=function(k){const base=overview(k);if(!['finance','manager'].includes(k))return base;const p=sportingOutlook();return dpPanel('Sporting affordability','<div class="ro-grid">'+dpMetric('Squad strength rank',p.rank)+dpMetric('Mandate target',p.target)+dpMetric('New wages / wk',money(p.room))+dpMetric('Alignment',p.conflict?'In conflict':'No resource conflict')+'</div><div class="small dim">Strength rank is an estimate, not the league table. The chairman retains the sporting mandate; Finance retains spending controls.</div>')+base;};
+})();
+
+/* UX 06.8.4 — academy as an internal recruitment market */
+function academyFit(input){
+ const {age,est,pot,wage,room,weak,why,target,injured}=input;
+ const threshold=weak+(why==='depth'?-4:why==='quality'?2:-2);
+ return age>=17&&!injured&&est>=threshold&&pot>=Math.max(est,target-3)&&wage<=room;
+}
+function academyRecruitmentOptions(need){
+ if(!S.my.org||!staff('youth')||!staff('dof'))return [];
+ const c=myClub(),p=recruitmentPolicy(),target=divLevel(c.div);
+ if(c.sq.length>=25)return [];
+ return acadPlayers().filter(k=>k.acad&&k.pos===need.pos&&!k.club&&!S.my.inbox.some(m=>!m.done&&m.tpl==='pathway'&&m.ctx.pid===k.id)).map(k=>({pid:k.id,age:age(k),est:scoutEst(k),pot:scoutPot(k),wage:Math.max(80,Math.round(wageFor(k.ab)*.6/10)*10),injured:k.inj>0})).filter(k=>academyFit({...k,room:p.room,weak:need.weak,why:need.why,target})&&recruitmentAllows(k.wage,0,p)).sort((a,b)=>b.est-a.est||b.pot-a.pot||a.pid.localeCompare(b.pid));
+}
+function academyRecruitmentPreferred(need,k){
+ const m=S.my,c=myClub(),mgr=staff('manager');
+ if(!mgr)return false;
+ const youth=m.man.manager.obj==='youth'||m.man.youth.focus==='fast'||dofFocus()==='potential'||mgr.phil==='youth'||planHas('pathway');
+ const costPressure=recruitmentPolicy().room<Math.max(k.wage*2,wageFor(divLevel(c.div)));
+ return need.why==='depth'||youth||costPressure;
+}
+function academyRecruitmentTick(){
+ const m=S.my,c=myClub();if(!m.org||!staff('youth')||!staff('dof')||!staff('manager')||!inWindow(S.week))return false;
+ if(m.auto.dof!=='free'||m.auto.youth!=='free'||m.auto.manager!=='free')return false;
+ const last=m.acRecruit?.last??-999;if(S.t-last<4)return false;
+ for(const n of squadNeeds(c)){
+ if(m.flags['skip'+n.pos]>S.t||m.inbox.some(x=>!x.done&&['shortlist','dofSign'].includes(x.tpl)&&(x.ctx.pos===n.pos||S.PL[x.ctx.pid]?.pos===n.pos)))continue;
+ const k=academyRecruitmentOptions(n)[0];if(!k||!academyRecruitmentPreferred(n,k))continue;
+ const p=S.PL[k.pid];if(!p?.acad||p.club||!recruitmentAllows(k.wage))continue;
+ promoteYouth(p);
+ const q=m.acRecruit||(m.acRecruit={history:[]});q.last=S.t;q.history.unshift({pid:p.id,pos:p.pos,t:S.t,y:S.year,wage:p.wage,why:n.why});q.history=q.history.slice(0,40);
+ slog('dof','Internal recruitment: '+pname(p)+' covers '+POSN[n.pos]+' '+n.why+'; no transfer fee.');
+ inform('youth','Academy and Recruitment agree on a graduate',pname(p)+' joins the first team on '+money(p.wage)+'/wk to address '+POSN[n.pos].toLowerCase()+' '+n.why+'. No transfer fee. Selection remains with the manager.',2);
+ return true;
+ }return false;
+}
+(function(){
+ const work=dofWork;dofWork=function(){academyRecruitmentTick();return work();};
+ const overview=dpOverview;dpOverview=function(k){const base=overview(k);if(!['dof','youth'].includes(k)||!S.my.org)return base;const rows=squadNeeds(myClub()).map(n=>({n,k:academyRecruitmentOptions(n)[0]})).filter(x=>x.k);const h=S.my.acRecruit?.history||[];return dpPanel('Internal recruitment pipeline','<div class="ro-grid">'+dpMetric('Affordable internal options',rows.length)+dpMetric('Need-led graduates this season',h.filter(x=>x.y===S.year).length)+'</div>'+rows.map(x=>'<div class="ro-brief"><b>'+esc(POSN[x.n.pos])+' · '+esc(pname(S.PL[x.k.pid]))+'</b><div class="small dim">Scout rating '+x.k.est+' · '+money(x.k.wage)+'/wk · no transfer fee</div></div>').join('')+'<div class="small dim">Only ready, affordable prospects qualify. Autonomous contracts require delegated authority from all three departments; the manager retains selection.</div>')+base;};
 })();
 
 </script>

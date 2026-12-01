@@ -581,7 +581,7 @@ const BIZNAMES={pub:['The Red Lion','The Kings Arms','The Turnstile','The Crown 
 
 /* ================= WORLD GENERATION ================= */
 function wageFor(ab){ return Math.max(60, Math.round(10*Math.pow(1.09,ab)/10)*10); }
-function staffWage(skill,role){const d=S?.my?myClub()?.div:0;const rate=[1,1,.95,.85,.7,.55,.42,.32][d]??1;return Math.max(10,Math.round((90+skill*skill*4)*(role==='manager'?1.5:1)*rate/10)*10); }
+function staffWage(skill,role){const d=S?.my?myClub()?.div:0;const rate=[1,1,.95,.85,.7,.48,.30,.20][d]??1;return Math.max(10,Math.round((90+skill*skill*4)*(role==='manager'?1.5:1)*rate/10)*10); }
 function age(p){ return S.year-p.born; }
 function valueFor(p){
   const a=age(p); let v=0.4*Math.pow(1.105,p.ab)*1000;
@@ -1429,7 +1429,7 @@ function startPlan(r,k){
 }
 function staffSeasonEnd(){
   const my=S.my;
-  for(const r of roles()){ const s=staff(r); if(!s) continue; s.con--; if(s.con<=0){ if(s.noRenew!==S.year&&opinion(s)>-20&&chance(characterRenewalChance(s))){ s.con=ri(1,2); s.wage=Math.round(s.wage*1.08/10)*10; slog(r,pname(s)+' agreed a short extension.'); } else { inform(r,'Departure',pname(s)+' has left the club at the end of their contract.',3); vacate(r); } } }
+  for(const r of roles()){ const s=staff(r); if(!s) continue; s.con--; if(s.con<=0){ if(s.noRenew!==S.year&&opinion(s)>-20&&chance(characterRenewalChance(s))){ s.con=ri(1,2); s.wage=financeRisk().net>=Math.round(s.wage*.08/10)*10?Math.round(s.wage*1.08/10)*10:s.wage; slog(r,pname(s)+' agreed a short extension.'); } else { inform(r,'Departure',pname(s)+' has left the club at the end of their contract.',3); vacate(r); } } }
   for(const r of roles()){ const s=staff(r); if(s&&age(s)>=66&&chance(0.4)){ inform(r,'Retirement',pname(s)+' is retiring after a long career.',2); vacate(r); } }
   for(const r of roles()){ const s=staff(r); if(s&&chance(0.3)) s.skill=clamp(s.skill+(age(s)<45?1:age(s)>58?-1:0),1,20); }
 }
@@ -2873,7 +2873,7 @@ function pickChallenger(inc){
 /* ================= POLITICS: favours, pacts, council, raiders ================= */
 function proposePact(pid){ const my=S.my; const p=S.P[pid]; if(my.pacts.includes(pid)) return 'Already allies.'; const o=opinion(p); if(o<25&&!useFav(pid)) return pname(p)+' is not ready to commit to you (needs a warm relationship or a favour owed).'; my.pacts.push(pid); addPerm(p,6,'Allies in the Assembly'); thread('pact_'+pid,'Alliance with '+pname(p),'Pact agreed: '+pname(p)+' of '+(S.C[p.club]?S.C[p.club].name:'—')+' will vote with us.',[pid]); prestige(2); return 'Pact agreed. '+pname(p)+' will back you in the League Assembly and at council elections.'; }
 function initCouncil(){ const top=Object.values(S.C).filter(c=>!c.mine&&c.div<=1).sort((a,b)=>b.rep-a.rep).slice(0,8); const seats=shuffle(top.slice()).slice(0,5).map(c=>c.id); S.council={seats,president:seats[0],next:S.year+2,run:false,lobby:0,history:[]}; }
-function tvDistMult(d){ const t=S.rules.tvDist||'balanced'; if(t==='top') return [1.25,1,0.85,0.8][d]; if(t==='solidarity') return [0.9,1,1.2,1.25][d]; return 1; }
+function tvDistMult(d){ const t=S.rules.tvDist||'balanced'; if(t==='top') return [1.25,1,0.85,0.8,.8,.8,.8,.8][d]??1; if(t==='solidarity') return [0.9,1,1.2,1.25,1.25,1.25,1.25,1.25][d]??1; return 1; }
 function councilElection(){
   const C=S.council, my=S.my;
   const cands=Object.values(S.C).filter(c=>!c.mine&&c.div<=1).sort((a,b)=>b.rep-a.rep).slice(0,7).map(c=>({id:c.id,v:14+(c.rep-50)*0.4+gauss()*6+(C.seats.includes(c.id)?4:0)}));
@@ -3733,7 +3733,7 @@ function empCareers(){
     if(a<45&&chance(0.4)) p.skill=Math.min(20,p.skill+1); else if(a>58&&chance(0.4)) p.skill=Math.max(1,p.skill-1);
     if(a>=66){ releaseEmp(k,p,'Retired'); dlog(k,pname(p)+' retired.'); continue; }
     if(p.skill>cap+2&&chance(0.35)||(p.traits.includes('Ambitious')&&p.skill>=12&&opinion(p)<20&&chance(0.25))){ const cl=pick(Object.values(S.C).filter(x=>!x.mine&&x.rep>myClub().rep)); if(cl){ releaseEmp(k,p,'Left to become '+p.spec+' at '+cl.name); p.job=k==='manager'&&p.spec==='Assistant Manager'?'manager':k==='dof'&&p.spec==='Scout'&&p.skill>=13?'dof':k==='youth'&&p.skill>=12?'youth':null; dlog(k,pname(p)+' left for a bigger job at '+cl.name+'.'); } continue; }
-    p.wage=Math.max(p.wage,empWage(p.skill,OD(k).lvl));
+    if( p.con>1){p.con--;continue;}const ask=empWage(p.skill,OD(k).lvl);if(ask<=p.wage||financeRisk().net>=ask-p.wage){p.wage=ask;p.con=ri(1,3);}else if(chance(.65)){p.con=1;}else{releaseEmp(k,p,'Could not agree affordable renewal terms');dlog(k,pname(p)+' left at contract expiry.');}
   }
 }
 function setDeptLevel(k,lvl){
@@ -5228,7 +5228,7 @@ foundClub=function foundClub(cfg){
   S.L[S.L.length-1].clubs.push(c.id);
   const base=Math.max(10,Math.round(avg(d4.filter(x=>x.id!==gone.id),x=>avg(squadPlayers(x),p=>p.ab)))-2)+(cfg.prio==='ambition'?2:0);
   const plan={GK:3,DF:7,MF:7,FW:5};
-  for(const pos of POS) for(let i=0;i<plan[pos];i++){ const p=genPlayer(base,pos,{loc:chance(cfg.prio==='community'?0.6:0.3)}); p.yth=false; addToClub(p,c); }
+  for(const pos of POS) for(let i=0;i<plan[pos];i++){ const p=genPlayer(base,pos,{loc:chance(cfg.prio==='community'?0.6:0.3)}); p.yth=false; if(c.div>=5)p.wage=Math.max(c.div===7?30:40,Math.round(p.wage*[1,1,1,1,1,.82,.68,.55][c.div]/10)*10); addToClub(p,c); }
   if(cfg.prio==='academy') c.fac.academy=2;
   if(cfg.prio==='commercial') c.fac.shop=1;
   assignRivals();
@@ -6923,6 +6923,17 @@ function continuityTick(){
  if(attemptSign({pid:p.id,fee:0,wage,est:scoutEst(p),continuity:true})){p.con=1;q.signed++;slog('dof','Local cover: '+pname(p)+' on a one-season contract.');}
 }
 (function(){const old=staffWeekly;staffWeekly=function(){const result=old();continuityTick();return result;};})();
+
+/* Sustainable club economics — discretionary commitments require funding. */
+function optionalSpendAllowed(cost,wage=0){const r=financeRisk(),m=S.my;return Number.isFinite(cost)&&Number.isFinite(wage)&&m.cash-cost>=r.reserve&&r.net>=wage;}
+(function(){
+ for(const [key,choice,cost,wage,fallback] of [['wonderkid',0,()=>Math.round(12000*planScale()),80,1],['homesick',0,()=>4000,0,1],['groundsman',1,()=>5000,0,0]]){
+ const ev=EV[key],make=ev.make,fx=ev.fx;
+ ev.make=function(c){const msg=make(c);if(msg&&!optionalSpendAllowed(cost(),wage))msg.def=fallback;return msg;};
+ ev.fx=function(i,c){if(i===choice&&!optionalSpendAllowed(cost(),wage))return fx(fallback,c)+' Finance withheld discretionary spending.';return fx(i,c);};
+ }
+ const ev=EV.staffContract,fx=ev.fx;ev.fx=function(i,c){const p=staff(c.role);if(i===0&&p&&c.ask>p.wage&&financeRisk().net<c.ask-p.wage)return 'Finance cannot fund the requested increase; existing contract remains in force.';return fx(i,c);};
+})();
 
 </script>
 </body>

@@ -712,6 +712,7 @@ function foundClub(cfg){
   const spouse=newPerson({sex:owner.sex==='m'?'f':'m',ln:owner.ln,age:40,role:'family',fam:'dyn',extra:{sk:{biz:ri(4,12),cha:ri(6,14),cun:ri(4,12),foot:ri(1,8)},hp:85}});
   owner.spouse=spouse.id; spouse.spouse=owner.id; spouse.title='Spouse';
   for(const a of [14,11]){ const k=newPerson({ln:owner.ln,age:a,role:'family',fam:'dyn',parents:[owner.id,spouse.id],extra:{sk:{biz:ri(1,5),cha:ri(1,5),cun:ri(1,5),foot:ri(1,5)},hp:90,edu:null}}); owner.kids.push(k.id); spouse.kids.push(k.id); k.title='Child'; }
+  dynastyFoundingFamily(owner);
   const cf=[0,1].map(()=>{ const p=newPerson({role:'board',club:c.id,age:ri(38,66),amb:pick(['control','profit','glory','community']),extra:{wealth:ri(150,600)*1000}}); p.title='Co-founder & Director'; p.base=10; return p; });
   const mk=(role,title,o={})=>{ const p=newPerson({role,age:ri(35,62),...o}); p.title=title; return p; };
   const mayor=mk('mayor','Mayor of '+town.n,{extra:{stance:pick(['developer','community'])}});
@@ -1396,7 +1397,7 @@ const PLANS={
   {k:'seasontix',n:'Season-ticket drive',cost:3000,wk:3,rep:true,req:()=>S.week<=3,d:'Cash up front for next season.',fx:()=>{const c=myClub(); book('Season tickets',Math.round(avg(S.my.attHistPrev||[800])*0.25*ticketPrice(c)*8));}}
  ]
 };
-function planScale(){ const d=myClub().div; return 1+(3-d)*0.7; }
+function planScale(){ const d=myClub().div; return Math.max(0.3,1+(3-d)*0.7); }
 function planCost(p){ return Math.round(p.cost*planScale()*(ceoStyle('controller')?0.85:1)/500)*500; }
 function deptCapacity(r){ return 1+((S.my.org?orgLvl(r)>=3:S.my.hc[r]>=2)?1:0)+(skillOf(r)>=15?1:0)+(S.my.mods.cap||0)+(ceoStyle('delegator')&&r!=='ceo'?1:0); }
 function staffWeekly(){
@@ -1601,6 +1602,7 @@ function voteStance(p,issue){
   if(p.amb==='community'){ s+=issue.community?20:k==='shares'?-8:0; why='Cares about the community'; }
   if(p.traits.includes('Visionary')&&k==='spend') s+=10;
   if(p.traits.includes('Traditionalist')&&k==='shares') s-=10;
+  const bloc=familyFactionVote(p,issue); if(bloc){s+=bloc.shift;why+=' · '+bloc.why;}
   return {yes:s>=0,s,why};
 }
 function boardVote(issue){
@@ -1661,8 +1663,12 @@ function takeLoan(amt,rate){ S.my.loans.push({id:uid('l'),bal:amt,rate,pay:Math.
 
 /* ================= FAMILY & DYNASTY ================= */
 function familyIds(){ const o=owner(); const ids=[]; if(o.spouse&&S.P[o.spouse]&&S.P[o.spouse].alive) ids.push(o.spouse); for(const k of allDescendants(o)) ids.push(k); return ids; }
-function allDescendants(p,acc=[]){ for(const k of p.kids||[]){ const c=S.P[k]; if(c&&c.alive){ acc.push(k); allDescendants(c,acc);} } return acc; }
-function activeDynastyIds(){ return dynastyMembers().filter(p=>p.id!==S.my.owner).map(p=>p.id); }
+function allDescendants(p,acc=[],seen=new Set()){ for(const k of p.kids||[]){ const c=S.P[k]; if(c&&!seen.has(k)){seen.add(k);if(c.alive)acc.push(k);allDescendants(c,acc,seen);} } return acc; }
+function dynastyKinDistance(a,b){
+  const seen=new Set([a.id]);let frontier=[a.id];
+  for(let d=0;d<=4;d++){if(frontier.includes(b.id))return d;const next=[];for(const id of frontier){const p=S.P[id];if(!p)continue;for(const k of [...(p.parents||[]),...(p.kids||[]),p.spouse])if(k&&!seen.has(k)){seen.add(k);next.push(k);}}frontier=next;}return Infinity;
+}
+function activeDynastyIds(){const o=owner();return dynastyMembers().filter(p=>p.id!==o.id&&(dynastyKinDistance(o,p)<=3||(S.my.shares[p.id]||0)>0||Object.values(S.my.staff).includes(p.id)||S.my.heir===p.id||S.my.biz.some(b=>b.mgr===p.id))).map(p=>p.id);}
 function dynastyMembers(){ return Object.values(S.P).filter(p=>p.fam==='dyn'&&p.alive); }
 function heirCandidates(){ return dynastyMembers().filter(p=>p.id!==S.my.owner&&p.sk); }
 function currentHeir(){
@@ -1684,7 +1690,29 @@ function familyWeekly(){
     const a=age(k);
     if(a>=10&&a<=16&&!k.asked&&chance(0.01)){ k.asked=1; queueEvent('kidFootball',{pid:k.id}); }
     if(a>=18&&k.traits.includes('Reckless')&&chance(0.006)&&!evOnCd('heirScandal')){ queueEvent('heirScandal',{pid:k.id}); setCd('heirScandal',40); }
-    if(a>=20&&!k.spouse&&!k.mOff&&chance(0.012)){ k.mOff=1; queueEvent('marriage',{pid:k.id}); }
+    // Adult marriages are handled autonomously in the annual family lifecycle.
+  }
+}
+function dynastyChild(a,b,years){
+  const k=newPerson({ln:a.ln,age:years,role:'family',fam:'dyn',parents:[a.id,b.id],extra:{sk:{biz:ri(1,5),cha:ri(1,5),cun:ri(1,5),foot:ri(1,5)},hp:90,edu:null}});
+  a.kids.push(k.id);b.kids.push(k.id);k.title='Child';return k;
+}
+function dynastyPartner(p,years){
+  const q=newPerson({sex:p.sex==='m'?'f':'m',age:years,role:'family',fam:'dyn',extra:{sk:{biz:ri(4,12),cha:ri(4,12),cun:ri(4,12),foot:ri(2,10)},hp:85}});
+  p.spouse=q.id;q.spouse=p.id;q.title='Spouse of '+p.fn;return q;
+}
+function dynastyFoundingFamily(o){
+  const father=newPerson({ln:o.ln,sex:'m',age:69,role:'family',fam:'dyn',extra:{sk:{biz:9,cha:8,cun:8,foot:6},hp:75}});
+  const mother=dynastyPartner(father,67);father.kids.push(o.id);mother.kids.push(o.id);o.parents=[father.id,mother.id];
+  for(const years of [39,35]){const sib=dynastyChild(father,mother,years);sib.title='Sibling';const partner=dynastyPartner(sib,years-1);dynastyChild(sib,partner,years===39?12:7);dynastyChild(sib,partner,years===39?9:4);}
+}
+function dynastyMarriages(){
+  for(const p of dynastyMembers()){
+    const a=age(p);if(a<20||a>55||p.defected||p.spouse&&S.P[p.spouse]?.alive)continue;
+    if(p.spouse&&S.P[p.spouse]&&!S.P[p.spouse].alive&&a>48)continue;
+    if(!chance(a<=35?0.16:a<=45?0.09:0.03))continue;
+    const q=dynastyPartner(p,Math.max(20,a+ri(-4,3)));
+    const txt=pname(p)+' married '+pname(q)+'.';inform(null,'Family wedding',txt,2);addTimeline(txt);
   }
 }
 function familySeason(){
@@ -1701,15 +1729,17 @@ function familySeason(){
     if(p.fam!=='dyn'&&p.role!=='board'&&p.role!=='mayor'&&p.role!=='staff'&&p.role!=='owner') continue;
     if(chance(dc)) die(p);
   }
+  dynastyMarriages();
   // births (each couple once)
   const seen=new Set();
   for(const p of dynastyMembers()){ if(!p.spouse) continue; const sp=S.P[p.spouse]; if(!sp||!sp.alive) continue; const key=[p.id,sp.id].sort().join(); if(seen.has(key)) continue; seen.add(key);
     const blood=p.parents.length||p.id===my.owner||p.role==='chairman'?p:sp; const mom=p.sex==='f'?p:sp;
-    if(age(mom)>=20&&age(mom)<=42&&blood.kids.length<5&&chance(0.22)){ const kid=newPerson({ln:blood.ln,age:0,role:'family',fam:'dyn',parents:[p.id,sp.id],extra:{sk:{biz:ri(0,3),cha:ri(0,3),cun:ri(0,3),foot:ri(0,3)},hp:90,edu:null}}); kid.born=S.year; kid.title='Child'; p.kids.push(kid.id); sp.kids.push(kid.id); inform(null,'A birth in the family',pname(p)+' and '+pname(sp)+' welcome '+kid.fn+' into the world.',2); addTimeline('Birth: '+pname(kid)+'.'); } }
+    if(p.sex!==sp.sex&&age(mom)>=20&&age(mom)<=42&&blood.kids.length<3&&chance(blood.kids.length===0?0.24:blood.kids.length===1?0.14:0.035)){ const kid=newPerson({ln:blood.ln,age:0,role:'family',fam:'dyn',parents:[p.id,sp.id],extra:{sk:{biz:ri(0,3),cha:ri(0,3),cun:ri(0,3),foot:ri(0,3)},hp:90,edu:null}}); kid.born=S.year; kid.title='Child'; p.kids.push(kid.id); sp.kids.push(kid.id); inform(null,'A birth in the family',pname(p)+' and '+pname(sp)+' welcome '+kid.fn+' into the world.',2); addTimeline('Birth: '+pname(kid)+'.'); } }
   // aging board members, staff etc handled elsewhere
 }
 function die(p){
   p.alive=false; p.died=S.year; const my=S.my;
+  if(p.fam==='dyn'){ personalEstate(p); dynastyShareEstate(p); }
   if(my.town.mayor===p.id&&p.fam==='dyn'){ const m=newPerson({role:'mayor',age:ri(40,60),extra:{stance:pick(['developer','community'])}}); m.title='Mayor of '+S.towns[myClub().town].n; my.town.mayor=m.id; }
   if(p.id===my.owner){ succession('death'); return; }
   if(p.fam==='dyn'){ inform(null,'Bereavement',pname(p)+' has died, aged '+age(p)+'.',3); addTimeline('Death of '+pname(p)+'.'); return; }
@@ -2281,17 +2311,26 @@ function vPeople(){
 
 /* ================= DYNASTY ================= */
 function vDyn(){
-  let h=subtabs('dyn',[['family','Family'],['wealth','Wealth'],['chron','Chronicle'],['legacy','Legacy']]);
-  h+={family:vFamily,wealth:vWealth,chron:vChronicle,legacy:vLegacy}[UI.sub.dyn]();
+  let h=subtabs('dyn',[['tree','Family Tree'],['family','Members'],['succession','Succession'],['wealth','Wealth'],['chron','Chronicle'],['legacy','Legacy']]);
+  h+=({tree:dynastyTree,family:vFamily,succession:familySuccessionPanel,wealth:vWealth,chron:vChronicle,legacy:vLegacy}[UI.sub.dyn]||dynastyTree)();
   return h;
 }
 function skillBars(sk){ return Object.keys(SKILLN).map(k=>`<div class="sk"><span>${SKILLN[k]}</span>${bar(sk[k],20)}<b>${Math.floor(sk[k])}</b></div>`).join(''); }
+function dynastyTree(){
+ const people=Object.values(S.P).filter(p=>p.fam==='dyn'),ids=new Set(people.map(p=>p.id)),seen=new Set(),heir=currentHeir(),active=new Set([S.my.owner,...activeDynastyIds()]);
+ const node=p=>`<button class="btn ghost" data-a="person" data-x="${p.id}" style="width:118px;min-height:100px;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:3px;${!p.alive?'opacity:.65;':''}${p.id===S.my.owner?'border-color:#d7bd7c;':p.id===heir?.id?'border-color:#6cab7b;':''}">${face(p,36)}<b>${esc(pname(p))}</b><span class="small dim">${p.alive?age(p)+' yrs':p.born+'–'+(p.died||'?')}</span><span class="small">${p.id===S.my.owner?'CHAIRMAN':p.id===heir?.id?'HEIR':!p.alive?'DECEASED':esc(p.career?CAREERN[p.career]:p.title||'Family')}</span></button>`;
+ function branch(p){if(seen.has(p.id))return '';seen.add(p.id);const q=S.P[p.spouse];if(q&&ids.has(q.id))seen.add(q.id);const kids=[...new Set([...(p.kids||[]),...(q?.kids||[])])].map(id=>S.P[id]).filter(k=>k&&ids.has(k.id)&&!seen.has(k.id)).sort((a,b)=>a.born-b.born);const child=kids.map(branch).join('');return `<div style="display:flex;flex-direction:column;align-items:center;flex:none"><div style="display:flex;align-items:center;gap:5px">${node(p)}${q?' <span class="dim">+</span> '+node(q):''}</div>${child?`<details ${active.has(p.id)||q&&active.has(q.id)||kids.some(k=>active.has(k.id)||allDescendants(k).some(id=>active.has(id)))?'open':''} style="text-align:center"><summary class="small dim" style="cursor:pointer;padding:8px">│ ${kids.length} children</summary><div style="display:flex;align-items:flex-start;justify-content:center;gap:12px;border-top:1px solid #777">${child}</div></details>`:''}</div>`;}
+ const roots=people.filter(p=>!(p.parents||[]).some(id=>ids.has(id))).sort((a,b)=>a.born-b.born);
+ let html=roots.filter(p=>!S.P[p.spouse]?.parents?.some(id=>ids.has(id))).map(branch).join('');for(const p of people)if(!seen.has(p.id))html+=branch(p);
+ return sec('FAMILY TREE','<div class="small dim">'+people.filter(p=>p.alive).length+' living · '+people.length+' recorded · scroll sideways · tap portraits for details</div><div style="overflow-x:auto;padding:12px 0"><div style="display:flex;align-items:flex-start;gap:20px;width:max-content">'+html+'</div></div>');
+}
 function vFamily(){
   const my=S.my,o=owner(); let h='';
   const heir=currentHeir();
   h+=sec('THE CHAIRMAN',`<div class="staff-h">${face(o,64)}<div class="grow"><div class="big">${esc(pname(o))}</div><div>Age ${age(o)} · Generation ${my.gen} · ${o.traits.map(t=>`<span class="trait" title="${esc(TRAITS[t])}">${t}</span>`).join(' ')}</div><div>Health ${bar(o.hp,100,o.hp<40?'r':o.hp>70?'g':'')} ${Math.round(o.hp)}</div></div></div>${skillBars(o.sk)}<div class="small dim">Skills grow through successful pursuits. Charisma 16+ unlocks an extra agenda slot.</div>
   <div class="ctl">${heir&&age(heir)>=18&&heir.id!==o.spouse?`<button class="btn sm ghost" data-a="abdicate">Hand over to ${esc(heir.fn)}</button>`:''}</div>`);
   h+=familySuccessionPanel();
+
   const mem=activeDynastyIds().map(id=>S.P[id]);
   h+=sec('THE FAMILY',mem.map(p=>{ const a=age(p); const isH=heir&&heir.id===p.id; const op=opinion(p); return `<div class="fam ${isH?'heir':''}"><div class="row click" data-a="person" data-x="${p.id}">${face(p,44)}<div class="grow"><b>${esc(pname(p))}</b> ${isH?'<span class="tag t-heir">HEIR</span>':''}<div class="small">${a} · ${p.id===o.spouse?'Spouse':p.parents.includes(o.id)?'Child':'Family'} · <span class="${opCls(op)}">${opWord(op)}</span>${p.player?' · in the academy':''}${p.spouse&&p.id!==o.spouse?' · married to '+esc(S.P[p.spouse].fn):''}</div>${famLine(p)}</div></div>
     ${p.sk&&p.id!==o.spouse?`<div class="mini">${Object.keys(SKILLN).map(k=>`${SKILLN[k].slice(0,3)} <b>${Math.floor(p.sk[k])}</b>`).join(' · ')}</div>`:''}
@@ -2527,7 +2566,7 @@ function showMenu(){
   <h4>Load</h4>${slots.map(s=>`<button class="choice" data-a="loadSlot" data-x="${s.i}" ${s.info==='empty'?'disabled':''}><b>Slot ${s.i}</b><span>${esc(s.info)}</span></button>`).join('')}<button class="choice" data-a="loadSlot" data-x="auto"><b>Autosave</b><span>Saved every week</span></button>
   <h4>File</h4><div class="ctl"><button class="btn sm" data-a="exportSave">Export save file</button><label class="btn sm">Import<input type="file" id="impf" accept=".json" hidden></label></div>
   <h4>Settings</h4><div class="ctl"><button class="btn sm ${S.opt.quick?'':'on'}" data-a="optQuick" data-x="0">Watch matches</button><button class="btn sm ${S.opt.quick?'on':''}" data-a="optQuick" data-x="1">Results only</button></div>
-  <h4>Game · UX 04</h4><div class="ctl"><button class="btn sm" data-a="help">How to play</button><button class="btn sm ghost" data-a="newGame">New game</button></div></div>`);
+  <h4>Game · UX 05 · Dynasty</h4><div class="ctl"><button class="btn sm" data-a="help">How to play</button><button class="btn sm ghost" data-a="newGame">New game</button></div></div>`);
   const f=$('#impf'); if(f) f.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>{ try{ loadState(JSON.parse(rd.result)); closeModal(); toast('Save imported.'); }catch(err){ toast('Could not read that file.'); } }; rd.readAsText(file); };
 }
 function saveLabel(){ return myClub().name+' · '+seasonLabel(S.year)+' wk '+S.week+' · '+DIVN[myClub().div]; }
@@ -2909,24 +2948,143 @@ const GOALN={chair:'Wants to run the club',career:'Wants a career of their own',
 const CAREERN={business:'Business',politics:'Politics',media:'Media',football:'Football'};
 const LAWN={chosen:'Chosen heir — you name your successor',primogeniture:'Eldest child inherits — no favourites',partition:'Partition — the heir leads, siblings share half your stake'};
 function assignGoal(p){ const t=p.traits; p.goal=t.includes('Ambitious')?'chair':t.includes('Greedy')?'wealth':t.includes('Charming')?'fame':t.includes('Humble')||t.includes('Honest')?'love':t.includes('Diligent')?'career':pick(['chair','career','wealth','fame','love','career']); }
-function skillFor(p){ return {business:p.sk.biz,politics:p.sk.cun,media:p.sk.cha,football:p.sk.foot}[p.career]||5; }
+function skillFor(p){ return {business:p.sk.biz,politics:p.sk.cun,media:p.sk.cha,football:p.sk.foot}[p.career]??5; }
+function careerOfficeSync(p){
+  if(p.defected||p.office==='Mayor'||p.role==='mayor'||S.my.town.mayor===p.id) return;
+  const L=p.cl||0;
+  if(p.career==='politics'&&(!p.office||['Councillor','Council leader'].includes(p.office))) p.office=L>=4?'Council leader':L>=2?'Councillor':null;
+  if(p.career==='media'&&(!p.office||['Gazette columnist','TV pundit'].includes(p.office))) p.office=L>=4?'TV pundit':L>=2?'Gazette columnist':null;
+  if(p.career==='football'){
+    if(p.role==='manager'&&p.club&&S.C[p.club]&&!S.C[p.club].mine&&L<4){
+      const cl=S.C[p.club];
+      if(cl.mgr===p.id){ const m=genStaff('manager',5+cl.rep/9); m.role='manager'; m.club=cl.id; cl.mgr=m.id; }
+      p.role='none'; p.club=null; p.job='manager'; p.office=L>=2?'Coach':null;
+    } else if(p.role!=='manager'&&(!p.office||p.office==='Coach'||p.office.startsWith('Manager of '))) p.office=L>=2?'Coach':null;
+  }
+}
+function personalCareerFinance(p){
+  if(p.lastCareerIncome===S.year) return;
+  p.lastCareerIncome=S.year;
+  const L=clamp(p.cl||0,0,5), base={business:4200,politics:2500,media:3000,football:3500}[p.career]||0;
+  const income=Math.round(base*(1+L*0.65)*clamp(S.econ||1,0.5,1.5));
+  p.personalWealth=Math.max(0,(p.personalWealth||0)+income);
+  p.careerReputation=clamp(Math.round((p.careerReputation||0)*0.85+L*3),0,100);
+  if(p.goal==='wealth'&&p.personalWealth>=50000) addMem(p,2,'Financially independent',true);
+}
+function dynastyShareEstate(p){
+  const my=S.my, stake=my.shares[p.id]||0;
+  if(p.id===my.owner||!stake)return;
+  const heirs=[...new Set((p.kids||[]).filter(id=>S.P[id]?.alive&&S.P[id].fam==='dyn'))];
+  if(!heirs.length&&p.spouse&&S.P[p.spouse]?.alive&&S.P[p.spouse].fam==='dyn')heirs.push(p.spouse);
+  if(!heirs.length)heirs.push(my.owner);
+  delete my.shares[p.id];my.board=my.board.filter(id=>id!==p.id);
+  for(const id of heirs){my.shares[id]=(my.shares[id]||0)+stake/heirs.length;if(id!==my.owner&&!my.board.includes(id))my.board.push(id);}
+}
+function personalEstate(p){
+  const amount=Math.max(0,p.personalWealth||0); if(!amount) return;
+  const heirs=[...new Set((p.kids||[]).filter(id=>S.P[id]?.alive))];
+  if(!heirs.length&&p.spouse&&S.P[p.spouse]?.alive) heirs.push(p.spouse);
+  if(!heirs.length) return;
+  const share=Math.floor(amount/heirs.length);
+  for(const [i,id] of heirs.entries()) S.P[id].personalWealth=(S.P[id].personalWealth||0)+share+(i===0?amount-share*heirs.length:0);
+  p.personalWealth=0;
+  addTimeline(pname(p)+' left a personal estate of '+money(amount)+' to '+heirs.length+' family heir(s).');
+}
+function careerRecord(p){
+  if(!p.career) return;
+  if(!p.careerMilestones) p.careerMilestones={[p.career]:clamp(p.cl||0,0,5)};
+  p.cl=clamp(p.cl||0,0,5);
+}
+const CAREER_SKILL={business:'biz',politics:'cun',media:'cha',football:'foot'};
+const CAREER_GOAL={wealth:'business',fame:'media',chair:'football'};
+function careerFit(p,c){ return (p.sk[CAREER_SKILL[c]]||0)+(CAREER_GOAL[p.goal]===c?3:0); }
+function careerChoice(p){ return Object.keys(CAREER_SKILL).sort((a,b)=>careerFit(p,b)-careerFit(p,a))[0]; }
+function careerNews(p,txt){ phist(p,txt); inform(null,'Family: '+pname(p),txt,2); thread('career_'+p.id,pname(p)+': a life of their own',txt,[p.id]); addTimeline(txt); }
+function careerReview(p,a,heir){
+  if(p.role==='manager'||p.role==='mayor'||p.office==='Mayor'||S.my.town.mayor===p.id||p.defected) return false;
+  if(p.lastCareerReview!=null&&S.year-p.lastCareerReview<3) return false;
+  p.lastCareerReview=S.year;
+  let goal=null;
+  if(a>=30&&p.goal==='chair'&&p.id!==heir?.id&&p.cl>=3&&opinion(p)>=0&&chance(0.30)) goal='career';
+  else if(a>=30&&p.goal!=='love'&&p.spouse&&p.traits.includes('Humble')&&chance(0.25)) goal='love';
+  else if(p.goal==='career'&&p.cl>=3&&p.traits.includes('Greedy')&&chance(0.25)) goal='wealth';
+  else if(p.goal==='career'&&p.cl>=3&&p.traits.includes('Charming')&&chance(0.25)) goal='fame';
+  if(goal&&goal!==p.goal){p.goal=goal;careerNews(p,pname(p)+' has changed their priorities: '+GOALN[goal]+'.');}
+  const next=careerChoice(p);
+  if(a<60&&next!==p.career&&careerFit(p,next)>=careerFit(p,p.career)+3&&p.cl<=2&&!S.my.biz.some(b=>b.mgr===p.id)&&chance(p.traits.includes('Reckless')?0.45:0.25)){
+    const old=p.career;p.cl=0;careerOfficeSync(p);p.career=next;p.cl=0;careerNews(p,pname(p)+' left '+CAREERN[old].toLowerCase()+' to pursue '+CAREERN[next].toLowerCase()+'.');return true;
+  }
+  return false;
+}
 function careerStep(p){
-  const my=S.my; p.cl=Math.min(5,(p.cl||0)+1); const L=p.cl; p.careerMilestones=p.careerMilestones||{}; const milestone=L>(p.careerMilestones[p.career]||0); p.careerMilestones[p.career]=Math.max(L,p.careerMilestones[p.career]||0); let txt=null;
-  if(p.career==='business'){ p.sk.biz=clamp(p.sk.biz+1,0,20);
+  const my=S.my; careerRecord(p); const previous=p.cl; p.cl=Math.min(5,p.cl+1); const L=p.cl; p.careerMilestones=p.careerMilestones||{}; const milestone=L>(p.careerMilestones[p.career]||0); p.careerMilestones[p.career]=Math.max(L,p.careerMilestones[p.career]||0); let txt=null;
+  if(p.career==='business'){ if(L>previous) p.sk.biz=clamp(p.sk.biz+1,0,20);
     if(milestone&&L===2){ const types=Object.keys(BIZ).filter(t=>!hasBiz(t)); if(types.length){ const t=pick(types); const b=addBusiness(t,true); b.mgr=p.id; b.name=p.fn+'\'s '+BIZ[t].n; txt=pname(p)+' founded '+b.name+' — a new family business.'; } }
-    else if(milestone&&L===4){ const v=Math.round(200000*rf(0.5,1.5)*(S.econ||1)); wealth(v); txt=pname(p)+' sold a venture and put '+money(v)+' into the family fortune.'; }
+    else if(milestone&&L===4){ const v=Math.round(200000*rf(0.5,1.5)*(S.econ||1)); p.personalWealth=(p.personalWealth||0)+v; txt=pname(p)+' sold a venture and earned '+money(v)+' for their own fortune.'; }
     else if(milestone&&L===5) txt=pname(p)+' is now one of the richest people in the region.'; }
-  if(p.career==='politics'){ p.sk.cun=clamp(p.sk.cun+1,0,20);
+  if(p.career==='politics'){ if(L>previous) p.sk.cun=clamp(p.sk.cun+1,0,20);
     if(milestone&&L===2&&p.office!=='Mayor'){ p.office='Councillor'; council(5); txt=pname(p)+' was elected to the town council.'; }
     else if(milestone&&L===4&&p.office!=='Mayor'){ p.office='Council leader'; council(5); txt=pname(p)+' now leads the council group — a run for mayor beckons.'; } }
-  if(p.career==='media'){ p.sk.cha=clamp(p.sk.cha+1,0,20);
+  if(p.career==='media'){ if(L>previous) p.sk.cha=clamp(p.sk.cha+1,0,20);
     if(milestone&&L===2){ p.office='Gazette columnist'; addMem(editor(),8,'A family member writes for us'); txt=pname(p)+' landed a weekly column in the Gazette.'; }
     else if(milestone&&L===4){ p.office='TV pundit'; fans(4); prestige(3); txt=pname(p)+' is now a regular on regional television.'; } }
-  if(p.career==='football'){ p.sk.foot=clamp(p.sk.foot+1,0,20);
+  if(p.career==='football'){ if(L>previous) p.sk.foot=clamp(p.sk.foot+1,0,20);
     if(milestone&&L===2){ p.office='Coach'; txt=pname(p)+' qualified as a football coach.'; }
     else if(L>=4&&!Object.values(my.staff).includes(p.id)&&p.role!=='manager'&&chance(0.6)){ const cl=pick(Object.values(S.C).filter(c=>!c.mine&&c.div>=Math.max(0,myClub().div-1)));
       if(cl){ const old=S.P[cl.mgr]; if(old){ old.role='none'; old.club=null; old.job='manager'; } p.role='manager'; p.club=cl.id; cl.mgr=p.id; p.form=pick(Object.keys(FORMS)); p.style=pick(['attacking','balanced','defensive']); p.phil='tophalf'; p.skill=clamp(nepoSkill(p,'manager')+2,4,18); p.office='Manager of '+cl.name; txt=pname(p)+' has been appointed manager of '+cl.name+'! Family on the opposite bench.'; } } }
+  careerOfficeSync(p);
   if(txt){ phist(p,txt); inform(null,'Family: '+pname(p),txt,2); thread('career_'+p.id,pname(p)+': a life of their own',txt,[p.id]); addTimeline(txt); }
+}
+function familyStakeOffer(p){
+  const my=S.my;
+  if(!p.alive||p.defected||p.id===my.owner||p.role==='manager'||p.role==='mayor'||p.office==='Mayor'||my.town.mayor===p.id||Object.values(my.staff).includes(p.id)||!['chair','wealth'].includes(p.goal)) return null;
+  const held=my.shares[p.id]||0;
+  if(held>=15||myShare()<10) return null;
+  const pct=Math.min(5,Math.floor(15-held),Math.floor(myShare()-5));
+  if(pct<1) return null;
+  const price=Math.ceil(clubValue()*pct/100);
+  if((p.personalWealth||0)<price) return null;
+  return {pid:p.id,pct,price,owner:my.owner};
+}
+function familyStakeSeason(p){
+  const key='familyStake'+p.id;
+  if(evOnCd(key)||S.my.inbox.some(m=>!m.done&&m.tpl==='familyStake'&&m.ctx.pid===p.id)) return;
+  const offer=familyStakeOffer(p);
+  if(offer&&chance(p.goal==='chair'?0.35:0.18)&&queueEvent('familyStake',offer)) setCd(key,138);
+}
+function familyFactionPreference(p){
+  const h=currentHeir();
+  if(!p||!p.alive||p.defected||p.id===S.my.owner||p.fam!=='dyn'||age(p)<18) return null;
+  if(p.goal==='chair'&&h&&h.id!==p.id&&opinion(p)<10) return 'succession';
+  if(p.goal==='wealth') return 'prudence';
+  if(p.goal==='fame'||p.goal==='career'&&p.career==='football') return 'growth';
+  return null;
+}
+const FAMILY_FACTION_NAMES={succession:'Succession opposition',prudence:'Financial conservatives',growth:'Sporting ambition'};
+function familyFaction(p){
+  const k=familyFactionPreference(p);
+  if(!k||p.familyFaction!==k||!(S.my.shares[p.id]>0)) return null;
+  const peers=Object.keys(S.my.shares).map(id=>S.P[id]).filter(q=>q&&q.id!==p.id&&S.my.shares[q.id]>0&&q.familyFaction===k&&familyFactionPreference(q)===k);
+  return peers.length?{k,peers}:null;
+}
+function familyFactionSeason(){
+  const members=Object.keys(S.my.shares).map(id=>S.P[id]).filter(Boolean);
+  const before=new Map(members.map(p=>[p.id,familyFaction(p)?.k||null]));
+  for(const p of members) p.familyFaction=familyFactionPreference(p);
+  for(const k of Object.keys(FAMILY_FACTION_NAMES)){
+    const group=members.filter(p=>familyFaction(p)?.k===k);
+    if(group.length>=2&&group.some(p=>before.get(p.id)!==k)){
+      const stake=group.reduce((n,p)=>n+S.my.shares[p.id],0);
+      const txt=group.map(p=>pname(p)).join(' and ')+' are coordinating as '+FAMILY_FACTION_NAMES[k].toLowerCase()+' ('+stake.toFixed(1)+'% of shares).';
+      inform(null,'Family: a voting bloc forms',txt,3);addTimeline(txt);
+    }
+  }
+}
+function familyFactionVote(p,issue){
+  const f=familyFaction(p);if(!f)return null;
+  const k=issue.kind;
+  const shift=f.k==='succession'?(k==='shares'?-18:-10):f.k==='prudence'?(k==='loan'?-18:k==='spend'?-12:0):f.k==='growth'?(k==='spend'?15:0):0;
+  return shift?{shift,why:FAMILY_FACTION_NAMES[f.k]}:null;
 }
 function familyCareerSeason(){
   const my=S.my, o=owner(), heir=currentHeir();
@@ -2934,18 +3092,22 @@ function familyCareerSeason(){
     if(!p||!p.sk||p.id===o.spouse) continue; const a=age(p);
     if(a>=16&&!p.goal) assignGoal(p);
     if(a<18) continue;
-    if(!p.career){ const best=Object.keys(p.sk).sort((x,y)=>p.sk[y]-p.sk[x])[0]; p.career={biz:'business',cun:'politics',cha:'media',foot:'football'}[best]; p.cl=0; phist(p,'Began a career in '+CAREERN[p.career].toLowerCase()); }
-    if(!Object.values(my.staff).includes(p.id)&&p.title!=='Chairman Emeritus'&&a<70){
+    if(!p.career){ p.career=careerChoice(p); p.cl=0; phist(p,'Began a career in '+CAREERN[p.career].toLowerCase()); }
+    careerRecord(p);
+    if(!Object.values(my.staff).includes(p.id)&&p.title!=='Chairman Emeritus'&&a<70&&!p.defected){
+      personalCareerFinance(p);
+      if(careerReview(p,a,heir)) continue;
       const drive=p.goal==='career'||p.goal==='fame'?0.12:p.goal==='love'?-0.08:0;
-      const odds=clamp(0.15+skillFor(p)*0.025+drive+(p.traits.includes('Diligent')?0.12:0)-(p.traits.includes('Reckless')?0.08:0),0.08,0.85);
+      const odds=clamp(0.15+skillFor(p)*0.025+drive+(p.goal==='wealth'&&p.career==='business'?0.08:0)+(p.traits.includes('Diligent')?0.12:0)-(p.traits.includes('Reckless')?0.08:0),0.08,0.85);
       if(chance(odds)) careerStep(p);
       else if((p.cl||0)>0&&chance(p.traits.includes('Reckless')?0.25:0.10)){
-        p.cl=Math.max(0,p.cl-1); phist(p,'Career setback in '+CAREERN[p.career].toLowerCase());
+        p.cl=Math.max(0,p.cl-1); careerOfficeSync(p); phist(p,'Career setback in '+CAREERN[p.career].toLowerCase());
         inform(null,'Family: '+pname(p),pname(p)+' has suffered a career setback in '+CAREERN[p.career].toLowerCase()+'.',2);
       }
     }
+    if(a>=25) familyStakeSeason(p);
     if(p.goal==='chair'&&heir&&heir.id!==p.id&&a>=20&&((o.kids||[]).includes(p.id)||(my.shares[p.id]||0)>0)){ addMem(p,-4,'Passed over for the chairmanship',true); if(chance(0.3)&&!evOnCd('sib'+p.id)){ queueEvent('siblingRivalry',{pid:p.id,heir:heir.id}); setCd('sib'+p.id,92); } }
-    if(p.goal==='wealth'&&familyIds().includes(p.id)) addMem(p,my.lifestyle==='lavish'?3:my.lifestyle==='modest'?-4:0,'The household purse',true);
+    if(p.goal==='wealth'&&(p.personalWealth||0)<50000&&familyIds().includes(p.id)) addMem(p,my.lifestyle==='lavish'?3:my.lifestyle==='modest'?-4:0,'The household purse',true);
     if(p.goal==='love'&&p.spouse) addMem(p,2,'Happy at home',true);
     if(p.goal==='fame'&&p.office) addMem(p,3,'Making a name for myself',true);
   }
@@ -3050,7 +3212,7 @@ function deepSeasonEnd(season){
   for(const pid of my.pacts.slice()){ const p=S.P[pid]; if(!p||!p.alive||opinion(p)<5){ my.pacts=my.pacts.filter(x=>x!==pid); closeThread('pact_'+pid,'The alliance dissolved.'); if(p) inform(null,'Alliance ended',pname(p)+' no longer considers themselves bound to you.',2); } }
   if(S.council&&S.council.seats.includes(my.club)&&chance(0.25)){ my.secrets+=0.5; wire(2,'Conflict of interest?','The Gazette questions the chairman\'s dual role at the League.'); }
   for(const h of my.hof){ const p=Object.values(S.P).find(x=>x.legendPid===h.id&&x.alive); if(p) fans(0.5); }
-  familyCareerSeason(); bailSeason();
+  familyCareerSeason(); familyFactionSeason(); bailSeason();
 }
 function deepSeasonStart(){
   const my=S.my, c=myClub();
@@ -3082,6 +3244,8 @@ Object.assign(EV,{
    else if(c.kind==='dividend') payDividend(Math.round(Math.max(0,my.cash)*0.08));
    else book('Favours',-Math.round(25000*planScale()));
    addPerm(p,10,'Kept their word'); return 'Debt honoured.'; }},
+ familyStake:{make:c=>{const p=S.P[c.pid];if(!p||!p.alive)return null;return {from:p.id,title:p.fn+' wants to invest in the club',body:pname(p)+' offers '+money(c.price)+' from personal savings for '+c.pct+'% of your existing shares. The money goes to your family treasury, not the club. They want a voice in its future.',choices:[{t:'Sell the stake',tip:'Transfer shares and grant board access'},{t:'Decline the offer',tip:'Keep control; they may resent the refusal'}],def:1,exp:4};},
+ fx:(i,c)=>{const p=S.P[c.pid],my=S.my;if(!p||!p.alive||my.owner!==c.owner)return 'The offer is no longer valid.';if(i!==0){addMem(p,p.goal==='chair'?-8:-3,'Investment offer declined');return 'No shares changed hands.';}const now=familyStakeOffer(p);if(!now||now.pct<c.pct||p.personalWealth<c.price||myShare()-c.pct<5)return 'The offer is no longer affordable or available.';p.personalWealth-=c.price;wealth(c.price);my.shares[my.owner]-=c.pct;my.shares[p.id]=(my.shares[p.id]||0)+c.pct;if(!my.board.includes(p.id))my.board.push(p.id);addMem(p,8,'Bought a stake in the club');careerNews(p,pname(p)+' bought '+c.pct+'% of the club for '+money(c.price)+'.');return 'Stake transferred. '+money(c.price)+' received personally.';}},
  siblingRivalry:{make:c=>{ const p=S.P[c.pid], h=S.P[c.heir]; if(!p||!h||!p.alive||!h.alive) return null; return {from:c.pid,title:p.fn+' wants the succession',body:'"Why '+h.fn+'? I am '+(p.sk.biz+p.sk.cha+p.sk.cun>h.sk.biz+h.sk.cha+h.sk.cun?'more capable and everyone knows it':'just as much your child')+'. Name me heir — or at least give me a real stake in what this family has built."',choices:[{t:'Name '+p.fn+' as heir',tip:h.fn+' will feel betrayed'},{t:'Give '+p.fn+' 5% of your shares',tip:'A voice on the board — and a vote'},{t:'Refuse',tip:'Risk of a family rupture'}],def:2,exp:4}; },
   fx:(i,c)=>{ const p=S.P[c.pid], h=S.P[c.heir], my=S.my; if(i===0){ my.heir=p.id; addPerm(h,-25,'Disinherited for my sibling'); addMem(p,20,'Named heir'); thread('heirs','A house divided',p.fn+' replaced '+h.fn+' as heir.'); return p.fn+' is the new heir.'; }
    if(i===1){ if(myShare()>8) giftShares(p.id,5); return p.fn+' now has a say in the boardroom.'; }
@@ -3137,6 +3301,7 @@ function migrate(){
   if(!S.council) initCouncil();
   checkStature(true);
   if(!my.amb&&!my.inbox.some(m=>!m.done&&m.tpl==='chooseAmbition')) queueEvent('chooseAmbition',{});
+  for(const p of Object.values(S.P)){if(p.career) careerRecord(p);if(p.fam==='dyn'&&!p.alive)dynastyShareEstate(p);}
   S.ver=2;
 }
 
@@ -3237,11 +3402,12 @@ function personDeep(p,me){
   const my=S.my; let h='';
   const f=my.fav[p.id]||0, o=my.owe[p.id]||0;
   if(!me&&(f||o||my.pacts.includes(p.id))) h+=`<div class="small">${f?`<b class="good">Owes you ${f} favour${f>1?'s':''}</b> `:''}${o?`<b class="bad">You owe them ${o}</b> `:''}${my.pacts.includes(p.id)?'<span class="tag t-heir">ALLY</span>':''}</div>`;
+  if(p.personalWealth>0||p.careerReputation>0) h+=`<div class="small">Personal savings ${money(p.personalWealth||0)} · Career reputation ${p.careerReputation||0}/100</div>`;
   if(p.goal||p.office||p.career) h+=`<div class="small">${p.goal?GOALN[p.goal]:''}${p.career?' · '+CAREERN[p.career]+' career (level '+(p.cl||0)+')':''}${p.office?' · '+esc(p.office):''}</div>`;
   if(p.hist&&p.hist.length) h+=`<h4>Life story</h4><div class="mems">${p.hist.slice().reverse().slice(0,10).map(x=>`<div><span>${esc(x.t)}</span><b class="dim">${x.y}</b></div>`).join('')}</div>`;
   return h;
 }
-function famLine(p){ const my=S.my; const bits=[]; if(p.goal) bits.push(GOALN[p.goal]); if(p.career) bits.push(CAREERN[p.career]+(p.office?': '+p.office:'')); if(my.shares[p.id]) bits.push('holds '+my.shares[p.id].toFixed(1)+'%'); if(p.defected) bits.push('<span class="bad">estranged</span>'); return bits.length?`<div class="small dim">${bits.map(b=>b.startsWith('<')?b:esc(b)).join(' · ')}</div>`:''; }
+function famLine(p){ const my=S.my; const bits=[]; if(p.goal) bits.push(GOALN[p.goal]); if(p.career) bits.push(CAREERN[p.career]+(p.office?': '+p.office:'')); if(p.personalWealth>0) bits.push('Personal savings '+money(p.personalWealth)); if(p.careerReputation>0) bits.push('Career reputation '+p.careerReputation+'/100'); if(my.shares[p.id]) bits.push('holds '+my.shares[p.id].toFixed(1)+'%'); const bloc=familyFaction(p); if(bloc) bits.push(FAMILY_FACTION_NAMES[bloc.k]); if(p.defected) bits.push('<span class="bad">estranged</span>'); return bits.length?`<div class="small dim">${bits.map(b=>b.startsWith('<')?b:esc(b)).join(' · ')}</div>`:''; }
 function familySuccessionPanel(){
   const my=S.my; const lg=my.legit==null?70:my.legit;
   return sec('SUCCESSION',`<label class="sel"><span>Inheritance law</span><select data-a="law">${Object.entries(LAWN).map(([k,n])=>`<option value="${k}" ${my.law===k?'selected':''}>${n.split(' — ')[0]}</option>`).join('')}</select></label><div class="small dim">${LAWN[my.law]}</div><div>Legitimacy ${bar(lg,100,lg<45?'r':lg>70?'g':'')} ${lg}</div><div class="small dim">How firmly the boardroom accepts the current chairman. Low legitimacy invites challenges; it grows each season you survive.</div>`);
@@ -4404,7 +4570,7 @@ function vOrgHome(){
   const my=S.my;
   const room=my.log.slice(0,8).map(l=>{ const s=my.staff[l.dept]&&S.P[my.staff[l.dept]]; return `<div class="log">${s?face(s,20):'<span class="ph sm"></span>'}<div><span class="tag t-${l.dept}">${esc(DEPTN[l.dept]||'')}</span> ${esc(l.txt)} <span class="dim small">wk ${l.w}</span></div></div>`; }).join('');
   if(UI.departmentPage&&orgKeys().includes(UI.departmentPage))return departmentPageHTML(UI.departmentPage);
-  return '<div class="small dim" style="text-align:right">WORKSPACES · UX 04</div>'+(room?`<details class="panel fold"><summary><h3>THE STAFF ROOM<span class="h3x">latest ${Math.min(8,my.log.length)}</span></h3></summary>${room}</details>`:'')+vStaff();
+  return '<div class="small dim" style="text-align:right">WORKSPACES · UX 05 · Dynasty</div>'+(room?`<details class="panel fold"><summary><h3>THE STAFF ROOM<span class="h3x">latest ${Math.min(8,my.log.length)}</span></h3></summary>${room}</details>`:'')+vStaff();
 }
 
 /* ---------- HOME: football first, then what needs you, then the season, then your moves ---------- */
@@ -5075,6 +5241,7 @@ foundClub=function foundClub(cfg){
   const spouse=newPerson({sex:owner.sex==='m'?'f':'m',ln:owner.ln,age:40,role:'family',fam:'dyn',extra:{sk:{biz:ri(4,12),cha:ri(6,14),cun:ri(4,12),foot:ri(1,8)},hp:85}});
   owner.spouse=spouse.id; spouse.spouse=owner.id; spouse.title='Spouse';
   for(const a of [14,11]){ const k=newPerson({ln:owner.ln,age:a,role:'family',fam:'dyn',parents:[owner.id,spouse.id],extra:{sk:{biz:ri(1,5),cha:ri(1,5),cun:ri(1,5),foot:ri(1,5)},hp:90,edu:null}}); owner.kids.push(k.id); spouse.kids.push(k.id); k.title='Child'; }
+  dynastyFoundingFamily(owner);
   const cf=[0,1].map(()=>{ const p=newPerson({role:'board',club:c.id,age:ri(38,66),amb:pick(['control','profit','glory','community']),extra:{wealth:ri(150,600)*1000}}); p.title='Co-founder & Director'; p.base=10; return p; });
   const mk=(role,title,o={})=>{ const p=newPerson({role,age:ri(35,62),...o}); p.title=title; return p; };
   const mayor=mk('mayor','Mayor of '+town.n,{extra:{stance:pick(['developer','community'])}});
@@ -5841,7 +6008,7 @@ function dpContent(k,t){
 }
 function departmentPageHTML(k){
  const t=dpTab(k),D=DD(k),d=OD(k),head=staff(k),tabs=DP_TABS[k]||DP_TABS.ceo;
- return '<div class="dp-workspace"><div class="dp-breadcrumb"><button class="btn sm ghost" data-a="departmentBack">‹ Organisation</button><select aria-label="Department" data-a="departmentSwitch">'+orgKeys().map(v=>'<option value="'+v+'" '+(v===k?'selected':'')+'>'+esc(DD(v).n)+'</option>').join('')+'</select></div><div class="dp-header"><div><small>CLUB / ORGANISATION · UX 04</small><h2>'+esc(k==='dof'?'Recruitment Office':D.n)+'</h2><div class="small dim">'+esc(d?ORGLV[d.lvl]:'Executive')+' · '+money(deptCost(k))+'/wk</div></div>'+(head?face(head,44):'')+'</div><div class="subtabs dp-tabs">'+tabs.map(([v,n])=>'<button class="'+(v===t?'on':'')+'" data-a="departmentTab" data-x="'+v+'" aria-pressed="'+(v===t)+'">'+esc(n)+'</button>').join('')+'</div><div class="dp-content">'+dpContent(k,t)+'</div></div>';
+ return '<div class="dp-workspace"><div class="dp-breadcrumb"><button class="btn sm ghost" data-a="departmentBack">‹ Organisation</button><select aria-label="Department" data-a="departmentSwitch">'+orgKeys().map(v=>'<option value="'+v+'" '+(v===k?'selected':'')+'>'+esc(DD(v).n)+'</option>').join('')+'</select></div><div class="dp-header"><div><small>CLUB / ORGANISATION · UX 05 · Dynasty</small><h2>'+esc(k==='dof'?'Recruitment Office':D.n)+'</h2><div class="small dim">'+esc(d?ORGLV[d.lvl]:'Executive')+' · '+money(deptCost(k))+'/wk</div></div>'+(head?face(head,44):'')+'</div><div class="subtabs dp-tabs">'+tabs.map(([v,n])=>'<button class="'+(v===t?'on':'')+'" data-a="departmentTab" data-x="'+v+'" aria-pressed="'+(v===t)+'">'+esc(n)+'</button>').join('')+'</div><div class="dp-content">'+dpContent(k,t)+'</div></div>';
 }
 function showDepartmentPage(k,reset=false){if(!orgKeys().includes(k))return;const changed=UI.departmentPage!==k||UI.tab!=='club';UI.departmentPage=k;UI.dept=k;UI.tab='club';UI.sub.club='staff';if(changed||reset)UI.departmentTab='overview';closeModal();if(changed||reset)window.scrollTo(0,0);render();}
 showDept=function(k){showDepartmentPage(k);};

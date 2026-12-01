@@ -6758,6 +6758,27 @@ function recruitmentAllows(wage,fee=0,p=recruitmentPolicy()){
  for(const key of ['distressed','feederTalent']){const take=OPP[key].take;OPP[key].take=function(c){const p=S.PL[c.pid];if(!p||p.club===S.my.club)return 'The deal is no longer available.';const wage=key==='distressed'?c.wage:Math.max(80,Math.round(wageFor(p.ab)*.7/10)*10);if(!recruitmentAllows(wage,c.fee))return 'Finance withheld clearance; no money was spent.';const result=take(c);if(p.club===S.my.club)S.my.spentT+=c.fee;return result;};}
 })();
 
+/* UX 06.8.3 — sporting mandate feasibility, using existing governance disputes */
+function sportingFeasibility(input){
+ const {objective,rank,clubs,room,net,needs}=input;
+ const target=({promotion:Math.min(3,clubs),tophalf:Math.ceil(clubs/2),survive:Math.max(1,clubs-3),youth:Math.ceil(clubs*.75)})[objective]||Math.ceil(clubs/2);
+ const gap=Math.max(0,rank-target),blocked=room<=0&&needs>0;
+ const conflict=objective!=='youth'&&blocked&&gap>=2;
+ return {target,gap,blocked,conflict,signal:conflict?(net<0?-2:-1.5):gap===0&&net>=0?.5:0};
+}
+function sportingOutlook(){
+ const c=myClub(),m=S.my,p=recruitmentPolicy(),r=financeRisk(),league=S.L[c.div].clubs;
+ const rating=teamRating(c).overall,rank=1+league.filter(id=>id!==c.id&&teamRating(S.C[id]).overall>rating).length;
+ return {...sportingFeasibility({objective:m.man.manager.obj,rank,clubs:league.length,room:p.room,net:r.net,needs:squadNeeds(c).length}),rank,room:p.room,net:r.net};
+}
+GOV_LINKS.sportingFinance={a:'finance',b:'manager',n:'Sporting affordability',effect:'Sporting mandate and recruitment priorities',signal:()=>sportingOutlook().signal};
+(function(){
+ const signals=situationSignals;situationSignals=function(){const out=signals(),a=staff('finance'),b=staff('manager');if(!a?.alive||!b?.alive)return out;const p=sportingOutlook();if(p.conflict)out.push({kind:'sportingFinance',dept:'finance',actors:[a.id,b.id],title:'Sporting mandate exceeds current resources',evidence:'Squad strength rank '+p.rank+' against mandate target '+p.target+'. New weekly wage headroom '+money(p.room)+'. Recurring balance '+money(p.net)+'.',severity:p.net<0?80:65,link:'sportingFinance'});return out;};
+ const choices=situationChoiceSet;situationChoiceSet=function(s){if(s.kind!=='sportingFinance')return choices(s);return [{t:'Back Finance',tip:'Maintain financial controls; clarify Finance authority.'},{t:'Back the Manager',tip:'Support sporting ambition within existing financial limits.'},{t:'Require a joint working agreement',tip:'Twelve-week review of cooperation; no additional spending.'},{t:'Leave departments to work',tip:'Current mandate remains.'}];};
+ const needs=squadNeeds;squadNeeds=function(c){const out=needs(c);if(!c.mine||!staff('finance')||!staff('manager'))return out;const q=govRel('sportingFinance').agreement;if(!q||q.until<=S.t||q.mode==='leadB'||recruitmentPolicy().room>recruitmentPolicy().buffer)return out;return out.sort((a,b)=>(b.why==='depth')-(a.why==='depth')||b.gap-a.gap);};
+ const overview=dpOverview;dpOverview=function(k){const base=overview(k);if(!['finance','manager'].includes(k))return base;const p=sportingOutlook();return dpPanel('Sporting affordability','<div class="ro-grid">'+dpMetric('Squad strength rank',p.rank)+dpMetric('Mandate target',p.target)+dpMetric('New wages / wk',money(p.room))+dpMetric('Alignment',p.conflict?'In conflict':'No resource conflict')+'</div><div class="small dim">Strength rank is an estimate, not the league table. The chairman retains the sporting mandate; Finance retains spending controls.</div>')+base;};
+})();
+
 </script>
 </body>
 </html>

@@ -1,0 +1,30 @@
+name: D01 validation
+on:
+  push:
+    paths:
+      - '.github/workflows/d01-validation.yml'
+      - 'playtest/chatgpt.html'
+  workflow_dispatch:
+jobs:
+  headless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        policy: [passive, youth, aggressive, commercial, conservative, poor]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Simulate ten seasons
+        run: |
+          node tests/headless.cjs playtest/chatgpt.html 12345 10 ${{ matrix.policy }} > result.json
+          cat result.json
+          node -e 'const r=require("./result.json"); if(r.errors.length || !r.rows.length) process.exit(1)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d01-${{ matrix.policy }}
+          path: result.json

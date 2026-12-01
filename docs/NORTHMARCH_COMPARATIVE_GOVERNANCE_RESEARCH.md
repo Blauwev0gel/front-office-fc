@@ -1,0 +1,31 @@
+# Northmarch — Comparative Gameplay & Football Governance Research
+30 November 2026. Companion to [Department Architecture Audit](NORTHMARCH_DEPARTMENT_ARCHITECTURE_AUDIT.md). Desk research, not hands-on game testing or engine validation. Recommendations are design inferences, not implemented features.
+
+## Game references
+- [Football Manager 2024 staff manual](https://community.sports-interactive.com/sigames-manual/football-manager-2024/staff-r4959/): role-specific delegation and staff tendencies. Northmarch should invert the managerial viewpoint: owner defines strategic limits, staff execute. Avoid tactical micromanagement; equal skill should not imply equal suitability.
+- [OOTP 24 ownership](https://manuals.ootpdevelopments.com/index.php/the_trading_deadline?man=ootp24&page=ownership) and [finance wiki](https://wiki.ootpdevelopments.com/index.php?title=OOTP_Baseball%3AScreens_and_Menus%2FTeam_Menu%2FFront_Office%2FFinances): prioritized owner goals, discussion, personality and projected commitments. Adapt to department heads negotiating realistic targets and budgets; distinguish cash, spent, committed and uncommitted allocations.
+- [Crusader Kings III developer AI notes](https://store.steampowered.com/news/posts/?appids=1158310&enddate=1662639233&feed=steam_community_announcements): autonomous actors adapt priorities to problems and relationships, with consequences for long-term stability. Adapt to department conflicts derived from club state, not random filler events.
+- [Football Chairman Pro 2](https://football-chairman.com/): fast progression, manager hiring, facilities, personality/interactions, hall of fame. Preserve low interaction friction and visible milestones.
+- [Hometown FC official site](https://hometownfc.app/) and [store listing](https://play.google.com/store/apps/details?id=app.hometownfc): owner delegation, proposals, coach agency, community/town economy, dynasty and live matches. Direct competitor. Differentiate through institutional depth, not feature count. Public descriptions are not exhaustive; no hands-on benchmark.
+
+## Real-world governance
+- [Brentford 2023/24 annual report](https://res.cloudinary.com/brentford-fc/image/upload/v1739803182/AnnualReport24_hx9d7a.pdf#page=18): sport, community, stability and people strategy. Revenue £166.5m in both years; player trading £5.6m to £25.2m; wage/turnover 59% to 69%; league position 9 to 16; xG position 7 to 13; pre-tax result £9.2m profit to £7.9m loss. Design inference: evaluate sporting and financial outcomes jointly; player trading success does not guarantee overall success.
+- [Athletic Club 2023–26 strategy](https://www.athletic-club.eus/en/news/2023/02/24/strategic-analysis-and-action-plan-2023-2026/): 16 pillars and 71 actions linking identity, talent, social impact, revenue and organisational performance. [Academy research](https://www.alixpartners.com/insights/102gxf4/how-can-football-clubs-maximise-value-from-their-academies/) supports local scouting and delayed academy returns. Design inference: club philosophy constrains recruitment and requires coherent staff and investment; not a simple bonus.
+- [AFC Wimbledon strategy](https://thedonstrust.org/files/AFC-WIMBLEDON-STRATEGY-2024-.pdf#page=4): supporter control, debt reduction, talent pipeline, infrastructure; avoid reliance on player sales for recurring costs. [Investor proposal](https://www.afcwimbledon.co.uk/the-dons-trust/investor-proposal) describes delegated football operations and board oversight of funded budgets, solvency, reserves and out-of-budget spend. Proposal, not confirmed enacted governance. Design inference: clear spending authority and genuine supporter interests.
+- [UEFA 2026 article 94](https://documents.uefa.com/r/UEFA-Club-Licensing-and-Financial-Sustainability-Regulations-2026/Article-94-Squad-cost-rule-Online?contentId=ECUHs41EOPHcoQeGRa3OSA) and [article 93](https://documents.uefa.com/r/UEFA-Club-Licensing-and-Financial-Sustainability-Regulations-2026/Article-93-Calculation-of-squad-cost-ratio-Online?contentId=VPXKGXvePkAdvYTaMMDQfQ): applicable licensees face 70% squad cost ratio, including relevant employee costs, registration amortisation and agent costs against adjusted revenue and transfer results. Not a universal amateur-club wage cap. Adapt financial principles before exact regulations.
+
+## Department mapping
+First Team: manager philosophy and contextual performance. Football Operations: squad needs, recruitment and realised value. Academy: cohorts, retention and minutes. Medical: availability, injury burden and capacity. Commercial: sustainable revenue and occupancy. Finance: commitments, reserves and limits. Operations: phased capital and maintenance. Community: supporter trust and talent relationships. Executive: delegated authority, disagreements and coordination.
+
+## Strategy test matrix
+Emergent strategies, not selectable classes:
+- Academy-first: delayed rewards, constrained selection, staff alignment.
+- Trading: undervalued recruitment, realised gains, sporting volatility.
+- Community: loyalty and local pipeline, constrained capital.
+- Aggressive investor: accelerated professionalisation, fixed-cost and relegation exposure.
+- Conservative: reserves and controlled growth, missed opportunities.
+- Poor management: contradictory mandates, expensive commitments, neglected facilities; potential successive relegations.
+Run matched seeds over 10–20 seasons. Track sporting outcomes, cash, liabilities, commitments, staff costs, academy progression, supporters, infrastructure and technical invariants. No guaranteed promotion or stacking permanent bonuses.
+
+## Acceptance gates
+All spend paths use consistent funding/authority; staff react to mandates; project proposals follow actual needs; capacity includes routine work and commitments; conflicts arise from state; investments have recurring costs and uncertain returns; review explains performance vs goals/resources; viewing UI is read-only and does not advance simulation RNG. Preserve current retro tiles/navigation and integrate within existing department screens, test on /chatgpt/ only before promotion. Validate at every phase of original D01–D08 roadmap. No game code was changed.

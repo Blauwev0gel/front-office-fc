@@ -1,6 +1,6 @@
 /* ================= WORLD GENERATION ================= */
 function wageFor(ab){ return Math.max(60, Math.round(10*Math.pow(1.09,ab)/10)*10); }
-function staffWage(skill,role){ return Math.round((90+skill*skill*4)*(role==='manager'?1.5:1)/10)*10; }
+function staffWage(skill,role){const d=S?.my?myClub()?.div:0;const rate=[1,1,.95,.85,.7,.55,.42,.32][d]??1;return Math.max(10,Math.round((90+skill*skill*4)*(role==='manager'?1.5:1)*rate/10)*10); }
 function age(p){ return S.year-p.born; }
 function valueFor(p){
   const a=age(p); let v=0.4*Math.pow(1.105,p.ab)*1000;
@@ -27,8 +27,8 @@ function genStaff(role,level,o={}){
 }
 function genPlayer(base,pos,o={}){
   const ag=o.age!=null?o.age:ri(17,34);
-  let ab=clamp(base+gauss()*5.5-(ag<21?(21-ag)*2.2:0)-(ag>31?(ag-31)*1.4:0),12,95);
-  let pot=ag<25?ab+Math.abs(gauss())*9+(25-ag)*1.1:ab;
+  let ab=clamp(base+gauss()*5.5-(ag<21?(21-ag)*2.2:0)-(ag>31?(ag-31)*1.4:0),ag<17?5:ag<20?8:11,95);
+  let pot=ag<25?ab+Math.abs(gauss())*8+(25-ag):ab;
   if(o.pot) pot=Math.max(pot,o.pot);
   pot=softCap(pot); pot=clamp(pot,ab,97);
   const sex='m';
@@ -77,7 +77,7 @@ function newWorld(seed){
     }
   }
   // extra free agents
-  for(let i=0;i<60;i++){ const p=genPlayer(ri(30,62),pick(POS)); p.con=0; S.fa.push(p.id); }
+  for(let i=0;i<60;i++){ const p=genPlayer(freeAgentBase(),pick(POS)); p.con=0; S.fa.push(p.id); }
   S.L=[0,1,2,3].map(d=>({clubs:clubs.filter(c=>c.div===d).map(c=>c.id)}));
   return S;
 }
@@ -142,7 +142,7 @@ function foundClub(cfg){
     staff:{}, man:{manager:{obj:cfg.prio==='ambition'?'promotion':'tophalf'},dof:{focus:cfg.prio==='academy'?'potential':cfg.prio==='community'?'local':'proven',sell:'balance'},youth:{focus:'local'},commercial:{tix:cfg.prio==='community'?'affordable':'balanced',spon:'local'},finance:{stance:'balanced'}},
     auto:{manager:'free',dof:'free',youth:'free',commercial:'free',finance:'free'}, hc:{manager:1,dof:1,youth:1,commercial:1,finance:1},
     plans:[], done:{}, agenda:[], opps:[], inbox:[], log:[], projects:[], loans:[], biz:[], hooks:[], secrets:0,
-    budget:{transfer:cfg.prio==='ambition'?90000:30000,wage:9500}, spentT:0,
+    budget:{transfer:cfg.prio==='ambition'?20000:8000,wage:Math.ceil(playerWages(c)*(cfg.prio==='ambition'?1.35:1.15)/100)*100}, spentT:0,
     sh:{fans:55+(bg.fx.fans||0)+(cfg.prio==='community'?8:0)-(cfg.prio==='commercial'?5:0), council:50+(bg.fx.council||0)+(cfg.prio==='community'?8:0), sponsors:50},
     mods:{merch:1,att:1,upkeep:1,inj:1,str:0,youthQ:0,scout:0,sponX:0,hosp:1,interest:0,sponMult:cfg.prio==='commercial'?1.3:1},
     sponsor:null, fin:{}, finPrev:null, cashHist:[], weekFin:{}, prestige:0, idn:{youth:cfg.prio==='academy'?15:0,community:cfg.prio==='community'?15:0,ambition:cfg.prio==='ambition'?15:0,prudence:0},

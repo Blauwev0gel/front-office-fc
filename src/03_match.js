@@ -37,8 +37,9 @@ function teamRating(c,xi){
   const gk=a('GK'),df=a('DF'),mf=a('MF'),fw=a('FW');
   const m=S.P[c.mgr];
   const all=xiList(xi);
-  let mods=(avg(all,p=>p.mor)-60)/9 + ((m?m.skill:6)-10)*0.4 + (c.coh-60)/14 + avg(all,p=>p.form)*0.6;
-  if(c.mine){ mods+=S.my.mods.str+(S.my.dossier||0); if(S.my.dressing) mods+=S.my.dressingFx||0; }
+  let mods=(avg(all,p=>p.mor)-60)/9 + ((m?m.skill:3)-10)*0.85 + (c.coh-60)/14 + avg(all,p=>p.form)*0.6;
+  mods-=squadFinancialStress(c)*2.5;
+  if(c.mine){ mods+=effectiveProject('manager','str')+(S.my.dossier||0); if(S.my.dressing) mods+=S.my.dressingFx||0; }
   const style=m?m.style:'balanced';
   let att=0.6*fw+0.4*mf, def=0.5*df+0.3*gk+0.2*mf;
   if(style==='attacking'){ att+=2; def-=1.5; } else if(style==='defensive'){ att-=1.5; def+=2; }
@@ -76,8 +77,9 @@ function simMatch(hid,aid,o={}){
   for(const [team,sgn,club] of [[xh,res,H],[xa,-res,A]]){
     for(const p of team){
       p.mor=clamp(p.mor+sgn*5+ri(-2,2),5,100); p.form=clamp(p.form*0.6+sgn*0.6+gauss()*0.6,-3,3);
-      const injP=0.012*(club.mine?S.my.mods.inj*(1-club.fac.medical*0.12)*(1-(club.fac.training-1)*0.04)*medPrev()*(p.reinj?4:1):1); if(p.reinj) p.reinj=0;
-      if(chance(injP)){ p.inj=ri(1,8)*(club.mine&&club.fac.medical>=2?0.7:1)*(club.mine?medDuration():1)|0||1; if(club.mine) S.my.injNews=(S.my.injNews||[]).concat(p.id); }
+      const prevention=1-.32*facilityGain(club.fac.medical)*facilityCondition(club,'medical'); const training=1-.14*facilityGain(Math.max(0,club.fac.training-1))*facilityCondition(club,'training');
+      const injP=0.012*prevention*training*(club.mine?(1+(S.my.mods.inj-1)*projectUtilisation('medical'))*medPrev()*(p.reinj?4:1):1); if(p.reinj) p.reinj=0;
+      if(chance(injP)){ p.inj=ri(1,8)*(1-.24*facilityGain(club.fac.medical)*facilityCondition(club,'medical'))*(club.mine?medDuration():1)|0||1; if(club.mine) S.my.injNews=(S.my.injNews||[]).concat(p.id); }
     }
   }
   if(H.mine||A.mine){

@@ -6339,7 +6339,7 @@ function registerLinkCommitment(link,agreement,situation=null){
 }
 function registerSituationCommitment(s,i,result){
  const m=S.my,a=S.P[s.actors[0]],base={scope:s.kind,situation:s.id,actors:s.actors.slice(),depts:[s.dept],key:s.kind+':'+s.actors[0]};
- if(s.kind==='results'&&i===0)return commitmentCreate({...base,kind:'owner',rule:'manager',expected:a.id,title:'Four-week vote of confidence',due:S.t+4,terms:'Retain '+pname(a)+' as manager for four weeks. Sporting performance is reviewed separately.'});
+ if(s.kind==='results'&&i===0)return commitmentCreate({...base,kind:'owner',rule:'manager',expected:a.id,target:mandateLeagueTarget(),baseline:leaguePos(myClub().id),title:'Four-week vote of confidence',due:S.t+4,terms:'Retain '+pname(a)+' as manager for four weeks. Sporting performance is reviewed separately.'});
  if(s.kind==='results'&&i===1)return commitmentCreate({...base,kind:'review',rule:'results',title:'Sporting performance review',due:S.t+4,target:mandateLeagueTarget(),baseline:leaguePos(myClub().id),terms:'Review league position against current target '+mandateLeagueTarget()+' in four weeks. No automatic dismissal.'});
  if(s.kind==='pathway'&&i===0)return commitmentCreate({...base,kind:'owner',rule:'policy',dept:'manager',policy:'obj',expected:'youth',depts:['manager','youth'],title:'Commit to academy progression',due:S.t+8,terms:'Maintain the youth-development objective for eight weeks; the manager retains selection authority.'});
  if(s.kind==='supporters'&&i===0&&m.man.commercial.tix==='balanced'&&!result.startsWith('Ticket prices are locked'))return commitmentCreate({...base,kind:'owner',rule:'policy',dept:'commercial',policy:'tix',expected:'balanced',title:'Commit to balanced ticket pricing',due:S.t+8,terms:'Keep balanced ticket prices for eight weeks.'});
@@ -6370,14 +6370,14 @@ function commitmentPeopleChanged(c){
 function commitmentCheck(c,observe=false){
  if(c.status!=='open')return;
  if(c.actors.some(id=>!S.P[id]?.alive)){commitmentFinish(c,'lapsed','A participant is no longer alive; no blame was assigned.');return;}
- if(c.rule==='manager'&&commitmentMetric(c)===0){commitmentFinish(c,'broken','The manager was replaced before the agreed review date.');return;}
+ if(c.rule==='manager'&&commitmentMetric(c)===0){commitmentFinish(c,c.ownerDismissal?'broken':'lapsed',c.ownerDismissal?'The chairman dismissed or replaced the manager before the agreed review date.':'The manager departed independently; no broken promise was assigned.');return;}
  if(c.kind==='owner'&&c.rule==='policy'&&commitmentMetric(c)===0){commitmentFinish(c,'broken','The chairman changed the agreed policy before its deadline.');return;}
  if(commitmentPeopleChanged(c)){commitmentFinish(c,'lapsed','The original participants changed; the agreement no longer applies.');return;}
  if(c.kind==='joint'&&S.t<c.due&&govRel(c.link).agreement?.commitment!==c.id){commitmentFinish(c,'lapsed','The original working arrangement is no longer active.');return;}
  if(!observe)return;
  if(c.lastObserved!==S.t){c.lastObserved=S.t;c.observations++;const v=commitmentMetric(c);if((S.t-c.start)%4===0||S.t>=c.due){c.history.push({t:S.t,value:v});if(c.history.length>12)c.history.shift();}}
  if(S.t<c.due)return;const v=commitmentMetric(c);
- if(c.kind==='owner')commitmentFinish(c,'kept','The agreed instruction was maintained until the review date.'+(c.rule==='manager'?' Current league position '+leaguePos(myClub().id)+'.':''));
+ if(c.kind==='owner')commitmentFinish(c,'kept','The agreed instruction was maintained until the review date.'+(c.rule==='manager'?' Current league position '+leaguePos(myClub().id)+(c.target!=null?' against original target '+c.target:'')+'.':''));
  else if(c.kind==='joint')commitmentFinish(c,v>=c.target?'improved':'unmet','Working relationship '+v+' against target '+c.target+' (baseline '+c.baseline+'). '+(v>=c.target?'Cooperation met the target.':'The arrangement was maintained but the target was missed; this is not a broken chairman promise.'));
  else commitmentFinish(c,'reviewed','League position '+v+' against target '+c.target+'. '+(v<=c.target?'On target.':'Below target. The chairman may reconsider sporting direction.'));
 }
@@ -6392,8 +6392,9 @@ function commitmentsPanel(k=null){
  const oldMigrate=migrate;migrate=function(){oldMigrate();S.my.commitments=S.my.commitments||[];};
  const oldQueue=queueEvent;queueEvent=function(tpl,ctx){if(tpl==='govDispute'&&activeLinkCommitment(ctx.link))return null;return oldQueue(tpl,ctx);};
  const oldMandate=ACT.mandate;ACT.mandate=function(d,el){const result=oldMandate(d,el);for(const c of commitments())commitmentCheck(c);return result;};
+ const oldSack=sackStaff;sackStaff=function(r){if(r==='manager'&&staff(r))for(const c of commitments())if(c.status==='open'&&c.rule==='manager'&&c.expected===staff(r).id)c.ownerDismissal=true;return oldSack(r);};
  const oldVacate=vacate;vacate=function(r){const result=oldVacate(r);for(const c of commitments())commitmentCheck(c);return result;};
- const oldAppoint=appointStaff;appointStaff=function(r,id){const result=oldAppoint(r,id);for(const c of commitments())commitmentCheck(c);return result;};
+ const oldAppoint=appointStaff;appointStaff=function(r,id){if(r==='manager'&&staff(r)&&staff(r).id!==id)for(const c of commitments())if(c.status==='open'&&c.rule==='manager'&&c.expected===staff(r).id)c.ownerDismissal=true;const result=oldAppoint(r,id);for(const c of commitments())commitmentCheck(c);return result;};
  const oldResolve=resolveMsg;resolveMsg=function(id,i){const result=oldResolve(id,i);for(const c of commitments())commitmentCheck(c);return result;};
  const oldBoard=boardRelationships;boardRelationships=function(k){return oldBoard(k)+commitmentsPanel(k);};
  const oldDept=dpSeasonCommitments;dpSeasonCommitments=function(k){return oldDept(k)+commitmentsPanel(k);};

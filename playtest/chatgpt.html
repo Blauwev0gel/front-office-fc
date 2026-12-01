@@ -1115,7 +1115,7 @@ function findTargets(c,need){
   for(const id of S._ids){
     const p=S.PL[id]; if(p.pos!==need.pos) continue; if(p.club===c.id||p.acad) continue; if(S.my.org&&p.club&&!(S.my.org.rep[p.id]&&S.my.org.rep[p.id].conf>=15)) continue;
     if(p.club){ const pc=S.C[p.club]; if(pc.div<c.div-1) continue; }
-    const est=scoutEst(p); if(est<need.weak+(need.why==='depth'?-4:2)) continue;
+    const est=scoutEst(p); if(est<need.weak+(need.why==='depth'?-4:2)&&!(envelope&&essentialRecruitmentRoom(c,need)>0&&!p.club&&est>=divLevel(c.div)-12)) continue;
     if(!willingToJoin(p,c)) continue;
     const fee=askPrice(p,c); if(fee>budgetLeft) continue; if(planHas('books')&&fee>Math.max(15000,budgetLeft*0.3)) continue;
     const wage=demandWage(p,c); if(wage>wageRoom||(envelope&&!recruitmentAllows(wage,fee,envelope)&&!essentialRecruitmentAllows(p,wage,fee))) continue;
@@ -6690,7 +6690,7 @@ function financeRiskTick(){
 }
 (function(){
  const health=financeHealth;financeHealth=function(){health();financeRiskTick();};
- const targets=findTargets;findTargets=function(c,need){const list=targets(c,need);if(!c.mine)return list;const r=financeRisk();if(!['pressure','distress','administration'].includes(r.level))return list;return list.filter(x=>x.fee<=Math.max(0,S.my.cash-r.reserve)&&x.wage<=Math.max(0,r.net));};
+ const targets=findTargets;findTargets=function(c,need){const list=targets(c,need);if(!c.mine)return list;const r=financeRisk();if(!['pressure','distress','administration'].includes(r.level))return list;return list.filter(x=>(x.fee<=Math.max(0,S.my.cash-r.reserve)&&x.wage<=Math.max(0,r.net))||essentialRecruitmentAllows(S.PL[x.pid],x.wage,x.fee));};
  const available=projectAvailable;projectAvailable=function(){const r=financeRisk();return ['pressure','distress','administration'].includes(r.level)?0:available();};
  const start=startPlan;startPlan=function(r,k){if(['pressure','distress','administration'].includes(financeRisk().level))return false;return start(r,k);};
  const queue=queueEvent;queueEvent=function(tpl,ctx){if(['plan','projectExtra'].includes(tpl)&&['pressure','distress','administration'].includes(financeRisk().level))return null;return queue(tpl,ctx);};

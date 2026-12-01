@@ -998,7 +998,7 @@ function weeklyNet(){ return sum(Object.values(S.my.weekFin)); }
 function projectedWeekly(){
   const c=myClub(), my=S.my;
   const inc=projectedRevenueWeek();
-  const out=playerWages(c)+staffWages()+orgWages()+facUpkeep(c)+clubOperatingCost(c)+projectedGate(c)*.12+sum(my.loans,l=>l.pay+l.bal*l.rate/52);
+  const out=playerWages(c)+staffWages()+orgWages()+facUpkeep(c)+clubOperatingCost(c)+projectedGate(c)*.12+sum(my.loans,l=>Math.min(l.bal,l.pay)+l.bal*Math.max(.01,l.rate+my.mods.interest-(hasDoc('prudence')?.03:0))/52);
   return Math.round(inc-out);
 }
 function financeHealth(){
@@ -3719,7 +3719,7 @@ function finAppraise(fac){
 /* ---------- department heads at work ---------- */
 function deptStaffing(){
   const my=S.my,org=my.org;
-  const freeze=(my.cash<0||(planHas('books')&&my.cash<50000&&projectedWeekly()<0))&&staff('finance');
+  const freeze=!!staff('finance')&&(my.cash<0||financeRisk().net<0);
   for(const k in DEPTS){
     const d=org.d[k]; if(d.lvl<1) { if(d.emp.length) for(const p of emps(k)) releaseEmp(k,p,'Let go when the department closed'); continue; }
     const want=wantedSpecs(k); const have=emps(k);
@@ -4368,7 +4368,7 @@ function expectations(){
   if(idv('commerce')>=45){ out.push({k:'commerce',t:'Trophies to sell shirts with',met:my.hist.trophies.some(t=>t.y>=S.year-2)}); }
   return out;
 }
-function projectedRevenueWeek(){const my=S.my,c=myClub();return TV[c.div]*tvDistMult(c.div)*(my.mods.tvX||1)+(my.sponsor?.wk||0)+(my.mods.sponX||0)+sum((my.deals||[]).filter(d=>d.until>S.t),d=>d.wk)+merchIncome(c)+projectedGate(c);}
+function projectedRevenueWeek(){const my=S.my,c=myClub();return TV[c.div]*(S.rules.tvMerit&&S.L[c.div]?.tab?.[c.id]?1.35-leaguePos(c.id)*.04:1)*tvDistMult(c.div)*(my.mods.tvX||1)+(my.sponsor?.wk||0)+(my.mods.sponX||0)+sum(my.deals||[],d=>d.until>S.t?d.wk:d.next&&d.next.until>S.t?d.next.wk:0)+merchIncome(c)+projectedGate(c);}
 function identitySeason(){
   const my=S.my; const prof=sum(Object.values(my.fin)); if(prof>0) idnAdd('prudence',4); if(my.spentT<my.budget.transfer*0.5&&my.cash>0&&!my.loans.length) idnAdd('prudence',3); if(my.spentT>my.budget.transfer*0.9&&my.spentT>0) idnAdd('ambition',3);
   for(const k in my.idn) my.idn[k]=Math.round(my.idn[k]*0.92*10)/10;
@@ -4482,8 +4482,8 @@ Object.assign(EV,{
   fx:(i)=>{ const my=S.my; if(i===0){ my.budget.transfer=Math.round(my.budget.transfer*1.33/5000)*5000+Math.round(my.cash*0.1/5000)*5000; fans(6); idnAdd('ambition',3); return 'The budget is up.'; } if(i===1&&chaCheck(0.5)){ fans(3); idnAdd('prudence',2); return 'The fans grudgingly accept the plan.'; } fans(-5); return 'The banner went up at the next home game.'; }},
  brandOffer:{w:()=>idv('commerce')>=30?0.4:0,make:c=>{ const cl=myClub(); c.v=Math.round((5000+cl.rep*cl.rep*2)*DIVMULT[cl.div]/100)*100; return {from:S.my.staff.commercial,title:'A global brand calls',body:'A multinational wants to change our home kit colours for its own branding — and pay '+money(c.v)+'/wk for three seasons.',choices:[{t:'Accept',tip:'Big money; traditionalists and the Trust will never forgive it'},{t:'Accept, but keep the colours',tip:'Half the money'},{t:'Refuse',tip:'Fans +3'}],def:2}; },
   fx:(i,c)=>{ const my=S.my; if(i===0){ my.deals=(my.deals||[]); my.deals.push({wk:c.v,until:S.t+138,n:'Global kit deal'}); fans(-12); idnAdd('commerce',8); idnAdd('community',-10); addPerm(trustP(),-20,'Sold our colours'); addTimeline('The club changed its kit colours for a global sponsor.'); return 'The new kit is unveiled to boos.'; } if(i===1){ my.deals=(my.deals||[]); my.deals.push({wk:Math.round(c.v/2),until:S.t+138,n:'Global partner'}); idnAdd('commerce',4); return 'A compromise: the money, but not the soul.'; } fans(3); return 'Not for sale.'; }},
- councilGift:{w:()=>idv('community')>=45?0.35:0,make:()=>({from:S.my.town.mayor,title:'The council wants to help',body:'Mayor '+pname(mayorP())+': "This club does more for the town than any other institution. The council would like to fund new pitches for your academy and schools programme."',choices:[{t:'Accept gratefully',tip:'Academy facilities improve; the council will want things back'},{t:'Accept, and open the pitches to the public',tip:'Community bonds deepen'}],def:1}),
-  fx:(i)=>{ const my=S.my,c=myClub(); my.org.cond.academy=100; my.org.cond.training=Math.min(100,my.org.cond.training+20); if(c.fac.academy<5&&!my.projects.some(p=>p.fac==='academy')){ const lvl=c.fac.academy+1; my.projects.push({id:uid('pr'),fac:'academy',lvl,left:FAC.academy.wk[lvl],tot:FAC.academy.wk[lvl],cost:0,paid:0}); } if(i===0){ oweFav(my.town.mayor,1,'the council\'s pitches'); return 'Work begins on the new academy pitches.'; } const L=my.org.links; L.schools=clamp(L.schools+10,0,100); L.grass=clamp(L.grass+10,0,100); idnAdd('community',5); addMem(mayorP(),10,'Opened the pitches to the town'); return 'The pitches will belong to the whole town.'; }},
+ councilGift:{w:()=>idv('community')>=45&&academyGiftAffordable()?0.35:0,make:()=>({from:S.my.town.mayor,title:'The council wants to help',body:'Mayor '+pname(mayorP())+': "This club does more for the town than any other institution. The council would like to fund new pitches for your academy and schools programme."',choices:[{t:'Accept gratefully',tip:'Academy facilities improve; the council will want things back'},{t:'Accept, and open the pitches to the public',tip:'Community bonds deepen'}],def:1}),
+  fx:(i)=>{ const my=S.my,c=myClub(); if(!academyGiftAffordable()){return 'Finance declined the offer: the club cannot afford the ongoing upkeep.';} my.org.cond.academy=100; my.org.cond.training=Math.min(100,my.org.cond.training+20); if(c.fac.academy<5&&!my.projects.some(p=>p.fac==='academy')){ const lvl=c.fac.academy+1; my.projects.push({id:uid('pr'),fac:'academy',lvl,left:FAC.academy.wk[lvl],tot:FAC.academy.wk[lvl],cost:0,paid:0}); } if(i===0){ oweFav(my.town.mayor,1,'the council\'s pitches'); return 'Work begins on the new academy pitches.'; } const L=my.org.links; L.schools=clamp(L.schools+10,0,100); L.grass=clamp(L.grass+10,0,100); idnAdd('community',5); addMem(mayorP(),10,'Opened the pitches to the town'); return 'The pitches will belong to the whole town.'; }},
  newDirection:{make:c=>{ const p=owner(); const t=topIdentity()[0]; if(!t) return null; c.k=t; return {from:my_board0(),title:'Keep the club\'s tradition?',body:'For years the club has been '+IDN[t].adj+'. Supporters and staff want to know whether '+pname(p)+' will continue that way.',choices:[{t:'"We stay who we are."',tip:'Legitimacy up; the tradition deepens'},{t:'"A new era starts now."',tip:'The old identity fades fast; some staff and fans resent it'}],def:0}; },
   fx:(i,c)=>{ const my=S.my; if(i===0){ my.legit=clamp((my.legit||60)+10,0,100); idnAdd(c.k,5); return 'Continuity.'; } my.idn[c.k]=Math.round(my.idn[c.k]*0.6); fans(-5); for(const r of roles()){ const s=staff(r); if(s&&PHIL_ID[r]&&PHIL_ID[r][c.k]===s.phil) addMem(s,-8,'The new chairman abandoned what we built'); } return 'A clean break with the past.'; }}
 });
@@ -6881,6 +6881,11 @@ function boardInstitutionalShift(p){return boardDeliveryShift(p.amb,boardDeliver
  const overview=dpOverview;dpOverview=function(k){const base=overview(k),v=boardDeliveryEvidence()[k];if(!v)return base;return dpPanel('Board assessment','<div class="ro-grid">'+dpMetric('Mandate indicators met',v.score+'%')+dpMetric('Evidence','3 reviews')+'</div><div class="small dim">Board members weigh this evidence according to their interests. It does not automatically dismiss staff.</div>')+base;};
 })();
 
+function academyGiftAffordable(){
+ const c=myClub(),m=S.my,lvl=c.fac.academy+1;if(lvl>FAC.academy.max||m.projects.some(p=>p.fac==='academy'))return false;
+ const added=FAC.academy.cost[lvl]*.0022*m.mods.upkeep*clamp(1-(skillOf('finance')-6)*.025,.65,1.15)*(m.org?(1-pw('finance','Accountant')*.06)*opsUpkeepMul():1);
+ const r=financeRisk();return r.net>=added&&m.cash>=r.reserve;
+}
 </script>
 </body>
 </html>

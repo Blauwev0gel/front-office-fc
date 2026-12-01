@@ -1409,7 +1409,7 @@ function staffWeekly(){
     const active=my.plans.filter(p=>p.dept===r&&p.st==='active').length;
     if(deptBusy(r)>=deptCapacity(r)) continue;
     if(!chance(0.05+s.skill*0.004+(s.traits.includes('Diligent')?0.03:0))) continue;
-    const opts=PLANS[r].filter(p=>(!my.done[p.k]||p.rep)&&(!p.req||p.req())&&!my.plans.some(x=>x.k===p.k&&x.st==='active')&&!my.inbox.some(m=>!m.done&&m.tpl==='plan'&&m.ctx.k===p.k));
+    const opts=PLANS[r].filter(p=>(!my.done[p.k]||p.rep)&&(!p.req||p.req())&&!my.plans.some(x=>x.k===p.k&&x.st==='active')&&!my.inbox.some(m=>!m.done&&m.tpl==='plan'&&m.ctx.k===p.k)&&!situationProjectDeferred(r,p.k));
     const affordable=opts.filter(p=>planCost(p)<=projectAvailable());if(!affordable.length){if(opts.length)departmentWish(r,opts);continue;}
     const P=governancePlan(r,affordable), cost=planCost(P);
     const disc=Math.min(Math.max(5000,my.cash*0.05),projectAvailable())*(1+govLinkEffect('investment')*0.25);
@@ -2566,7 +2566,7 @@ function showMenu(){
   <h4>Load</h4>${slots.map(s=>`<button class="choice" data-a="loadSlot" data-x="${s.i}" ${s.info==='empty'?'disabled':''}><b>Slot ${s.i}</b><span>${esc(s.info)}</span></button>`).join('')}<button class="choice" data-a="loadSlot" data-x="auto"><b>Autosave</b><span>Saved every week</span></button>
   <h4>File</h4><div class="ctl"><button class="btn sm" data-a="exportSave">Export save file</button><label class="btn sm">Import<input type="file" id="impf" accept=".json" hidden></label></div>
   <h4>Settings</h4><div class="ctl"><button class="btn sm ${S.opt.quick?'':'on'}" data-a="optQuick" data-x="0">Watch matches</button><button class="btn sm ${S.opt.quick?'on':''}" data-a="optQuick" data-x="1">Results only</button></div>
-  <h4>Game · UX 05</h4><div class="ctl"><button class="btn sm" data-a="help">How to play</button><button class="btn sm ghost" data-a="newGame">New game</button></div></div>`);
+  <h4>Game · UX 06.1</h4><div class="ctl"><button class="btn sm" data-a="help">How to play</button><button class="btn sm ghost" data-a="newGame">New game</button></div></div>`);
   const f=$('#impf'); if(f) f.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>{ try{ loadState(JSON.parse(rd.result)); closeModal(); toast('Save imported.'); }catch(err){ toast('Could not read that file.'); } }; rd.readAsText(file); };
 }
 function saveLabel(){ return myClub().name+' · '+seasonLabel(S.year)+' wk '+S.week+' · '+DIVN[myClub().div]; }
@@ -4570,7 +4570,7 @@ function vOrgHome(){
   const my=S.my;
   const room=my.log.slice(0,8).map(l=>{ const s=my.staff[l.dept]&&S.P[my.staff[l.dept]]; return `<div class="log">${s?face(s,20):'<span class="ph sm"></span>'}<div><span class="tag t-${l.dept}">${esc(DEPTN[l.dept]||'')}</span> ${esc(l.txt)} <span class="dim small">wk ${l.w}</span></div></div>`; }).join('');
   if(UI.departmentPage&&orgKeys().includes(UI.departmentPage))return departmentPageHTML(UI.departmentPage);
-  return '<div class="small dim" style="text-align:right">WORKSPACES · UX 05</div>'+(room?`<details class="panel fold"><summary><h3>THE STAFF ROOM<span class="h3x">latest ${Math.min(8,my.log.length)}</span></h3></summary>${room}</details>`:'')+vStaff();
+  return '<div class="small dim" style="text-align:right">WORKSPACES · UX 06.1</div>'+(room?`<details class="panel fold"><summary><h3>THE STAFF ROOM<span class="h3x">latest ${Math.min(8,my.log.length)}</span></h3></summary>${room}</details>`:'')+vStaff();
 }
 
 /* ---------- HOME: football first, then what needs you, then the season, then your moves ---------- */
@@ -6010,7 +6010,7 @@ function dpContent(k,t){
 }
 function departmentPageHTML(k){
  const t=dpTab(k),D=DD(k),d=OD(k),head=staff(k),tabs=DP_TABS[k]||DP_TABS.ceo;
- return '<div class="dp-workspace"><div class="dp-breadcrumb"><button class="btn sm ghost" data-a="departmentBack">‹ Organisation</button><select aria-label="Department" data-a="departmentSwitch">'+orgKeys().map(v=>'<option value="'+v+'" '+(v===k?'selected':'')+'>'+esc(DD(v).n)+'</option>').join('')+'</select></div><div class="dp-header"><div><small>CLUB / ORGANISATION · UX 05</small><h2>'+esc(k==='dof'?'Recruitment Office':D.n)+'</h2><div class="small dim">'+esc(d?ORGLV[d.lvl]:'Executive')+' · '+money(deptCost(k))+'/wk</div></div>'+(head?face(head,44):'')+'</div><div class="subtabs dp-tabs">'+tabs.map(([v,n])=>'<button class="'+(v===t?'on':'')+'" data-a="departmentTab" data-x="'+v+'" aria-pressed="'+(v===t)+'">'+esc(n)+'</button>').join('')+'</div><div class="dp-content">'+dpContent(k,t)+'</div></div>';
+ return '<div class="dp-workspace"><div class="dp-breadcrumb"><button class="btn sm ghost" data-a="departmentBack">‹ Organisation</button><select aria-label="Department" data-a="departmentSwitch">'+orgKeys().map(v=>'<option value="'+v+'" '+(v===k?'selected':'')+'>'+esc(DD(v).n)+'</option>').join('')+'</select></div><div class="dp-header"><div><small>CLUB / ORGANISATION · UX 06.1</small><h2>'+esc(k==='dof'?'Recruitment Office':D.n)+'</h2><div class="small dim">'+esc(d?ORGLV[d.lvl]:'Executive')+' · '+money(deptCost(k))+'/wk</div></div>'+(head?face(head,44):'')+'</div><div class="subtabs dp-tabs">'+tabs.map(([v,n])=>'<button class="'+(v===t?'on':'')+'" data-a="departmentTab" data-x="'+v+'" aria-pressed="'+(v===t)+'">'+esc(n)+'</button>').join('')+'</div><div class="dp-content">'+dpContent(k,t)+'</div></div>';
 }
 function showDepartmentPage(k,reset=false){if(!orgKeys().includes(k))return;const changed=UI.departmentPage!==k||UI.tab!=='club';UI.departmentPage=k;UI.dept=k;UI.tab='club';UI.sub.club='staff';if(changed||reset)UI.departmentTab='overview';closeModal();if(changed||reset)window.scrollTo(0,0);render();}
 showDept=function(k){showDepartmentPage(k);};
@@ -6118,7 +6118,7 @@ ACT.medicalPolicyCard=d=>{if(!S.my.man.medical||!Object.hasOwn(MANDATES.medical.
 (function(){const prev=develop;develop=function(){const res=prev();if(S.week%4===0){const m=S.my,ps=squadPlayers(myClub());m.firstTeamProgress=m.firstTeamProgress||{};const ids=new Set(ps.map(p=>p.id));for(const id of Object.keys(m.firstTeamProgress))if(!ids.has(id))delete m.firstTeamProgress[id];for(const p of ps){const h=m.firstTeamProgress[p.id]||(m.firstTeamProgress[p.id]=[]);if(h.at(-1)?.t!==S.t)h.push({t:S.t,ab:Math.round(p.ab)});if(h.length>12)h.shift();}}return res;};})();
 (function(){const prev=medicalWeekly;medicalWeekly=function(){const ps=squadPlayers(myClub()),m=S.my;m.medicalHistory=m.medicalHistory||[];if(m.medicalHistory.at(-1)?.t!==S.t)m.medicalHistory.push({t:S.t,year:S.year,week:S.week,injured:ps.filter(p=>p.inj>0).length});if(m.medicalHistory.length>52)m.medicalHistory.shift();return prev();};})();
 
-/* UX 05 project catalogue: donor initiatives, existing UX budget and governance remain authoritative. */
+/* UX 06.1 project catalogue: donor initiatives, existing UX budget and governance remain authoritative. */
 /* D05.3: bounded, one-off development projects using existing engine effects. */
 const DEVELOPMENT_PROJECTS={"manager":[["trainingreview","Training review",0,2,"str",0.15],["recoveryroutine","Recovery routines",500,3,"inj",0.98],["coachclinic","Coaching clinic",2000,5,"str",0.25,"trainingreview"],["performanceunit","Performance unit",35000,16,"str",0.8,"analysis"]],"dof":[["localcontacts","Local scouting contacts",500,3,"scout",0.4],["trialnetwork","Non-league trial network",1000,4,"scout",0.5,"localcontacts"],["regionaldesk","Regional recruitment desk",4000,8,"scout",0.8],["internationaldesk","International recruitment desk",45000,20,"scout",1.5,"datadept"]],"youth":[["talentday","Local talent day",500,2,"youthQ",0.4],["coachmentors","Volunteer youth coach mentoring",0,3,"youthQ",0.3],["schoollinks","School partnerships",1500,5,"youthQ",0.6,"talentday"],["academycentre","Academy development centre",75000,30,"youthQ",2,"hostel"]],"commercial":[["businessnight","Local business evening",500,2,"sponX",100],["merchstall","Volunteer merchandise stall",1000,3,"merch",1.025],["membership","Membership relaunch",3500,6,"att",1.025],["hospitalitynetwork","Corporate sales network",35000,16,"hosp",1.1,"boxes"]],"finance":[["ledgerreview","Internal ledger review",0,2,"upkeep",0.99],["supplierreview","Supplier tender",500,3,"upkeep",0.985],["cashforecast","Cash forecasting system",2000,5,"upkeep",0.98,"ledgerreview"],["financeplatform","Finance systems overhaul",15000,12,"upkeep",0.96,"audit"]],"medical":[["injuryprotocol","Injury prevention protocol",0,2,"inj",0.98],["firstaid","First aid training",500,3,"inj",0.99],["physiopartner","Local physiotherapy partnership",3000,6,"rehab",0.04],["rehabcentre","Rehabilitation centre",40000,20,"rehab",0.1,"rehab"]],"ops":[["volunteerworks","Volunteer maintenance day",500,2,"upkeep",0.99],["pitchreview","Pitch maintenance review",0,3,"pitch",0.05],["pitchrepair","Training pitch restoration",5000,8,"pitch",0.15,"pitchreview"],["trainingcomplex","Training complex improvements",100000,40,"pitch",0.3,"drainage"]],"community":[["volunteers","Volunteer recruitment",0,3,"fans",2],["communityday","Community open day",500,2,"fans",2],["grassroots","Grassroots partnerships",2000,6,"council",3],["communitycentre","Community outreach centre",50000,24,"council",8,"grassroots"]]};
 const DEV_EFFECTS={str:'Training performance',inj:'Injury risk reduction',scout:'Scouting quality',youthQ:'Youth intake quality',sponX:'Sponsor income',merch:'Merchandise income',att:'Attendance',hosp:'Hospitality income',upkeep:'Operating cost reduction',rehab:'Recovery speed',pitch:'Pitch quality',fans:'Supporter relations',council:'Council relations'};
@@ -6170,6 +6170,82 @@ function boardProjectRoadmap(k){
  const detail=eligible.map(p=>'<div class="row"><div class="grow"><b>'+esc(p.n)+'</b><div class="small dim">'+esc(p.d)+' · '+p.wk+' wk</div></div><b>'+money(planCost(p))+'</b></div>').join('');
  return dpPanel('Department initiatives','<div class="ro-grid">'+dpMetric('Active',active.length)+dpMetric('Completed',done.length)+dpMetric('Eligible',eligible.length)+dpMetric('Uncommitted club funds',money(projectAvailable()))+'</div>'+(wish?'<div class="bd-next"><small>HEAD’S WISHLIST</small><b>'+esc(wish.n)+'</b><div class="small">'+money(planCost(wish))+' · '+esc(wish.d)+'</div></div>':'')+(detail?'<details class="fold"><summary class="small">Available development projects · '+eligible.length+'</summary>'+detail+'</details>':'')+'<div class="small dim">Staff propose and execute initiatives within their mandate and financial authority.</div>');
 }
+
+/* UX 06.1 — Situation registry and evidence-led chairman correspondence.
+ * Reuses existing mandates, opinions, threads, governance and finance; no parallel simulation.
+ * Render paths do not mutate the registry or draw randomness. */
+function situationState(){const m=S.my;return m.situationState||(m.situationState={records:{},projectDeferrals:{},serial:0});}
+function situationProjectDeferred(r,k){const q=S.my.situationState?.projectDeferrals?.[r+':'+k];return !!q&&q.until>S.t&&q.head===staff(r)?.id;}
+function situationSignals(){
+ const m=S.my,c=myClub(),ps=squadPlayers(c),out=[],g=m.org,manager=staff('manager'),dof=staff('dof'),youth=staff('youth'),med=staff('medical'),com=staff('commercial');
+ const add=(kind,dept,actors,title,evidence,severity,extra={})=>{if(actors.some(p=>!p?.alive))return;out.push({kind,dept,actors:actors.map(p=>p.id),title,evidence,severity,...extra});};
+ const form=c.form.slice(-5),loss=form.filter(x=>x==='L').length,pos=leaguePos(c.id),target=mandateLeagueTarget();
+ if(manager&&form.length>=5&&loss>=3&&pos>target)add('results','manager',[manager],'Sporting direction under pressure','Last five: '+form.join(' ')+' · league position '+pos+' against target '+target+'.',loss===5?85:65);
+ if(manager&&dof&&govRel('recruitment').score<=-12)add('recruitment','dof',[dof,manager],'Recruitment relationship deteriorating','Working relationship '+Math.round(govRel('recruitment').score)+' · chairman recruitment focus: '+(m.man.dof.focus||'—')+' · manager objective: '+m.man.manager.obj+'.',govRel('recruitment').score<=-28?85:65,{link:'recruitment'});
+ const graduates=ps.filter(p=>p.yth&&age(p)<=23&&!p.loan&&p.inj<=0),unused=graduates.filter(p=>(p.sApps||0)<=1);
+ if(manager&&youth&&S.week>=10&&graduates.length>=2&&unused.length>=2&&m.man.manager.obj!=='youth')add('pathway','youth',[youth,manager],'Academy pathway in question',unused.length+' of '+graduates.length+' fit young academy-origin first-team players have at most one season appearance: '+unused.slice(0,4).map(p=>pname(p)+' ('+(p.sApps||0)+' apps)').join(', ')+'.',unused.length>=4?80:65,{link:'pathway'});
+ const injured=ps.filter(p=>p.inj>0);
+ if(manager&&med&&ps.length>=14&&injured.length>=Math.max(4,Math.ceil(ps.length*.22)))add('availability','medical',[med,manager],'Selection options are narrowing',injured.length+' of '+ps.length+' first-team players injured; '+injured.filter(p=>p.inj>=3).length+' expected out for at least three weeks.',injured.length>=Math.ceil(ps.length*.35)?85:65,{link:'availability'});
+ const trust=S.P[m.town.trust];
+ if(com&&trust&&m.man.commercial.tix==='premium'&&m.sh.fans<47)add('supporters','commercial',[com,trust],'Supporter confidence under strain','Supporter approval '+Math.round(m.sh.fans)+'%; premium ticket policy remains in force.',m.sh.fans<33?85:65);
+ for(const r of roles()){const p=staff(r);if(p&&opinion(p)<=-25)add('retention',r,[p],'Confidence in the chairman is weakening',pname(p)+' has an opinion of '+opinion(p)+'; contract remaining '+p.con+' season(s).',opinion(p)<=-50||p.con<=1?85:65);}
+ return out;
+}
+function situationKey(s){return s.kind+':'+s.actors.join(':');}
+function situationNote(s,title,body,category='Report',pri=2){const m={id:uid('m'),kind:'info',from:s.actors[0]||null,dept:s.dept,title,body,t:S.t,y:S.year,w:S.week,read:false,done:true,pri,category,situation:s.id};pushInbox(m);return m;}
+function situationChoiceSet(s){
+ const a=S.P[s.actors[0]],b=S.P[s.actors[1]],an=pname(a),bn=pname(b);
+ if(s.kind==='results')return [{t:'Publicly back '+an,tip:'Show confidence; results will still determine the next review.'},{t:'Request a performance review',tip:'Set a four-week review; no automatic dismissal.'},{t:'Leave the manager to work',tip:'No immediate intervention.'}];
+ if(s.kind==='pathway')return [{t:'Reaffirm the youth pathway',tip:'Change first-team objective to youth; manager may disagree.'},{t:'Back the current first-team objective',tip:'Support the manager; academy may feel overlooked.'},{t:'Request a joint working agreement',tip:'Improve coordination without choosing the team.'},{t:'Leave the departments to work',tip:'Current objectives remain.'}];
+ if(s.kind==='recruitment'||s.kind==='availability')return [{t:'Back '+an,tip:'Support the reporting head; the other head may resent this.'},{t:'Back '+bn,tip:'Support the other department; the reporting head may resent this.'},{t:'Request a joint working agreement',tip:'Temporary coordination; underlying policy can still conflict.'},{t:'Leave the departments to work',tip:'Existing authority remains.'}];
+ if(s.kind==='supporters')return [{t:'Move to balanced ticket prices',tip:'Only if ticket policy is unlocked; lower price policy.'},{t:'Keep the current commercial policy',tip:'Support commercial direction; supporter representative may object.'},{t:'Monitor supporter confidence',tip:'Review in four weeks without a policy change.'}];
+ return [{t:'Reaffirm your confidence in '+an,tip:'Relationship improves modestly; no salary or contract promise.'},{t:'Maintain professional distance',tip:'No intervention or promise.'}];
+}
+EV.situationDecision={
+ make:ctx=>{const s=S.my.situationState?.records[ctx.key];if(!s||s.id!==ctx.id)return null;const opts=situationChoiceSet(s);return {from:s.actors[0],dept:s.dept,title:s.title,body:s.evidence+' This is a chairman-level review; department heads retain operational authority.',choices:opts,def:opts.length-1,exp:3,pri:3};},
+ fx:(i,ctx)=>{
+  const s=S.my.situationState?.records[ctx.key];if(!s||s.id!==ctx.id||s.phase==='resolved')return 'The matter is no longer active.';
+  const live=situationSignals().find(x=>situationKey(x)===ctx.key);if(!live)return 'The underlying circumstances have changed; no action taken.';
+  const a=S.P[s.actors[0]],b=S.P[s.actors[1]],m=S.my,opts=situationChoiceSet(s);if(!opts[i])return 'No action taken.';
+  let result='Existing policy and authority remain unchanged.';
+  if(s.kind==='results'){if(i===0){addMem(a,6,'Chairman backed me during poor form');result='The manager has your public support.';wire(2,'Chairman backs '+pname(a),'The club will review sporting performance in four weeks.');}else if(i===1){addMem(a,a.traits.includes('Proud')?-3:0,'Performance review requested');result='A four-week performance review is scheduled.';}}
+  else if(s.kind==='supporters'){if(i===0){if(m.tixLock>S.t)result='Ticket prices are locked; no change was made.';else{m.man.commercial.tix='balanced';addMem(b,5,'Chairman listened on ticket pricing');result='Balanced ticket policy adopted.';}}else if(i===1){addMem(a,5,'Commercial policy backed');addMem(b,-6,'Supporter concerns overruled');result='Premium pricing remains in force.';}}
+  else if(s.kind==='retention'){if(i===0){addMem(a,6,'Chairman expressed confidence');result='Confidence reaffirmed; existing employment terms remain.';}}
+  else if(s.link){
+   const l=GOV_LINKS[s.link];m.govRelations=m.govRelations||{};const q=m.govRelations[s.link]||(m.govRelations[s.link]={score:0,trend:0,last:0,heads:[staff(l.a)?.id,staff(l.b)?.id]});
+   if(s.kind==='pathway'&&i===0){m.man.manager.obj='youth';addMem(a,7,'Youth pathway reaffirmed');if(b.phil!=='youth')addMem(b,-7,'Objective changed to youth development');result='Youth development is now the first-team objective.';}
+   else if(s.kind==='pathway'&&i===1){addMem(b,6,'First-team objective backed');addMem(a,-6,'Pathway concerns overruled');result='The existing first-team objective remains.';}
+   else if(i===2){q.score=clamp(q.score+(l.signal()<0?8:15),-60,60);q.agreement={mode:'joint',until:S.t+12};addMem(a,2,'Joint working agreement');addMem(b,2,'Joint working agreement');result='A twelve-week working agreement is in place; policy alignment still matters.';}
+   else if(i<2){const win=i===0?a:b,lose=i===0?b:a;addMem(win,6,'Chairman backed my department');addMem(lose,-8,'Chairman overruled my department');q.score=clamp(q.score+8,-60,60);q.agreement={mode:win.id===staff(l.a)?.id?'leadA':'leadB',until:S.t+12};result='Authority clarified in favour of '+pname(win)+'.';}
+  }
+  s.choice=opts[i].t;s.result=result;s.phase='review';s.reviewAt=S.t+4;s.last=S.t;thread('situation_'+s.id,s.title,s.choice+': '+result,s.actors);return result;
+ }
+};
+function situationTick(){
+ const state=situationState(),signals=situationSignals(),active=new Map(signals.map(s=>[situationKey(s),s]));
+ for(const [key,signal] of active){let s=state.records[key];if(!s||s.phase==='resolved'&&S.t-s.last>=8){s=state.records[key]={...signal,id:'sit'+(++state.serial),phase:'observed',first:S.t,last:S.t,streak:0,missing:0};}if(s.phase==='resolved')continue;Object.assign(s,{evidence:signal.evidence,severity:signal.severity,lastSeen:S.t,missing:0,streak:(s.streak||0)+1});}
+ let emitted=false;const records=Object.entries(state.records).sort((a,b)=>b[1].severity-a[1].severity||a[1].first-b[1].first||a[0].localeCompare(b[0]));
+ for(const [key,s] of records){
+  if(s.phase==='resolved')continue;
+  if(!active.has(key)){s.missing=(s.missing||0)+1;if(s.missing>=2&&!emitted){if(s.phase!=='observed'){situationNote(s,'Follow-up: '+s.title,'The original trigger has been absent for two consecutive reviews. The issue is no longer active.','Follow-up');closeThread('situation_'+s.id,'Original trigger has cleared.');emitted=true;}s.phase='resolved';s.last=S.t;}continue;}
+  if(emitted)continue;
+  if(s.phase==='observed'&&s.streak>=2){situationNote(s,s.title,s.evidence+' This has persisted across two weekly reviews.','Report',2);thread('situation_'+s.id,s.title,s.evidence,s.actors);s.phase='reported';s.last=S.t;emitted=true;}
+  else if(s.phase==='reported'&&S.t-s.last>=2&&pendingDecisions().length<5){
+   if(s.link&&pendingDecisions().some(x=>x.tpl==='govDispute'&&x.ctx.link===s.link))continue;
+   if(s.link&&govRel(s.link).agreement?.until>S.t)continue;
+   const msg=queueEvent('situationDecision',{key,id:s.id});if(msg){msg.category='Decision';msg.situation=s.id;s.phase='decision';s.last=S.t;s.message=msg.id;emitted=true;}
+  }else if(s.phase==='decision'&&!pendingDecisions().some(x=>x.id===s.message)){s.phase='review';s.reviewAt=S.t+4;}
+  else if(s.phase==='review'&&S.t>=s.reviewAt){situationNote(s,'Review: '+s.title,s.evidence+' The original concern remains. Existing actions have not yet resolved it.','Follow-up');thread('situation_'+s.id,s.title,'Review: '+s.evidence,s.actors);s.phase='reported';s.last=S.t+4;emitted=true;}
+ }
+ for(const [key,s] of records)if(s.phase==='resolved'&&S.t-s.last>52)delete state.records[key];
+ for(const [key,p] of Object.entries(state.projectDeferrals))if(p.until<=S.t)delete state.projectDeferrals[key];
+}
+(function(){
+ const old=eventsTick;eventsTick=function(){situationTick();return old();};
+ const oldQueue=queueEvent;queueEvent=function(tpl,ctx){if((tpl==='plan'||tpl==='projectExtra')&&situationProjectDeferred(ctx.dept,ctx.k))return null;if(tpl==='govDispute'&&Object.values(S.my.situationState?.records||{}).some(s=>s.link===ctx.link&&s.phase==='decision'))return null;return oldQueue(tpl,ctx);};
+ const oldResolve=resolveMsg;resolveMsg=function(id,idx){const m=S.my.inbox.find(x=>x.id===id),pending=m&&!m.done;const result=oldResolve(id,idx);if(pending&&m.done&&['plan','projectExtra'].includes(m.tpl)&&idx===1){situationState().projectDeferrals[m.ctx.dept+':'+m.ctx.k]={head:staff(m.ctx.dept)?.id,until:S.t+12};}return result;};
+ const oldMigrate=migrate;migrate=function(){oldMigrate();situationState();};
+})();
 
 </script>
 </body>

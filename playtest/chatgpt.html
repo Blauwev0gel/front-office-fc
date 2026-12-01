@@ -1108,7 +1108,7 @@ function squadNeeds(c){
 function findTargets(c,need){
   const my=S.my, focus=dofFocus();
   const budgetLeft=Math.min(my.budget.transfer-my.spentT,Math.max(0,my.cash));
-  const wageRoom=my.budget.wage-playerWages(c);
+  const wageRoom=c.mine?recruitmentPolicy().room:my.budget.wage-playerWages(c);
   const out=[];
   for(const id of S._ids){
     const p=S.PL[id]; if(p.pos!==need.pos) continue; if(p.club===c.id||p.acad) continue; if(S.my.org&&p.club&&!(S.my.org.rep[p.id]&&S.my.org.rep[p.id].conf>=15)) continue;
@@ -1116,7 +1116,7 @@ function findTargets(c,need){
     const est=scoutEst(p); if(est<need.weak+(need.why==='depth'?-4:2)) continue;
     if(!willingToJoin(p,c)) continue;
     const fee=askPrice(p,c); if(fee>budgetLeft) continue; if(planHas('books')&&fee>Math.max(15000,budgetLeft*0.3)) continue;
-    const wage=demandWage(p,c); if(wage>wageRoom) continue;
+    const wage=demandWage(p,c); if(wage>wageRoom||(c.mine&&!recruitmentAllows(wage,fee))) continue;
     const a=age(p); let sc=est-fee/Math.max(20000,budgetLeft)*6;
     if(!p.club&&!(S.my.org&&S.my.org.rep[p.id])) sc-=3;
     if(focus==='potential'){ sc+=a<=23?(scoutPot(p)-est)*0.4:a>28?-6:0; }
@@ -1270,7 +1270,7 @@ function playerSeasonEnd(){
     if(age(p)<=20&&chance(0.25)) p.pot=clamp(p.pot+ri(-6,6),p.ab,99);
   }
   // players who have outgrown cheap deals demand more
-  for(const p of squadPlayers(c)){ const fair=wageFor(p.ab); if(p.con>0&&fair>p.wage*2){ const nw=Math.round(fair*0.85/10)*10; slog('dof','Renegotiated '+p.fn+' '+p.ln+'\'s deal ('+money(p.wage)+' → '+money(nw)+'/wk) — he has outgrown it.'); p.wage=nw; p.con=Math.max(p.con,2); } }
+  for(const p of squadPlayers(c)){ const fair=wageFor(p.ab); if(p.con>0&&fair>p.wage*2){ const nw=Math.round(fair*0.85/10)*10; if(nw-p.wage>recruitmentPolicy().room)continue; slog('dof','Renegotiated '+p.fn+' '+p.ln+'\'s deal ('+money(p.wage)+' → '+money(nw)+'/wk) — he has outgrown it.'); p.wage=nw; p.con=Math.max(p.con,2); } }
   // ambitious AI chairmen chase a dominant club in their division
   const myXI=avg(xiList(pickXI(c)),p=>p.ab);
   for(const cl of Object.values(S.C)){ if(cl.mine) continue; const o=S.P[cl.own]; const base=DIVAB[cl.div]+(cl.rep-(DIVREP[cl.div][0]+DIVREP[cl.div][1])/2)*0.4; cl.chase=0; if(cl.div===c.div&&o&&(o.amb==='glory'||o.amb==='control')&&cl.rep>=DIVREP[cl.div][0]+8&&myXI>base+5) { cl.chase=Math.min(8,(myXI-base)*0.45); } }
@@ -4473,7 +4473,7 @@ Object.assign(EV,{
    if(go){ transferPlayer(p,myClub(),big,c.fee); idnAdd('youth',3); fans(idv('community')>=45?-6:-3); const y=staff('youth'); if(y) trec(y,'Produced '+pname(p)+', sold to '+big.name+' for '+money(c.fee),1); addTimeline('Academy graduate '+pname(p)+' sold to '+big.name+' for '+money(c.fee)+'.'); return pname(p)+' leaves for '+big.name+'.'; }
    p.wage=Math.round(Math.max(p.wage,wageFor(p.ab))*1.3/10)*10; p.con=4; p.mor=Math.min(100,p.mor+(i===1?10:5)); fans(4); phist(p,'Turned down '+big.name+' to stay'); return pname(p)+' stays — on a much better contract.'; }},
  starWantsIn:{w:()=>idv('ambition')>=30&&inWindow(S.week)?0.6:0,make:c=>{ const my=S.my,cl=myClub(); const pool=Object.values(S.C).filter(x=>!x.mine&&x.div<=cl.div).flatMap(x=>squadPlayers(x)).filter(p=>p.pers==='Ambitious'&&p.ab>=divLevel(cl.div)+6&&age(p)<=30); const p=pick(pool); if(!p) return null; c.pid=p.id; c.fee=Math.round(askPrice(p,cl)/1000)*1000; c.wage=Math.round(wageFor(p.ab)*1.4/10)*10; return {from:my.staff.dof,dept:'dof',title:pname(p)+' wants to join',body:'Our reputation for spending has reached '+pname(p)+' ('+age(p)+', '+p.pos+', '+(p.club?S.C[p.club].name:'free')+'). His agent says he would come — for '+money(c.wage)+'/wk and a fee of '+money(c.fee)+'. It would blow the wage structure apart.',choices:[{t:'Make it happen',tip:'Still subject to the transfer budget'},{t:'Not at those wages',tip:''}],def:1,exp:2}; },
-  fx:(i,c)=>{ const p=S.PL[c.pid]; if(i===1||!p) return 'Declined.'; const r=chairmanSigning(p); if(r.ok){ p.wage=c.wage; for(const q of squadPlayers(myClub())) if(q!==p&&q.ab>=p.ab-8) q.mor=Math.max(10,q.mor-6); idnAdd('ambition',4); } return r.txt; }},
+  fx:(i,c)=>{ const p=S.PL[c.pid]; if(i===1||!p) return 'Declined.'; if(!recruitmentAllows(c.wage,askPrice(p,myClub())))return 'Finance withheld clearance.'; const r=doChairmanDeal(p,{pid:p.id,fee:askPrice(p,myClub()),wage:c.wage,est:scoutEst(p)}); if(r.ok){ for(const q of squadPlayers(myClub())) if(q!==p&&q.ab>=p.ab-8) q.mor=Math.max(10,q.mor-6); idnAdd('ambition',4); } return r.txt; }},
  hoarding:{w:()=>idv('prudence')>=45&&S.my.cash>projectedRevenueWeek()*60?0.5:0,make:()=>({from:S.my.town.trust,title:'"Spend the money!"',body:'With '+money(S.my.cash)+' in the bank, supporters are asking why the club is not investing. The Trust has a banner ready: "WE ARE A FOOTBALL CLUB, NOT A BANK".',choices:[{t:'Raise the transfer budget by a third',tip:'Fans happy; prudence questioned'},{t:'Explain the long-term plan',tip:'Charisma check'},{t:'Ignore them',tip:'Fans −5'}],def:1}),
   fx:(i)=>{ const my=S.my; if(i===0){ my.budget.transfer=Math.round(my.budget.transfer*1.33/5000)*5000+Math.round(my.cash*0.1/5000)*5000; fans(6); idnAdd('ambition',3); return 'The budget is up.'; } if(i===1&&chaCheck(0.5)){ fans(3); idnAdd('prudence',2); return 'The fans grudgingly accept the plan.'; } fans(-5); return 'The banner went up at the next home game.'; }},
  brandOffer:{w:()=>idv('commerce')>=30?0.4:0,make:c=>{ const cl=myClub(); c.v=Math.round((5000+cl.rep*cl.rep*2)*DIVMULT[cl.div]/100)*100; return {from:S.my.staff.commercial,title:'A global brand calls',body:'A multinational wants to change our home kit colours for its own branding — and pay '+money(c.v)+'/wk for three seasons.',choices:[{t:'Accept',tip:'Big money; traditionalists and the Trust will never forgive it'},{t:'Accept, but keep the colours',tip:'Half the money'},{t:'Refuse',tip:'Fans +3'}],def:2}; },
@@ -6728,6 +6728,33 @@ function divisionTransitionTick(){
  autosave();};
  const health=financeHealth;financeHealth=function(){health();divisionTransitionTick();};
  const overview=dpOverview;dpOverview=function(k){const base=overview(k),q=S.my.divisionTransition;if(!q||!['finance','dof','manager'].includes(k))return base;return dpPanel('Division transition','<div class="ro-brief">'+esc(DIVN[q.from])+' → '+esc(DIVN[q.to])+'</div><div class="ro-grid">'+dpMetric('Revenue change / wk',money(q.after.revenue-q.before.revenue))+dpMetric('Review',q.closed?'Completed':Math.max(0,8-(S.t-q.start))+' weeks')+'</div>')+base;};
+})();
+
+/* UX 06.8.2 — Finance / Recruitment operating envelope.
+   Board budget remains authoritative; recurring income sets a second, live ceiling. */
+function recruitmentEnvelope(input){
+ const {payroll,budget,net,revenue,cash,reserve,level}=input;
+ const stressed=['pressure','distress','administration'].includes(level);
+ const buffer=Math.max(0,Math.ceil(revenue*.05));
+ const room=Math.max(0,Math.floor(Math.min(budget-payroll,net-buffer)));
+ const feeRoom=Math.max(0,Math.floor(cash-reserve));
+ return {room,feeRoom,ceiling:payroll+room,buffer,mode:stressed?'recovery':room===0?'freeze':'controlled'};
+}
+function recruitmentPolicy(){
+ const r=financeRisk(),m=S.my;
+ return recruitmentEnvelope({payroll:playerWages(myClub()),budget:m.budget.wage,net:r.net,revenue:projectedRevenueWeek(),cash:m.cash,reserve:r.reserve,level:r.level});
+}
+function recruitmentAllows(wage,fee=0){
+ const p=recruitmentPolicy(),m=S.my;
+ return Number.isFinite(wage)&&wage>=0&&Number.isFinite(fee)&&fee>=0&&wage<=p.room&&fee<=Math.min(p.feeRoom,Math.max(0,m.budget.transfer-m.spentT))&&m.cash-fee-wage*4>=financeRisk().reserve;
+}
+(function(){
+ const sign=attemptSign;attemptSign=function(t){
+ if(!recruitmentAllows(t.wage,t.fee)){slog('dof','Finance withheld clearance: recurring wage or reserve headroom is insufficient.');return false;}
+ return sign(t);};
+ const overview=dpOverview;dpOverview=function(k){const base=overview(k);if(!['finance','dof'].includes(k))return base;const p=recruitmentPolicy();return dpPanel('Recruitment operating envelope','<div class="ro-grid">'+dpMetric('Policy',p.mode)+dpMetric('New wages / wk',money(p.room))+dpMetric('Cash above reserve',money(p.feeRoom))+dpMetric('Recurring safety margin',money(p.buffer))+'</div><div class="small dim">Board budget remains in force. Existing contracts are not reduced. Finance recalculates headroom as income and costs change.</div>')+base;};
+ const raise=EV.raise.fx;EV.raise.fx=function(i,c){const p=S.PL[c.pid];if(!p||p.club!==S.my.club)return 'The request is no longer relevant.';const delta=i===0?c.amt:i===2?Math.round(c.amt/2/10)*10:0;if(delta>0&&delta>recruitmentPolicy().room)return raise(1,c)+' Finance could not authorise the increase.';return raise(i,c);};
+ for(const key of ['distressed','feederTalent']){const take=OPP[key].take;OPP[key].take=function(c){const p=S.PL[c.pid];if(!p||p.club===S.my.club)return 'The deal is no longer available.';const wage=key==='distressed'?c.wage:Math.max(80,Math.round(wageFor(p.ab)*.7/10)*10);if(!recruitmentAllows(wage,c.fee))return 'Finance withheld clearance; no money was spent.';const result=take(c);if(p.club===S.my.club)S.my.spentT+=c.fee;return result;};}
 })();
 
 </script>

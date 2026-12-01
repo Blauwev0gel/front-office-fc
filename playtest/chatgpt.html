@@ -1963,7 +1963,7 @@ function agmBudgetSuggestion(){
 }
 function agmConfidence(){
   const my=S.my; let yes=myShare(); const rows=[];
-  for(const id in my.shares){ if(id===my.owner) continue; const p=S.P[id]; if(!p) continue; let s=opinion(p)+10; if(p.amb==='control') s-=25; s+=intrigueConfidenceShift(p); if(my.hooks.includes(id)) s+=100; const y=s>=0; if(y) yes+=my.shares[id]; rows.push({id,sh:my.shares[id],yes:y}); }
+  for(const id in my.shares){ if(id===my.owner) continue; const p=S.P[id]; if(!p) continue; let s=opinion(p)+10; if(p.amb==='control') s-=25; s+=intrigueConfidenceShift(p)+boardInstitutionalShift(p); if(my.hooks.includes(id)) s+=100; const y=s>=0; if(y) yes+=my.shares[id]; rows.push({id,sh:my.shares[id],yes:y}); }
   return {yes,pass:yes>50,rows};
 }
 function finishAGM(ch){
@@ -5705,7 +5705,7 @@ function governancePlan(r,options){
  staffWeekly=function(){const result=old();if(!S.my.org||S.week%4!==0)return result;
  const m=S.my,o=m.org,c=myClub();m.governanceHistory=m.governanceHistory||{};
  const metrics={manager:[['Squad cohesion',c.coh,65],['League position',leaguePos(c.id),mandateLeagueTarget(),true]],dof:[['Scouting reports',Object.keys(o.rep).length,Math.min(120,12+emps('dof','Scout').length*18)]],youth:[['Academy players',acadPlayers().length,groupsOn().length?Math.min(24,groupsOn().reduce((n,g)=>n+g.size,0)):0]],medical:[['Injury weeks per week',(o.kpi.injWk||0)/Math.max(1,S.week),m.man.medical?.focus==='prevention'?1.4:1.6,true]],commercial:[['Sponsor pipeline',o.pipe.length,2]],finance:[['Projected weekly balance',projectedWeekly(),0]],ops:[['Facility condition',avg(Object.keys(FAC).filter(f=>c.fac[f]>0),f=>o.cond[f]),m.man.ops?.focus==='maintain'?80:65]],community:[['School links',o.links.schools,20]]};
- for(const k of Object.keys(metrics)){if(!OD(k)?.lvl)continue;const rows=m.governanceHistory[k]||(m.governanceHistory[k]=[]);rows.push({year:S.year,week:S.week,metrics:metrics[k].map(([name,value,target,lower])=>({name,value:Math.round(value*10)/10,target,met:lower?value<=target:value>=target}))});if(rows.length>52)rows.shift();}
+ for(const k of Object.keys(metrics)){if(!OD(k)?.lvl)continue;const rows=m.governanceHistory[k]||(m.governanceHistory[k]=[]);rows.push({year:S.year,week:S.week,head:staff(k)?.id||null,metrics:metrics[k].map(([name,value,target,lower])=>({name,value:Math.round(value*10)/10,target,met:lower?value<=target:value>=target}))});if(rows.length>52)rows.shift();}
  if(staff('manager')&&staff('medical')&&(o.kpi.injWk||0)>S.week*1.6&&c.coh<65)dlog('manager','Medical and coaching staff are reviewing availability and training priorities.');
  if(staff('dof')&&staff('youth')&&m.man.manager?.obj==='youth'&&acadPlayers().length<8)dlog('dof','Academy pathway is thin; recruitment and youth staff need to coordinate.');
  return result;};
@@ -6841,6 +6841,44 @@ function commercialLeadScore(it,mode){
 GOV_LINKS.commercialFinance={a:'finance',b:'commercial',n:'Commercial resilience',effect:'Partner retention and pipeline priorities',signal:()=>{const p=commercialOutlook();return p.net<0&&p.atRisk>0&&p.mode==='mandate'?-2:p.net<0&&p.mode==='cashflow'?1:0;}};
 (function(){
  const overview=dpOverview;dpOverview=function(k){const base=overview(k);if(!['finance','commercial'].includes(k)||!S.my.org)return base;const p=commercialOutlook();return dpPanel('Commercial priorities','<div class="ro-grid">'+dpMetric('Operating focus',p.mode)+dpMetric('Partner revenue / wk',money(p.secured))+dpMetric('Renewals next 12 weeks',p.expiring)+dpMetric('Income at risk / wk',money(p.atRisk))+'</div><div class="small dim">Existing sponsorship and ticket mandates remain in force. Under pressure, delegated commercial staff prioritise renewals and advanced opportunities. Unsigned deals are not booked as income.</div>')+base;};
+})();
+
+/* UX 06.8.6 — board confidence in institutional delivery.
+   Review existing department evidence, never create voting rights. */
+const BOARD_DEPT_WEIGHTS={glory:{manager:3,dof:2,medical:2,youth:1},profit:{finance:4,commercial:3,ops:1},community:{community:3,youth:3,commercial:1},control:{finance:1,manager:1,dof:1,ops:1}};
+function departmentDelivery(rows){
+ if(!rows.length)return null;
+ const rates=rows.map(r=>r.metrics.filter(x=>Number.isFinite(x.value)&&Number.isFinite(x.target))).filter(x=>x.length).map(x=>x.filter(m=>m.met).length/x.length);
+ if(rates.length<3)return null;
+ return Math.round(100*rates.reduce((a,b)=>a+b,0)/rates.length);
+}
+function boardDeliveryShift(amb,review){
+ const weights=BOARD_DEPT_WEIGHTS[amb]||BOARD_DEPT_WEIGHTS.control;
+ let sum=0,total=0;
+ for(const [k,w] of Object.entries(weights)){const score=review[k]?.score;if(!Number.isFinite(score))continue;sum+=(score-50)*w;total+=w;}
+ return total?Math.max(-8,Math.min(8,Math.round(sum/total*.16))):0;
+}
+function institutionalBoardReview(){
+ const m=S.my;if(!m.org||S.week%4!==0)return;
+ const q=m.boardDelivery||(m.boardDelivery={last:null,departments:{}});
+ if(q.last===S.t)return;q.last=S.t;
+ for(const [k,rows] of Object.entries(m.governanceHistory||{})){
+ const p=staff(k);if(!p?.alive||!OD(k)?.lvl){delete q.departments[k];continue;}
+ const recent=rows.filter(x=>x.head===p.id).slice(-3),score=departmentDelivery(recent);
+ if(score===null){delete q.departments[k];continue;}
+ q.departments[k]={head:p.id,score,year:S.year,week:S.week};
+ }
+ for(const k of Object.keys(q.departments))if(!staff(k)?.alive||staff(k).id!==q.departments[k].head||!OD(k)?.lvl)delete q.departments[k];
+}
+function boardDeliveryEvidence(){
+ const out={};for(const [k,v] of Object.entries(S.my.boardDelivery?.departments||{}))if(staff(k)?.alive&&staff(k).id===v.head&&OD(k)?.lvl)out[k]=v;return out;
+}
+function boardInstitutionalShift(p){return boardDeliveryShift(p.amb,boardDeliveryEvidence());}
+(function(){
+ const weekly=staffWeekly;staffWeekly=function(){const result=weekly();institutionalBoardReview();return result;};
+ const vote=voteStance;voteStance=function(p,issue){const v=vote(p,issue);if(!['spend','loan'].includes(issue.kind))return v;const delta=boardInstitutionalShift(p);if(delta){v.s+=delta;v.yes=v.s>=0;v.why+=' · Department delivery '+(delta>0?'+':'')+delta;}return v;};
+ const board=vBoard;vBoard=function(){const base=board(),review=boardDeliveryEvidence(),rows=Object.entries(review);return base+dpPanel('Institutional delivery',rows.length?rows.map(([k,v])=>'<div class="row"><div class="grow"><b>'+esc(DD(k).n)+'</b><div class="small dim">Last three four-week reviews · '+esc(pname(staff(k)))+'</div></div><b class="'+(v.score<40?'warn':v.score>=75?'good':'')+'">'+v.score+'%</b></div>').join('')+'<div class="small dim">Shareholders weigh delivery according to their interests. No additional voting shares.</div>':'<div class="small dim">Three reviews under the same department head are needed before evidence affects confidence.</div>');};
+ const overview=dpOverview;dpOverview=function(k){const base=overview(k),v=boardDeliveryEvidence()[k];if(!v)return base;return dpPanel('Board assessment','<div class="ro-grid">'+dpMetric('Mandate indicators met',v.score+'%')+dpMetric('Evidence','3 reviews')+'</div><div class="small dim">Board members weigh this evidence according to their interests. It does not automatically dismiss staff.</div>')+base;};
 })();
 
 </script>

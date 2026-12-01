@@ -6669,6 +6669,29 @@ ACT.deskFilter=d=>openModal(deskInbox(d.x));
  };
 })();
 
+/* UX 06.7 — forward-looking financial control */
+function financeRisk(){
+ const m=S.my,c=myClub(),net=projectedWeekly()-Math.round(Math.max(0,-m.cash)*.16/52),out=Math.max(1,projectedRevenueWeek()-net),reserve=Math.round(out*4),runway=net<0?Math.max(0,m.cash)/-net:Infinity;
+ const level=m.admin?'administration':m.cash<0||runway<8?'distress':runway<20?'pressure':net<0||m.cash<reserve?'watch':'healthy';
+ return {level,net,reserve,runway};
+}
+function financeRiskTick(){
+ const m=S.my,r=financeRisk(),q=m.financeRiskState||(m.financeRiskState={level:'healthy',last:-99,negative:0});
+ q.negative=r.net<0?q.negative+1:0;
+ const level=r.level==='watch'&&q.negative<3&&m.cash>=r.reserve?'healthy':r.level;
+ if(level!==q.level&&(level==='healthy'||S.t-q.last>=4)){
+ q.level=level;q.last=S.t;
+ if(level!=='administration')inform('finance',level==='healthy'?'Financial outlook stabilised':'Financial outlook: '+level,'Projected recurring weekly balance '+money(r.net)+'. Cash '+money(m.cash)+'. Four-week operating reserve '+money(r.reserve)+'. '+(level==='pressure'||level==='distress'?'Discretionary recruitment and new project commitments are restricted. Existing contracts remain payable.':'The finance department will monitor the outlook.'),level==='distress'?3:2);
+ }
+}
+(function(){
+ const health=financeHealth;financeHealth=function(){health();financeRiskTick();};
+ const targets=findTargets;findTargets=function(c,need){const list=targets(c,need);if(!c.mine)return list;const r=financeRisk();if(!['pressure','distress','administration'].includes(r.level))return list;return list.filter(x=>x.fee<=Math.max(0,S.my.cash-r.reserve)&&x.wage<=Math.max(0,r.net));};
+ const available=projectAvailable;projectAvailable=function(){const r=financeRisk();return ['pressure','distress','administration'].includes(r.level)?0:available();};
+ const start=startPlan;startPlan=function(r,k){if(['pressure','distress','administration'].includes(financeRisk().level))return false;return start(r,k);};
+ const queue=queueEvent;queueEvent=function(tpl,ctx){if(['plan','projectExtra'].includes(tpl)&&['pressure','distress','administration'].includes(financeRisk().level))return null;return queue(tpl,ctx);};
+})();
+
 </script>
 </body>
 </html>

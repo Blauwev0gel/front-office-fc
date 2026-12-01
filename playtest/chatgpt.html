@@ -6711,6 +6711,25 @@ EV.financeRecovery={
  const overview=dpOverview;dpOverview=function(k){const base=overview(k);if(k!=='finance')return base;const r=financeRisk();return dpPanel('Financial outlook','<div class="ro-grid">'+dpMetric('Risk',r.level)+dpMetric('Recurring balance / wk',money(r.net))+dpMetric('Operating reserve',money(r.reserve))+dpMetric('Loss runway',Number.isFinite(r.runway)?Math.floor(r.runway)+' wk':'No recurring deficit')+'</div><div class="small dim">'+(recoveryActive()?'Recovery mandate active · '+(S.my.recovery.until-S.t)+' weeks remaining':'No active recovery mandate')+'</div>')+base;};
 })();
 
+/* UX 06.8 — institutional response to division changes */
+function divisionTransitionTick(){
+ const m=S.my,q=m.divisionTransition;if(!q||q.closed||q.last===S.t)return;q.last=S.t;
+ if(S.t-q.start<8)return;
+ const r=financeRisk();q.closed=true;q.review={cash:m.cash,net:r.net,wages:playerWages(myClub())};
+ inform('finance','Division transition reviewed','Recurring balance '+money(r.net)+' (change '+money(r.net-q.before.net)+'). Player payroll '+money(q.review.wages)+'/wk. '+(r.net<0?'Financial and sporting priorities remain in tension.':'Recurring costs are currently covered.'),2);
+}
+(function(){
+ const end=seasonEnd;seasonEnd=function(){const c=myClub(),from=c.div,before={net:financeRisk().net,wages:playerWages(c),revenue:projectedRevenueWeek()};end();const m=S.my,to=myClub().div;if(from===to)return;
+ const r=financeRisk(),down=to>from,q={from,to,start:S.t,last:null,closed:false,before,after:{net:r.net,wages:playerWages(myClub()),revenue:projectedRevenueWeek()}};m.divisionTransition=q;
+ inform('finance',down?'Relegation: revised operating outlook':'Promotion: revised operating outlook','Expected weekly revenue '+money(before.revenue)+' → '+money(q.after.revenue)+'. Player payroll '+money(q.after.wages)+'/wk. Existing contracts remain in force. The next AGM should reflect the new division.',3);
+ const mgr=staff('manager'),dof=staff('dof'),fd=staff('finance');
+ if(mgr&&dof&&fd&&r.net<0){tension('fin',-8,'Football ambitions and the revised operating forecast are in conflict.');addMem(fd,-3,'Division change exposes a structural deficit');}
+ if(dof)inform('dof','Squad planning for '+DIVN[to],down?'Review squad depth and existing wage commitments before recruitment.':'Review squad depth against the stronger division; new signings still require financial headroom.',2);
+ autosave();};
+ const health=financeHealth;financeHealth=function(){health();divisionTransitionTick();};
+ const overview=dpOverview;dpOverview=function(k){const base=overview(k),q=S.my.divisionTransition;if(!q||!['finance','dof','manager'].includes(k))return base;return dpPanel('Division transition','<div class="ro-brief">'+esc(DIVN[q.from])+' → '+esc(DIVN[q.to])+'</div><div class="ro-grid">'+dpMetric('Revenue change / wk',money(q.after.revenue-q.before.revenue))+dpMetric('Review',q.closed?'Completed':Math.max(0,8-(S.t-q.start))+' weeks')+'</div>')+base;};
+})();
+
 </script>
 </body>
 </html>

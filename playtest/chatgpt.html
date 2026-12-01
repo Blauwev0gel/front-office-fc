@@ -1110,15 +1110,15 @@ function findTargets(c,need){
   if(c.mine&&need.why!=='depth'&&my.acRecruit?.history?.some(x=>x.pos===need.pos&&S.t-x.t<4&&S.PL[x.pid]?.club===c.id))return [];
   const budgetLeft=Math.min(my.budget.transfer-my.spentT,Math.max(0,my.cash));
   const envelope=c.mine?recruitmentPolicy():null;
-  const wageRoom=envelope?Math.max(envelope.room,essentialRecruitmentRoom(c,need)):my.budget.wage-playerWages(c);
+  const wageRoom=envelope?envelope.room:my.budget.wage-playerWages(c);
   const out=[];
   for(const id of S._ids){
     const p=S.PL[id]; if(p.pos!==need.pos) continue; if(p.club===c.id||p.acad) continue; if(S.my.org&&p.club&&!(S.my.org.rep[p.id]&&S.my.org.rep[p.id].conf>=15)) continue;
     if(p.club){ const pc=S.C[p.club]; if(pc.div<c.div-1) continue; }
-    const est=scoutEst(p); if(est<need.weak+(need.why==='depth'?-4:2)&&!(envelope&&essentialRecruitmentRoom(c,need)>0&&!p.club&&est>=divLevel(c.div)-12)) continue;
+    const est=scoutEst(p); if(est<need.weak+(need.why==='depth'?-4:2)) continue;
     if(!willingToJoin(p,c)) continue;
     const fee=askPrice(p,c); if(fee>budgetLeft) continue; if(planHas('books')&&fee>Math.max(15000,budgetLeft*0.3)) continue;
-    const wage=demandWage(p,c); if(wage>wageRoom||(envelope&&!recruitmentAllows(wage,fee,envelope)&&!essentialRecruitmentAllows(p,wage,fee))) continue;
+    const wage=demandWage(p,c); if(wage>wageRoom||(envelope&&!recruitmentAllows(wage,fee,envelope))) continue;
     const a=age(p); let sc=est-fee/Math.max(20000,budgetLeft)*6;
     if(!p.club&&!(S.my.org&&S.my.org.rep[p.id])) sc-=3;
     if(focus==='potential'){ sc+=a<=23?(scoutPot(p)-est)*0.4:a>28?-6:0; }
@@ -6690,7 +6690,7 @@ function financeRiskTick(){
 }
 (function(){
  const health=financeHealth;financeHealth=function(){health();financeRiskTick();};
- const targets=findTargets;findTargets=function(c,need){const list=targets(c,need);if(!c.mine)return list;const r=financeRisk();if(!['pressure','distress','administration'].includes(r.level))return list;return list.filter(x=>(x.fee<=Math.max(0,S.my.cash-r.reserve)&&x.wage<=Math.max(0,r.net))||essentialRecruitmentAllows(S.PL[x.pid],x.wage,x.fee));};
+ const targets=findTargets;findTargets=function(c,need){const list=targets(c,need);if(!c.mine)return list;const r=financeRisk();if(!['pressure','distress','administration'].includes(r.level))return list;return list.filter(x=>x.fee<=Math.max(0,S.my.cash-r.reserve)&&x.wage<=Math.max(0,r.net));};
  const available=projectAvailable;projectAvailable=function(){const r=financeRisk();return ['pressure','distress','administration'].includes(r.level)?0:available();};
  const start=startPlan;startPlan=function(r,k){if(['pressure','distress','administration'].includes(financeRisk().level))return false;return start(r,k);};
  const queue=queueEvent;queueEvent=function(tpl,ctx){if(['plan','projectExtra'].includes(tpl)&&['pressure','distress','administration'].includes(financeRisk().level))return null;return queue(tpl,ctx);};
@@ -6707,7 +6707,7 @@ EV.financeRecovery={
  fx:(i)=>{const r=financeRisk();if(!['pressure','distress'].includes(r.level))return 'The immediate financial pressure has eased.';const m=S.my,p=staff('finance'),mgr=staff('manager');m.recoveryNext=S.t+12;if(i!==0){if(p)addMem(p,-5,'Chairman rejected financial recovery');return 'Existing priorities retained.';}m.recovery={until:S.t+12,start:S.t,cash:m.cash,net:r.net,listed:[]};if(p)addMem(p,5,'Chairman backed my plans');if(mgr)addMem(mgr,-4,'Financial recovery limits squad ambitions');return 'Recovery mandate approved. No player has been sold automatically.';}
 };
 (function(){
- const sign=attemptSign;attemptSign=function(t){const r=financeRisk();if(['pressure','distress','administration'].includes(r.level)&&(t.fee>Math.max(0,S.my.cash-r.reserve)||t.wage>Math.max(0,r.net))&&!essentialRecruitmentAllows(S.PL[t.pid],t.wage,t.fee)){slog('dof','Finance blocked signing: insufficient operating headroom.');return false;}return sign(t);};
+ const sign=attemptSign;attemptSign=function(t){const r=financeRisk();if(['pressure','distress','administration'].includes(r.level)&&(t.fee>Math.max(0,S.my.cash-r.reserve)||t.wage>Math.max(0,r.net))){slog('dof','Finance blocked signing: insufficient operating headroom.');return false;}return sign(t);};
  const health=financeHealth;financeHealth=function(){health();const m=S.my,r=financeRisk();if(m.recovery&&m.recovery.until<=S.t){const q=m.recovery;inform('finance','Recovery mandate reviewed','Cash change '+money(m.cash-q.cash)+'. Recurring weekly balance change '+money(r.net-q.net)+'. '+(r.net>=0?'Recurring balance is non-negative.':'Structural losses remain.'),2);m.recovery=null;}
  if(!recoveryActive()&&['pressure','distress'].includes(r.level)&&staff('finance')&&S.t>=(m.recoveryNext||0)&&!m.inbox.some(x=>!x.done&&x.tpl==='financeRecovery')){queueEvent('financeRecovery',{});m.recoveryNext=S.t+12;}
  if(recoveryActive()&&r.net<0&&staff('dof')&&S.week%4===0&&m.recovery.listed.length<3){const p=recoveryCandidates()[0];if(p){p.flag='list';m.recovery.listed.push(p.id);inform('dof','Recovery: surplus player marketed',pname(p)+' is available for transfer. Potential wage saving '+money(p.wage)+'/wk if a buyer is found.',2);}}
@@ -6754,7 +6754,7 @@ function recruitmentAllows(wage,fee=0,p=recruitmentPolicy()){
 }
 (function(){
  const sign=attemptSign;attemptSign=function(t){
- if(!recruitmentAllows(t.wage,t.fee)&&!essentialRecruitmentAllows(S.PL[t.pid],t.wage,t.fee)){slog('dof','Finance withheld clearance: recurring wage or reserve headroom is insufficient.');return false;}
+ if(!recruitmentAllows(t.wage,t.fee)){slog('dof','Finance withheld clearance: recurring wage or reserve headroom is insufficient.');return false;}
  return sign(t);};
  const overview=dpOverview;dpOverview=function(k){const base=overview(k);if(!['finance','dof'].includes(k))return base;const p=recruitmentPolicy();return dpPanel('Recruitment operating envelope','<div class="ro-grid">'+dpMetric('Policy',p.mode)+dpMetric('New wages / wk',money(p.room))+dpMetric('Cash above reserve',money(p.feeRoom))+dpMetric('Recurring safety margin',money(p.buffer))+'</div><div class="small dim">Board budget remains in force. Existing contracts are not reduced. Finance recalculates headroom as income and costs change.</div>')+base;};
  const raise=EV.raise.fx;EV.raise.fx=function(i,c){const p=S.PL[c.pid];if(!p||p.club!==S.my.club)return 'The request is no longer relevant.';const delta=i===0?c.amt:i===2?Math.round(c.amt/2/10)*10:0;if(delta>0&&delta>recruitmentPolicy().room)return raise(1,c)+' Finance could not authorise the increase.';return raise(i,c);};
@@ -6880,20 +6880,6 @@ function boardInstitutionalShift(p){return boardDeliveryShift(p.amb,boardDeliver
  const board=vBoard;vBoard=function(){const base=board(),review=boardDeliveryEvidence(),rows=Object.entries(review);return base+dpPanel('Institutional delivery',rows.length?rows.map(([k,v])=>'<div class="row"><div class="grow"><b>'+esc(DD(k).n)+'</b><div class="small dim">Last three four-week reviews · '+esc(pname(staff(k)))+'</div></div><b class="'+(v.score<40?'warn':v.score>=75?'good':'')+'">'+v.score+'%</b></div>').join('')+'<div class="small dim">Shareholders weigh delivery according to their interests. No additional voting shares.</div>':'<div class="small dim">Three reviews under the same department head are needed before evidence affects confidence.</div>');};
  const overview=dpOverview;dpOverview=function(k){const base=overview(k),v=boardDeliveryEvidence()[k];if(!v)return base;return dpPanel('Board assessment','<div class="ro-grid">'+dpMetric('Mandate indicators met',v.score+'%')+dpMetric('Evidence','3 reviews')+'</div><div class="small dim">Board members weigh this evidence according to their interests. It does not automatically dismiss staff.</div>')+base;};
 })();
-
-/* UX 06.8.7 — essential squad continuity; no cash injection or budget override */
-function essentialRecruitmentRoom(c,need){
- if(!c.mine||need.why!=='depth')return 0;
- const f=FORMS[(S.P[c.mgr]&&S.P[c.mgr].form)||'4-4-2'];
- const ps=squadPlayers(c).filter(p=>p.pos===need.pos&&!p.loan);
- if(ps.length>=f[need.pos]+1)return 0;
- return Math.max(0,Math.min(wageFor(divLevel(c.div)),S.my.budget.wage-playerWages(c)));
-}
-function essentialRecruitmentAllows(p,wage,fee){
- if(!p||p.club||p.acad||fee!==0||!Number.isFinite(wage)||wage<=0)return false;
- const c=myClub();
- return wage<=essentialRecruitmentRoom(c,{pos:p.pos,why:'depth'})&&S.my.cash>=wage*4;
-}
 
 </script>
 </body>

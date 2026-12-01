@@ -117,6 +117,8 @@ input{background:#0a1430;border:2px solid var(--line);color:#fff;padding:5px;wid
 .choice.sel{background:#2b4ea8;border-color:var(--hi)}
 .choice:hover:not(:disabled){background:#1d3a80}
 .result{background:#0a1430;border:2px dashed var(--line);padding:8px;margin-top:8px}
+.recall{border-left:3px solid var(--acc,#ffd23f);padding:4px 8px;margin:6px 0 10px;font-size:.92em;opacity:.92}
+.nlines{margin:4px 0 8px 18px;padding:0}.nlines li{margin:3px 0}
 .mems div{display:flex;justify-content:space-between;border-bottom:1px dotted #22356f;font-size:17px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
 .cand{border-bottom:2px solid #22356f;padding:6px 0}
@@ -773,6 +775,7 @@ function sortedTable(d){
   const L=S.L[d];
   return L.clubs.slice().sort((a,b)=>{ const A=L.tab[a],B=L.tab[b]; return B.pts-A.pts||(B.gf-B.ga)-(A.gf-A.ga)||B.gf-A.gf||S.C[b].rep-S.C[a].rep; });
 }
+function tableReady(div){const L=S.L&&S.L[div];return !!L&&!!L.tab&&L.clubs.every(id=>L.tab[id]);}
 function leaguePos(cid){ const c=S.C[cid]; return sortedTable(c.div).indexOf(cid)+1; }
 
 /* ---- team selection: done by the manager, never by the chairman ---- */
@@ -1357,7 +1360,7 @@ function queueEvent(tpl,ctx){
 function resolveMsg(id,idx){
   const m=S.my.inbox.find(x=>x.id===id); if(!m||m.done) return;
   m.done=true; m.chosen=idx; m.read=true;
-  try{ const r=EV[m.tpl].fx(idx,m.ctx,m); m.result=r||'Done.'; }catch(e){ console.error(e); m.result='(The matter lapsed.)'; }
+  try{ const r=EV[m.tpl].fx(idx,m.ctx,m); m.result=r||'Done.'; }catch(e){ console.error(e); if(typeof narrError==='function') narrError(e,m); m.result='(This decision could not be carried out — the error has been logged.)'; m.failed=true; if(typeof window!=='undefined'&&window.NM_STRICT) throw e; }
 }
 function inboxExpire(){ for(const m of S.my.inbox) if(!m.done&&m.kind==='dec'&&S.t>=m.exp){ resolveMsg(m.id,m.def); m.auto=true; } }
 function pendingDecisions(){ return S.my.inbox.filter(m=>!m.done); }
@@ -2364,7 +2367,7 @@ function showMsg(id){
   const m=S.my.inbox.find(x=>x.id===id); if(!m) return; m.read=true;
   const p=m.from&&S.P[m.from];
   let h=mhead(esc(m.title),(p?esc(pname(p))+' · '+esc(p.title||''):'')+' · Wk '+m.w+' '+seasonLabel(m.y));
-  h+=`<div class="mbody">${p?`<div class="mface">${face(p,64)}</div>`:''}<p>${esc(m.body)}</p>`;
+  h+=`<div class="mbody">${p?`<div class="mface">${face(p,64)}</div>`:''}<p>${esc(m.body)}</p>${m.recall?`<div class="recall">◂ ${esc(m.recall)}</div>`:''}${m.lines?`<ul class="nlines">${m.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:''}`;
   if(!m.done){ h+=m.choices.map((c,i)=>`<button class="choice" data-a="choose" data-x="${m.id}" data-y="${i}"><b>${esc(c.t)}</b>${c.tip?`<span>${esc(c.tip)}</span>`:''}${i===m.def?'<em>default</em>':''}</button>`).join('')+`<div class="dim small">If you do nothing, the default applies in ${Math.max(0,m.exp-S.t)} week(s).</div>`; }
   else if(m.kind==='dec') h+=`<div class="result">You chose: <b>${esc(m.choices[m.chosen].t)}</b>${m.auto?' (by default)':''}<br>${esc(m.result||'')}</div>`;
   h+='</div>';
@@ -6287,7 +6290,7 @@ function characterAlignment(p,r){if(!r)return 50;const ph=PHIL[r],m=S.my.man[r]|
 function characterEvidence(p,r,k){const m=S.my,c=myClub(),org=m.org,align=characterAlignment(p,r),authority=m.auto[r],busy=deptBusy(r),capacity=Math.max(1,deptCapacity(r));let value=60,reason='Current conditions are stable.';
  if(k==='autonomy'){value=authority==='free'?86:authority==='consult'?64:35;reason='Current decision authority: '+(authority||'—')+'.';}
  else if(k==='reward'){const rate=p.wage/Math.max(1,staffWage(p.skill,r));value=clamp(55+(rate-1)*45,20,90);reason='Pay relative to the current staff market: '+Math.round(rate*100)+'%.';}
- else if(k==='performance'){const form=c.form.slice(-5),pos=leaguePos(c.id),target=mandateLeagueTarget();value=form.length<3?60:clamp(65+(target-pos)*4+(form.filter(x=>x==='W').length-form.filter(x=>x==='L').length)*5,20,95);reason='League position '+pos+' vs target '+target+'; form '+(form.join(' ')||'—')+'.';}
+ else if(k==='performance'&&!tableReady(c.div)){reason='League tables are being reset for the new season.';}else if(k==='performance'){const form=c.form.slice(-5),pos=leaguePos(c.id),target=mandateLeagueTarget();value=form.length<3?60:clamp(65+(target-pos)*4+(form.filter(x=>x==='W').length-form.filter(x=>x==='L').length)*5,20,95);reason='League position '+pos+' vs target '+target+'; form '+(form.join(' ')||'—')+'.';}
  else if(k==='development'){const young=squadPlayers(c).filter(x=>x.yth&&age(x)<=23&&!x.loan),used=young.filter(x=>(x.sApps||0)>=Math.max(1,Math.floor(S.week/5))).length;value=S.week<8?60:young.length?35+55*used/young.length:45;reason=used+' of '+young.length+' young academy-origin players meet the current appearance benchmark.';}
  else if(k==='recruitment'){const needs=squadNeeds(c);value=clamp(76-(needs[0]?.gap||0)*3,20,92);reason='Largest reported squad gap: '+Math.round(needs[0]?.gap||0)+'.';}
  else if(k==='care'){if(r==='medical'){const ps=squadPlayers(c),fit=ps.filter(x=>x.inj<=0).length;value=ps.length?fit/ps.length*90:60;reason=fit+' of '+ps.length+' first-team players are fit.';}else{const keys=Object.keys(FAC).filter(f=>c.fac[f]>0);value=keys.length?avg(keys,f=>org?.cond?.[f]??85):60;reason='Mean active facility condition: '+Math.round(value)+'%.';}}
@@ -6933,6 +6936,219 @@ function optionalSpendAllowed(cost,wage=0){const r=financeRisk(),m=S.my;return N
  ev.fx=function(i,c){if(i===choice&&!optionalSpendAllowed(cost(),wage))return fx(fallback,c)+' Finance withheld discretionary spending.';return fx(i,c);};
  }
  const ev=EV.staffContract,fx=ev.fx;ev.fx=function(i,c){const p=staff(c.role);if(i===0&&p&&c.ask>p.wage&&financeRisk().net<c.ask-p.wage)return 'Finance cannot fund the requested increase; existing contract remains in force.';return fx(i,c);};
+})();
+
+
+/* UX 07 — Narrative Director.
+ * One layer at the existing choke points (queueEvent, resolveMsg, inboxExpire, situationNote,
+ * pushInbox, advance). No parallel story engine: a CASE is the memory of one ongoing matter
+ * (a department rivalry, a manager's standing, a player, a project, a political bloc).
+ * Cases pace and gate correspondence, recall earlier decisions, turn silence into a branch and
+ * carry three deep arcs (manager's standing, boardroom leaks, academy heritage).
+ * Simulation randomness only in simulation steps; render paths read state only. */
+const NARR_EXEMPT=new Set(['election','cashCrisis','financeRecovery','bid','dofSign','staffContract','health','breakdown','perkChoice','legacyChoice','chooseAmbition','boardChallenge','contestWill','breakaway','buildVote','overBudget','fdUltimatum','newBoss','emeritus','initiativeCheckpoint','wonderkidBid','shortlist','capacity','chooseMotion','councilRun','tvDeal','familyStake','callFavour','namingRights','fanPromise','newDirection','taxbill','loan','dividend','selfSponsor','narrLeak']);
+const NARR_PERSONAL=new Set(['situationDecision','intrigueDemand','clash','clashYouth','govDispute','trustDemand','spouse','heirScandal','kidFootball','marriage','siblingRivalry','fdUltimatum']);
+const NARR_POOL_CD={groundsman:1e6,matchfix:184,charity:92,sponsorScandal:92,documentary:92,land:92,bailout:92,taxbill:92,wonderkid:46,gala:46,hoarding:46,feederTalent:46,starWantsIn:46,brandOffer:46,business:46,investor:46,councilGift:46,freeManager:46,friendly:46,distressed:46,bizStrike:46,loan:46,kitVote:40,wonderkidBid:30,derbyViolence:20,homesick:20,pressConf:12,party:12,raise:8};
+const NARR_WEEKLY_DECISIONS=2, NARR_CASE_GAP=8, NARR_SAME_EVIDENCE=16;
+function narr(){const m=S.my;const n=m.narr||(m.narr={cases:{},cd:{},her:{},exiles:{},declines:{},bulletin:[],week:{t:-1,dec:0},lastHer:-99,falloutExtra:[],stats:{suppressed:0,deferred:0,gated:0,silence:0,recalls:0,beats:0,bulletin:0,leaks:0,errors:0,pool:0}});
+ n.cases=n.cases||{};n.cd=n.cd||{};n.her=n.her||{};n.exiles=n.exiles||{};n.declines=n.declines||{};n.bulletin=n.bulletin||[];n.week=n.week||{t:-1,dec:0};n.falloutExtra=n.falloutExtra||[];n.stats=n.stats||{};return n;}
+function narrError(e,m){const n=S.my&&narr();if(!n)return;n.stats.errors=(n.stats.errors||0)+1;n.errors=(n.errors||[]).concat([{t:S.t,tpl:m&&m.tpl,msg:String(e&&e.message||e)}]).slice(-10);}
+function narrStat(k,v=1){const s=narr().stats;s[k]=(s[k]||0)+v;}
+
+/* ---------- cases ---------- */
+function narrCaseKey(tpl,ctx,m){
+ ctx=ctx||{};
+ if(tpl==='situationDecision'){const s=S.my.situationState?.records?.[ctx.key];if(s){if(s.link)return {key:'link:'+s.link,dom:'governance',actors:s.actors.slice()};if(s.kind==='results')return {key:'mgr:'+s.actors[0],dom:'football',actors:s.actors.slice()};return {key:'sit:'+s.kind+':'+s.actors[0],dom:s.kind,actors:s.actors.slice()};}}
+ if(tpl==='clash'||tpl==='clashYouth'||tpl==='govDispute'){const link=tpl==='clash'?'recruitment':tpl==='clashYouth'?'pathway':ctx.link,l=GOV_LINKS[link];return {key:'link:'+link,dom:'governance',actors:l?[staff(l.a)?.id,staff(l.b)?.id].filter(Boolean):[]};}
+ if(tpl==='intrigueDemand'||tpl==='narrLeak'){const q=intrigueRecords().find(x=>x.id===ctx.id);return {key:'bloc:'+(q?q.kind+':'+q.goal:ctx.id),dom:'politics',actors:q?q.actors.slice():[]};}
+ if(tpl==='pressConf'&&staff('manager'))return {key:'mgr:'+staff('manager').id,dom:'football',actors:[staff('manager').id]};
+ if(tpl==='plan'||tpl==='projectExtra')return {key:'proj:'+ctx.dept+':'+ctx.k,dom:'projects',actors:m&&m.from?[m.from]:[]};
+ if(ctx.pid)return {key:'pl:'+ctx.pid,dom:'squad',actors:m&&m.from?[m.from]:[]};
+ return {key:'tpl:'+tpl+(m&&m.from?':'+m.from:''),dom:'club',actors:m&&m.from?[m.from]:[]};
+}
+function narrCase(c){const n=narr();let x=n.cases[c.key];if(!x){x=n.cases[c.key]={key:c.key,dom:c.dom,actors:(c.actors||[]).slice(),first:S.t,touch:S.t,lastDecision:null,lastFp:null,hist:[],flags:{}};
+  const keys=Object.keys(n.cases);if(keys.length>140){keys.sort((a,b)=>n.cases[a].touch-n.cases[b].touch);for(const k of keys.slice(0,keys.length-120))delete n.cases[k];}}
+ if(c.actors&&c.actors.length)x.actors=c.actors.slice();x.touch=S.t;return x;}
+function narrHistory(cs,entry){cs.hist.push({t:S.t,y:S.year,w:S.week,...entry});if(cs.hist.length>6)cs.hist.shift();cs.touch=S.t;}
+function narrRecallLine(cs){
+ const h=cs.hist.slice().reverse().find(e=>e.choice&&S.t-e.t<=138);if(!h)return null;
+ const when='Wk '+h.w+', '+seasonLabel(h.y);
+ if(h.silent)return 'Last time ('+when+') you never replied to “'+h.title+'”.'+(h.result?' '+h.result:'');
+ return 'Last time ('+when+') you chose “'+h.choice+'”.'+(h.result?' '+h.result:'');
+}
+function narrSeverity(tpl,ctx){if(tpl==='situationDecision'){const s=S.my.situationState?.records?.[ctx&&ctx.key];return s?s.severity:null;}if(tpl==='intrigueDemand'||tpl==='narrLeak'){const q=intrigueRecords().find(x=>x.id===(ctx&&ctx.id));return q?q.pressure:null;}return null;}
+function narrWithdraw(m){const ib=S.my.inbox,i=ib.indexOf(m);if(i>=0)ib.splice(i,1);}
+function narrNote(title,body,o={}){const m={id:uid('m'),kind:'info',from:o.from||null,dept:o.dept||null,title,body,t:S.t,y:S.year,w:S.week,read:false,done:true,pri:o.pri||2,category:o.category||'Follow-up',situation:o.situation||null,narr:true};if(o.recall)m.recall=o.recall;pushInbox(m);return m;}
+function narrActorsAlive(ids){return (ids||[]).map(id=>S.P[id]).filter(p=>p&&p.alive);}
+
+/* ---------- arcs: manager's standing ---------- */
+function narrBackManager(mgrId,why){const p=S.P[mgrId];if(!p||staff('manager')?.id!==mgrId)return;const cs=narrCase({key:'mgr:'+mgrId,dom:'football',actors:[mgrId]});
+ cs.flags.backed={t:S.t,pos:leaguePos(myClub().id),target:mandateLeagueTarget(),why};delete cs.flags.backedOutcome;}
+function narrManagerTick(){
+ const n=narr(),c=myClub();
+ for(const cs of Object.values(n.cases)){
+  const b=cs.flags&&cs.flags.backed;if(!b||cs.flags.backedOutcome||S.t-b.t<6)continue;
+  const p=S.P[cs.actors[0]];if(!p?.alive||staff('manager')?.id!==p.id){cs.flags.backedOutcome='gone';continue;}
+  const pos=leaguePos(c.id),f=c.form.slice(-5),w=f.filter(x=>x==='W').length,l=f.filter(x=>x==='L').length;
+  if(pos<b.pos||pos<=b.target||w>=3){
+   addPerm(p,8,'The chairman stood by me when it counted');phist(p,'Kept the job on the chairman’s word and turned results around');trec(p,'Turned form around after a vote of confidence',1);
+   wire(2,'Faith rewarded at '+c.name,pname(p)+'’s side has climbed from '+b.pos+ord(b.pos)+' to '+pos+ord(pos)+' since the chairman’s backing.');
+   narrHistory(cs,{title:'Vote of confidence',outcome:'repaid',result:'The backing was repaid: '+b.pos+ord(b.pos)+' to '+pos+ord(pos)+'.'});
+   narrNote('Faith repaid: '+pname(p),'You backed '+pname(p)+' in week '+(S.week-(S.t-b.t))+' with the club '+b.pos+ord(b.pos)+'. Today: '+pos+ord(pos)+', form '+f.join(' ')+'. He will remember who stood by him.',{from:p.id,dept:'manager',category:'Report'});
+   cs.flags.backedOutcome='repaid';narrStat('beats');
+  }else if(pos>b.pos&&l>=3){
+   for(const id of S.my.board){const d=S.P[id];if(d?.alive&&d.amb==='glory')addMem(d,-3,'Chairman backed a failing manager',true);}
+   narrHistory(cs,{title:'Vote of confidence',outcome:'tested',result:'Results worsened after the backing: '+b.pos+ord(b.pos)+' to '+pos+ord(pos)+'.'});
+   narrNote('Faith tested: '+pname(p),'Since your public backing the club has slipped from '+b.pos+ord(b.pos)+' to '+pos+ord(pos)+' (form '+f.join(' ')+'). Glory-minded directors are asking whether loyalty has become stubbornness.',{from:p.id,dept:'manager',category:'Report',pri:3});
+   cs.flags.backedOutcome='tested';narrStat('beats');
+  }else if(S.t-b.t>=10){cs.flags.backedOutcome='neutral';}
+ }
+}
+function narrExileFor(club){const om=club&&S.P[club.mgr];return om&&narr().exiles[om.id]?{p:om,e:narr().exiles[om.id]}:null;}
+function narrMatchTick(){
+ const n=narr(),m=S.lastMatch,c=myClub();if(!m||!m.ev||(m.h!==c.id&&m.a!==c.id))return;
+ const home=m.h===c.id,opp=S.C[home?m.a:m.h],x=narrExileFor(opp);if(!x)return;
+ const gf=home?m.hg:m.ag,ga=home?m.ag:m.hg,key='mgr:'+x.p.id,cs=narrCase({key,dom:'football',actors:[x.p.id]});if(cs.flags.lastMeet===S.t)return;cs.flags.lastMeet=S.t;
+ const when=seasonLabel(x.e.y);
+ if(gf<ga){wire(3,pname(x.p)+' gets his revenge','The manager '+c.name+' dismissed in '+when+(x.e.broke?' — weeks after a public vote of confidence —':'')+' beats his old club '+Math.max(gf,ga)+'–'+Math.min(gf,ga)+'.');fans(-2);n.falloutExtra.push(pname(x.p)+', sacked by you in '+when+', got his revenge.');narrHistory(cs,{title:'Met his old club',result:'He won.'});}
+ else if(gf>ga){wire(2,'No way back for '+pname(x.p),c.name+' beat the side of their former manager, dismissed in '+when+'.');n.falloutExtra.push('Victory over '+pname(x.p)+', the manager you sacked in '+when+'.');narrHistory(cs,{title:'Met his old club',result:'He lost.'});}
+ narrStat('beats');
+}
+
+/* ---------- arcs: boardroom leaks (autonomous counter-move by a bloc) ---------- */
+function narrLeakTick(){
+ for(const q of intrigueRecords()){
+  if(q.status!=='active'||q.kind==='staff'||q.phase!=='opposition'||q.leaked||q.pressure<50||S.t-q.last<2||!intrigueActorsValid(q))continue;
+  const cand=q.actors.map(id=>S.P[id]).filter(p=>p?.alive&&(p.traits.includes('Schemer')||opinion(p)<=-25)).sort((a,b)=>Number(b.traits.includes('Schemer'))-Number(a.traits.includes('Schemer'))||opinion(a)-opinion(b)||a.id.localeCompare(b.id));
+  if(!cand.length||rnd()>=.35)continue;
+  const p=cand[0];q.leaked=S.t;q.leaker=p.id;
+  wire(3,'Boardroom rift at '+myClub().name,pname(p)+' tells the Gazette the chairman “will not listen” on '+INTRIGUE_NAMES[q.goal].toLowerCase()+'.','politics');
+  thread('intrigue_'+q.id,q.title,pname(p)+' took the bloc’s grievance to the press.',q.actors);
+  const msg=queueEvent('narrLeak',{id:q.id,pid:p.id});if(msg){msg.category='Decision';msg.situation=q.id;}
+  narrStat('leaks');
+ }
+}
+EV.narrLeak={
+ make:ctx=>{const q=intrigueActive(ctx.id),p=S.P[ctx.pid];if(!q||!p?.alive)return null;
+  return {from:p.id,title:'Leak: '+pname(p)+' goes to the Gazette',body:'This morning’s Gazette quotes '+pname(p)+' attacking your stance on '+INTRIGUE_NAMES[q.goal].toLowerCase()+'. The bloc ('+intriguePeople(q)+(q.kind==='board'?', '+intrigueStake(q).toFixed(1)+'% of voting shares':'')+') rejected your answer to their demand. Pressure '+Math.round(q.pressure)+'/100.',
+   choices:[{t:'Confront '+p.fn+' privately',tip:'Cunning check. Success cools the bloc; failure deepens the grudge.'},{t:'Answer publicly in the Gazette',tip:'Works if the town trusts you; otherwise it feeds the story.'},{t:'Say nothing',tip:'The story runs. The bloc grows bolder.'}],def:2,exp:2,pri:3};},
+ fx:(i,ctx)=>{const q=intrigueActive(ctx.id),p=S.P[ctx.pid];if(!q||!p?.alive)return 'The story has moved on.';
+  if(i===0){const ok=rnd()<clamp(.35+(owner().sk.cun-10)*.03,.1,.8);if(ok){addMem(p,-4,'Confronted by the chairman');q.pressure=Math.max(0,q.pressure-18);for(const id of q.actors)if(id!==p.id)addMem(S.P[id],-1,'Colleague exposed as the leak',true);thread('intrigue_'+q.id,q.title,'Confronted privately; the bloc lost its nerve.',q.actors);return pname(p)+' backed down. The bloc is rattled.';}
+   addPerm(p,-10,'The chairman tried to intimidate me');q.pressure=Math.min(100,q.pressure+6);return pname(p)+' was unmoved — and now openly hostile.';}
+  if(i===1){const trusted=pressScore()>=50||S.my.sh.fans>=55;if(trusted){fans(2);addMem(editor(),3,'Straight answers from the chairman',true);q.pressure=Math.max(0,q.pressure-8);wire(2,'Chairman answers his critics','A measured reply in the Gazette.');return 'The town took your side.';}fans(-2);addMem(editor(),-2,'Chairman picked a fight in print',true);wire(2,'War of words in the boardroom','The chairman’s reply only fuels the story.');return 'The reply fed the story.';}
+  q.pressure=Math.min(100,q.pressure+10);addMem(editor(),-2,'No comment from the boardroom',true);return 'The story ran for a week. The bloc sensed weakness.';}
+};
+
+/* ---------- arcs: academy heritage ---------- */
+const NARR_MILESTONES=[['debut',p=>(p.ca||0)>=1,'made his first-team debut'],['goal',p=>(p.cg||0)>=1,'scored his first goal for the club'],['fifty',p=>(p.ca||0)>=50,'reached fifty games for the club'],['hundred',p=>(p.ca||0)>=100,'reached a hundred games for the club']];
+function narrHeritageTick(){
+ const n=narr(),c=myClub();let offered=false;
+ for(const p of squadPlayers(c)){
+  if(!p.yth||p.loan)continue;let h=n.her[p.id];
+  if(!h){h=n.her[p.id]={seen:{},bond:0};for(const [k,ok] of NARR_MILESTONES)if(ok(p))h.seen[k]=S.t;continue;}
+  for(const [k,ok,txt] of NARR_MILESTONES){
+   if(h.seen[k]!=null||!ok(p))continue;h.seen[k]=S.t;
+   let asked=false;
+   if(!offered&&S.t-n.lastHer>=6&&pendingDecisions().length<5){const msg=queueEvent('narrHeritage',{pid:p.id,ms:k});if(msg){msg.category='Decision';n.lastHer=S.t;asked=offered=true;narrStat('beats');}}
+   if(!asked)phist(p,txt.charAt(0).toUpperCase()+txt.slice(1)+' ('+seasonLabel(S.year)+')');
+   break;
+  }
+ }
+ for(const id of Object.keys(n.her))if(!S.PL[id]&&!(n.her[id].bond>0))delete n.her[id];
+}
+EV.narrHeritage={
+ make:ctx=>{const p=S.PL[ctx.pid],ms=NARR_MILESTONES.find(x=>x[0]===ctx.ms);if(!p||!ms||p.club!==S.my.club)return null;const y=staff('youth'),town=S.towns[myClub().town].n;
+  const who=p.loc?'a boy from '+town:'an academy graduate';
+  return {from:y?y.id:S.my.staff.manager,dept:'youth',title:pname(p)+' '+ms[2].replace(/^made /,'makes ').replace(/^scored /,'scores ').replace(/^reached /,'reaches '),
+   body:pname(p)+' ('+age(p)+', '+p.pos+'), '+who+', has '+ms[2]+'.'+(y?' '+pname(y)+' brought him through the academy.':'')+' How does the club mark it?',
+   choices:[{t:'Write to his family privately',tip:'A personal bond. Loyal lads remember this.'},{t:'Celebrate him in the Gazette',tip:'Supporters and the academy’s standing rise; the spotlight is on him.'},{t:'Leave it to the academy',tip:'The Head of Youth handles it; academy staff appreciate the trust.'}],def:2,exp:2,pri:2};},
+ fx:(i,ctx)=>{const p=S.PL[ctx.pid],n=narr(),h=n.her[ctx.pid];if(!p||!h||p.club!==S.my.club)return 'Moot.';const y=staff('youth');
+  if(i===0){h.bond+=2;p.mor=Math.min(100,p.mor+6);phist(p,'Received a personal letter from the chairman');return 'His mother framed the letter.';}
+  if(i===1){h.bond+=1;fans(2);idnAdd('youth',2);p.mor=Math.min(100,p.mor+(p.pers==='Temperamental'?-2:4));if(y){addMem(y,4,'Chairman celebrated our graduate',true);trec(y,'Brought '+pname(p)+' into the first team',1);}wire(1,'One of our own',pname(p)+' is the pride of the academy.');return 'The Gazette ran a full page.';}
+  if(y)addMem(y,3,'Chairman trusted the academy',true);return 'The academy marked it in its own way.';}
+};
+
+/* ---------- weekly tick, bulletin ---------- */
+function narrTick(){const n=narr();if(n.lastTick===S.t)return;n.lastTick=S.t;n.falloutExtra=[];
+ for(const [k,f] of [['match',narrMatchTick],['manager',narrManagerTick],['leaks',narrLeakTick],['heritage',narrHeritageTick]]){try{f();}catch(e){console.error(e);narrError(e,{tpl:'narr:'+k});}}
+ for(const [k,v] of Object.entries(n.cd))if(v<=S.t)delete n.cd[k];
+}
+function narrFlushBulletin(){
+ const n=narr(),b=n.bulletin;if(!b.length)return;n.bulletin=[];
+ if(b.length===1){b[0].narr=true;pushInbox(b[0]);return;}
+ narrStat('bulletin',b.length);
+ pushInbox({id:uid('m'),kind:'info',from:null,dept:null,title:'Office bulletin · '+b.length+' notes',body:'Routine notes from the departments this week.',lines:b.map(m=>(m.dept&&typeof DD==='function'&&DD(m.dept)?DD(m.dept).n+': ':'')+m.title+(m.body?' — '+m.body:'')),t:S.t,y:S.year,w:S.week,read:false,done:true,pri:1,category:'Report',narr:true});
+}
+function narrReport(){const n=narr();return {cases:Object.keys(n.cases).length,stats:{...n.stats},errors:n.errors||[]};}
+
+/* ---------- wiring ---------- */
+(function(){
+ const oldPush=pushInbox;pushInbox=function(m){
+  const n=S.my&&narr();
+  if(n&&n.inAdvance&&!m.narr&&m.kind==='info'&&(m.pri||1)<=1&&!m.situation&&!m.category&&!m.lines){n.bulletin.push(m);return;}
+  if(!m.category)m.category=m.kind==='dec'?(m.tpl==='plan'?'Proposal':'Decision'):'Report';
+  return oldPush(m);
+ };
+ const oldQueue=queueEvent;queueEvent=function(tpl,ctx){
+  const n=narr(),pool=!!(EV[tpl]&&EV[tpl].w);
+  if(pool&&(n.cd['tpl:'+tpl]||-1)>S.t){narrStat('pool');return null;}
+  if((tpl==='clash'||tpl==='clashYouth')){const link=tpl==='clash'?'recruitment':'pathway';if(govRel(link).agreement?.until>S.t||activeLinkCommitment(link)||S.my.agenda.some(a=>a.k==='initiative'&&a.link===link))return null;}
+  const m=oldQueue(tpl,ctx);if(!m)return m;
+  const c=narrCaseKey(tpl,ctx,m),cs=narrCase(c),exempt=NARR_EXEMPT.has(tpl),fp=tpl+'|'+m.body;
+  if(!exempt){
+   const recent=cs.hist.filter(e=>e.choice&&S.t-e.t<=46).length,gap=Math.min(26,NARR_CASE_GAP*Math.pow(2,Math.max(0,recent-1))),sev=narrSeverity(tpl,ctx),escalated=sev!=null&&cs.lastSev!=null&&sev>=cs.lastSev+15;
+   if(cs.lastDecision!=null&&S.t-cs.lastDecision<gap&&!escalated){narrWithdraw(m);narrStat('suppressed');return null;}
+   cs.lastSev=sev;
+   if(cs.lastFp===fp&&S.t-cs.lastDecision<NARR_SAME_EVIDENCE){narrWithdraw(m);narrStat('gated');return null;}
+   if(n.week.t===S.t&&n.week.dec>=NARR_WEEKLY_DECISIONS){narrWithdraw(m);narrStat('deferred');return null;}
+  }
+  if(n.week.t!==S.t)n.week={t:S.t,dec:0};if(!exempt)n.week.dec++;
+  if(pool)n.cd['tpl:'+tpl]=S.t+(NARR_POOL_CD[tpl]||40);
+  const recall=narrRecallLine(cs);if(recall){m.recall=recall;narrStat('recalls');}
+  if(cs.hist.length&&!m.situation)m.situation='case:'+c.key;
+  m.caseKey=c.key;cs.lastDecision=S.t;cs.lastFp=fp;return m;
+ };
+ const oldResolve=resolveMsg;resolveMsg=function(id,idx){
+  const n=narr(),m=S.my.inbox.find(x=>x.id===id),pending=!!(m&&!m.done);
+  const result=oldResolve(id,idx);
+  if(!pending||!m.done)return result;
+  const cs=m.caseKey?n.cases[m.caseKey]:null,silent=!!n._expiring,choice=m.choices&&m.choices[m.chosen]?m.choices[m.chosen].t:null;
+  if(cs)narrHistory(cs,{title:m.title,choice:silent?'No reply':choice,silent,result:(m.result||'').slice(0,160)});
+  if(silent&&NARR_PERSONAL.has(m.tpl)){
+   const ps=narrActorsAlive(cs?cs.actors:[m.from]);
+   if(ps.length){for(const p of ps){addMem(p,p.traits.includes('Proud')?-6:p.traits.includes('Loyal')?-2:-4,'The chairman never answered me',true);characterTrust(p,-3,'silence');}
+    narrNote('No reply: '+m.title,ps.map(pname).join(' and ')+(ps.length>1?' were':' was')+' left waiting for an answer that never came. '+(ps.some(p=>p.traits.includes('Proud'))?'Pride has been wounded. ':'')+'What happened by default: '+(m.result||'nothing changed.'),{from:ps[0].id,dept:m.dept,situation:m.situation||null});
+    narrStat('silence');}
+  }
+  if(silent&&['plan','projectExtra','deptRequest','facilityFail'].includes(m.tpl)&&m.dept)dlog(m.dept,'Decided in the chairman’s absence: '+m.title+' — '+(m.result||'deferred')+'.');
+  if(['plan','projectExtra'].includes(m.tpl)&&m.chosen===1&&m.ctx){const k=m.ctx.dept+':'+m.ctx.k,c=(n.declines[k]=(n.declines[k]||0)+1),st=situationState();st.projectDeferrals[k]={head:staff(m.ctx.dept)?.id,until:S.t+Math.min(52,12*Math.pow(2,c-1))};}
+  if(m.tpl==='situationDecision'&&m.chosen===0&&cs&&cs.key.startsWith('mgr:'))narrBackManager(cs.actors[0],'situation');
+  if(m.tpl==='pressConf'&&m.chosen===0&&myClub().form.slice(-1)[0]==='L'&&staff('manager'))narrBackManager(staff('manager').id,'press');
+  return result;
+ };
+ const oldExpire=inboxExpire;inboxExpire=function(){const n=narr();n._expiring=true;try{return oldExpire();}finally{n._expiring=false;}};
+ const oldNote=situationNote;situationNote=function(s,title,body,category='Report',pri=2){
+  if(category==='Report'&&title===s.title&&s.actors){const n=narr(),rp=n.reported||(n.reported={}),k=s.kind+':'+s.actors.join(':'),prev=rp[k];rp[k]=S.t;const ks=Object.keys(rp);if(ks.length>80)delete rp[ks[0]];
+   if(prev!=null&&S.t-prev<=46){const ck=s.link?'link:'+s.link:s.kind==='results'?'mgr:'+s.actors[0]:'sit:'+s.kind+':'+s.actors[0],cs=n.cases[ck],m=oldNote(s,'Again: '+title,body+' The same concern was reported '+(S.t-prev)+' weeks ago.',category,pri);if(m&&cs){const r=narrRecallLine(cs);if(r){m.recall=r;narrStat('recalls');}}narrStat('gated');return m;}}
+  if(/^Review: /.test(title)){const n=narr(),rv=n.reviews||(n.reviews={});if(rv[s.id]===body){narrStat('gated');thread('situation_'+s.id,s.title,'Unchanged at review: '+body,s.actors);return null;}rv[s.id]=body;const ids=Object.keys(rv);if(ids.length>60)delete rv[ids[0]];}
+  return oldNote(s,title,body,category,pri);
+ };
+ const oldPaper=makeNewspaper;makeNewspaper=function(){try{narrFlushBulletin();}catch(e){console.error(e);narrError(e,{tpl:'narr:bulletin'});}return oldPaper.apply(this,arguments);};
+ const oldEvents=eventsTick;eventsTick=function(){narrTick();return oldEvents();};
+ const oldAdvance=advance;advance=function(){const n=S.my&&narr();if(n)n.inAdvance=true;try{return oldAdvance.apply(this,arguments);}finally{const m=S.my&&narr();if(m){m.inAdvance=false;try{narrFlushBulletin();}catch(e){console.error(e);}}}};
+ const oldSack=sackStaff;sackStaff=function(r){const s=staff(r);if(r==='manager'&&s){const n=narr(),broke=commitments().some(c=>c.status==='open'&&c.rule==='manager'&&c.expected===s.id);n.exiles[s.id]={t:S.t,y:S.year,broke};const cs=narrCase({key:'mgr:'+s.id,dom:'football',actors:[s.id]});narrHistory(cs,{title:'Dismissal',choice:'Sacked',result:broke?'Dismissed despite a vote of confidence.':'Dismissed.'});}return oldSack(r);};
+ const oldStakes=stakesFor;stakesFor=function(nm){const out=oldStakes(nm);if(!nm||!S.my.narr)return out;const c=myClub(),opp=S.C[nm.h===c.id?nm.a:nm.h],x=narrExileFor(opp);
+  if(x){const i=out.findIndex(l=>/has not forgotten/.test(l.t));const line={t:'You sacked '+pname(x.p)+' in '+seasonLabel(x.e.y)+(x.e.broke?', weeks after backing him publicly':'')+'. He wants this one.',k:'people'};if(i>=0)out[i]=line;else out.push(line);}
+  const m=staff('manager'),cs=m&&S.my.narr.cases['mgr:'+m.id],b=cs&&cs.flags.backed;if(b&&!cs.flags.backedOutcome)out.push({t:'Your public backing of '+pname(m)+': '+b.pos+ord(b.pos)+' then, '+leaguePos(c.id)+ord(leaguePos(c.id))+' now.',k:'people'});
+  return out;};
+ const oldFallout=buildFallout;buildFallout=function(m){const r=oldFallout(m);const n=S.my.narr;if(n&&n.falloutExtra&&n.falloutExtra.length&&S.my.fallout)S.my.fallout.lines.push(...n.falloutExtra);return r;};
+ const wkMake=EV.wonderkidBid.make,wkFx=EV.wonderkidBid.fx;
+ EV.wonderkidBid.make=function(c){const d=wkMake(c);if(d&&c.pid){const h=S.my.narr?.her?.[c.pid];if(h&&h.bond>=2)d.body+=' He has not forgotten the letter you wrote to his family.';}return d;};
+ EV.wonderkidBid.fx=function(i,c){const p=S.PL[c.pid],h=S.my.narr?.her?.[c.pid],big=S.C[c.club];
+  if(i===2&&p&&h&&h.bond>=2&&p.pers!=='Ambitious'&&p.club===S.my.club&&big){p.wage=Math.round(Math.max(p.wage,wageFor(p.ab))*1.1/10)*10;p.con=4;p.mor=Math.min(100,p.mor+10);fans(4);phist(p,'Turned down '+big.name+': “This club looked after my family”');addTimeline(pname(p)+' turned down '+big.name+' out of loyalty to the club.');narrStat('beats');return pname(p)+' turns down '+big.name+'. “This club looked after my family.” He stays on modest terms.';}
+  return wkFx(i,c);};
+ const oldLegend=legendPerson;legendPerson=function(pl,L){const p=oldLegend(pl,L);const h=S.my.narr?.her?.[pl.id];if(p&&h&&h.bond>=2)addPerm(p,10,'The chairman looked after my family');return p;};
+ const oldMigrate=migrate;migrate=function(){oldMigrate();if(S.my)narr();};
 })();
 
 </script>

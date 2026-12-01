@@ -16,8 +16,11 @@ let m=queueEvent('__boom',{});resolveMsg(m.id,0);
 ok('error is logged, not fictionalised',m.failed&&/could not be carried out/.test(m.result)&&narr().stats.errors===1,m.result);
 
 // 2. One case per rivalry: govDispute, clash and situation share the recruitment case
+S.my.govRelations=S.my.govRelations||{};S.my.govRelations.recruitment={score:-15,trend:0,last:0,heads:[staff('dof').id,staff('manager').id]};
 m=queueEvent('govDispute',{link:'recruitment'});ok('govDispute delivered',!!m);resolveMsg(m.id,3);
 ok('clash on same pair suppressed within gap',queueEvent('clash',{})===null);
+ok('unchanged dispute is gated after the minimum gap',later(9,()=>queueEvent('govDispute',{link:'recruitment'}))===null);
+S.my.govRelations.recruitment.score=-45;
 const r2=later(9,()=>queueEvent('govDispute',{link:'recruitment'}));
 ok('later decision carries a recall line',r2&&/Last time .* you chose “Leave to the departments”/.test(r2.recall||''),r2&&r2.recall);
 if(r2)resolveMsg(r2.id,3);
@@ -54,8 +57,8 @@ S.lastMatch=null;
 
 // 5. Arc B: a bloc leaks to the press
 const holders=[...new Set([...Object.keys(S.my.shares),...S.my.board])].filter(id=>id!==S.my.owner&&S.P[id]?.alive);
-let q=null;
-if(holders.length>=2){q=intrigueOpen({key:'board:test',kind:'board',goal:'profit',actors:holders.slice(0,2),title:'Test bloc'});}
+let q=intrigueRecords().find(x=>x.status==='active'&&x.kind==='board'&&x.goal==='profit')||null;
+if(!q&&holders.length>=2){q=intrigueOpen({key:'board:test',kind:'board',goal:'profit',actors:holders.slice(0,2),title:'Test bloc'});}
 ok('test bloc opened',!!q,holders.length);
 if(q){q.phase='opposition';q.known=true;q.pressure=80;q.last=S.t-3;const p=S.P[q.actors[0]];if(!p.traits.includes('Schemer'))p.traits.push('Schemer');
  for(let i=0;i<40&&!q.leaked;i++)narrLeakTick();
@@ -72,9 +75,16 @@ const hb=S.my.inbox.find(x=>x.tpl==='narrHeritage'&&x.ctx.pid===kid.id);
 ok('debut produces a heritage decision',!!hb,narr().stats);
 if(hb){resolveMsg(hb.id,0);ok('private letter creates a bond',narr().her[kid.id].bond===2);}
 const big=Object.values(S.C).find(x=>!x.mine&&x.div===0);
-const res=EV.wonderkidBid.fx(2,{pid:kid.id,club:big.id,fee:500000});
+const beforeWage=kid.wage;S.my.budget.wage=playerWages(myClub());
+const denied=EV.wonderkidBid.fx(2,{pid:kid.id,club:big.id,fee:500000});
+ok('heritage does not bypass financial clearance',kid.wage===beforeWage&&/Finance cannot approve/.test(denied),denied);
+const oldSponsor=S.my.sponsor;S.my.cash=1000000;S.my.budget.wage=playerWages(myClub())+10000;S.my.sponsor={name:'Test sponsor',wk:20000,until:S.year+1};
+const res=EV.wonderkidBid.fx(2,{pid:kid.id,club:big.id,fee:500000});S.my.sponsor=oldSponsor;
 ok('bonded academy graduate stays out of loyalty',kid.club===S.my.club&&/looked after my family/.test(res),res);
 
+// 6b. Department Desk financial gate and stale offer
+const ac=acadPlayers().find(p=>age(p)>=17);if(ac){S.my.budget.wage=playerWages(myClub());const before=myClub().sq.length;const deny=EV.deskAsk.fx(0,{kind:'promote',pid:ac.id});ok('desk promotion respects wage budget',myClub().sq.length===before&&/Finance withheld/.test(deny),deny);}
+const oldBudget=S.my.budget.wage;const stale=EV.deskAsk.fx(0,{kind:'unblock',opts:['budget'],A:9999,year:S.year-1});ok('stale desk request cannot change budget',S.my.budget.wage===oldBudget&&/changed/.test(stale),stale);
 // 7. Review gating
 const sfake={id:'sitX',kind:'results',actors:[staff('dof').id],dept:'dof',title:'X'};
 const a1=situationNote(sfake,'Review: X','same evidence','Follow-up'),a2=situationNote(sfake,'Review: X','same evidence','Follow-up');
@@ -85,8 +95,8 @@ narr().inAdvance=true;inform('finance','Note A','body a');inform('ops','Note B',
 const bl=S.my.inbox[0];ok('low-priority notes are bundled',bl&&bl.lines&&bl.lines.length===2,bl&&bl.title);
 
 // 9. Message view shows recall
-let shown='';const om=openModal;openModal=h=>{shown=h;};
-if(r2){r2.read=false;showMsg(r2.id);}openModal=om;
+let shown='';const om=openModal,rr=render;render=()=>{};openModal=h=>{shown=h;};
+if(r2){r2.read=false;showMsg(r2.id);}openModal=om;render=rr;
 ok('recall is rendered in the message view',/class="recall"/.test(shown));
 
 // 10. Save round-trip and legacy migration

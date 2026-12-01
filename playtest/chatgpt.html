@@ -6629,6 +6629,7 @@ function intriguePanel(k=null){
 (function(){
  const oldEvents=eventsTick;eventsTick=function(){intrigueTick();return oldEvents();};
  const oldMigrate=migrate;migrate=function(){oldMigrate();intrigueState();};
+ const oldCooperation=characterCooperation;characterCooperation=function(a,b){const x=staff(a),y=staff(b),q=intrigueRecords().find(s=>s.status==='active'&&s.kind==='staff'&&['demand','opposition'].includes(s.phase)&&intrigueActorsValid(s)&&(s.actors.includes(x?.id)!==s.actors.includes(y?.id)));return clamp(oldCooperation(a,b)-(q?Math.min(.45,q.pressure/200):0),-1.2,.6);};
  const oldVote=voteStance;voteStance=function(p,issue){const v=oldVote(p,issue),s=intrigueVotingShift(p,issue);if(s){v.s+=s.shift;v.yes=v.s>=0;v.why+=' · '+s.why;}return v;};
  const oldBoard=vBoard;vBoard=function(){return intriguePanel()+oldBoard();};
  const oldRelations=boardRelationships;boardRelationships=function(k){return oldRelations(k)+intriguePanel(k);};

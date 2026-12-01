@@ -981,7 +981,7 @@ function weeklyFinance(){
   tv*=tvDistMult(c.div)*(my.mods.tvX||1);
   book('TV money',Math.round(tv));
   if(my.sponsor){ book('Sponsorship',my.sponsor.wk); }
-  my.deals=(my.deals||[]).filter(d=>d.until>S.t); const dx=sum(my.deals,d=>d.wk)+my.mods.sponX; if(dx) book('Sponsorship',dx);
+  for(const d of (my.deals||[]))if(d.until<=S.t&&d.next){d.wk=d.next.wk;d.until=d.next.until;d.local=d.next.local;delete d.next;} my.deals=(my.deals||[]).filter(d=>d.until>S.t); const dx=sum(my.deals,d=>d.wk)+my.mods.sponX; if(dx) book('Sponsorship',dx);
   book('Merchandise',merchIncome(c));
   book('Player wages',-playerWages(c));
   book('Staff wages',-Math.round(staffWages()));
@@ -3679,7 +3679,9 @@ const PIPEST=['Lead','Talks','Proposal','Signed'];
 function commercialWeekly(){
   const my=S.my,c=myClub(),org=my.org; const head=staff('commercial');
   const L=org.links;
-  const activeDeals=(my.deals||[]).filter(d=>d.n).length;
+  const priority=commercialOutlook();
+  const activeDeals=(my.deals||[]).filter(d=>d.n&&d.until>S.t).length;
+  if(['cashflow','retention'].includes(priority.mode)){for(const d of (my.deals||[])){if(d.n&&d.until>S.t&&d.until<=S.t+12&&!d.next&&!org.pipe.some(x=>x.n===d.n)&&org.pipe.length<1+emps('commercial','Sales Executive').length){org.pipe.push({id:uid('sp'),n:d.n,local:d.local??true,st:2,prog:30,val:Math.round(d.wk*rf(.95,1.15)/10)*10,renew:true});}}}
   if((S.week%6===0||(planHas('partners')&&S.week%6===3))&&org.pipe.length<1+emps('commercial','Sales Executive').length&&activeDeals<2+emps('commercial','Sales Executive').length){
     const local=chance(clamp((my.man.commercial.spon==='local'?0.7:0.3+L.schools/300)+govLinkEffect('localPartners')*0.1,0,1)); const town=S.towns[c.town].n;
     const n=local?pick([town+' Glass',town+' Timber',pick(SUR)+' Haulage',pick(SUR)+' Solicitors',town+' Dairies',pick(SUR)+' Printers']):pick(['Orion Tyres','Delta Airways','Northern Rail','Comet Electrical','Atlas Bank','Ridley Beer','Halcyon Foods']);
@@ -3687,14 +3689,14 @@ function commercialWeekly(){
     org.pipe.push({id:uid('sp'),n,local,st:0,prog:0,val});
   }
   const power=(3+pw('commercial','Sales Executive')*14+(head?head.skill*.85:0))*busyFactor('commercial')*(1+govLinkEffect('localPartners')*0.15);
-  for(const it of org.pipe.slice().sort((a,b)=>b.st-a.st).slice(0,3)){
+  for(const it of org.pipe.slice().sort((a,b)=>commercialLeadScore(b,priority.mode)-commercialLeadScore(a,priority.mode)).slice(0,3)){
     it.prog+=power*rf(0.6,1.4)*(it.local?1.1:0.9);
     if(it.prog<100) continue; it.prog=0; it.st++;
     if(it.st===3){ const ok=rnd()<0.3+my.sh.sponsors/300+c.rep/400; org.pipe=org.pipe.filter(x=>x!==it);
-      if(ok){ my.deals=my.deals||[]; my.deals.push({wk:it.val,until:S.t+92,n:it.n}); org.kpi.deals=(org.kpi.deals||0)+1; dlog('commercial','Signed '+it.n+' as a partner: '+money(it.val)+'/wk for two seasons.'); slog('commercial','New partner: '+it.n+' ('+money(it.val)+'/wk).'); if(it.local) idnAdd('community',1); else idnAdd('commerce',1); }
+      if(ok){ my.deals=my.deals||[]; const existing=it.renew?my.deals.find(d=>d.n===it.n&&d.until>S.t):null; if(existing){existing.next={wk:it.val,until:existing.until+92,local:it.local};}else my.deals.push({wk:it.val,until:S.t+92,n:it.n,local:it.local}); org.kpi.deals=(org.kpi.deals||0)+1; dlog('commercial','Signed '+it.n+' as a partner: '+money(it.val)+'/wk for two seasons.'); slog('commercial','New partner: '+it.n+' ('+money(it.val)+'/wk).'); if(it.local) idnAdd('community',1); else idnAdd('commerce',1); }
       else dlog('commercial',it.n+' walked away at the final stage.'); }
   }
-  for(const d of (my.deals||[])) if(d.until===S.t+2&&d.n&&!org.pipe.some(x=>x.n===d.n)) org.pipe.push({id:uid('sp'),n:d.n,local:true,st:2,prog:30,val:Math.round(d.wk*rf(0.95,1.15)/10)*10,renew:true});
+  for(const d of (my.deals||[])) if(d.until===S.t+2&&d.n&&!d.next&&!org.pipe.some(x=>x.n===d.n)) org.pipe.push({id:uid('sp'),n:d.n,local:d.local??true,st:2,prog:30,val:Math.round(d.wk*rf(0.95,1.15)/10)*10,renew:true});
 }
 
 /* ---------- finance ---------- */
@@ -6817,6 +6819,28 @@ function academyRecruitmentTick(){
 (function(){
  const work=dofWork;dofWork=function(){academyRecruitmentTick();return work();};
  const overview=dpOverview;dpOverview=function(k){const base=overview(k);if(!['dof','youth'].includes(k)||!S.my.org)return base;const rows=squadNeeds(myClub()).map(n=>({n,k:academyRecruitmentOptions(n)[0]})).filter(x=>x.k);const h=S.my.acRecruit?.history||[];return dpPanel('Internal recruitment pipeline','<div class="ro-grid">'+dpMetric('Affordable internal options',rows.length)+dpMetric('Need-led graduates this season',h.filter(x=>x.y===S.year).length)+'</div>'+rows.map(x=>'<div class="ro-brief"><b>'+esc(POSN[x.n.pos])+' · '+esc(pname(S.PL[x.k.pid]))+'</b><div class="small dim">Scout rating '+x.k.est+' · '+money(x.k.wage)+'/wk · no transfer fee</div></div>').join('')+'<div class="small dim">Only ready, affordable prospects qualify. Autonomous contracts require delegated authority from all three departments; the manager retains selection.</div>')+base;};
+})();
+
+/* UX 06.8.5 — commercial resource allocation under financial pressure */
+function commercialPriority(input){
+ const {level,net,expiring,delegated,localMandate}=input;
+ const pressure=['pressure','distress','administration'].includes(level)||net<0;
+ return !delegated?'mandate':pressure?'cashflow':expiring?'retention':localMandate?'local growth':'growth';
+}
+function commercialOutlook(){
+ const m=S.my,r=financeRisk(),deals=(m.deals||[]).filter(d=>d.until>S.t&&d.n),expiring=deals.filter(d=>d.until<=S.t+12&&!d.next);
+ const mode=commercialPriority({level:r.level,net:r.net,expiring:expiring.length,delegated:!!staff('finance')&&!!staff('commercial')&&m.auto.commercial==='free',localMandate:m.man.commercial.spon==='local'});
+ return {mode,net:r.net,expiring:expiring.length,atRisk:sum(expiring,d=>d.wk),secured:sum(deals,d=>d.wk),localMandate:m.man.commercial.spon==='local'};
+}
+function commercialLeadScore(it,mode){
+ const stage=it.st*100+it.prog;
+ if(mode==='cashflow')return (it.renew?180:0)+stage+Math.min(90,Math.max(0,it.val)/20);
+ if(mode==='retention')return (it.renew?250:0)+stage;
+ return stage;
+}
+GOV_LINKS.commercialFinance={a:'finance',b:'commercial',n:'Commercial resilience',effect:'Partner retention and pipeline priorities',signal:()=>{const p=commercialOutlook();return p.net<0&&p.atRisk>0&&p.mode==='mandate'?-2:p.net<0&&p.mode==='cashflow'?1:0;}};
+(function(){
+ const overview=dpOverview;dpOverview=function(k){const base=overview(k);if(!['finance','commercial'].includes(k)||!S.my.org)return base;const p=commercialOutlook();return dpPanel('Commercial priorities','<div class="ro-grid">'+dpMetric('Operating focus',p.mode)+dpMetric('Partner revenue / wk',money(p.secured))+dpMetric('Renewals next 12 weeks',p.expiring)+dpMetric('Income at risk / wk',money(p.atRisk))+'</div><div class="small dim">Existing sponsorship and ticket mandates remain in force. Under pressure, delegated commercial staff prioritise renewals and advanced opportunities. Unsigned deals are not booked as income.</div>')+base;};
 })();
 
 </script>

@@ -5570,10 +5570,11 @@ function renderNav(){
 
 /* UX15 C — strategy uses the existing club economy, owner and facilities. */
 function aiOwnerStrategy(c){const o=S.P[c.own];return o?.amb==='community'?'academy':o?.amb==='profit'?'prudent':o?.amb==='glory'?'ambitious':c.rep%3===0?'academy':'prudent';}
-function aiStrategyReview(c,e){const w=Math.max(1,playerWages(c)),net=e.income-e.cost,old=e.strategy;let next=old;
- if(e.cash<w*12||net<0&&e.cash<w*30)next='prudent';
- else if(e.cash>w*40&&net>=0)next=aiOwnerStrategy(c);
- if(next!==old){e.strategy=next;e.strategyHistory=(e.strategyHistory||[]).concat({year:S.year,from:old,to:next,reason:next==='prudent'?'Financial recovery':'Owner priorities and restored reserves'}).slice(-20);}
+function aiStrategyReview(c,e){const w=Math.max(1,playerWages(c)),net=e.income-e.cost,old=e.strategy,preferred=aiOwnerStrategy(c);let next=old;
+ // Recovery is a financial state, not a permanent replacement for the owner's identity.
+ if(e.cash<0||(net<0&&e.cash<w*8))next='prudent';
+ else if(net>=0&&e.cash>=w*12)next=preferred;
+ if(next!==old){e.strategy=next;e.strategyHistory=(e.strategyHistory||[]).concat({year:S.year,from:old,to:next,reason:next===preferred?'Owner priorities and viable reserves':'Financial recovery'}).slice(-20);}
 }
 /* Engine integrity and persistent domestic AI finances. */
 (function(){
@@ -8459,7 +8460,7 @@ function ux15Available(){const m=S.my,cd=initiativeState().cooldowns,rows=[],bus
   if(candidates.length){const p=candidates[0];rows.push({key:'capital:strategy',kind:'capital',scope:'ownership',actors:[p.id],dept:null,title:'Seek strategic investment',why:'Approach '+pname(p)+' about funding the '+growthDirection().n.toLowerCase()+' strategy. Equity investment requires a separate 75% shareholder vote.',severity:52});}
  }
  for(const o of m.opps.filter(ux15Offer)){const c=o.ctx,issue={kind:'shares',need:.75,act:'issue',ctx:c},v=boardVote(issue);if(v.pass)continue;
-  for(const x of v.voters.filter(x=>!x.yes&&x.id!==m.owner&&S.P[x.id]?.alive)){const key='motion:'+o.id+':'+x.id;if(busy(key))continue;rows.push({key,kind:'motion',scope:'ownership',actors:[x.id],offerId:o.id,motion:ux15Motion(c),dept:null,title:'Discuss investment with '+S.P[x.id].fn,why:pname(S.P[x.id])+' controls '+x.sh.toFixed(1)+'% and currently opposes the '+c.pct+'% share issue. Offer expires in '+(o.exp-S.t)+' weeks; '+x.why+'.',severity:64});}
+  for(const x of v.voters.filter(x=>!x.yes&&x.id!==m.owner&&S.P[x.id]?.alive)){const key='motion:'+o.id+':'+x.id;if(busy(key)||o.exp-S.t<=3)continue;rows.push({key,kind:'motion',scope:'ownership',actors:[x.id],offerId:o.id,motion:ux15Motion(c),dept:null,title:'Discuss investment with '+S.P[x.id].fn,why:pname(S.P[x.id])+' controls '+x.sh.toFixed(1)+'% and currently opposes the '+c.pct+'% share issue. Offer expires in '+(o.exp-S.t)+' weeks; '+x.why+'.',severity:64});}
  }
  for(const r of roles()){const head=staff(r);if(!head||r==='ceo')continue;const q=growthPortfolio(r),p=q.rows.find(x=>growthProposalEligible(r,x.k));if(!p)continue;const key='prepare:'+r+':'+p.k;if(busy(key))continue;rows.push({key,kind:'prepare',scope:'ownership',actors:[head.id],dept:r,project:p.k,title:'Develop '+p.n.toLowerCase(),why:'Work with '+pname(head)+' on '+money(p.cost)+' of investment. Formal funding and capacity checks still apply.',severity:38});}
  return rows;
@@ -8474,7 +8475,7 @@ function ux15Resolve(a){const m=S.my,p=S.P[a.actors[0]];if(!initiativeLive(a))re
  const cs=narrCase({key:'ownership:'+a.key,dom:'institution',actors:a.actors.slice()});narrHistory(cs,{title:a.title,choice:INIT_APPROACH[a.approach].n,result:reason,evidence:reason,visibility:'club',source:m.owner});return initiativeFinish(a,'success',reason);
 }
 (function(){
- const opts=initiativeOptions;initiativeOptions=function(){return opts().concat(ux15Available()).sort((a,b)=>b.severity-a.severity||a.key.localeCompare(b.key));};
+ const opts=initiativeOptions;initiativeOptions=function(){return opts().concat(ux15Available().filter(o=>o.kind!=='prepare')).sort((a,b)=>b.severity-a.severity||a.key.localeCompare(b.key));};
  const approaches=ux12Approaches;ux12Approaches=function(o){if(o.kind==='capital')return ['capitalMinority','capitalGrowth'];if(o.kind==='motion')return ['motionCase','motionDialogue'].filter(k=>S.my.opps.find(x=>x.id===o.offerId)?.exp-S.t>INIT_APPROACH[k].wk);if(o.kind==='prepare')return ['prepareProject'];return approaches(o);};
  const live=initiativeLive;initiativeLive=function(a){if(!['capital','motion','prepare'].includes(a.kind))return live(a);if(a.chair!==S.my.owner||!a.actors.every(id=>S.P[id]?.alive))return false;if(a.kind==='capital')return !S.my.admin&&!S.my.shares[a.actors[0]]&&S.P[a.actors[0]].wealth>0;if(a.kind==='prepare')return staff(a.dept)?.id===a.actors[0]&&growthProposalEligible(a.dept,a.project);const o=S.my.opps.find(x=>x.id===a.offerId);return ux15Offer(o)&&ux15Motion(o.ctx)===a.motion&&S.my.shares[a.actors[0]]>0;};
  const resolve=initiativeResolve;initiativeResolve=function(a){return ['capital','motion','prepare'].includes(a.kind)?ux15Resolve(a):resolve(a);};

@@ -7748,9 +7748,31 @@ const GROWTH_DIRECTIONS={
  promotion:{n:'Sporting acceleration',d:'Prioritise first-team performance and availability.',weights:{manager:4,medical:3,dof:2}}
 };
 function growthDirection(){return GROWTH_DIRECTIONS[S.my.growthDirection]||GROWTH_DIRECTIONS.balanced;}
-function growthProjectScore(r,p){const g=S.my.growthDirection||'balanced';const keys={academy:['schools','ythscout','hostel','scoutnet'],trading:['datadept','scoutnet','agentnet','ythscout'],community:['schools','juniors','programme'],promotion:['analysis','scisport','setpiece','teambond']};return (keys[g]||[]).includes(p.k)?4:0;}
+function growthProjectScore(r,p){const g=S.my.growthDirection||'balanced';const keys={academy:['schools','ythscout','hostel','scoutnet'],trading:['datadept','scoutnet','agentnet','ythscout'],community:['schools','juniors','programme'],promotion:['analysis','scisport','setpiece','teambond']};const recurring={academy:['annualschoolvisit','academymaintenance','talentday','coachclinic'],trading:['talentday','coachmentors'],community:['annualschoolvisit','localcontacts','businessnight','localrenewal','communityrenewal'],promotion:['annualcohesion','recoveryroutine','injuryprotocol','trainingreview','injuryreview']};return [...(keys[g]||[]),...(recurring[g]||[])].includes(p.k)?4:0;}
 ACT.growthDirection=(d,el)=>{if(!Object.hasOwn(GROWTH_DIRECTIONS,el.value))return;S.my.growthDirection=el.value;autosave();render();};
 function growthDirectionPanel(){const g=growthDirection();return dpPanel('Club development direction','<label class="sel"><span>Owner strategy</span><select data-a="growthDirection">'+Object.entries(GROWTH_DIRECTIONS).map(([k,v])=>'<option value="'+k+'" '+(v===g?'selected':'')+'>'+esc(v.n)+'</option>').join('')+'</select></label><div class="small dim">'+esc(g.d)+' Project priorities change; existing mandates, budgets and approvals remain in force.</div>');}
 (function(){const old=dpContent;dpContent=function(k,t){return (k==='ceo'&&t==='overview'?growthDirectionPanel():'')+old(k,t);};})();
+
+
+/* UX12 C–E: a live, budget-aware portfolio view over the canonical project engine. */
+function growthPortfolio(r){
+ const m=S.my,head=staff(r),active=m.plans.filter(p=>p.dept===r&&p.st==='active'),pending=m.inbox.filter(x=>!x.done&&x.tpl==='plan'&&x.ctx?.dept===r);
+ const available=Math.max(0,Math.min(projectAvailable(),m.cash)),allow=governanceAllowance(r);
+ let pool=(PLANS[r]||[]).filter(p=>(!m.done[p.k]||p.rep)&&(!p.req||p.req())&&!active.some(x=>x.k===p.k)&&!pending.some(x=>x.ctx.k===p.k)&&!situationProjectDeferred(r,p.k));
+ const rows=[];let left=available,slots=Math.max(0,deptCapacity(r)-deptBusy(r));
+ while(pool.length&&rows.length<3&&head){const p=governancePlan(r,pool);pool=pool.filter(x=>x!==p);const cost=planCost(p),ready=cost<=left&&slots>0;rows.push({k:p.k,n:p.n,d:p.d,cost,wk:p.wk,status:ready?(m.auto[r]==='free'&&cost<=allow?'Within allocation':'Review required'):cost>left?'Funding constrained':'Capacity constrained'});if(ready){left-=cost;slots--;}}
+ return {r,head,active,pending,rows,available,allow};
+}
+function growthPortfolioPanel(r){
+ const q=growthPortfolio(r);if(!q.head)return dpPanel('Development plan','<div class="small dim">Appoint a department head to develop a plan.</div>');
+ const profile=characterProfile(q.head,r),mandate=Object.entries(S.my.man[r]||{}).map(([k,v])=>MANDATES[r]?.[k]?.opts?.[v]||v).join(' · ');
+ return dpPanel('Development plan','<div class="ro-brief"><b>'+esc(growthDirection().n)+'</b><div class="small">'+esc(mandate||'Existing department remit')+'</div><div class="small dim">'+esc(profile?.label||'Department priorities')+'</div></div><div class="ro-grid">'+dpMetric('Allocation remaining',money(q.allow))+dpMetric('Active projects',q.active.length)+'</div>'+q.rows.map(p=>'<div class="row"><div class="grow"><b>'+esc(p.n)+'</b><div class="small">'+esc(p.d)+'</div><div class="small dim">'+esc(p.status)+' · '+p.wk+' wk</div></div><b>'+money(p.cost)+'</b></div>').join('')+'<div class="small dim">Indicative next projects, not spending commitments. Existing approval and capacity rules apply.</div>');
+}
+function growthCoordinationPanel(){
+ const m=S.my,qs=roles().filter(r=>r!=='ceo'&&staff(r)).map(growthPortfolio),risks=Object.entries(GOV_LINKS).filter(([k,l])=>staff(l.a)&&staff(l.b)&&govRel(k).score< -10);
+ const demand=qs.reduce((n,q)=>n+(q.rows[0]?.cost||0),0);
+ return dpPanel('Executive coordination','<div class="ro-grid">'+dpMetric('Next project demand',money(demand))+dpMetric('Uncommitted funds',money(projectAvailable()))+'</div>'+(!staff('ceo')?'<div class="small warn">Chairman coordinating directly — no CEO appointed.</div>':'')+qs.map(q=>'<div class="row"><div class="grow"><b>'+esc(DD(q.r).n)+'</b><div class="small dim">'+esc(q.rows[0]?.n||'No eligible project')+'</div></div><button class="btn xs ghost" data-a="dept" data-x="'+q.r+'">Review</button></div>').join('')+risks.map(([k,l])=>'<div class="small warn">'+esc(l.n)+' · strained cooperation ('+Math.round(govRel(k).score)+')</div>').join('')+'<div class="small dim">Demand is indicative; department allocations and existing commitments take precedence.</div>');
+}
+(function(){const old=dpContent;dpContent=function(k,t){const base=old(k,t);return t==='overview'?base+(k==='ceo'?growthCoordinationPanel():growthPortfolioPanel(k)):base;};})();
 
 </script></body></html>

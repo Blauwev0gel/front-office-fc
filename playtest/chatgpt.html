@@ -6969,7 +6969,7 @@ function narrCaseKey(tpl,ctx,m){
 }
 function narrCase(c){const n=narr();let x=n.cases[c.key];if(!x){x=n.cases[c.key]={key:c.key,dom:c.dom,actors:(c.actors||[]).slice(),first:S.t,touch:S.t,lastDecision:null,lastFp:null,hist:[],flags:{}};
   const keys=Object.keys(n.cases);if(keys.length>140){keys.sort((a,b)=>n.cases[a].touch-n.cases[b].touch);for(const k of keys.slice(0,keys.length-120))delete n.cases[k];}}
- if(c.actors&&c.actors.length)x.actors=c.actors.slice();x.touch=S.t;return x;}
+ if(c.actors&&c.actors.length)x.actors=[...new Set([...(x.actors||[]),...c.actors])];x.touch=S.t;return x;}
 function narrHistory(cs,entry){cs.hist.push({t:S.t,y:S.year,w:S.week,...entry});if(cs.hist.length>6)cs.hist.shift();cs.touch=S.t;}
 function narrRecallLine(cs){
  const h=cs.hist.slice().reverse().find(e=>e.choice&&S.t-e.t<=138);if(!h)return null;
@@ -7620,6 +7620,8 @@ function footballDispatch(m){
  const leader=highlights[0],title=leader&&leader.rank>=6?pname(leader.p)+': '+leader.why:res==='W'?'Victory over '+opp.name:res==='L'?'Defeat against '+opp.name:'Draw with '+opp.name;
  const prev=f.results.at(-2),context=prev?(prev.res==='L'&&res==='W'?'A response to the defeat against '+prev.opp+'. ':prev.res==='W'&&res==='L'?'The win against '+prev.opp+' was not followed up. ':''):'';const body=c.name+' '+gf+'–'+ga+' '+opp.name+(m.pens?' (penalties '+m.pens.join('–')+')':'')+'. '+(recent.length>=3&&wins>=3?'Momentum is building. ':recent.length>=3&&losses>=3?'Recent results are a concern. ':'')+context+(leader?pname(leader.p)+' is the main individual development this week. ':'');
  const msg=deskMsg('manager',title,lines,{body,category:'Football',pri:3});msg.football={people,score:gf+'–'+ga,opp:opp.name,res};msg.situation='football-season-'+S.year;
+ msg.football.cases=[];for(const id of people){const hs=highlights.filter(x=>x.p.id===id&&x.rank>=6);if(!hs.length)continue;const key='pl:'+id,cs=narrCase({key,dom:'squad',actors:[...new Set([...(narr().cases[key]?.actors||[]),id,...(msg.from?[msg.from]:[])])]});const evidence=hs.map(x=>x.why).join('; ');if(!cs.hist.some(x=>x.matchReport===msg.id))narrHistory(cs,{matchReport:msg.id,title:pname(S.PL[id]),evidence,visibility:'club',source:msg.from||null});msg.football.cases.push(key);}
+
  for(const id of Object.keys(f.players))if(S.t-f.players[id].last>92)delete f.players[id];
 }
 (function(){

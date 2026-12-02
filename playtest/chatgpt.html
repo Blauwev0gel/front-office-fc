@@ -2999,7 +2999,7 @@ const CAREER_SKILL={business:'biz',politics:'cun',media:'cha',football:'foot'};
 const CAREER_GOAL={wealth:'business',fame:'media',chair:'football'};
 function careerFit(p,c){ return (p.sk[CAREER_SKILL[c]]||0)+(CAREER_GOAL[p.goal]===c?3:0); }
 function careerChoice(p){ return Object.keys(CAREER_SKILL).sort((a,b)=>careerFit(p,b)-careerFit(p,a))[0]; }
-function careerNews(p,txt){ phist(p,txt); inform(null,'Family: '+pname(p),txt,2); thread('career_'+p.id,pname(p)+': a life of their own',txt,[p.id]); addTimeline(txt); }
+function careerNews(p,txt){ if(typeof narrCase==='function'){const cs=narrCase({key:'family:'+p.id,dom:'dynasty',actors:[p.id,owner().id]});narrHistory(cs,{title:'Family career',evidence:txt,visibility:'club',source:p.id});} phist(p,txt); inform(null,'Family: '+pname(p),txt,2); thread('career_'+p.id,pname(p)+': a life of their own',txt,[p.id]); addTimeline(txt); }
 function careerReview(p,a,heir){
   if(p.role==='manager'||p.role==='mayor'||p.office==='Mayor'||S.my.town.mayor===p.id||p.defected) return false;
   if(p.lastCareerReview!=null&&S.year-p.lastCareerReview<3) return false;
@@ -6964,7 +6964,7 @@ function narrCaseKey(tpl,ctx,m){
  if(tpl==='intrigueDemand'||tpl==='narrLeak'){const q=intrigueRecords().find(x=>x.id===ctx.id);return {key:'bloc:'+(q?q.kind+':'+q.goal:ctx.id),dom:'politics',actors:q?q.actors.slice():[]};}
  if(tpl==='pressConf'&&staff('manager'))return {key:'mgr:'+staff('manager').id,dom:'football',actors:[staff('manager').id]};
  if(tpl==='plan'||tpl==='projectExtra')return {key:'proj:'+ctx.dept+':'+ctx.k,dom:'projects',actors:m&&m.from?[m.from]:[]};
- if(ctx.pid)return {key:'pl:'+ctx.pid,dom:'squad',actors:m&&m.from?[m.from]:[]};
+ if(ctx.pid)return {key:'pl:'+ctx.pid,dom:'squad',actors:[ctx.pid,m?.from,S.my.socialWorld?.agents?.[ctx.pid]].filter(id=>id&&lwE(id))};
  return {key:'tpl:'+tpl+(m&&m.from?':'+m.from:''),dom:'club',actors:m&&m.from?[m.from]:[]};
 }
 function narrCase(c){const n=narr();let x=n.cases[c.key];if(!x){x=n.cases[c.key]={key:c.key,dom:c.dom,actors:(c.actors||[]).slice(),first:S.t,touch:S.t,lastDecision:null,lastFp:null,hist:[],flags:{}};
@@ -7366,7 +7366,7 @@ function lwProcesses(){
   if(S.t>=pr.until){if((p.sApps||0)-pr.apps>=2){p.mor=Math.min(100,p.mor+5);lwFact({kind:'promiseKept',a:id,head:pname(p)+' gets his chance',text:pname(p)+' has played '+((p.sApps||0)-pr.apps)+' times since your intervention.',vis:'private',hist:'Was given his chance after speaking to the chairman'});delete w.promises[id];}
    else{pr.broken=true;p.mor=Math.max(5,p.mor-15);const m=staff('manager');lwFact({kind:'promiseBroken',a:id,head:pname(p)+' feels misled',text:pname(p)+' was told he would get a chance. He has played '+((p.sApps||0)-pr.apps)+' times since. '+(m?pname(m)+' ignored your request.':''),vis:'club',note:true,notePri:2,dept:'manager'});if(m)lwAdj(id,m.id,-10,'Still not picked');}}}
  for(const [id,it] of Object.entries(w.interest)){const p=S.PL[id],cl=S.C[it.club];if(!p||!cl||p.club!==S.my.club){delete w.interest[id];continue;}
-  if(S.t>=it.bidAt&&!it.bid){it.bid=true;if(p.con<=1&&!p.flag){const offer=Math.round(valueFor(p)*1.25/1000)*1000;const m=queueEvent('bid',{pid:id,buyer:cl.id,offer,rec:p.pers==='Ambitious'?0:1});if(m){m.body+=' This follows weeks of reports linking him with '+cl.name+'.';lwStat('beats');}}}
+  if(S.t>=it.bidAt&&!it.bid){it.bid=true;if(p.con<=1&&!p.flag){const offer=Math.round(valueFor(p)*1.25/1000)*1000;const m=queueEvent('bid',{pid:id,buyer:cl.id,offer,rec:p.pers==='Ambitious'?0:1});if(m){m.body+=' This follows weeks of reports linking him with '+cl.name+'.';const ag=S.P[it.agent||S.my.socialWorld?.agents?.[id]];if(ag?.alive)m.body+=' '+pname(ag)+' represents '+pname(p)+' in these discussions.';lwStat('beats');}}}
   if(S.t-it.t>30)delete w.interest[id];}
  if(w.campaignUntil>S.t)fans(-1);
  const tt=w.taunt;if(tt&&S.lastMatch&&S.t-tt.t<=3){const m=S.lastMatch,h=m.h===c.id;const opp=h?m.a:m.h;if(opp===(tt.club||c.rival)){const gf=h?m.hg:m.ag,ga=h?m.ag:m.hg;if(gf>ga){wire(2,lwN(tt.pid)+' eats his words',c.name+' win '+gf+'–'+ga+'.');fans(1);lwFact({kind:'tauntAnswered',a:tt.pid,head:'Answered on the pitch',text:'Your side answered '+lwN(tt.pid)+' on the pitch.',vis:'private'});}else if(gf<ga&&tt.fired){fans(-4);wire(2,lwN(tt.pid)+' has the last laugh','After the war of words, defeat '+gf+'–'+ga+'.');lwFact({kind:'tauntLost',a:tt.pid,head:'Last laugh',text:'You fired back at '+lwN(tt.pid)+' and lost the game.',vis:'private'});}w.taunt=null;}}
@@ -7651,7 +7651,7 @@ function socialAgent(pid){
 function socialHouse(c){
  if(!c||c.mine)return null;const s=socialWorld(),p=S.P[c.own];if(!p)return null;
  const q=s.houses[c.id]||(s.houses[c.id]={name:p.ln+' family',founder:p.id,head:p.id,since:S.year,history:[]});
- if(q.head!==p.id){q.history.push({y:S.year,from:q.head,to:p.id});q.history=q.history.slice(-12);q.head=p.id;}
+ if(q.head!==p.id){const previous=q.head;const cs=narrCase({key:'house:'+c.id,dom:'dynasty',actors:[previous,p.id]});narrHistory(cs,{title:'Ownership succession',evidence:c.name+': '+lwN(previous)+' succeeded by '+pname(p),visibility:'public',source:null});q.history.push({y:S.year,from:q.head,to:p.id});q.history=q.history.slice(-12);q.head=p.id;}
  return q;
 }
 function socialTick(){
@@ -7699,8 +7699,8 @@ LW_ACTS.mediaReaction={
  f.mediaSeen=[...(f.mediaSeen||[]),a];lw().cd['media:'+a]=S.t+8;
  const creator=ctx.key==='creator:local',player=S.PL[f.a]||S.PL[f.b],concern=f.kind==='interest'||f.kind==='raid';
  const angle=creator?(concern?'Supporters deserve clarity about the squad’s future.':'Supporters will judge the club by its response.'):(concern?'Interest is not a completed transfer; the next step remains uncertain.':'The public claims need to be weighed against the club’s record.');
- const title=pname(p)+(creator?' — supporter perspective':' — regional analysis');
- lwFact({kind:'mediaReaction',a,b:player?.id||null,case:f.case,source:a,head:title,text:(f.head||f.text)+'. '+angle,vis:'public',cat:'news'});
+ const prior=narr().cases[f.case]?.hist.slice().reverse().find(e=>e.source===a&&e.evidence);const title=pname(p)+(creator?' — supporter perspective':' — regional analysis');
+ lwFact({kind:'mediaReaction',a,b:player?.id||null,case:f.case,source:a,head:title,text:(f.head||f.text)+'. '+angle+(prior?' This follows earlier coverage of the same issue.':''),vis:'public',cat:'news'});
  if(creator&&concern){fans(-1);lwAdj(a,owner().id,-2,'Public concern about squad stability');}
  }
 };

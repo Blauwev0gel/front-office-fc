@@ -42,3 +42,6 @@ P3: UI changes only after evidence of better gameplay.
 4. Browser/mobile playtest and qualitative season review; no release until verified.
 
 No new actor types, pages, independent tick or narrative engine approved by this document. Current UX11 changes remain on development branch, not deployed.
+
+## P0 checkpoint — 5e22fca
+Baseline at bf8ec3e versus patched, seeds 12531/20441/7919, 46 weeks each, JSON reload week 21. Messages unchanged 106/101/122; cash unchanged 112003/111904/112548; autonomous acts unchanged 85/76/89; facts unchanged 27/32/29; canonical cases increased 30/28/30 to 40/39/39. Seed 12531 replay matched both before and after. No logged errors. Targeted fixtures passed for private fact exclusion, public fact linkage, player actor retention, duplicate fact prevention and save/load persistence. Only known facts at creation are linked; delayed disclosure, multi-player case identity, historical backfill and long-term case retention remain unverified. No new actors, UI, decisions or RNG calls. Not deployed.

@@ -7725,10 +7725,10 @@ function officeMessageContext(m){
  let html='';
  for(const cs of cases.slice(0,3)){
  const actors=(cs.actors||[]).filter(id=>lwE(id)&&id!==S.my.owner).slice(0,5);
- const evidence=cs.hist.filter(e=>e.t<=m.t&&e.visibility!=='private'&&e.matchReport!==m.id&&(e.evidence||e.choice)).slice(-4).reverse();
+ const evidence=cs.hist.filter(e=>e.t<=S.t&&e.visibility!=='private'&&e.matchReport!==m.id&&(e.evidence||e.choice)).slice(-4).reverse();
  const people=actors.map(id=>{const p=lwE(id);return '<div class="row">'+(S.P[id]?face(p,30):'')+'<div class="grow"><b>'+esc(pname(p))+'</b><div class="small dim">'+esc(p.title||p.pos||p.role||'')+'</div></div>'+(S.PL[id]?'<button class="btn xs ghost" data-a="player" data-x="'+esc(id)+'">Profile</button>':'')+'</div>';}).join('');
  const history=evidence.map(e=>'<div class="ro-brief"><div class="small dim">'+esc('Wk '+e.w+' · '+seasonLabel(e.y)+' · '+(e.visibility==='rumour'?'Unconfirmed report':e.visibility==='public'?'Public record':e.choice?'Your decision':'Club record')+(e.source&&lwE(e.source)?' · '+lwN(e.source):''))+'</div><b>'+esc(e.title||'Earlier development')+'</b><div class="small">'+esc(e.choice?e.choice+(e.result?' — '+e.result:''):e.evidence)+'</div></div>').join('');
- html+=dpPanel('The story so far',people+history);
+ html+=dpPanel('The story so far', '<div class="small dim">Current dossier · updated through week '+S.week+'</div>'+people+history);
  }
  if(opts.length)html+=dpPanel('Chairman’s options',opts.map(o=>'<button class="choice" data-a="initiativeSelect" data-x="'+esc(o.key)+'" '+(agendaSlots()<=S.my.agenda.length?'disabled':'')+'><b>'+esc(o.title)+'</b><span>'+esc(o.why)+'</span></button>').join(''));
  return html;

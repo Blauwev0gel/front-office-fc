@@ -7337,7 +7337,7 @@ const LW_ACTS={
  /* A hostile editor with a real story launches a campaign. */
  campaign:{gen(){const ed=editor(),c=myClub(),m=S.my;if(!ed?.alive||(opinion(ed)>-15&&pressScore()>=40)||!lwReady('campaign'))return [];const f=c.form.slice(-5),bad=f.filter(x=>x==='L').length>=3,dist=['pressure','distress'].includes(financeRisk().level),broken=commitments().some(x=>x.status==='broken'&&S.t-x.closed<=8);
   if(!bad&&!dist&&!broken)return [];return [{a:ed.id,b:owner().id,u:.2,ctx:{why:broken?'a broken boardroom promise':dist?'the club’s finances':'the team’s form'}}];},
-  run(a,b,ctx){lw().cd['campaign']=S.t+30;wire(2,'Gazette asks: where is the club going?','An editorial questions '+ctx.why+'.');lwFact({kind:'campaign',a,head:'Gazette campaign',text:'The Gazette has turned on the boardroom over '+ctx.why+'.',vis:'club'});lwBeat('campaign',{a,why:ctx.why,case:'press:'+a,dom:'press',actors:[a],personal:true});},
+  run(a,b,ctx){lw().cd['campaign']=S.t+30;wire(2,'Gazette asks: where is the club going?','An editorial questions '+ctx.why+'.');lwFact({kind:'campaign',a,head:'Gazette campaign',text:'The Gazette has turned on the boardroom over '+ctx.why+'.',vis:'club',case:'press:'+a,source:a});lwBeat('campaign',{a,why:ctx.why,case:'press:'+a,dom:'press',actors:[a],personal:true});},
   beat(c){const ed=S.P[c.a];if(!ed?.alive)return null;return {from:ed.id,title:'The Gazette turns on you',body:pname(ed)+'’s paper is running a series on '+c.why+'. Editor’s opinion of you: '+opWord(opinion(ed))+'. Supporters read every word.',
    choices:[{t:'Give the editor an interview',tip:'Charisma check: win them round, or make it worse.'},{t:'Offer an exclusive on club plans',tip:'The editor softens; directors who value discretion grumble.'},{t:'Freeze the Gazette out',tip:'The campaign runs on; supporter mood suffers for weeks.'}],def:2,exp:3,pri:3};},
   respond(i,c){const ed=S.P[c.a];if(!ed?.alive)return 'The editor has moved on.';
@@ -7674,7 +7674,8 @@ function narrativeFactCase(f){
  if(!f||!f.known||f.vis==='private')return null;
  const actors=[f.a,f.b].filter(id=>id&&lwE(id));
  const player=actors.find(id=>S.PL[id]);
- const key=f.case||(player?'pl:'+player:actors.length?'world:'+f.kind+':'+actors.slice().sort().join(':'):null);
+ const players=actors.filter(id=>S.PL[id]).sort();
+ const key=f.case||(players.length>1?'players:'+players.join(':'):player?'pl:'+player:actors.length?'world:'+f.kind+':'+actors.slice().sort().join(':'):null);
  if(!key)return null;
  const cs=narrCase({key,dom:player?'squad':'world',actors:[...new Set([...(narr().cases[key]?.actors||[]),...actors])]});
  if(cs.hist.some(x=>x.fact===f.id))return cs;
@@ -7683,6 +7684,7 @@ function narrativeFactCase(f){
 }
 (function(){
  const old=lwFact;lwFact=function(o){const f=old.apply(this,arguments);narrativeFactCase(f);return f;};
+ const tick=lwTick;lwTick=function(){const out=tick.apply(this,arguments);for(const f of lw().log)if(f.known&&f.vis!=='private'&&!f.case)narrativeFactCase(f);return out;};
 })();
 
 </script>

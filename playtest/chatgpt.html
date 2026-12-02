@@ -7683,7 +7683,7 @@ function narrativeFactCase(f){
  f.case=key;return cs;
 }
 (function(){
- const old=lwFact;lwFact=function(o){const f=old.apply(this,arguments);narrativeFactCase(f);return f;};
+ const old=lwFact;lwFact=function(o){const before=new Set(S.my.inbox.map(m=>m.id));const f=old.apply(this,arguments);const cs=narrativeFactCase(f);if(cs)for(const m of S.my.inbox)if(!before.has(m.id)&&m.narr)m.caseKey=cs.key;return f;};
  const tick=lwTick;lwTick=function(){const out=tick.apply(this,arguments);for(const f of lw().log)if(f.known&&f.vis!=='private'&&!f.case)narrativeFactCase(f);return out;};
 })();
 
@@ -7705,6 +7705,38 @@ LW_ACTS.mediaReaction={
  }
 };
 LW_GLOBAL_CD.mediaReaction=4;
+
+
+/* UX11 Living Inbox — existing messages, evidence and valid chairman initiatives. */
+function officeMessageCases(m){
+ const keys=[m.caseKey,...(m.football?.cases||[]),m.situation?.startsWith('case:')?m.situation.slice(5):null].filter(Boolean);
+ return [...new Set(keys)].map(k=>narr().cases[k]).filter(Boolean);
+}
+function officeMessageOptions(m,cases){
+ const ids=new Set(cases.flatMap(c=>c.actors||[]));if(m.from)ids.add(m.from);
+ const ctx=m.ctx||{};return initiativeOptions().filter(o=>
+ (ctx.id&&o.scheme===ctx.id)||(ctx.key&&o.situation===ctx.key)||(ctx.link&&o.link===ctx.link)||
+ cases.some(c=>o.link&&c.key==='link:'+o.link)||
+ (o.actors||[]).some(id=>ids.has(id)&&id!==S.my.owner)).slice(0,3);
+}
+function officeMessageContext(m){
+ const cases=officeMessageCases(m),opts=officeMessageOptions(m,cases);
+ if(!cases.length&&!opts.length)return '';
+ let html='';
+ for(const cs of cases.slice(0,3)){
+ const actors=(cs.actors||[]).filter(id=>lwE(id)&&id!==S.my.owner).slice(0,5);
+ const evidence=cs.hist.filter(e=>e.t<=m.t&&e.visibility!=='private'&&e.matchReport!==m.id&&(e.evidence||e.choice)).slice(-4).reverse();
+ const people=actors.map(id=>{const p=lwE(id);return '<div class="row">'+(S.P[id]?face(p,30):'')+'<div class="grow"><b>'+esc(pname(p))+'</b><div class="small dim">'+esc(p.title||p.pos||p.role||'')+'</div></div>'+(S.PL[id]?'<button class="btn xs ghost" data-a="player" data-x="'+esc(id)+'">Profile</button>':'')+'</div>';}).join('');
+ const history=evidence.map(e=>'<div class="ro-brief"><div class="small dim">'+esc('Wk '+e.w+' · '+seasonLabel(e.y)+' · '+(e.visibility==='rumour'?'Unconfirmed report':e.visibility==='public'?'Public record':e.choice?'Your decision':'Club record')+(e.source&&lwE(e.source)?' · '+lwN(e.source):''))+'</div><b>'+esc(e.title||'Earlier development')+'</b><div class="small">'+esc(e.choice?e.choice+(e.result?' — '+e.result:''):e.evidence)+'</div></div>').join('');
+ html+=dpPanel('The story so far',people+history);
+ }
+ if(opts.length)html+=dpPanel('Chairman’s options',opts.map(o=>'<button class="choice" data-a="initiativeSelect" data-x="'+esc(o.key)+'" '+(agendaSlots()<=S.my.agenda.length?'disabled':'')+'><b>'+esc(o.title)+'</b><span>'+esc(o.why)+'</span></button>').join(''));
+ return html;
+}
+(function(){
+ const show=showMsg;showMsg=function(id){const m=S.my.inbox.find(x=>x.id===id);if(!m)return show(id);const context=officeMessageContext(m);if(!context)return show(id);const modal=openModal;openModal=function(html,cls){const i=html.lastIndexOf('</div>');return modal(i<0?html+context:html.slice(0,i)+context+html.slice(i),cls);};try{return show(id);}finally{openModal=modal;}};
+ const row=msgRow;msgRow=function(m){const html=row(m),cases=officeMessageCases(m);if(!cases.length)return html;return html.replace('<span class="chev">','<span class="small dim">'+esc(cases.length>1?'Stories '+cases.length:'Story')+'</span><span class="chev">');};
+})();
 
 </script>
 </body>

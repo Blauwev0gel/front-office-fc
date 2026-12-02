@@ -8265,7 +8265,7 @@ function ibRight(m){
 
 /* UX15.3 — presentation-only office grouping, all original messages remain reachable. */
 function ibOverviewStory(m){return !!(m.transfer?.how==='grad'||m.football?.story?.highlights?.some(x=>x.rank>=6)||/academy debut|first senior club appearance|five club appearances|\bmentors\b|\bbirth\b|\bmarried\b/i.test(m.title||''));}
-function ibOverviewRisk(m){return !m.read&&S.t-m.t<=4&&(/financial outlook: (distress|administration|pressure)/i.test(m.title||'')||['distress','administration'].includes(m.reportData?.level));}
+function ibOverviewRisk(m){return S.t-m.t<=4&&(/financial outlook: (distress|administration|pressure)/i.test(m.title||'')||['distress','administration'].includes(m.reportData?.level));}
 function ibHeadline(m){return String(m.title||'Correspondence').replace(/^Follow-up: /,'').replace(/^([^:]+): Five club appearances since the academy debut.*$/i,'Five senior appearances for $1').replace(/^([^:]+): Academy graduate makes his first senior club appearance$/i,'Senior debut for $1');}
 function ibRow(m,active,mode='routine'){
  const k=ibKind(m),source=ibSource(m),story=mode==='story',priority=mode==='priority',pid=m.football?.story?.highlights?.find(x=>x.rank>=6)?.id||m.football?.people?.[0]||m.transfer?.pid;
@@ -8444,7 +8444,7 @@ function ibReader(m){
  showMsg=function(id){
   const m=S.my.inbox.find(x=>x.id===id);if(!m)return;
   const box=$('#modal .ib-list');if(box){UI.ibScroll=box.scrollTop;UI.ibArchive=!!box.querySelector('.ibov-archive[open]');}
-  render();ibListData();if(!UI.ibList.includes(id)){UI.ibFilter='all';UI.ibTopic='all';UI.ibPage=0;ibListData();if(!UI.ibList.includes(id))UI.ibList.push(id);}
+  render();ibListData();if(!UI.ibList.includes(id)){UI.ibFilter='all';UI.ibTopic='all';UI.ibPage=0;let d=ibListData();for(let j=1;j<d.pages&&!UI.ibList.includes(id);j++){UI.ibPage=j;ibListData();}if(!UI.ibList.includes(id))UI.ibList.push(id);}
   m.read=true;
   const reader='<div class="ib-read">'+ibReader(m)+'</div>';
   openModal(wide()?'<div class="ibws split">'+ibHeader()+'<div class="ib-cols"><div class="ib-list">'+ibListHTML(id)+'</div>'+reader+'</div></div>':'<div class="ibws">'+reader+'</div>','ib-office');

@@ -18,3 +18,9 @@ Acceptance: players recognizable over time, meaningful follow-ups, decisions hav
 
 ## 11A continuity checkpoint — 1342af5
 Added persistent injury-return and academy five-appearance follow-ups, previous-result context, and suppression of redundant match-week monthly manager reports while retaining objective decisions. Headless seeds 12531/20441/7919, 92 weeks each: 62 dispatches for 62 matches per seed, 10 follow-up lines per seed, zero duplicate monthly football reports on match weeks, zero logged errors; two JSON reloads per seed. Browser and European fixtures remain unverified. Follow-ups remain narrow and factual; character motivations and political narratives are next. Not deployed.
+
+## Revised roadmap (supersedes remaining work above)
+11B Character & Social Architecture; 11C Press, Media & Public Opinion; 11D Agents, Players & Personal Networks; 11E Families & Rival Dynasties; 11F Autonomous Agency & Political Intrigue; 11G Persistent Narrative & Information; 11H Contextual Pursue; 11I Living Inbox; 11J Long-term balancing.
+
+## 11B foundation — ac3dd1c
+Reuse S.P, S.PL, lwAdj, lwFact, LW_ACTS and existing owner succession. Existing editor plus persistent regional journalist, local creator and four shared agent identities; players mapped to representatives, nearby competing clubs tracked as ownership houses with succession history. Existing agent action now names representative and connects buyer house. No extra autonomous action budget. Initial cast assignment is synthetic, not negotiated; media actors have no independent actions yet; houses are club-keyed, not full genealogies; family networks not yet integrated. Three 46-week headless runs with JSON reload at week 21: seven actors each, 22/24/24 represented players, 14/17/15 houses, zero dangling agent references or logged errors. Browser and specific agent event paths not independently verified. Not deployed.

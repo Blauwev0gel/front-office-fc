@@ -8884,9 +8884,9 @@ const FD_PLEDGE=[['community','A club for this town','Cheap tickets and local ro
 
 /* Backgrounds: real circumstances only. Effects are wealth, skills, a business, and people who already know you. */
 Object.assign(BACKGROUNDS.industrialist,{d:'Made a fortune in manufacturing. Capital and business sense; little football knowledge.',fx:{inv:8},brings:'Local businesspeople already know you'});
-Object.assign(BACKGROUNDS.explayer,{d:'A local hero from the terraces to the pitch. Knows football, short of money.',fx:{fans:6,trust:10},brings:'The supporters remember you playing'});
-Object.assign(BACKGROUNDS.politician,{d:'Twenty years on the council. Knows how the town works, not how football works.',fx:{council:10,mayor:12},brings:'The mayor is an old colleague'});
-Object.assign(BACKGROUNDS.media,{d:'A familiar face from regional television. Charming, connected, moderately wealthy.',fx:{press:15,editor:10},brings:'The local editor owes you a favour'});
+Object.assign(BACKGROUNDS.explayer,{d:'A local hero from the terraces to the pitch. Knows football, short of money.',fx:{trust:10},brings:'The supporters remember you playing'});
+Object.assign(BACKGROUNDS.politician,{d:'Twenty years on the council. Knows how the town works, not how football works.',fx:{mayor:12},brings:'The mayor is an old colleague'});
+Object.assign(BACKGROUNDS.media,{d:'A familiar face from regional television. Charming, connected, moderately wealthy.',fx:{editor:10},brings:'The local editor owes you a favour'});
 
 /* ---------- settlements: living places with current circumstances, not destinies ---------- */
 function townResidents(t){ return Math.round(t.pop*t.pop*2500/500)*500; }
@@ -8894,7 +8894,11 @@ function townClass(t){ const r=townResidents(t); return r<30000?'Village':r<8000
 function townEconLabel(t){ const e=t.econ??50; return e<30?'Depressed':e<45?'Struggling':e<58?'Steady':e<72?'Thriving':'Booming'; }
 function popBar(t){ const n=clamp(Math.round(t.pop),0,10); return '▮'.repeat(n)+'▯'.repeat(10-n); }
 function townCommercial(t){ return clamp(0.75+(t.econ??50)/200+((t.pop||5)-5)*0.02,0.7,1.35); }
-function townCatchment(c){ const t=S.towns[c.town]; if(!t) return 5; const others=Object.values(S.C).filter(o=>o!==c&&o.town===c.town).length; return t.pop*(1-0.12*Math.min(3,others)); }
+function townCatchment(c){ const t=S.towns[c.town]; if(!t) return 5; const oth=townRivals(c.town,c); if(c.mine&&S.my&&S.my.flags&&S.my.flags.fdv>=2){ const r=sum(oth,o=>o.rep); return t.pop*Math.max(0.25,c.rep/(c.rep+0.5*r)); } return t.pop*(1-0.12*Math.min(3,oth.length)); }
+function townCostMul(t){ return 0.8+(t?t.pop:5)*0.045; }
+function fdSetup(t){ return Math.round((3000+(t?t.pop:5)*800)/500)*500; }
+function townRivals(ti,except){ return Object.values(S.C).filter(o=>o.town===ti&&o!==except); }
+function townSponsorMarket(t,ti,except){ return townCommercial(t)*(1-0.1*Math.min(3,townRivals(ti,except).length)); }
 function townEnsure(t){ if(t.eco) return; t.pop0=t.pop; t.econ=Math.round(clamp(42+t.pop*2.5+(rnd()-0.5)*24,15,85)); t.infra=Math.round(clamp(30+t.pop*5+(rnd()-0.5)*16,10,90)); t.hist=[]; t.eco=1; }
 function townsInit(){ if(!S||!S.towns) return; S.towns.forEach(townEnsure); S.regEco=S.regEco||{N:0,E:0,S:0,W:0}; }
 function gauss(){ return (rnd()+rnd()+rnd()+rnd()-2)*0.866; }  // ~N(0,0.5)*... unit-ish, seeded
@@ -8960,17 +8964,19 @@ function pledgeCheck(){
 
 /* ---------- capital: every pound has a source ---------- */
 function fdCapital(cfg){
-  const bg=BACKGROUNDS[cfg.bg]||BACKGROUNDS.industrialist;
-  const own=Math.max(0,Math.min(cfg.invest??80000,Math.floor(bg.w*0.5/1000)*1000));
-  const loan=Math.max(0,Math.min(cfg.loan||0,bg.w-own));
+  const bg=BACKGROUNDS[cfg.bg]||BACKGROUNDS.industrialist, liq=fdLiquid(bg), setup=fdSetup(S.towns[cfg.town]);
+  const own=Math.max(0,Math.min(cfg.invest??80000,Math.floor(liq*0.5/1000)*1000));
+  const loan=Math.max(0,Math.min(cfg.loan||0,liq-own));
   const parts=(cfg.cof||[]).slice(0,cfg.partners??2).filter(id=>S.P[id]).map(id=>({id,amt:Math.min(S.P[id].offer||0,S.P[id].wealth||0)}));
   let pt=sum(parts,p=>p.amt); const maxP=Math.floor(own*49/51/1000)*1000;   // the founder keeps a working majority
   if(pt>maxP){ const f=maxP/pt; parts.forEach(p=>p.amt=Math.floor(p.amt*f/1000)*1000); pt=sum(parts,p=>p.amt); }
   const eq=own+pt, shares={};
   parts.forEach(p=>shares[p.id]=Math.round(p.amt/eq*1000)/10);
   shares.owner=Math.round((100-sum(parts,p=>shares[p.id]))*10)/10;
-  return {own,parts,pt,loan,setup:FD_SETUP,eq,cash:eq+loan-FD_SETUP,shares,wealthLeft:bg.w-own-loan,share:own/bg.w};
+  return {own,parts,pt,loan,setup,eq,cash:eq+loan-setup,shares,wealthLeft:liq-own-loan,share:(own+loan)/liq,liq};
 }
+function fdBizValue(bg){ return sum(bg.biz,b=>BIZ[b].price); }
+function fdLiquid(bg){ return bg.w-fdBizValue(bg); }
 
 /* ---------- canonical founding (replaces the priority-based version) ---------- */
 foundClub=function foundClub(cfg){
@@ -9018,12 +9024,12 @@ foundClub=function foundClub(cfg){
     auto:{manager:'free',dof:'free',youth:'free',commercial:'free',finance:'free'}, hc:{manager:1,dof:1,youth:1,commercial:1,finance:1},
     plans:[], done:{}, agenda:[], opps:[], inbox:[], log:[], projects:[], loans:[], biz:[], hooks:[], secrets:0,
     budget:{transfer:8000,wage:Math.ceil(playerWages(c)*1.15/100)*100}, spentT:0,
-    sh:{fans:50+(fx.fans||0), council:50+(fx.council||0), sponsors:50},
+    sh:{fans:townRivals(cfg.town,c).length?50-3*Math.min(3,townRivals(cfg.town,c).length):55, council:Math.round(50+(5-town.pop)*1.5), sponsors:50},
     mods:{merch:1,att:1,upkeep:1,inj:1,str:0,youthQ:0,scout:0,sponX:0,hosp:1,interest:0,sponMult:1},
     sponsor:null, fin:{}, finPrev:null, cashHist:[], weekFin:{}, prestige:0, idn:{youth:0,community:0,ambition:0,prudence:0},
     hist:{seasons:[],timeline:[],trophies:[],chairmen:[{name:owner.fn+' '+owner.ln,id:owner.id,from:S.year,to:null}],records:{}}, legends:{},
     town:{mayor:mayor.id,trust:trust.id,editor:editor.id,investors:inv.map(p=>p.id)}, board:cf.map(p=>p.id), dressing:false, lastFamily:0,
-    pressBase:fx.press||0, heir:null, admin:0, negWeeks:0, gameOver:null, flags:{fdv:2}, pending:[] , election:null, planning:[] , tixLock:0,
+    pressBase:0, heir:null, admin:0, negWeeks:0, gameOver:null, flags:{fdv:2}, pending:[] , election:null, planning:[] , tixLock:0,
     dormant, founding:{y:S.year,bg:cfg.bg,own:cap.own,parts:cap.parts.map(p=>({id:p.id,amt:p.amt})),loan:cap.loan,setup:cap.setup,cash:cap.cash,folded:goneName} };
   S.my=my;
   for(const b of bg.biz) addBusiness(b,true);
@@ -9033,7 +9039,7 @@ foundClub=function foundClub(cfg){
   if(fx.editor) addMem(editor,fx.editor,'Owes the founder a favour');
   if(fx.inv) inv.forEach(p=>addMem(p,fx.inv,'Known in business circles'));
   // the family has a view on the money
-  const risk=(cap.own+cap.loan)/bg.w;
+  const risk=cap.share;
   if(risk>0.35) addMem(spouse,-8,'Staked the family savings on football'); else if(risk<0.12) addMem(spouse,3,'Kept the family secure');
   for(const p of cf){ if(p.amb==='profit'&&cap.loan>0) addMem(p,-2,'An owner loan ahead of shareholders'); if(p.amb==='glory'&&cap.own>=140000) addMem(p,3,'A founder who backs the club'); }
   addTimeline((rivalClub?'Founded in '+town.n+'. Local rivals: '+rivalClub.name+'.':'Founded in '+town.n+'.')+' '+goneName+' folded to make room in '+DIVN[last]+'.');
@@ -9074,8 +9080,8 @@ function fdPreview(){
 function fdOutlook(cap,pv){
   if(pv.err) return ['risk','Unknown'];
   if(cap.share>0.35||(pv.net<0&&pv.runway<52)) return ['risk','High-risk start'];
-  if(cap.loan>0||cap.share>0.2||pv.net<0) return ['amb','Financially ambitious'];
-  return ['ok','Conservative start'];
+  if(cap.loan>0||cap.share>0.2||(pv.net<0&&pv.runway<104)) return ['amb','Financially ambitious'];
+  return ['ok','Steady start'];
 }
 
 /* ---------- the founding flow: I Founder · II Club · III Agreement ---------- */
@@ -9107,15 +9113,15 @@ showWizard=function(){
       <div class="fd-row2">${fdSeg('sex',[['m','Mr'],['f','Mrs']],W.sex)}<div class="fd-age"><button data-a="fd" data-x="age" data-y="-1" aria-label="Younger">−</button><span><b>${W.age}</b><small>years old</small></span><button data-a="fd" data-x="age" data-y="1" aria-label="Older">+</button></div></div>
       <div class="fd-traits">${W.traits.map(x=>`<span class="trait" title="${esc(TRAITS[x]||'')}">${x}</span>`).join('')}<button data-a="fd" data-x="traits">Reroll personality</button></div>
       <p class="fd-note">${W.age<36?'Young: your children are small or yet to come; a long reign ahead.':W.age>50?'Older: grown children and an heir sooner — succession comes into view.':'Your age shapes your family and how long you have.'}</p></div></section>
-      <h3 class="fd-h">Before football</h3><div class="fd-list">${Object.entries(BACKGROUNDS).map(([k,b])=>`<button class="fd-opt ${W.bg===k?'on':''}" data-a="fd" data-x="bg" data-y="${k}"><span class="fd-optm"><b>${b.n}</b><small>${b.d}</small><small class="fd-gold">${b.brings} · owns a ${BIZ[b.biz[0]].n.toLowerCase()}</small></span><span class="fd-num"><b>${money(b.w)}</b><small>fortune</small></span></button>`).join('')}</div>
-      <p class="fd-note">Skills: ${Object.entries(bg.sk).map(([s,v])=>SKILLN[s]+' '+v).join(' · ')}. They grow with experience.</p>`;
+      <h3 class="fd-h">Before football</h3><div class="fd-list">${Object.entries(BACKGROUNDS).map(([k,b])=>`<button class="fd-opt ${W.bg===k?'on':''}" data-a="fd" data-x="bg" data-y="${k}"><span class="fd-optm"><b>${b.n}</b><small>${b.d}</small><small class="fd-gold">${b.brings}</small><small>Owns a ${BIZ[b.biz[0]].n.toLowerCase()} worth ${money(fdBizValue(b))} — part of the fortune, not extra</small></span><span class="fd-num"><b>${money(fdLiquid(b))}</b><small>to invest</small></span></button>`).join('')}</div>
+      <p class="fd-note">Skills: ${Object.entries(bg.sk).map(([s,v])=>SKILLN[s]+' '+v).join(' · ')}. Every background trades money against football knowledge and contacts; none is free.</p>`;
   }
   if(st===2){
     h+=`<section class="fd-club" style="--k1:${W.col[0]};--k2:${W.col[1]}"><div class="fd-badge">${badge({col:W.col,pat:W.pat,short:W.short},92)}</div><div class="fd-cname"><small>Founded ${S.year} · ${esc(t.n)}</small><b>${esc(W.name)}</b><small>${DIVN[S.L.length-1]} · the ${S.L.length}th tier</small></div></section>
       <div class="fd-row2"><label>Club name<span class="fd-inp"><input id="fd_name" value="${esc(W.name)}" maxlength="28"><button data-a="fd" data-x="suffix" aria-label="Another name">↻</button></span></label><label class="fd-shortl">Short<input id="fd_short" value="${esc(W.short)}" maxlength="3"></label></div>
       <div class="fd-kit"><div class="pal">${PALETTE.map(c=>`<i style="background:${c}" class="${W.col[0]===c?'on':''}" data-a="fd" data-x="c0" data-y="${c}" title="Home colour"></i>`).join('')}</div><div class="pal">${PALETTE.map(c=>`<i style="background:${c}" class="${W.col[1]===c?'on':''}" data-a="fd" data-x="c1" data-y="${c}" title="Second colour"></i>`).join('')}</div>${fdSeg('pat',PATTERNS.map(p=>[p,p]),W.pat)}</div>
-      <h3 class="fd-h">Hometown</h3><div class="fd-list">${W.offer.map(i=>{ const x=S.towns[i], cs=townClubs(i), cm=Math.round((townCommercial(x)-1)*100); return `<button class="fd-opt ${W.town===i?'on':''}" data-a="fd" data-x="town" data-y="${i}"><span class="fd-optm"><b>${esc(x.n)}</b><small>${townClass(x)} · ${townResidents(x).toLocaleString('en-GB')} people · economy ${townEconLabel(x).toLowerCase()}</small><small class="${cs.length?'fd-warn':'fd-gold'}">${cs.length?'Shares supporters with '+cs.map(c=>esc(c.name)+' ('+DIVN[c.div]+')').join(', '):'No senior club yet — every supporter is up for grabs'}</small></span><span class="fd-num"><b>${cm>=0?'+':''}${cm}%</b><small>sponsors</small></span></button>`; }).join('')}</div>
-      <p class="fd-note">Size and prosperity are where a town is today, not where it must stay. Towns grow and decline over the decades.</p>`;
+      <h3 class="fd-h">Hometown</h3><div class="fd-list">${W.offer.map(i=>{ const x=S.towns[i], cs=townClubs(i), sm=townSponsorMarket(x,i,null), cm=townCostMul(x); return `<button class="fd-opt ${W.town===i?'on':''}" data-a="fd" data-x="town" data-y="${i}"><span class="fd-optm"><b>${esc(x.n)}</b><small>${townClass(x)} · ${townResidents(x).toLocaleString('en-GB')} people · economy ${townEconLabel(x).toLowerCase()}</small><small class="${cs.length?'fd-warn':'fd-gold'}">${cs.length?'Fans already follow '+cs.map(c=>esc(c.name)).join(' and ')+' — you start with a small share':'No senior club — you are the town\'s club from day one'}</small><small>Sponsors ${sm>=1.1?'plentiful':sm>=0.95?'average':'scarce'} · running costs ${cm>=1.1?'high':cm>=0.97?'average':'low'} · council ${x.pop<=4?'watches you closely':x.pop>=7?'barely notices you':'interested'}</small></span><span class="fd-num"><b>${money(fdSetup(x))}</b><small>to set up</small></span></button>`; }).join('')}</div>
+      <p class="fd-note">A big town has more people and sponsors, but costs more and its fans already have a club. A small town is cheap and yours alone, but small. Towns grow and decline over the decades.</p>`;
   }
   if(st===3){
     const cap=fdCapital(fdCfg()), pv=fdPreview(), bg=BACKGROUNDS[W.bg], out=fdOutlook(cap,pv);
@@ -9123,11 +9129,11 @@ showWizard=function(){
     const cols=['#8fae86','#c7a86a','#7f9bb3'];
     h+=`<section class="fd-own"><div class="fd-ownbar"><b style="width:${cap.shares.owner}%;background:var(--hi)"></b>${cap.parts.map((x,i)=>`<b style="width:${cap.shares[x.id]}%;background:${cols[i]}"></b>`).join('')}</div>
       <div class="fd-ownl"><span><i style="background:var(--hi)"></i>${esc(W.fn+' '+W.ln)} <b>${cap.shares.owner}%</b></span>${parts.map((p,i)=>`<span><i style="background:${cols[i]}"></i>${esc(pname(p))} <b>${cap.shares[p.id]}%</b></span>`).join('')}</div></section>
-      <h3 class="fd-h">Your stake <small>${money(bg.w)} fortune</small></h3>${fdSeg('invest',FD_INVEST.filter(a=>a<=bg.w*0.5).map(a=>[a,money(a),Math.round(a/bg.w*100)+'% of fortune']),W.invest)}
+      <h3 class="fd-h">Your stake <small>${money(cap.liq)} available</small></h3>${fdSeg('invest',FD_INVEST.filter(a=>a<=cap.liq*0.5).map(a=>[a,money(a),Math.round(a/cap.liq*100)+'% of savings']),W.invest)}
       <h3 class="fd-h">Partners</h3>${fdSeg('partners',[[0,'Alone','100% yours'],[1,'One partner',''],[2,'Two partners','']],W.partners)}
       ${parts.length?`<div class="fd-list">${parts.map((p,i)=>`<div class="fd-opt fd-static"><span class="fd-pf">${face(p,40)}</span><span class="fd-optm"><b>${esc(pname(p))} <small>${age(p)}</small></b><small>${AMBN[p.amb]}-minded · ${p.traits.join(', ')}</small><small class="fd-gold">${{profit:'Expects the club to pay its way — and dividends one day.',glory:'Will push you to spend for success.',community:'Will resist anything that prices out the town.',control:'Wants influence. Watch their stake.'}[p.amb]}</small></span><span class="fd-num"><b>${money(cap.parts[i].amt)}</b><small>${cap.shares[p.id]}%</small></span></div>`).join('')}</div>`:`<p class="fd-note">Sole owner: no partners to answer to — and no partner money either.</p>`}
       <h3 class="fd-h">Owner loan <small>repayable · no shares</small></h3>${fdSeg('loan',FD_LOAN.filter(a=>a<=cap.wealthLeft+cap.loan).map(a=>[a,a?money(a):'None','']),W.loan)}
-      <div class="fd-ledger"><span>Your equity</span><b>${money(cap.own)}</b><span>Partners' equity</span><b>${money(cap.pt)}</b><span>Owner loan</span><b>${money(cap.loan)}</b><span>Registration, kit &amp; pitch lease</span><b class="neg">−${money(cap.setup)}</b><span class="tot">Opening club cash</span><b class="tot">${money(cap.cash)}</b><span>Your remaining fortune</span><b>${money(cap.wealthLeft)}</b></div>
+      <div class="fd-ledger"><span>Your equity</span><b>${money(cap.own)}</b><span>Partners' equity</span><b>${money(cap.pt)}</b><span>Owner loan</span><b>${money(cap.loan)}</b><span>Registration, kit &amp; pitch lease (${esc(S.towns[W.town].n)})</span><b class="neg">−${money(cap.setup)}</b><span class="tot">Opening club cash</span><b class="tot">${money(cap.cash)}</b><span>Your remaining fortune</span><b>${money(cap.wealthLeft)}</b></div>
       <h3 class="fd-h">First appointments</h3>${FD_CORE.map(r=>fdCands(r,false)).join('')}
       <button class="fd-more" data-a="fd" data-x="more">${W.more?'▾':'▸'} Further posts <small>${FD_LATER.filter(r=>W.picks[r]).length?FD_LATER.filter(r=>W.picks[r]).map(r=>ROLEN[r]).join(', '):'not yet established — run from the chairman\'s office'}</small></button>${W.more?FD_LATER.map(r=>fdCands(r,true)).join(''):''}
       <h3 class="fd-h">First-season outlook</h3>${pv.err?`<p class="fd-warn">Forecast unavailable: ${esc(pv.err)}</p>`:`<div class="fd-out ${out[0]}"><div class="fd-outk"><span>Income / wk</span><b>${money(pv.inc)}</b><span>Player wages</span><b>−${money(pv.pw)}</b><span>Staff</span><b>−${money(pv.sw)}</b><span>Ground &amp; running costs</span><b>−${money(pv.other)}</b><span class="tot">Net / wk</span><b class="tot ${pv.net<0?'neg':''}">${pv.net<0?'−':'+'}${money(Math.abs(pv.net))}</b></div><p><b>${out[1]}.</b> ${pv.net<0?'Cash lasts about '+Math.round(pv.runway)+' weeks at this rate.':'Day-to-day the club pays its way; investment in players and facilities must come from the cash.'} Forecast from the actual opening state — results, crowds and sponsors will move it.</p></div>`}`;
@@ -9148,7 +9154,7 @@ wizardAct=function(d){
   if(k==='traits') W.traits=randTraits(2);
   if(k==='sex'){ if(W.sex!==y){ W.sex=y; W.fn=pick(y==='m'?MFN:FFN); } }
   if(k==='age') W.age=clamp(W.age+(+y),28,58);
-  if(k==='bg'){ W.bg=y; const bw=BACKGROUNDS[y].w; if(W.invest>bw*0.5) W.invest=FD_INVEST.filter(a=>a<=bw*0.5).pop(); }
+  if(k==='bg'){ W.bg=y; const bw=fdLiquid(BACKGROUNDS[y]); if(W.invest>bw*0.5) W.invest=FD_INVEST.filter(a=>a<=bw*0.5).pop(); }
   if(k==='town'){ W.town=+y; W.name=S.towns[W.town].n+' '+W.suffix; W.short=fdShort(S.towns[W.town].n); }
   if(k==='suffix'){ const opts=SUFFIX.filter(s=>s!==W.suffix); W.suffix=pick(opts); W.name=S.towns[W.town].n+' '+W.suffix; }
   if(k==='pat') W.pat=y;
@@ -9186,8 +9192,9 @@ beginGame=function(){
 /* ---------- wiring into the season and saves ---------- */
 (function(){
   const _se=seasonEnd; seasonEnd=function(){ const r=_se.apply(this,arguments); try{ settlementYear(); pledgeCheck(); professionaliseCheck(); }catch(e){ console.error(e); } return r; };
+  const _oc=clubOperatingCost; clubOperatingCost=function(c){ const v=_oc(c); return c&&c.mine&&S.my&&S.my.flags&&S.my.flags.fdv>=2?Math.round(v*townCostMul(S.towns[c.town])):v; };
   const _mg=migrate; migrate=function(){ _mg(); townsInit(); if(S.my&&S.my.dormant) S.my.dormant=S.my.dormant.filter(r=>!staff(r)); };
-  const _sr=sponsorRenewal; sponsorRenewal=function(){ const t=S.towns[myClub().town], f=t&&t.eco?townCommercial(t):1, m=S.my.mods; m.sponMult=(m.sponMult||1)*f; try{ return _sr.apply(this,arguments); } finally{ m.sponMult/=f; } };
+  const _sr=sponsorRenewal; sponsorRenewal=function(){ const c0=myClub(), t=S.towns[c0.town], f=t&&t.eco?(S.my.flags&&S.my.flags.fdv>=2?townSponsorMarket(t,c0.town,c0):townCommercial(t)):1, m=S.my.mods; m.sponMult=(m.sponMult||1)*f; try{ return _sr.apply(this,arguments); } finally{ m.sponMult/=f; } };
 })();
 
 </script>

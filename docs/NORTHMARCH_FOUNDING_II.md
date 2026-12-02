@@ -75,6 +75,18 @@ Per town: `pop` (now a float, uncapped; residents ≈ 2,500·pop²), `econ` (0�
 - New founding investors' wealth scales with the town.
 - Supporter mood at AI clubs drifts slightly with local prosperity.
 
+## 3b. No free advantages (revision)
+Rule: the founding gives nothing for free. Every advantage has a cost or a drawback.
+- **Backgrounds:** the direct mood boosts are gone (supporters +6, council +10, press +15). What remains is one personal relationship (mayor, editor, trust chair or local investors). The background's business is **part of the fortune**: the amount you can invest is fortune − business value (industrialist £700k, ex-player £230k, politician £440k, media £470k).
+- **Hometown trade-offs** (new clubs only, `flags.fdv>=2`):
+  - Supporters: your share of the town = rep / (rep + ½ × the rep of the other clubs in town), minimum 25%. As a newcomer you start with a small share, which grows as you earn reputation.
+  - Running costs ×(0.8 + 0.045·pop): a village is about 0.94, a city about 1.2. Set-up costs £3,000 + £800·pop.
+  - Sponsor market = prosperity × (1 − 10% per other club in town).
+  - Council interest: small towns +3 to +6, big towns −3 to −6. Supporter mood starts at 55 with no rival club in town, −3 per rival otherwise.
+- **Display:** no more "+17%". The town card shows the trade-off: fans already follow other clubs, sponsors plentiful/average/scarce, running costs high/low, how closely the council watches you, set-up costs.
+- **Outlook label:** a small weekly deficit with two years or more of buffer is a "Steady start".
+- **Check (2 worlds × 5 towns, same choices, 4 seasons):** a large town ends a few percent to roughly 20% ahead in club cash, sometimes about level, and gets slightly higher gates. A mild edge, no runaway.
+
 ## 4. Architecture
 - **Draft** `W` (fdCfg) → **generated candidates** (staff and partners, created once at `startWizard` and kept across back-navigation) → **preview** `fdPreview` → **validation** `fdCapital` → **transaction** `fdCommit` → **opening** `beginGame`.
 - The preview runs the *real* `fdCommit` on the live state, reads canonical finance functions, then restores `S` from a JSON snapshot. Because the RNG lives in `S`, the actual founding replays identically: **preview = opening state** (asserted with a console warning if not).

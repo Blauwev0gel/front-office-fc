@@ -5695,7 +5695,7 @@ function governancePlan(r,options){
  const m=S.my, o=m.org, c=myClub(), mandate=m.man[r]||{};if(!o)return options[0];
  const priority=m.governancePriority?.[r]||'balanced';
  const scores={scisport:(o.kpi.injWk||0)>S.week*1.5?8:1,teambond:c.coh<55?8:0,analysis:mandate.obj==='promotion'?5:1,setpiece:2,scoutnet:Object.keys(o.rep).length<30?8:2,datadept:mandate.focus==='potential'?6:2,agentnet:mandate.focus==='bargain'?8:2,schools:mandate.focus==='local'?8:3,ythscout:mandate.focus==='regional'?8:3,hostel:2,sponsor2:o.pipe.length<2?8:3,programme:3,juniors:mandate.tix==='affordable'?6:2,boxes:mandate.tix==='premium'?7:2,tour:1,audit:projectedWeekly()<0?9:2,refin:7,seasontix:3};
- return options.map(p=>({p,v:(scores[p.k]??(p.rep?3:2))+(priority==='economy'?-planCost(p)/2000:priority==='development'?p.wk/3:0)})).sort((a,b)=>b.v-a.v||a.p.k.localeCompare(b.p.k))[0].p;
+ return options.map(p=>({p,v:(scores[p.k]??(p.rep?3:2))+growthProjectScore(r,p)+(priority==='economy'?-planCost(p)/2000:priority==='development'?p.wk/3:0)})).sort((a,b)=>b.v-a.v||a.p.k.localeCompare(b.p.k))[0].p;
 }
 (function(){
  const old=staffWeekly;
@@ -7738,6 +7738,19 @@ function officeMessageContext(m){
  const row=msgRow;msgRow=function(m){const html=row(m),cases=officeMessageCases(m);if(!cases.length)return html;return html.replace('<span class="chev">','<span class="small dim">'+esc(cases.length>1?'Stories '+cases.length:'Story')+'</span><span class="chev">');};
 })();
 
-</script>
-</body>
-</html>
+
+/* UX12A/B: owner direction, using existing project selection and financial gates. */
+const GROWTH_DIRECTIONS={
+ balanced:{n:'Balanced development',d:'Maintain flexibility across departments.',weights:{}},
+ academy:{n:'Academy-led growth',d:'Prioritise youth infrastructure and scouting.',weights:{youth:4,dof:2,manager:1}},
+ trading:{n:'Player trading',d:'Prioritise recruitment intelligence and player development.',weights:{dof:4,youth:2,manager:1}},
+ community:{n:'Community institution',d:'Prioritise local relationships and sustainable demand.',weights:{community:4,commercial:2,youth:2}},
+ promotion:{n:'Sporting acceleration',d:'Prioritise first-team performance and availability.',weights:{manager:4,medical:3,dof:2}}
+};
+function growthDirection(){return GROWTH_DIRECTIONS[S.my.growthDirection]||GROWTH_DIRECTIONS.balanced;}
+function growthProjectScore(r,p){const g=S.my.growthDirection||'balanced';const keys={academy:['schools','ythscout','hostel','scoutnet'],trading:['datadept','scoutnet','agentnet','ythscout'],community:['schools','juniors','programme'],promotion:['analysis','scisport','setpiece','teambond']};return (keys[g]||[]).includes(p.k)?4:0;}
+ACT.growthDirection=(d,el)=>{if(!Object.hasOwn(GROWTH_DIRECTIONS,el.value))return;S.my.growthDirection=el.value;autosave();render();};
+function growthDirectionPanel(){const g=growthDirection();return dpPanel('Club development direction','<label class="sel"><span>Owner strategy</span><select data-a="growthDirection">'+Object.entries(GROWTH_DIRECTIONS).map(([k,v])=>'<option value="'+k+'" '+(v===g?'selected':'')+'>'+esc(v.n)+'</option>').join('')+'</select></label><div class="small dim">'+esc(g.d)+' Project priorities change; existing mandates, budgets and approvals remain in force.</div>');}
+(function(){const old=dpContent;dpContent=function(k,t){return (k==='ceo'&&t==='overview'?growthDirectionPanel():'')+old(k,t);};})();
+
+</script></body></html>

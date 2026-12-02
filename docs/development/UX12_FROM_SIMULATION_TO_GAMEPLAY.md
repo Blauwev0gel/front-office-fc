@@ -2,6 +2,8 @@
 
 Baseline: `main` at 79cf548 (UX 11 Living Inbox, live at /chatgpt/). Source: `playtest/chatgpt.html`, one appended block marked `UX 12`. Scope deliberately limited (low test/credit budget requested): one integrated block, no new engine, no new pages, no new actor types.
 
+**Relation to earlier UX12 work on this branch** (`UX12_CLUB_OWNERSHIP_GROWTH.md`, c5efb05…d81b754: CEO strategy direction, mandate-aware department portfolios, owner-led growth proposals, reserve-aware investment). That work covers *project and investment* ownership (workstream A: infrastructure, commercial growth, financial risk). This block is complementary and does not touch those functions: it covers *people and policy* (workstreams B, C, D, F, G): department positions, conflicting advice, approach-specific initiatives, promises, restructuring and succession. Both blocks are merged. Without player action, the merged build matches the earlier UX12 build exactly (seed 12531, 3 seasons).
+
 ## 1. Gameplay diagnosis (audit summary)
 
 Simulation map is documented in `UX11_ENGINE_ARCHITECTURE_AUDIT.md` and still holds. This audit looks at what the player can *do* with those systems.

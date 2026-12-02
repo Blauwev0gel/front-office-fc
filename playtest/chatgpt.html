@@ -5695,7 +5695,7 @@ function governancePlan(r,options){
  const m=S.my, o=m.org, c=myClub(), mandate=m.man[r]||{};if(!o)return options[0];
  const priority=m.governancePriority?.[r]||'balanced';
  const scores={scisport:(o.kpi.injWk||0)>S.week*1.5?8:1,teambond:c.coh<55?8:0,analysis:mandate.obj==='promotion'?5:1,setpiece:2,scoutnet:Object.keys(o.rep).length<30?8:2,datadept:mandate.focus==='potential'?6:2,agentnet:mandate.focus==='bargain'?8:2,schools:mandate.focus==='local'?8:3,ythscout:mandate.focus==='regional'?8:3,hostel:2,sponsor2:o.pipe.length<2?8:3,programme:3,juniors:mandate.tix==='affordable'?6:2,boxes:mandate.tix==='premium'?7:2,tour:1,audit:projectedWeekly()<0?9:2,refin:7,seasontix:3};
- return options.map(p=>({p,v:(scores[p.k]??(p.rep?3:2))+(priority==='economy'?-planCost(p)/2000:priority==='development'?p.wk/3:0)})).sort((a,b)=>b.v-a.v||a.p.k.localeCompare(b.p.k))[0].p;
+ return options.map(p=>({p,v:(scores[p.k]??(p.rep?3:2))+growthProjectScore(r,p)+(priority==='economy'?-planCost(p)/2000:priority==='development'?p.wk/3:0)})).sort((a,b)=>b.v-a.v||a.p.k.localeCompare(b.p.k))[0].p;
 }
 (function(){
  const old=staffWeekly;
@@ -7739,6 +7739,70 @@ function officeMessageContext(m){
 })();
 
 
+/* UX12A/B: owner direction, using existing project selection and financial gates. */
+const GROWTH_DIRECTIONS={
+ balanced:{n:'Balanced development',d:'Maintain flexibility across departments.',weights:{}},
+ academy:{n:'Academy-led growth',d:'Prioritise youth infrastructure and scouting.',weights:{youth:4,dof:2,manager:1}},
+ trading:{n:'Player trading',d:'Prioritise recruitment intelligence and player development.',weights:{dof:4,youth:2,manager:1}},
+ community:{n:'Community institution',d:'Prioritise local relationships and sustainable demand.',weights:{community:4,commercial:2,youth:2}},
+ promotion:{n:'Sporting acceleration',d:'Prioritise first-team performance and availability.',weights:{manager:4,medical:3,dof:2}}
+};
+function growthDirection(){return GROWTH_DIRECTIONS[S.my.growthDirection]||GROWTH_DIRECTIONS.balanced;}
+function growthProjectScore(r,p){const g=S.my.growthDirection||'balanced';const keys={academy:['schools','ythscout','hostel','scoutnet'],trading:['datadept','scoutnet','agentnet','ythscout'],community:['schools','juniors','programme'],promotion:['analysis','scisport','setpiece','teambond']};const recurring={academy:['annualschoolvisit','academymaintenance','talentday','coachclinic'],trading:['talentday','coachmentors'],community:['annualschoolvisit','localcontacts','businessnight','localrenewal','communityrenewal'],promotion:['annualcohesion','recoveryroutine','injuryprotocol','trainingreview','injuryreview']};return [...(keys[g]||[]),...(recurring[g]||[])].includes(p.k)?4:0;}
+ACT.growthDirection=(d,el)=>{if(!Object.hasOwn(GROWTH_DIRECTIONS,el.value))return;S.my.growthDirection=el.value;autosave();render();};
+function growthDirectionPanel(){const g=growthDirection();return dpPanel('Club development direction','<label class="sel"><span>Owner strategy</span><select data-a="growthDirection">'+Object.entries(GROWTH_DIRECTIONS).map(([k,v])=>'<option value="'+k+'" '+(v===g?'selected':'')+'>'+esc(v.n)+'</option>').join('')+'</select></label><div class="small dim">'+esc(g.d)+' Project priorities change; existing mandates, budgets and approvals remain in force.</div>');}
+(function(){const old=dpContent;dpContent=function(k,t){return (k==='ceo'&&t==='overview'?growthDirectionPanel():'')+old(k,t);};})();
+
+
+/* UX12 C–E: a live, budget-aware portfolio view over the canonical project engine. */
+function growthPortfolio(r){
+ const m=S.my,head=staff(r),active=m.plans.filter(p=>p.dept===r&&p.st==='active'),pending=m.inbox.filter(x=>!x.done&&x.tpl==='plan'&&x.ctx?.dept===r);
+ const available=Math.max(0,Math.min(projectAvailable(),m.cash)),allow=governanceAllowance(r);
+ let pool=(PLANS[r]||[]).filter(p=>(!m.done[p.k]||p.rep)&&(!p.req||p.req())&&!active.some(x=>x.k===p.k)&&!pending.some(x=>x.ctx.k===p.k)&&!situationProjectDeferred(r,p.k));
+ const rows=[];let left=available,delegated=allow,slots=Math.max(0,deptCapacity(r)-deptBusy(r));
+ while(pool.length&&rows.length<3&&head){const p=governancePlan(r,pool);pool=pool.filter(x=>x!==p);const cost=planCost(p),ready=cost<=left&&slots>0;rows.push({k:p.k,n:p.n,d:p.d,cost,wk:p.wk,status:ready?(m.auto[r]==='free'&&cost<=delegated?'Within allocation; checks apply':'Review required'):cost>left?'Funding constrained':'Capacity constrained'});if(ready){left-=cost;delegated=Math.max(0,delegated-cost);slots--;}}
+ return {r,head,active,pending,rows,available,allow};
+}
+function growthPortfolioPanel(r){
+ const q=growthPortfolio(r);if(!q.head)return dpPanel('Development plan','<div class="small dim">Appoint a department head to develop a plan.</div>');
+ const profile=characterProfile(q.head,r),mandate=Object.entries(S.my.man[r]||{}).map(([k,v])=>MANDATES[r]?.[k]?.opts?.[v]||v).join(' · ');
+ return dpPanel('Development plan','<div class="ro-brief"><b>'+esc(growthDirection().n)+'</b><div class="small">'+esc(mandate||'Existing department remit')+'</div><div class="small dim">'+esc(profile?.label||'Department priorities')+'</div></div><div class="ro-grid">'+dpMetric('Allocation remaining',money(q.allow))+dpMetric('Active projects',q.active.length)+'</div>'+q.rows.map(p=>'<div class="row"><div class="grow"><b>'+esc(p.n)+'</b><div class="small">'+esc(p.d)+'</div><div class="small dim">'+esc(p.status)+' · '+p.wk+' wk</div></div><b>'+money(p.cost)+'</b></div>').join('')+'<div class="small dim">Indicative next projects, not spending commitments. Existing approval and capacity rules apply.</div>');
+}
+function growthCoordinationPanel(){
+ const m=S.my,qs=roles().filter(r=>r!=='ceo'&&staff(r)).map(growthPortfolio),risks=Object.entries(GOV_LINKS).filter(([k,l])=>staff(l.a)&&staff(l.b)&&govRel(k).score< -10);
+ const demand=qs.reduce((n,q)=>n+(q.rows[0]?.cost||0),0);
+ return dpPanel('Executive coordination','<div class="ro-grid">'+dpMetric('Next project demand',money(demand))+dpMetric('Uncommitted funds',money(projectAvailable()))+'</div>'+(!staff('ceo')?'<div class="small warn">Chairman coordinating directly — no CEO appointed.</div>':'')+qs.map(q=>'<div class="row"><div class="grow"><b>'+esc(DD(q.r).n)+'</b><div class="small dim">'+esc(q.rows[0]?.n||'No eligible project')+'</div></div><button class="btn xs ghost" data-a="dept" data-x="'+q.r+'">Review</button></div>').join('')+risks.map(([k,l])=>'<div class="small warn">'+esc(l.n)+' · strained cooperation ('+Math.round(govRel(k).score)+')</div>').join('')+'<div class="small dim">Demand is indicative; department allocations and existing commitments take precedence.</div>');
+}
+(function(){const old=dpContent;dpContent=function(k,t){const base=old(k,t);return t==='overview'?base+(k==='ceo'?growthCoordinationPanel():growthPortfolioPanel(k)):base;};})();
+
+
+/* UX12 F–H: owner-sponsored growth proposals, canonical projects and finite contracts. */
+const GROWTH_PROJECTS={
+ localnetwork:{dept:'community',n:'Local football network',cost:1500,wk:5,gap:52,d:'Coordinate school and amateur football outreach.',need:()=>S.my.org.links.schools<70&&!!staff('youth'),effect:()=>{S.my.org.links.schools=Math.min(80,S.my.org.links.schools+10);fans(2);}},
+ matchdaypartner:{dept:'commercial',n:'Matchday business partnership',cost:2000,wk:6,gap:52,d:'Develop a finite local business sponsorship.',need:()=>S.my.sh.sponsors>=45&&S.my.sh.fans>=45&&!S.my.deals?.some(d=>d.n==='Matchday business partnership'&&d.until>S.t),effect:()=>{(S.my.deals||(S.my.deals=[])).push({n:'Matchday business partnership',wk:growthPartnerRevenue(),until:S.t+26});}},
+ facilitycare:{dept:'ops',n:'Joint facility improvement programme',cost:2500,wk:5,gap:26,d:'Restore existing stadium and training ground condition.',need:()=>S.my.org.cond.stadium<80&&S.my.org.cond.training<85,effect:()=>{restoreCondition('stadium',12);restoreCondition('training',12);}}
+};
+function growthPartnerRevenue(){return Math.max(10,Math.round(80*planScale()*(.7+skillOf('commercial')/25)*S.my.sh.sponsors/65));}
+for(const [k,p] of Object.entries(GROWTH_PROJECTS))recurringProject(p.dept,k,p.n,p.cost,p.wk,p.gap,p.d,p.need,p.effect);
+function growthProposalEligible(r,k){
+ const p=PLANS[r]?.find(x=>x.k===k),m=S.my;if(!p||!staff(r)||!m.org||(p.req&&!p.req())||(m.done[k]&&!p.rep)||m.plans.some(x=>x.k===k&&x.st==='active')||m.inbox.some(x=>!x.done&&x.tpl==='plan'&&x.ctx.k===k)||situationProjectDeferred(r,k)||deptBusy(r)>=deptCapacity(r))return false;
+ const risk=financeRisk(),cost=planCost(p);return !['pressure','distress','administration'].includes(risk.level)&&cost<=projectAvailable()&&cost<=Math.max(0,m.cash-risk.reserve);
+}
+function growthProposal(r,k){
+ if(!growthProposalEligible(r,k))return false;
+ const p=PLANS[r].find(x=>x.k===k),cost=planCost(p);
+ const msg=queueEvent('plan',{dept:r,k,cost,fdObj:cost>0&&!!staff('finance')&&S.my.cash<cost*4,ownerRequested:true});if(!msg)return false;msg.def=1;msg.body='At your request: '+msg.body.split(' Without a reply')[0]+' Explicit approval required; otherwise deferred.';return true;
+}
+ACT.growthProposal=d=>{const ok=growthProposal(d.x,d.y);toast(ok?'Proposal sent for formal approval.':'Project no longer available within financial and capacity limits.');autosave();render();};
+function growthOwnerPanel(r){
+ const q=growthPortfolio(r),risk=financeRisk();
+ const rows=q.rows.map(x=>{const p=GROWTH_PROJECTS[x.k],rev=x.k==='matchdaypartner'?growthPartnerRevenue():0;return '<div class="row"><div class="grow"><b>'+esc(x.n)+'</b><div class="small dim">'+money(x.cost)+' · '+x.wk+' wk'+(rev?' · indicative gross '+money(rev*26)+' over 26 weeks':'')+'</div></div><button class="btn xs ghost" data-a="growthProposal" data-x="'+r+'" data-y="'+x.k+'" '+(!growthProposalEligible(r,x.k)?'disabled':'')+'>Request proposal</button></div>';}).join('');
+ return dpPanel('Owner-led development','<div class="small dim">Operating reserve '+money(risk.reserve)+' · '+esc(risk.level)+' outlook. Requests use the existing approval process; no automatic spending.</div>'+rows);
+}
+(function(){const old=dpContent;dpContent=function(k,t){return old(k,t)+(t==='overview'&&k!=='ceo'&&staff(k)?growthOwnerPanel(k):'');};})();
+
+
+(function(){const old=EV.plan.fx;EV.plan.fx=function(i,c,m){if(i===0&&c.ownerRequested){const p=PLANS[c.dept]?.find(x=>x.k===c.k);if(!p||planCost(p)>Math.max(0,S.my.cash-financeRisk().reserve))return 'Deferred: operating reserve would be breached.';}return old.apply(this,arguments);};})();
 /* UX 12 — From simulation to gameplay.
    No new engine: department positions are derived from squad, finance, academy and staff state; they feed the existing
    initiative/agenda pipeline, mandates, commitments, trust, memories and governance relations. */

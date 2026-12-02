@@ -6958,7 +6958,7 @@ function narrStat(k,v=1){const s=narr().stats;s[k]=(s[k]||0)+v;}
 /* ---------- cases ---------- */
 function narrCaseKey(tpl,ctx,m){
  ctx=ctx||{};
- if(tpl==='lwBeat')return {key:ctx.case||('lw:'+ctx.act),dom:ctx.dom||'world',actors:(ctx.actors||[]).filter(id=>S.P[id])};
+ if(tpl==='lwBeat')return {key:ctx.case||('lw:'+ctx.act),dom:ctx.dom||'world',actors:(ctx.actors||[]).filter(id=>S.P[id]||S.PL[id])};
  if(tpl==='situationDecision'){const s=S.my.situationState?.records?.[ctx.key];if(s){if(s.link)return {key:'link:'+s.link,dom:'governance',actors:s.actors.slice()};if(s.kind==='results')return {key:'mgr:'+s.actors[0],dom:'football',actors:s.actors.slice()};return {key:'sit:'+s.kind+':'+s.actors[0],dom:s.kind,actors:s.actors.slice()};}}
  if(tpl==='clash'||tpl==='clashYouth'||tpl==='govDispute'){const link=tpl==='clash'?'recruitment':tpl==='clashYouth'?'pathway':ctx.link,l=GOV_LINKS[link];return {key:'link:'+link,dom:'governance',actors:l?[staff(l.a)?.id,staff(l.b)?.id].filter(Boolean):[]};}
  if(tpl==='intrigueDemand'||tpl==='narrLeak'){const q=intrigueRecords().find(x=>x.id===ctx.id);return {key:'bloc:'+(q?q.kind+':'+q.goal:ctx.id),dom:'politics',actors:q?q.actors.slice():[]};}
@@ -7663,6 +7663,23 @@ function socialTick(){
 (function(){
  const old=lwTick;lwTick=function(){socialTick();return old.apply(this,arguments);};
  const run=LW_ACTS.agent.run;LW_ACTS.agent.run=function(a,b,ctx){const out=run.apply(this,arguments),p=S.PL[a],i=lw().interest[a];if(!p||!i)return out;const ag=socialAgent(a),buyer=S.C[i.club];if(!ag||!buyer)return out;const house=socialHouse(buyer);i.agent=ag.id;lwAdj(ag.id,a,3,'Explored interest from '+buyer.name);lwFact({kind:'representation',a:ag.id,b:a,head:pname(ag)+' represents '+pname(p),text:pname(ag)+' is handling interest from '+buyer.name+(house?' (owned by the '+house.name+')':'')+'.',vis:'club',note:true,notePri:2,from:ag.id});return out;};
+})();
+
+
+/* UX11 P0: disclosed Living World facts share canonical narrative memory. */
+function narrativeFactCase(f){
+ if(!f||!f.known||f.vis==='private')return null;
+ const actors=[f.a,f.b].filter(id=>id&&lwE(id));
+ const player=actors.find(id=>S.PL[id]);
+ const key=f.case||(player?'pl:'+player:actors.length?'world:'+f.kind+':'+actors.slice().sort().join(':'):null);
+ if(!key)return null;
+ const cs=narrCase({key,dom:player?'squad':'world',actors:[...new Set([...(narr().cases[key]?.actors||[]),...actors])]});
+ if(cs.hist.some(x=>x.fact===f.id))return cs;
+ narrHistory(cs,{fact:f.id,title:f.head||f.kind,evidence:f.text||f.sub||'',visibility:f.vis,source:f.source||f.from||null});
+ f.case=key;return cs;
+}
+(function(){
+ const old=lwFact;lwFact=function(o){const f=old.apply(this,arguments);narrativeFactCase(f);return f;};
 })();
 
 </script>

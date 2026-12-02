@@ -7759,8 +7759,8 @@ function growthPortfolio(r){
  const m=S.my,head=staff(r),active=m.plans.filter(p=>p.dept===r&&p.st==='active'),pending=m.inbox.filter(x=>!x.done&&x.tpl==='plan'&&x.ctx?.dept===r);
  const available=Math.max(0,Math.min(projectAvailable(),m.cash)),allow=governanceAllowance(r);
  let pool=(PLANS[r]||[]).filter(p=>(!m.done[p.k]||p.rep)&&(!p.req||p.req())&&!active.some(x=>x.k===p.k)&&!pending.some(x=>x.ctx.k===p.k)&&!situationProjectDeferred(r,p.k));
- const rows=[];let left=available,slots=Math.max(0,deptCapacity(r)-deptBusy(r));
- while(pool.length&&rows.length<3&&head){const p=governancePlan(r,pool);pool=pool.filter(x=>x!==p);const cost=planCost(p),ready=cost<=left&&slots>0;rows.push({k:p.k,n:p.n,d:p.d,cost,wk:p.wk,status:ready?(m.auto[r]==='free'&&cost<=allow?'Within allocation':'Review required'):cost>left?'Funding constrained':'Capacity constrained'});if(ready){left-=cost;slots--;}}
+ const rows=[];let left=available,delegated=allow,slots=Math.max(0,deptCapacity(r)-deptBusy(r));
+ while(pool.length&&rows.length<3&&head){const p=governancePlan(r,pool);pool=pool.filter(x=>x!==p);const cost=planCost(p),ready=cost<=left&&slots>0;rows.push({k:p.k,n:p.n,d:p.d,cost,wk:p.wk,status:ready?(m.auto[r]==='free'&&cost<=delegated?'Within allocation; checks apply':'Review required'):cost>left?'Funding constrained':'Capacity constrained'});if(ready){left-=cost;delegated=Math.max(0,delegated-cost);slots--;}}
  return {r,head,active,pending,rows,available,allow};
 }
 function growthPortfolioPanel(r){

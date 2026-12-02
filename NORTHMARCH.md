@@ -9,8 +9,8 @@ Richt een voetbalclub op, bouw een instituut, laat geschiedenis na. Je bent **vo
 Retro voetbalmanagement: leesbare tekst, mobiel eerst, clubkleuren, portretten, ranglijsten en een krant. Single player, offline speelbaar, geen betaalde AI nodig. Inspiratie (als lens, niet kopiëren): de wereld van managementspellen, de mensen van Crusader Kings, lokale clubgevoel.
 
 ## 3. Start en rol
-- Richt een ledenclub op in de laagste divisie: naam, plaats, kleuren, oprichtingsprioriteiten met afwegingen, startmiddelen.
-- Vier portefeuilles: **Voetbal, Jeugd, Commercie, Financiën**. Per hoofd twee kandidaten bij de start.
+- Richt een club op in de laagste divisie in drie hoofdstukken (oprichter, club, oprichtingsakte): naam, plaats, kleuren, eigen inleg, partners, eventuele eigenaarslening. Elke pond startkapitaal heeft een bron; geen vooraf gekozen identiteit (zie `docs/NORTHMARCH_FOUNDING_II.md`).
+- Klein beginnen: trainer en technisch directeur bij de start (twee kandidaten per post); Jeugd, Commercie en Financiën bestaan pas als de voorzitter ze instelt. Woorden scheppen verwachtingen, daden scheppen identiteit.
 - De voorzitter stelt doelen, benoemt leiders, verdeelt middelen, laat onderzoek doen, roept overleg bijeen, keurt uitzonderlijke verplichtingen goed en vertegenwoordigt de club.
 - De trainer kiest team en tactiek, de technisch directeur haalt spelers. De voorzitter kiest niet zelf spelers.
 

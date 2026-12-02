@@ -15,3 +15,6 @@ Headless three seeds 12531/20441/7919, 46 weeks each, JSON reload at week 21: 31
 - 11F: inbox presentation and navigation within existing design.
 
 Acceptance: players recognizable over time, meaningful follow-ups, decisions have visible consequences, conflicting perspectives grounded in state, no routine decision spam. Headless correctness is not proof of fun.
+
+## 11A continuity checkpoint — 1342af5
+Added persistent injury-return and academy five-appearance follow-ups, previous-result context, and suppression of redundant match-week monthly manager reports while retaining objective decisions. Headless seeds 12531/20441/7919, 92 weeks each: 62 dispatches for 62 matches per seed, 10 follow-up lines per seed, zero duplicate monthly football reports on match weeks, zero logged errors; two JSON reloads per seed. Browser and European fixtures remain unverified. Follow-ups remain narrow and factual; character motivations and political narratives are next. Not deployed.

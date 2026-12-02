@@ -7598,15 +7598,15 @@ function footballDispatch(m){
  for(const g of goals)counts[g.pid]=(counts[g.pid]||0)+1;
  f.results.push({t:S.t,y:S.year,w:S.week,res,gf,ga,opp:opp.name});f.results=f.results.slice(-8);
  const lines=[],people=[],highlights=[];
- function mention(p,why){if(!p||people.includes(p.id)||people.length>=4)return;people.push(p.id);lines.push(pname(p)+' — '+why+' | '+(p.sApps||0)+' appearances, '+(p.sGls||0)+' goals this season.');}
+ function mention(p,why){if(!p||people.includes(p.id)||people.length>=4)return;people.push(p.id);lines.push(pname(p)+' — '+why+' | '+(p.sApps||0)+' apps, '+(p.sGls||0)+' goals this season.');}
  for(const p of xi){
   const prev=f.players[p.id]||{run:0,last:-99};const consecutive=prev.last===f.results.at(-2)?.t;
   const run=consecutive?prev.run+1:1;
   f.players[p.id]={last:S.t,run};
-  if(p.ca===1)highlights.push({p,why:p.yth?'Academy graduate makes his first senior club appearance':'First appearance for the club',rank:5});
+  if(p.ca===1&&p.yth)highlights.push({p,why:'Academy graduate makes his first senior club appearance',rank:5});
   else if([25,50,100,150,200,250,300].includes(p.ca))highlights.push({p,why:p.ca+' appearances for the club',rank:6});
   else if(run===5||run===10||run===20)highlights.push({p,why:run+' consecutive starts in tracked matches',rank:3});
-  if(counts[p.id])highlights.push({p,why:counts[p.id]+' goal'+(counts[p.id]>1?'s':'')+' today'+(p.cg===counts[p.id]?' — first goal for the club':''),rank:counts[p.id]>=2?7:4});
+  if(counts[p.id])highlights.push({p,why:counts[p.id]+' goal'+(counts[p.id]>1?'s':'')+' today'+(p.cg===counts[p.id]?' — first goal for the club':''),rank:counts[p.id]>=2?7:5});
  }
  for(const p of squadPlayers(c).filter(p=>p.inj>0&&my.injNews?.includes(p.id)))highlights.push({p,why:'Injured today; estimated absence '+p.inj+' weeks',rank:5});
  highlights.sort((a,b)=>b.rank-a.rank||String(a.p.id).localeCompare(String(b.p.id)));
@@ -7616,7 +7616,7 @@ function footballDispatch(m){
  lines.unshift('League position: '+pos+ord(pos)+' | mandate: '+target+ord(target)+' | last '+recent.length+' tracked matches: '+recent.map(x=>x.res).join(' ')+'.');
  const need=squadNeeds(c)[0];if(need)lines.push('Squad priority: '+deskNeedText(need)+'.');
  const unavailable=squadPlayers(c).filter(p=>p.inj>0);if(unavailable.length)lines.push('Unavailable: '+unavailable.slice(0,4).map(p=>pname(p)+' ('+p.inj+'w)').join(', ')+'.');
- const leader=highlights[0],title=leader&&leader.rank>=5?pname(leader.p)+': '+leader.why:res==='W'?'Victory over '+opp.name:res==='L'?'Defeat against '+opp.name:'Draw with '+opp.name;
+ const leader=highlights[0],title=leader&&leader.rank>=6?pname(leader.p)+': '+leader.why:res==='W'?'Victory over '+opp.name:res==='L'?'Defeat against '+opp.name:'Draw with '+opp.name;
  const body=c.name+' '+gf+'–'+ga+' '+opp.name+(m.pens?' (penalties '+m.pens.join('–')+')':'')+'. '+(recent.length>=3&&wins>=3?'Momentum is building. ':recent.length>=3&&losses>=3?'Recent results are a concern. ':'')+'The following is the match and squad update.';
  const msg=deskMsg('manager',title,lines,{body,category:'Football',pri:3});msg.football={people,score:gf+'–'+ga,opp:opp.name,res};msg.situation='football-season-'+S.year;
  for(const id of Object.keys(f.players))if(S.t-f.players[id].last>92)delete f.players[id];

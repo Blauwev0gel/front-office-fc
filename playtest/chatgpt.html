@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="northmarch-office-release" content="UX15.3-chronological-office">
+<meta name="northmarch-office-release" content="UX16-chairmans-office-visual-overhaul">
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -471,30 +471,9 @@ body.nm-md-open #app{visibility:hidden}
 #modal.ib-office .mbox{width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;display:flex;flex-direction:column;animation:none}
 .ibws{display:flex;flex-direction:column;height:100%;min-height:0}
 .ib-list,.ib-read{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
-.ibh{flex:none;background:var(--panel);border-bottom:2px solid var(--line);padding:calc(6px + env(safe-area-inset-top)) 10px 6px}
-.ibh-top{display:flex;align-items:center;gap:8px;min-height:32px}.ibh-top b{font-family:var(--mono);font-size:18px;letter-spacing:.04em;color:var(--hi);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ibh-n{font-size:12px;color:var(--dim);white-space:nowrap}
-.ibh-back,.ibh-read{background:none;border:1px solid var(--line);color:var(--txt);font:inherit;font-size:13px;padding:5px 8px;min-height:32px;cursor:pointer}
-.ibh-read{color:var(--hi);border-color:transparent}
-.ibh-f{display:flex;gap:4px;margin-top:6px}
-.ibseg{flex:none;background:none;border:1px solid var(--line);color:var(--dim);font:inherit;font-size:12px;padding:5px 8px;min-height:32px;cursor:pointer;white-space:nowrap}
-.ibseg b{color:var(--txt)}.ibseg.on{background:var(--line);color:var(--txt)}
-.ibsel{flex:1;min-width:0;background:var(--bg);color:var(--txt);border:1px solid var(--line);font:inherit;font-size:12px;padding:4px 6px;min-height:32px}
-.ibg{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);padding:8px 10px 3px;background:rgba(0,0,0,.18);border-bottom:1px solid var(--line)}
-.ibg.hot{color:var(--hi)}
-.ibr{display:flex;align-items:center;gap:9px;padding:7px 10px 7px 8px;border-bottom:1px solid rgba(128,140,170,.16);border-left:3px solid transparent;cursor:pointer;min-height:48px}
-.ibr:active,.ibr.on{background:rgba(255,255,255,.05)}
-.ibr .face,.ibr svg,.ibr-ph{flex:none}.ibr-ph{width:28px;height:28px;display:inline-block;border:1px dashed var(--line)}
-.ibr-m{flex:1;min-width:0}
-.ibr-s{font-size:14px;line-height:1.25;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ibr.unread .ibr-s{font-weight:700}.ibr.unread .ibr-s::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--hi);margin:0 6px 2px 0;vertical-align:middle}
-.ibr-d{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--dim);margin-top:2px}
-.ibr-f{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ibr-d>span:last-child{white-space:nowrap}
-.ibr-due{color:var(--hi);font-weight:700}.ibr-due.now{color:var(--bad)}.ibr-score{color:var(--hi);font-weight:700}
-.ibr.done{opacity:.85}
+.ibh-back{background:none;border:1px solid var(--line);color:var(--txt);font:inherit;font-size:13px;padding:5px 8px;min-height:32px;cursor:pointer}
 .ib-k-project{border-left-color:#8fb3d9}.ib-k-transfer{border-left-color:var(--good)}.ib-k-match{border-left-color:var(--txt)}.ib-k-finance{border-left-color:#c7a35a}
 .ib-k-dept{border-left-color:var(--line)}.ib-k-dilemma{border-left-color:var(--warn)}.ib-k-family{border-left-color:#c98b8b}.ib-k-press{border-left-color:#bdb6a2}
-.ibr.open{background:rgba(255,210,63,.05)}.ibr.urgent{border-left-color:var(--bad)}
 .ib-empty{padding:24px 14px;color:var(--dim);font-size:13px}
 .ib-pager{display:flex;align-items:center;justify-content:space-between;padding:10px;font-size:12px;color:var(--dim)}
 /* reader */
@@ -550,7 +529,124 @@ body.nm-md-open #app{visibility:hidden}
  .ibrd{padding:14px 22px 0}
 }
 
-.ibrd{padding:14px 16px 22px}.ibrd-h{align-items:center;gap:10px}.ibrd-s{margin:14px 0 10px;line-height:1.2}.ib-file{border:1px solid var(--line);background:var(--panel2);color:var(--hi);font:inherit;font-size:13px;padding:8px;min-height:44px;white-space:nowrap}.ib-decide{margin-top:20px;border-top:2px solid var(--hi);padding-top:10px}.ibc{background:var(--panel2);border:1px solid var(--line);padding:11px 12px;margin:6px 0;align-items:center;gap:8px}.ibc-t{flex:1;min-width:0}.ibc-t b{font-size:16px;line-height:1.25}.ibc-t small{display:block;font-size:14px;line-height:1.35;margin-top:3px}.ibc-arrow{color:var(--hi);font-size:22px}.ibc.off{opacity:.55}.ib-delegate{border-left:3px solid var(--hi)}.ib-assignee{color:var(--hi)}.ib-deadline{font-size:13px;line-height:1.35;margin-top:10px}.ibrd-h .grow{min-width:0}.ib-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.ib-metric{background:var(--panel2);border-top:2px solid var(--line);padding:10px 8px;min-width:0}.ib-metric small{display:block;color:var(--dim);font-size:13px}.ib-metric strong{display:block;font-family:var(--retro);font-size:clamp(20px,5vw,32px);line-height:1.1;overflow-wrap:anywhere}.ib-report-status{font-weight:bold;font-size:20px;border-bottom:2px solid var(--line);padding:6px 0}.ib-editorial{font-size:17px;line-height:1.45;margin:12px 0;color:var(--txt)}.ib-meter{margin:8px 0}.ib-meter span{font-size:13px;color:var(--dim)}.ib-meter>div{height:7px;background:var(--bg);border:1px solid var(--line);margin-top:3px}.ib-meter i{display:block;background:var(--hi);height:100%}.ib-prospect,.ib-spotlight{display:flex;align-items:flex-start;gap:12px;padding:12px;width:100%;margin:8px 0;background:var(--panel2);border:1px solid var(--line);color:var(--txt);text-align:left;font:inherit}.ib-prospect small,.ib-spotlight small,.ib-spotlight b,.ib-spotlight span{display:block}.ib-prospect .grow,.ib-spotlight .grow{min-width:0}.ib-spotlight small{color:var(--hi)}.ib-scoreboard{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;padding:15px 6px;background:var(--panel2);border-block:1px solid var(--line);gap:8px}.ib-scoreboard>div{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:14px}.ib-scoreboard strong{font-family:var(--retro);font-size:42px;color:var(--hi)}.ib-story-head{font-size:21px;font-weight:bold;color:var(--hi);margin-top:14px}.ib-form{display:flex;gap:5px;margin:10px 0}.ib-form span{border:1px solid var(--line);padding:4px 10px;background:var(--panel2);font-weight:bold}.ibov-head .ibh-top{gap:8px}.ibov-head .ibh-top>b{font-size:clamp(17px,4.7vw,23px);flex:1}.ibov-head .ibh-read{font-size:12px;white-space:nowrap}.ibov-head .ibh-f{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.ibov-head .ibseg{min-height:44px;padding:5px 2px;font-size:14px}.ibov-topic{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--dim);font-size:13px;margin-top:6px}.ibov-topic .ibsel{flex:0 1 44%;min-width:0;min-height:44px}.ibov-section{margin:10px 12px 18px}.ibov-section h3{font-family:var(--mono);font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);margin:0 0 6px;padding:0 0 7px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}.ibov-row{width:100%;display:flex;align-items:center;gap:9px;min-height:49px;padding:8px 4px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt);text-align:left;font:inherit}.ibov-row.priority{background:var(--panel2);border-left:3px solid var(--hi);padding:10px;margin-bottom:4px}.ibov-row.story{background:var(--panel2);padding:10px;margin:6px 0;border:0}.ibov-content{flex:1;min-width:0}.ibov-content strong{font-size:16px;line-height:1.2;font-weight:500;display:block;overflow-wrap:anywhere}.ibov-row.unread strong,.ibov-row.priority strong,.ibov-row.story strong{font-weight:700}.ibov-row.priority strong{color:var(--hi)}.ibov-content small{font-size:13px;color:var(--dim);display:block;margin-top:3px}.ibov-date,.ibov-chevron{color:var(--dim);font-size:13px;flex-shrink:0}.ibov-row.on{outline:1px solid var(--hi)}.ib-mini-score{font-family:var(--retro);font-size:23px;min-width:45px;text-align:center;color:var(--hi)}.ibov-clear{margin:12px;padding:10px 0;color:var(--dim);font-size:14px;border-bottom:1px solid var(--line)}.ibov-archive{margin:12px}.ibov-archive summary{cursor:pointer;padding:12px 0;color:var(--dim);font-size:15px;border-top:1px solid var(--line)}.ibov-archive summary span{float:right}.ibov-row.archive{min-height:44px}.ibov-row.archive .ibov-content strong{font-size:15px}.ibov-row.archive .ibov-content small{font-size:12px}.ib-ledger div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px}.ib-ledger div>span:only-child{grid-column:1/-1}.ib-ledger b{white-space:normal;overflow-wrap:break-word;min-width:0}.ib-legacy-costs>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.ib-legacy-lines p{overflow-wrap:break-word;margin:8px 0}.ib-metric strong{overflow-wrap:break-word}@media(max-width:420px){.ib-ledger div{grid-template-columns:minmax(0,1fr)}.ib-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}.ib-flow-head .ibh-top{gap:6px}.ib-flow-head .ibh-top>b{flex:1;min-width:0;font-size:clamp(16px,4.5vw,23px)}.ib-flow-nav{display:flex;align-items:center;gap:4px;padding:4px 0}.ib-flow-nav .ibseg{min-height:44px;padding:4px 7px;white-space:nowrap;font-size:13px}.ib-flow-nav .ibsel{min-width:0;flex:1;min-height:44px;font-size:13px}.ib-flow-week{background:var(--panel2);color:var(--dim);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:7px 12px;border-bottom:1px solid var(--line)}.ib-flow-row{display:flex;align-items:center;gap:10px;width:100%;min-height:55px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt);padding:9px 12px;font:inherit}.ib-flow-row.risk{border-left:3px solid #c78373;background:var(--panel2)}.ib-flow-row.pending{border-left:3px solid var(--hi)}.ib-flow-row.on{outline:1px solid var(--hi);outline-offset:-1px}.ib-flow-content{flex:1;min-width:0;display:block}.ib-flow-content strong{display:block;font-size:16px;line-height:1.25;font-weight:500;overflow-wrap:break-word}.ib-flow-row.unread strong,.ib-flow-row.pending strong,.ib-flow-row.risk strong{font-weight:700}.ib-flow-content small{display:block;font-size:13px;color:var(--dim);line-height:1.3}.ib-flow-content .ib-flow-label{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--hi);margin-bottom:3px}.ib-flow-row.risk .ib-flow-label{color:#dc9687}.ib-flow-row.milestone .ib-flow-label{color:#a6bda0}.ib-flow-score{font-family:var(--retro);font-size:22px;color:var(--hi);min-width:44px;text-align:center}.ib-flow-end{flex-shrink:0;color:var(--dim);font-size:12px}.ib-flow-metrics{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:6px;font-size:12px;color:var(--dim)}.ib-flow-metrics b{display:block;color:var(--txt);font-size:17px}@media(max-width:350px){.ib-flow-nav{flex-wrap:wrap}.ib-flow-nav .ibsel{flex-basis:100%}}</style>
+.ibrd{padding:14px 16px 22px}.ibrd-h{align-items:center;gap:10px}.ibrd-s{margin:14px 0 10px;line-height:1.2}.ib-file{border:1px solid var(--line);background:var(--panel2);color:var(--hi);font:inherit;font-size:13px;padding:8px;min-height:44px;white-space:nowrap}.ib-decide{margin-top:20px;border-top:2px solid var(--hi);padding-top:10px}.ibc{background:var(--panel2);border:1px solid var(--line);padding:11px 12px;margin:6px 0;align-items:center;gap:8px}.ibc-t{flex:1;min-width:0}.ibc-t b{font-size:16px;line-height:1.25}.ibc-t small{display:block;font-size:14px;line-height:1.35;margin-top:3px}.ibc-arrow{color:var(--hi);font-size:22px}.ibc.off{opacity:.55}.ib-delegate{border-left:3px solid var(--hi)}.ib-assignee{color:var(--hi)}.ib-deadline{font-size:13px;line-height:1.35;margin-top:10px}.ibrd-h .grow{min-width:0}.ib-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.ib-metric{background:var(--panel2);border-top:2px solid var(--line);padding:10px 8px;min-width:0}.ib-metric small{display:block;color:var(--dim);font-size:13px}.ib-metric strong{display:block;font-family:var(--retro);font-size:clamp(20px,5vw,32px);line-height:1.1;overflow-wrap:anywhere}.ib-report-status{font-weight:bold;font-size:20px;border-bottom:2px solid var(--line);padding:6px 0}.ib-editorial{font-size:17px;line-height:1.45;margin:12px 0;color:var(--txt)}.ib-meter{margin:8px 0}.ib-meter span{font-size:13px;color:var(--dim)}.ib-meter>div{height:7px;background:var(--bg);border:1px solid var(--line);margin-top:3px}.ib-meter i{display:block;background:var(--hi);height:100%}.ib-prospect,.ib-spotlight{display:flex;align-items:flex-start;gap:12px;padding:12px;width:100%;margin:8px 0;background:var(--panel2);border:1px solid var(--line);color:var(--txt);text-align:left;font:inherit}.ib-prospect small,.ib-spotlight small,.ib-spotlight b,.ib-spotlight span{display:block}.ib-prospect .grow,.ib-spotlight .grow{min-width:0}.ib-spotlight small{color:var(--hi)}.ib-scoreboard{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;padding:15px 6px;background:var(--panel2);border-block:1px solid var(--line);gap:8px}.ib-scoreboard>div{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:14px}.ib-scoreboard strong{font-family:var(--retro);font-size:42px;color:var(--hi)}.ib-story-head{font-size:21px;font-weight:bold;color:var(--hi);margin-top:14px}.ib-form{display:flex;gap:5px;margin:10px 0}.ib-form span{border:1px solid var(--line);padding:4px 10px;background:var(--panel2);font-weight:bold}.ibov-archive{margin:12px}.ibov-archive summary{cursor:pointer;padding:12px 0;color:var(--dim);font-size:15px;border-top:1px solid var(--line)}.ibov-archive summary span{float:right}.ib-ledger div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px}.ib-ledger div>span:only-child{grid-column:1/-1}.ib-ledger b{white-space:normal;overflow-wrap:break-word;min-width:0}.ib-legacy-costs>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.ib-legacy-lines p{overflow-wrap:break-word;margin:8px 0}.ib-metric strong{overflow-wrap:break-word}@media(max-width:420px){.ib-ledger div{grid-template-columns:minmax(0,1fr)}.ib-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* UX16 Chairman's Office — one workspace, one row grammar. Existing palette, VT323 numerals, Barlow text, pixel portraits and badges. */
+#modal.ib-office{padding:0;background:#0d1213}
+#modal.ib-office .mbox{background:#121819}
+.of{display:flex;flex-direction:column;height:100%;min-height:0}
+.of-top{flex:none;display:flex;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
+.of-top h1{flex:1;min-width:0;margin:0;font:700 19px/1.1 var(--mono);color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.of-top h1 small{display:block;font:15px/1 var(--retro);letter-spacing:1px;color:var(--hi);margin-bottom:3px}
+.of-back,.of-readall{flex:none;background:none;border:1px solid var(--line);color:var(--txt);font:600 14px var(--mono);min-height:44px;padding:0 12px;cursor:pointer}
+.of-readall{border-color:transparent;color:var(--hi);font-weight:500}
+.of-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.of-listpane{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg)}
+.of-readpane{min-height:0;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.of-body.reading .of-listpane,.of-body:not(.reading) .of-readpane{display:none}
+.of:has(.of-body.reading) .of-top{display:none}
+.of-tools{flex:none;display:flex;align-items:center;gap:2px;padding:4px 8px 0 6px;border-bottom:1px solid var(--line)}
+.of-seg{flex:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);font:600 15px var(--mono);padding:10px 8px 8px;min-height:44px;cursor:pointer;white-space:nowrap}
+.of-seg b{font:400 18px/1 var(--retro);color:var(--hi);margin-left:4px}
+.of-seg.on{color:var(--txt);border-bottom-color:var(--hi)}
+.of-topic{margin-left:auto;flex:0 1 auto;min-width:0;max-width:136px;background:transparent;border:1px solid var(--line);color:var(--txt);font:14px var(--mono);min-height:36px;padding:0 4px;margin-bottom:4px}
+.of-desp{flex:none;display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;background:#2a2a20;border:0;border-bottom:1px solid #6b5f3b;color:var(--txt);font:inherit;text-align:left;cursor:pointer;min-height:44px}
+.of-desp .ico{color:var(--hi);flex:none}.of-desp b{font:600 15px var(--mono);white-space:nowrap}.of-desp small{flex:1;min-width:0;color:var(--dim);font-size:13px;line-height:1.25}.of-desp i{font:22px/1 var(--retro);color:var(--hi);font-style:normal}
+.of-list{position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.of-week{position:sticky;top:0;z-index:1;display:flex;align-items:baseline;gap:6px;padding:7px 14px 5px;background:#1a2223;border-bottom:1px solid #34403d;font:15px/1.1 var(--retro);letter-spacing:1px;color:var(--dim);text-transform:uppercase}
+.of-week b{font-weight:400;color:var(--hi)}.of-week span{margin-left:auto;font-size:14px}
+.of-row{position:relative;scroll-margin-top:34px;display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:0 12px;width:100%;min-height:62px;padding:10px 14px 10px 16px;background:none;border:0;border-bottom:1px solid #2b3634;color:var(--txt);text-align:left;font:inherit;cursor:pointer}
+@media(hover:hover){.of-row:hover{background:#1c2527}}
+.of-row:focus-visible{outline:2px solid var(--hi);outline-offset:-2px}
+.of-row.on{background:#273130;box-shadow:inset 3px 0 0 var(--hi)}
+.of-row.unread::before{content:'';position:absolute;left:5px;top:50%;width:5px;height:5px;margin-top:-3px;background:var(--hi)}
+.of-g{display:flex;align-items:center;justify-content:center;width:40px;min-height:38px;color:#7f8e86}
+.of-g .face{border-width:1px;display:block}.of-g .badge{display:block}
+.of-stack{position:relative;width:40px;height:40px}.of-stack .face{position:absolute}.of-stack .face:first-child{left:0;top:0}.of-stack .face:last-child{left:14px;top:7px;box-shadow:-2px 0 0 #121819}
+.of-star{position:relative;display:block}.of-star::after{content:'★';position:absolute;right:-6px;bottom:-5px;font-size:13px;line-height:1;color:var(--hi);text-shadow:1px 1px 0 #000,-1px 0 0 #000}
+.of-press{display:block;width:28px;height:28px;background:#e2d8ba;border:1px solid #b4aa8d;color:#292b23;font:700 16px/26px Georgia,serif;text-align:center}
+.of-c{min-width:0;display:block}
+.of-k{display:block;font-size:12.5px;line-height:1.25;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.of-k em{font-style:normal;color:#cbc4a5;margin-right:6px}
+.of-row.pending .of-k em{color:var(--hi)}.of-row.alert .of-k em{color:#ef9a8c}
+.of-h{display:block;margin-top:2px;font-size:16px;line-height:1.25;font-weight:500;color:#cfd2c6;overflow-wrap:anywhere}
+.of-row.unread .of-h{color:#f4f1e3;font-weight:700}
+.of-row.press .of-h{font-family:Georgia,'Times New Roman',serif;font-size:16px;font-style:italic;font-weight:400}.of-row.press.unread .of-h{font-weight:700}
+.of-f{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;min-width:40px;text-align:right;gap:3px}
+.of-f small{font:14px/1 var(--retro);letter-spacing:1px;color:var(--dim);text-transform:uppercase}
+.of-score{font:27px/.9 var(--retro);letter-spacing:1px;color:var(--txt);white-space:nowrap}
+.of-res{display:block;font:14px/1 var(--retro);font-style:normal;color:#17221b;background:#d3cdb1;padding:2px 5px 1px}
+.of-res.W{background:#9fc58e}.of-res.L{background:#ef9a8c}
+.of-num{font:30px/.9 var(--retro);color:var(--hi);white-space:nowrap}
+.of-fee{font:22px/.9 var(--retro);color:var(--txt);white-space:nowrap}
+.of-due{display:block;border:1px solid var(--hi);color:var(--hi);font:16px/1 var(--retro);letter-spacing:1px;padding:4px 7px 3px;text-transform:uppercase;white-space:nowrap}
+.of-due.now{background:var(--hi);color:#1b1d17}
+.of-row.alert{background:#291f1e}.of-row.alert .of-g{color:#ef9a8c}
+@media(hover:hover){.of-row.alert:hover{background:#2f2423}}
+.of-row.alert.on{background:#33282a}
+.of-fin{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 18px;margin-top:7px}
+.of-fin span{font-size:11.5px;letter-spacing:.03em;color:var(--dim)}
+.of-fin b{display:block;font:24px/1 var(--retro);font-weight:400;color:var(--txt)}.of-fin b.bad{color:#ef9a8c}
+.of-fin em{font:14px var(--retro);font-style:normal;letter-spacing:.5px;color:#8c968f}
+.of-row.routine{min-height:50px;padding-top:7px;padding-bottom:7px}
+.of-row.routine .of-h{font-size:15px}
+.of-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;color:var(--dim);font-size:13px}
+.of-pager button{background:none;border:1px solid var(--line);color:var(--txt);font:600 14px var(--mono);min-height:44px;padding:0 12px;cursor:pointer}.of-pager button:disabled{opacity:.35;cursor:default}
+.of-empty{padding:32px 20px;color:var(--dim);font-size:15px}
+/* reader */
+.of-readpane .ibrd-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;background:var(--panel);border-bottom:1px solid var(--line);padding:calc(6px + env(safe-area-inset-top)) 10px 6px}
+.of-readpane .ibh-back{min-height:44px;font-size:14px;font-weight:600;padding:0 12px}
+.of-readpane .ibrd-pos{font:15px var(--retro);letter-spacing:1px;color:var(--dim)}
+.of-readpane .ibnav{min-width:44px;min-height:44px}
+.of-readpane .ibrd{max-width:760px;padding:18px 16px 28px;border-left:0}
+.of-readpane .ibrd-h{display:flex;align-items:center;gap:12px}
+.ibrd-g{flex:none;display:flex;align-items:center;justify-content:center;width:48px;color:#8f9c94}.ibrd-g .face{border-width:1px}
+.of-readpane .ibrd-type{font:15px/1.1 var(--retro);letter-spacing:1px;color:#cbc4a5;text-transform:uppercase}
+.of-readpane .ibrd.alert .ibrd-type{color:#ef9a8c}
+.of-readpane .ibrd-from{font-weight:700;font-size:16px;margin-top:2px}
+.ibrd-role{font-size:13px;color:var(--dim);line-height:1.3}
+.of-readpane .ibrd-s{font:700 24px/1.15 var(--mono);color:var(--txt);margin:18px 0 6px}
+.ibrd-orig{font-size:12.5px;color:var(--dim);margin:0 0 12px}
+.of-readpane .ibrd p{font-size:16px;line-height:1.55}
+.of-readpane .ib-decide{border-top:1px solid var(--hi);margin-top:22px;padding-top:12px}
+.of-readpane .ib-dq{font:16px var(--retro);letter-spacing:1px;color:var(--hi);text-transform:uppercase;margin-bottom:4px}
+/* unselected desktop reader */
+.of-glance{max-width:720px;padding:28px 32px 40px}
+.of-eyebrow{display:block;font:15px var(--retro);letter-spacing:1px;color:var(--hi);text-transform:uppercase;margin:22px 0 8px}
+.of-glance .of-eyebrow:first-child{margin-top:0}
+.of-glance h2{font:700 26px/1.15 var(--mono);margin:0 0 14px}
+.of-glance-list{border-top:1px solid #2b3634;margin-bottom:6px}.of-glance-list .of-row{padding-left:14px}
+.of-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;width:100%;padding:16px 12px;background:#202e28;border:1px solid var(--line);color:var(--txt);font:inherit;cursor:pointer}
+.of-board span{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}.of-board b{font-size:14px;font-weight:600;text-align:center;overflow-wrap:anywhere}
+.of-board strong{font:44px/1 var(--retro);letter-spacing:2px;color:var(--txt)}.of-board strong.W{color:#b9d9a5}.of-board strong.L{color:#ef9a8c}
+.of-glance-foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:22px;border-top:1px solid var(--line)}
+.of-glance-foot span{padding:10px 0;font-size:12.5px;color:var(--dim)}.of-glance-foot b{display:block;font:26px/1.1 var(--retro);font-weight:400;color:var(--txt)}.of-glance-foot b.bad{color:#ef9a8c}
+.of-hint{color:var(--dim);font-size:14px;margin-top:18px}
+@media(max-width:399px){.of-readall span{display:none}.of-readall{font-size:18px;min-width:44px}}
+@media(max-width:359px){.of-row{grid-template-columns:32px minmax(0,1fr) auto;gap:0 9px;padding-right:10px}.of-g{width:32px}.of-g .face{width:28px;height:auto}.of-seg{padding-left:6px;padding-right:6px;font-size:14px}.of-topic{max-width:92px}.of-readall{padding:0 8px}}
+#modal.ib-office .ibws{width:100%;max-width:860px;margin:0 auto;background:var(--panel)}
+#modal.ib-office .ibws .ibrd-s{font:700 22px/1.2 var(--mono);color:var(--txt)}
+#modal.ib-office .ibws .ibrd-pos{font:15px var(--retro);letter-spacing:1px}
+@media(min-width:600px){#modal.ib-office .ibws{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+@media(min-width:600px) and (max-width:899px){
+ #modal.ib-office .mbox{background:#0f1415}
+ .of-top,.of-body{width:100%;max-width:680px;margin:0 auto}
+ .of-body{border-left:1px solid var(--line);border-right:1px solid var(--line)}
+}
+@media(min-width:900px){
+ #modal.ib-office .mbox{background:#0f1415}
+ .of-top{padding-left:max(16px,calc((100vw - 1360px)/2));padding-right:max(16px,calc((100vw - 1360px)/2))}
+ .of:has(.of-body.reading) .of-top{display:flex}
+ .of-body{grid-template-columns:clamp(380px,33vw,470px) minmax(0,1fr);width:100%;max-width:1360px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+ .of-body.reading .of-listpane,.of-body:not(.reading) .of-readpane{display:flex}
+ .of-body .of-readpane{display:block}
+ .of-listpane{border-right:1px solid var(--line)}
+ .of-readpane .ibh-back{display:none}
+ .of-readpane .ibrd-bar{justify-content:flex-end;padding:6px 16px}
+ .of-readpane .ibrd-pos{margin-right:auto}
+ .of-readpane .ibrd{padding:26px 36px 44px}
+}
+@media(min-width:1600px){.of-readpane .ibrd{padding-left:48px}.of-glance{padding-left:48px}}
+</style>
 </head>
 <body>
 <div id="app"><header id="top"></header><main id="main"></main><div id="cont"></div><nav id="nav"></nav></div>
@@ -8256,50 +8352,143 @@ function ibKind(m){
  if(m.dept&&ROLEN[m.dept])return 'dept';
  return 'note';
 }
-function ibMatches(m,f){return f==='all'||(f==='unread'?!m.read:f==='action'?!m.done:false);}
-function ibWeekLabel(m){const d=S.t-m.t;return d<=0?'This week':d===1?'Last week':d<=4?'This month':m.y===S.year?'Earlier this season':seasonLabel(m.y);}
-function ibFacePerson(m){const s=ibSource(m),pid=m.transfer?.pid||m.ctx?.pid;return s.person||s.subject||(pid&&S.PL[pid])||null;}
-function ibRight(m){
- if(!m.done){const n=m.exp-S.t;return '<span class="ibr-due'+(n<=0?' now':'')+'">'+(n<=0?'Reply today':'Reply · '+n+' wk')+'</span>';}
- if(m.football?.score)return '<span class="ibr-score">'+esc(m.football.score)+'</span>';
- return '<span>'+(m.y===S.year?'Wk '+m.w:seasonLabel(m.y))+'</span>';
-}
 
-/* UX15.3 — presentation-only office grouping, all original messages remain reachable. */
-function ibOverviewStory(m){return !!(m.transfer?.how==='grad'||m.football?.story?.highlights?.some(x=>x.rank>=6)||/academy debut|first senior club appearance|five club appearances|\bmentors\b|\bbirth\b|\bmarried\b/i.test(m.title||''));}
-function ibOverviewRisk(m){return S.t-m.t<=4&&(/financial outlook: (distress|administration|pressure)/i.test(m.title||'')||['distress','administration'].includes(m.reportData?.level));}
-function ibHeadline(m){return String(m.title||'Correspondence').replace(/^Follow-up: /,'').replace(/^([^:]+): Five club appearances since the academy debut.*$/i,'Five senior appearances for $1').replace(/^([^:]+): Academy graduate makes his first senior club appearance$/i,'Senior debut for $1');}
+/* UX16 — The Chairman's Office, visual overhaul. Presentation only.
+   One chronological list in week bands; every row follows one grammar: glyph · kicker/headline · figure.
+   The glyph and figure are chosen from the message's own recorded schema (football, transfer, reportData,
+   lines, ctx); historic figures are never replaced with current ones. Message ids, read/done state,
+   decisions, delegation and case files are untouched. */
+function ibClubByName(n){return n?Object.values(S.C).find(c=>c.name===n)||null:null;}
+function ibMatchInfo(m){
+ const f=m.football;if(!f||!f.score)return null;const st=f.story;let home=null,opp=null;
+ if(st){home=st.home===S.my.club;opp=S.C[home?st.away:st.home]||ibClubByName(f.opp);}else opp=ibClubByName(f.opp);
+ let res=f.res;if(!res){const p=String(f.score).split(/[–-]/).map(Number);res=p.length===2&&p.every(Number.isFinite)?(p[0]>p[1]?'W':p[0]<p[1]?'L':'D'):'';}
+ const comp=SCHED[m.w]?.t==='cup'?'Cup':'League';
+ return {score:f.score,res,home,opp,oppName:f.opp||opp?.name||'',comp};
+}
+/* Recorded finance figures: structured report, legacy report lines, or the outlook notice's own text. */
+function ibFinanceInfo(m){
+ const d=m.reportData;if(d?.type==='finance')return {cash:money(d.cash),net:money(d.net),runway:d.runway==null?null:Math.floor(d.runway)+' wk',level:d.level};
+ const line=(m.lines||[]).find(l=>/projected weekly/i.test(l));
+ if(line){const g=k=>line.match(new RegExp(k+'\\s+([^·]+)','i'))?.[1]?.trim().replace(/\.$/,'');return {cash:g('Cash'),net:g('projected weekly'),runway:g('runway'),level:(g('outlook')||'').toLowerCase()};}
+ const t=String(m.title||''),o=t.match(/^Financial outlook:\s*(\w+)/i);
+ if(o||/^Financial outlook stabilised/i.test(t)){const b=String(m.body||'');return {cash:b.match(/Cash\s+([−-]?£[\d.,]+[km]?)/i)?.[1]||null,net:b.match(/weekly balance\s+([−-]?£[\d.,]+[km]?)/i)?.[1]||null,runway:null,level:o?o[1].toLowerCase():'healthy'};}
+ return null;
+}
+function ibMilestone(m){
+ const t=String(m.title||''),h=m.football?.story?.highlights?.find(x=>x.rank>=6);let pid=h?.id||m.ctx?.pid||null,fig='',unit='',major=false,label='';
+ const apps=t.match(/:\s*(\d+) (?:club )?appearances/i),goals=t.match(/:\s*(\d+) goals today/i),games=t.match(/reaches (fifty|a hundred|\d+) games/i);
+ if(m.transfer?.how==='grad'){pid=m.transfer.pid;label='Academy graduate';major=true;}
+ else if(/first senior club appearance|makes (his|her) first-team debut/i.test(t)){fig='DEBUT';label='Academy debut';major=true;}
+ else if(apps){fig=apps[1];unit='apps';label='Club appearances';major=+apps[1]>=50;}
+ else if(games){fig=({fifty:'50','a hundred':'100'})[games[1]]||games[1];unit='apps';label='Club appearances';major=true;}
+ else if(goals){fig=goals[1];unit='goals';label='Goals';major=+goals[1]>=3;}
+ else if(/\bmentors\b/i.test(t)){label='Mentorship';}
+ if(!label)return null;
+ return {p:pid&&S.PL[pid]||null,fig,unit,major,label};
+}
+/* Player-facing headlines: plain football/institutional language for the same facts. The original subject stays on the message. */
+const IB_PLAIN=[
+ [/^Financial outlook: watch$/i,'Finances on watch'],
+ [/^Financial outlook: pressure$/i,'Finances under pressure — new spending restricted'],
+ [/^Financial outlook: distress$/i,'Finances in distress — new spending restricted'],
+ [/^Financial outlook stabilised$/i,'Finances stabilised'],
+ [/^(Again: )?Sporting mandate exceeds current resources$/i,(s,a)=>(a?'Again: ':'')+'Our league target is beyond the squad we can afford'],
+ [/^Private demand: (.+?) bloc$/i,(s,a)=>'The '+a.toLowerCase()+' group makes a private demand'],
+ [/^Confidential: (.+?) bloc$/i,(s,a)=>'Confidential: a '+a.toLowerCase()+' group is forming'],
+ [/^(.+?) bloc — expired$/i,(s,a)=>'The '+a.toLowerCase()+' group is no longer active'],
+ [/^([^:]+): Five club appearances since the academy debut.*$/i,'Five senior appearances for $1'],
+ [/^([^:]+): Academy graduate makes (his|her) first senior club appearance$/i,'Senior debut for $1'],
+ [/^([^:]+): Injured today; estimated absence (\d+) weeks?$/i,'$1 injured — out for about $2 weeks'],
+ [/^([^:]+): Returns to the starting eleven after the injury.*$/i,'$1 back in the starting eleven'],
+ [/^([^:]+): (\d+) appearances for the club$/i,'$1 reaches $2 club appearances'],
+ [/^([^:]+): 2 goals today$/i,'$1 scores twice'],
+ [/^([^:]+): 3 goals today$/i,'Hat-trick for $1'],
+ [/^([^:]+): (\d+) goals today$/i,'$1 scores $2'],
+];
+function ibHeadline(m){let t=String(m.title||'Correspondence').replace(/^Follow-up: /,'');for(const [re,r] of IB_PLAIN)if(re.test(t))return t.replace(re,r);return t;}
+/* What the row is, who carries it, which recorded number matters, and how loudly it should speak. */
+function ibModel(m){
+ const k=ibKind(m),src=ibSource(m),pending=!m.done,mt=ibMatchInfo(m),ms=ibMilestone(m);
+ const fin=k==='finance'||m.reportData?.type==='finance'?ibFinanceInfo(m):null,alert=!!(fin&&['pressure','distress','administration'].includes(fin.level));
+ let fam={match:'match',transfer:'transfer',finance:'finance',family:'personal',press:'press',dilemma:'board',project:'project'}[k]||'routine';
+ if(ms?.major)fam='milestone';
+ const ppl=[],add=p=>{if(p&&!ppl.includes(p))ppl.push(p);};
+ if(fam==='milestone'||(fam==='match'&&ms))add(ms.p);
+ if(fam==='transfer'&&m.transfer?.how!=='grad'&&m.transfer?.pid)add(S.PL[m.transfer.pid]);
+ if(fam==='personal'||fam==='board'||pending||(fam==='routine'&&ms)){if(ms?.p)add(ms.p);add(src.person);add(src.subject);if(m.ctx?.pid)add(S.P[m.ctx.pid]||S.PL[m.ctx.pid]);}
+ const routine=!pending&&!alert&&(fam==='routine'&&!ms||m.transfer&&!m.transfer.pid||/^Transfer round-up/i.test(m.title||''));
+ const type=pending?'Reply needed':alert?'Finance warning':fam==='match'?(mt?mt.comp+', '+(mt.home==null?'':mt.home?'home':'away'):'Match').replace(/, $/,''):fam==='milestone'||ms&&fam==='routine'?ms.label:fam==='transfer'?(m.transfer?.how==='in'?'Signing':m.transfer?.how==='out'?(m.transfer.to?'Sale':'Release'):'Transfer'):({finance:'Accounts',personal:'Family',press:'Press',board:'Boardroom',project:'Proposal'})[fam]||IB_KLABEL[k]||'Note';
+ const ico={match:'ball',transfer:'shirt',finance:'coins',personal:'heart',press:'news',board:'board',project:'hammer',milestone:'star'}[fam]||(m.reportData?.type==='youth'||m.dept==='youth'?'sprout':k==='dept'?'clip':'mail');
+ return {m,k,src,pending,mt,ms,fin,alert,fam,ppl,routine,type,ico,head:ibHeadline(m),due:pending?Math.max(0,m.exp-S.t):null};
+}
+function ibGlyph(v){
+ if(v.fam==='press'&&!v.pending)return '<span class="of-press" aria-hidden="true">G</span>';
+ if(v.mt&&!v.ppl.length&&v.mt.opp)return badge(v.mt.opp,26);
+ if(v.fam==='board'&&v.ppl.length>1)return '<span class="of-stack">'+face(v.ppl[0],28)+face(v.ppl[1],28)+'</span>';
+ if(v.ppl[0])return '<span class="'+(v.fam==='milestone'?'of-star':'')+'">'+face(v.ppl[0],v.routine?26:32)+'</span>';
+ return icon(v.ico,v.routine?16:20);
+}
+function ibFigure(v){
+ const m=v.m;
+ if(v.pending)return '<span class="of-due'+(v.due<=0?' now':'')+'">'+(v.due<=0?'Today':v.due+' wk')+'</span>';
+ if(v.mt)return '<span class="of-score">'+esc(v.mt.score)+'</span><i class="of-res '+v.mt.res+'">'+esc(v.mt.res)+'</i>';
+ if(v.ms?.fig&&(v.fam==='milestone'||v.ms.unit))return '<span class="of-num">'+esc(v.ms.fig)+'</span>'+(v.ms.unit?'<small>'+v.ms.unit+'</small>':'');
+ if(v.fam==='transfer'&&m.transfer?.fee)return '<span class="of-fee">'+esc(money(m.transfer.fee))+'</span><small>'+(m.transfer.how==='in'?'paid':'received')+'</small>';
+ if(v.fin&&!v.alert&&v.fin.cash)return '<span class="of-fee">'+esc(v.fin.cash)+'</span><small>cash</small>';
+ return '';
+}
+function ibFinanceStrip(v){
+ if(!v.alert)return '';const f=v.fin,neg=x=>/[-−]/.test(String(x||''));
+ const cell=(l,x,bad)=>x?'<span>'+l+'<b class="'+(bad?'bad':'')+'">'+esc(x)+'</b></span>':'';
+ return '<span class="of-fin">'+cell('Cash',f.cash,neg(f.cash))+cell('Weekly',f.net,neg(f.net))+cell('Runway',f.runway,true)+'<em>Recorded wk '+v.m.w+'</em></span>';
+}
 function ibRow(m,active){
- const k=ibKind(m),src=ibSource(m),story=ibOverviewStory(m),risk=ibOverviewRisk(m),pending=!m.done;
- const pid=m.football?.story?.highlights?.find(x=>x.rank>=6)?.id||m.football?.people?.[0]||m.transfer?.pid;
- const p=story?(pid&&S.PL[pid]||src.subject):pending?ibFacePerson(m):null;
- const art=k==='match'&&!story&&m.football?.score?'<span class="ib-flow-score">'+esc(m.football.score)+'</span>':p?face(p,32):'';
- const label=risk?'Finance warning':pending?'Decision required':story?'Player / club milestone':'';
- const d=m.reportData, line=(m.lines||[]).find(l=>/projected weekly/i.test(l))||'';
- const cash=d?.type==='finance'?money(d.cash):line.match(/Cash\s+([^·]+)/i)?.[1]?.trim(), net=d?.type==='finance'?money(d.net):line.match(/projected weekly\s+([^·]+)/i)?.[1]?.trim();
- const metrics=risk&&(cash||net)?'<span class="ib-flow-metrics">'+(cash?'<span>Cash <b>'+esc(cash)+'</b></span>':'')+(net?'<span>Weekly outlook <b>'+esc(net)+'</b></span>':'')+'</span>':'';
- const meta=src.name+' · '+IB_KLABEL[k]+(m.done&&m.kind==='dec'?' · decided':'');
- return '<button class="ib-flow-row'+(risk?' risk':'')+(pending?' pending':'')+(story?' milestone':'')+(m.read?'':' unread')+(active?' on':'')+'" data-a="msg" data-x="'+esc(m.id)+'">'+art+'<span class="ib-flow-content">'+(label?'<small class="ib-flow-label">'+esc(label)+'</small>':'')+'<strong>'+esc(ibHeadline(m))+'</strong><small>'+esc(meta)+'</small>'+metrics+'</span><span class="ib-flow-end">'+(!m.read?'• ':'')+(pending?ibRight(m):'›')+'</span></button>';
+ const v=ibModel(m);
+ return '<button class="of-row'+(v.routine?' routine':'')+(v.pending?' pending':'')+(v.alert?' alert':'')+(v.fam==='press'?' press':'')+(m.read?'':' unread')+(active?' on':'')+'" data-a="msg" data-x="'+esc(m.id)+'"'+(active?' aria-current="true"':'')+'>'
+  +'<span class="of-g">'+ibGlyph(v)+'</span><span class="of-c"><span class="of-k"><em>'+esc(v.type)+'</em>'+esc(v.src.name)+'</span><span class="of-h">'+esc(v.head)+'</span>'+ibFinanceStrip(v)+'</span><span class="of-f">'+ibFigure(v)+'</span></button>';
 }
 function ibListData(){
  const f=UI.ibFilter||'all',t=UI.ibTopic||'all',all=S.my.inbox;
- const filtered=all.filter(m=>(t==='all'||ibKind(m)===t)&&(f!=='action'||!m.done)&&(f!=='unread'||!m.read)&&(f!=='stories'||ibOverviewStory(m))).sort((a,b)=>b.t-a.t||(b.pri||0)-(a.pri||0));
+ const filtered=all.filter(m=>(t==='all'||ibKind(m)===t)&&(f!=='action'||!m.done)&&(f!=='unread'||!m.read))
+  .sort((a,b)=>b.t-a.t||b.y-a.y||b.w-a.w||(b.pri||0)-(a.pri||0));
  const size=40,pages=Math.max(1,Math.ceil(filtered.length/size)),page=Math.max(0,Math.min(UI.ibPage||0,pages-1));UI.ibPage=page;
  const shown=filtered.slice(page*size,(page+1)*size);
  UI.ibList=shown.map(m=>m.id);return {f,t,shown,page,pages,total:filtered.length};
 }
+function ibWeekWhen(m){const d=S.t-m.t;return d<=0?'This week':d===1?'Last week':d<5?d+' weeks ago':'';}
 function ibListHTML(activeId){
  const d=ibListData();let h='',last='';
- for(const m of d.shown){const group=seasonLabel(m.y)+' · Week '+m.w;if(group!==last){h+='<div class="ib-flow-week">'+esc(group)+'</div>';last=group;}h+=ibRow(m,m.id===activeId);}
- if(d.pages>1)h+='<div class="ib-pager"><button class="btn ghost" data-a="ibPage" data-x="'+(d.page-1)+'"'+(d.page?'':' disabled')+'>‹ Newer</button><span>'+(d.page+1)+' / '+d.pages+'</span><button class="btn ghost" data-a="ibPage" data-x="'+(d.page+1)+'"'+(d.page+1<d.pages?'':' disabled')+'>Older ›</button></div>';
- return h||'<div class="ib-empty">Nothing on the desk.</div>';
+ for(const m of d.shown){const g=m.y+'-'+m.w;if(g!==last){h+='<div class="of-week"><b>'+(m.w>SEASON_WEEKS?'Season end':'Week '+m.w)+'</b> · '+esc(seasonLabel(m.y))+'<span>'+esc(ibWeekWhen(m))+'</span></div>';last=g;}h+=ibRow(m,m.id===activeId);}
+ if(d.pages>1)h+='<div class="of-pager"><button data-a="ibPage" data-x="'+(d.page-1)+'"'+(d.page?'':' disabled')+'>‹ Newer</button><span>Page '+(d.page+1)+' of '+d.pages+' · '+d.total+' items</span><button data-a="ibPage" data-x="'+(d.page+1)+'"'+(d.page+1<d.pages?'':' disabled')+'>Older ›</button></div>';
+ return h||'<div class="of-empty">'+({unread:'Everything has been read.',action:'No replies are due.'}[d.f]||'Nothing on the desk.')+'</div>';
+}
+function ibTools(){
+ const all=S.my.inbox,pend=all.filter(m=>!m.done),unread=all.filter(m=>!m.read).length,f=UI.ibFilter||'all',t=UI.ibTopic||'all';
+ const seg=(k,l,n)=>'<button class="of-seg'+(f===k?' on':'')+'" data-a="ibFilter" data-x="'+k+'"'+(f===k?' aria-pressed="true"':'')+'>'+l+(n?'<b>'+n+'</b>':'')+'</button>';
+ let h='<div class="of-tools">'+seg('all','All',0)+seg('unread','Unread',unread)+seg('action','Replies',pend.length)+'<select class="of-topic" aria-label="Filter by topic" data-a="ibTopic">'+Object.keys(IB_TOPICS).map(k=>'<option value="'+k+'"'+(t===k?' selected':'')+'>'+IB_TOPICS[k]+'</option>').join('')+'</select></div>';
+ if(pend.length&&f!=='action'){const soon=Math.min(...pend.map(m=>m.exp-S.t)),old=Math.min(...pend.map(m=>m.t));
+  h+='<button class="of-desp" data-a="ibFilter" data-x="action">'+icon('mail',16)+'<b>'+pend.length+' '+(pend.length>1?'replies':'reply')+' due</b><small>'+(soon<=0?'One must be answered this week':'Next due in '+soon+' wk')+(S.t-old>=4?' · oldest from week '+(all.find(m=>!m.done&&m.t===old)?.w||''):'')+'</small><i>›</i></button>';}
+ return h;
 }
 function ibHeader(){
- const all=S.my.inbox,pend=all.filter(m=>!m.done).length,unread=all.filter(m=>!m.read).length,f=UI.ibFilter||'all',t=UI.ibTopic||'all';
- const seg=(k,l,n)=>'<button class="ibseg'+(f===k?' on':'')+'" data-a="ibFilter" data-x="'+k+'">'+l+(n?' '+n:'')+'</button>';
- return '<div class="ibh ib-flow-head"><div class="ibh-top"><button class="ibh-back" data-a="close">‹ Club</button><b>Chairman’s Office</b>'+(unread?'<button class="ibh-read" data-a="ibReadAll" title="Mark all read">✓ Read all</button>':'')+'</div><div class="ib-flow-nav">'+seg('all','Inbox',0)+seg('unread','Unread',unread)+seg('action','Reply',pend)+'<select aria-label="Filter by topic" class="ibsel" data-a="ibTopic">'+Object.keys(IB_TOPICS).map(k=>'<option value="'+k+'"'+(t===k?' selected':'')+'>'+IB_TOPICS[k]+'</option>').join('')+'</select></div></div>';
+ const unread=S.my.inbox.some(m=>!m.read);
+ return '<header class="of-top"><button class="of-back" data-a="close">‹ Club</button><h1><small>Week '+S.week+' · '+esc(seasonLabel(S.year))+'</small>Chairman’s Office</h1>'+(unread?'<button class="of-readall" data-a="ibReadAll" aria-label="Mark all read">✓<span> Mark all read</span></button>':'')+'</header>';
 }
-function ibView(){return '<div class="ibws">'+ibHeader()+'<div class="ib-list">'+ibListHTML()+'</div></div>';}
+/* Unselected desktop reader: a briefing of the desk, live figures labelled as current. */
+function ibGlance(){
+ const my=S.my,pend=my.inbox.filter(m=>!m.done).sort((a,b)=>a.exp-b.exp),unread=my.inbox.filter(m=>!m.read).length,last=my.inbox.filter(m=>m.football?.score).sort((a,b)=>b.t-a.t)[0];
+ let h='<div class="of-glance"><small class="of-eyebrow">On the chairman’s desk</small><h2>'+(pend.length?pend.length+' '+(pend.length>1?'matters await':'matter awaits')+' your reply':'Nothing awaits your reply')+'</h2>';
+ if(pend.length)h+='<div class="of-glance-list">'+pend.slice(0,5).map(m=>ibRow(m,false)).join('')+'</div>';
+ if(last){const mt=ibMatchInfo(last),me=S.C[my.club],L=mt.home===false?mt.opp:me,R=mt.home===false?me:mt.opp;
+  h+='<small class="of-eyebrow">Latest result · week '+last.w+'</small><button class="of-board" data-a="msg" data-x="'+esc(last.id)+'"><span>'+badge(L,30)+'<b>'+esc(L?.name||'')+'</b></span><strong class="'+mt.res+'">'+esc(mt.score)+'</strong><span>'+badge(R,30)+'<b>'+esc(R?.name||mt.oppName)+'</b></span></button>';}
+ h+='<div class="of-glance-foot"><span>Unread<b>'+unread+'</b></span><span>Cash now<b class="'+(my.cash<0?'bad':'')+'">'+esc(money(my.cash))+'</b></span><span>League position now<b>'+(()=>{try{const n=leaguePos(my.club);return n?n+ord(n):'—';}catch(e){return '—';}})()+'</b></span></div>';
+ return h+'<p class="of-hint">Select any item to read it here.</p></div>';
+}
+function ibView(activeId){
+ const m=activeId&&S.my.inbox.find(x=>x.id===activeId);
+ return '<div class="of">'+ibHeader()+'<div class="of-body'+(m?' reading':'')+'"><section class="of-listpane" aria-label="Correspondence">'+ibTools()+'<div class="of-list ib-list">'+ibListHTML(activeId)+'</div></section><section class="of-readpane ib-read" aria-label="Message">'+(m?ibReader(m):ibGlance())+'</section></div></div>';
+}
 /* --- message families --- */
 function ibParagraphs(body){
  const t=String(body||'').trim();if(!t)return [];
@@ -8418,33 +8607,48 @@ function ibLinks(m){
  return out.length?'<div class="ib-links">'+out.map(([a,x,l])=>'<button class="lnk" data-a="'+a+'" data-x="'+esc(x)+'">'+esc(l)+' ›</button>').join('')+'</div>':'';
 }
 function ibReader(m){
- const k=ibKind(m),s=ibSource(m),p=s.person,ids=UI.ibList||[],i=ids.indexOf(m.id),prev=i>0?ids[i-1]:null,next=i>=0&&i<ids.length-1?ids[i+1]:null;
- const cases=officeMessageCases(m),opts=officeMessageOptions(m,cases),links=ibLinks(m);
- let h='<div class="ibrd-bar"><button class="ibh-back" data-a="inbox">‹ Inbox</button><span class="ibrd-pos">'+(i>=0?(i+1)+' / '+ids.length:'')+'</span><button class="ibnav"'+(prev?' data-a="msg" data-x="'+esc(prev)+'"':' disabled')+' aria-label="Previous">▲</button><button class="ibnav"'+(next?' data-a="msg" data-x="'+esc(next)+'"':' disabled')+' aria-label="Next">▼</button></div>';
- h+='<article class="ibrd ib-k-'+k+'"><header class="ibrd-h">'+(p&&k!=='family'?face(p,36):'')+'<div class="grow"><div class="ibrd-from">'+esc(s.name)+'<span>'+esc(IB_KLABEL[k])+'</span></div><div class="small dim">'+esc(s.role||'')+(s.role?' · ':'')+'Wk '+m.w+', '+seasonLabel(m.y)+'</div></div>'+((cases.length||opts.length||links||m.recall)?'<button class="ib-file" data-a="ibCase" data-x="'+esc(m.id)+'">Case file ›</button>':'')+'</header><h2 class="ibrd-s">'+esc(m.title)+'</h2>';
+ const k=ibKind(m),v=ibModel(m),s=v.src,p=s.person||(k==='family'?null:v.ppl[0]),ids=UI.ibList||[],i=ids.indexOf(m.id),prev=i>0?ids[i-1]:null,next=i>=0&&i<ids.length-1?ids[i+1]:null;
+ const cases=officeMessageCases(m),opts=officeMessageOptions(m,cases),links=ibLinks(m),head=v.head,orig=String(m.title||'');
+ let h='<div class="ibrd-bar"><button class="ibh-back" data-a="inbox">‹ Inbox</button><span class="ibrd-pos">'+(i>=0?(i+1)+' of '+ids.length:'')+'</span><button class="ibnav"'+(prev?' data-a="msg" data-x="'+esc(prev)+'"':' disabled')+' aria-label="Newer message">▲</button><button class="ibnav"'+(next?' data-a="msg" data-x="'+esc(next)+'"':' disabled')+' aria-label="Older message">▼</button></div>';
+ h+='<article class="ibrd ib-k-'+k+(v.alert?' alert':'')+'"><header class="ibrd-h"><span class="ibrd-g">'+(p?face(p,44):v.mt?.opp?badge(v.mt.opp,34):icon(v.ico,24))+'</span><div class="grow"><div class="ibrd-type">'+esc(v.pending?'Reply needed · '+(v.due<=0?'today':'within '+v.due+' wk'):v.type)+'</div><div class="ibrd-from">'+esc(s.name)+'</div><div class="ibrd-role">'+esc(s.role||'')+(s.role?' · ':'')+(m.w>SEASON_WEEKS?'Season end':'Week '+m.w)+', '+esc(seasonLabel(m.y))+'</div></div>'+((cases.length||opts.length||links||m.recall)?'<button class="ib-file" data-a="ibCase" data-x="'+esc(m.id)+'">Case file ›</button>':'')+'</header><h2 class="ibrd-s">'+esc(head)+'</h2>'+(head!==orig.replace(/^Follow-up: /,'')?'<div class="ibrd-orig">Original subject: '+esc(orig)+'</div>':'');
  h+=ibBody(m,k);
-
  h+=!m.done&&m.choices?.length?ibDecide(m,k):ibOutcome(m);
  h+='</article>';return h;
 }
 
 (function(){
  const wide=()=>typeof innerWidth==='number'&&innerWidth>=900;
- showInbox=function(){render();openModal(ibView(),'ib-office');const box=$('#modal .ib-list');if(box&&UI.ibScroll)box.scrollTop=UI.ibScroll;};
- deskInbox=function(f){UI.ibFilter=f==='pending'?'action':f||'all';return ibView();};
- ACT.deskFilter=d=>{UI.ibFilter=d.x==='pending'?'action':d.x;UI.ibScroll=0;showInbox();};
- ACT.ibFilter=d=>{UI.ibFilter=d.x;UI.ibTopic='all';UI.ibArchive=false;UI.ibPage=0;UI.ibScroll=0;showInbox();};
- ACT.ibTopic=(d,el)=>{UI.ibTopic=el?.value||'all';UI.ibPage=0;UI.ibScroll=0;showInbox();};
- ACT.ibPage=d=>{UI.ibPage=Math.max(0,+d.x||0);UI.ibArchive=true;UI.ibScroll=0;showInbox();};
- ACT.ibReadAll=()=>{for(const m of S.my.inbox)m.read=true;showInbox();autosave();};
+ const list=()=>$('#modal .of-list');
+ const open=id=>{openModal(ibView(id),'ib-office');const l=list();if(l)l.scrollTop=UI.ibScroll||0;};
+ const safeRender=()=>{try{render();}catch(e){if(typeof console!=='undefined')console.error(e);}};
+ showInbox=function(){safeRender();const l=list();if(l&&!$('#modal .of-body.reading'))UI.ibScroll=l.scrollTop;UI.ibOpen=null;open(null);};
+ deskInbox=function(f){UI.ibFilter=f==='pending'?'action':f||'all';return ibView(null);};
+ const refresh=()=>{UI.ibPage=UI.ibPage||0;const keep=wide()&&UI.ibOpen&&S.my.inbox.some(m=>m.id===UI.ibOpen)?UI.ibOpen:null;if(!keep)UI.ibOpen=null;open(keep);};
+ ACT.deskFilter=d=>{UI.ibFilter=d.x==='pending'?'action':d.x;UI.ibTopic='all';UI.ibPage=0;UI.ibScroll=0;refresh();};
+ ACT.ibFilter=d=>{UI.ibFilter=d.x;UI.ibTopic='all';UI.ibPage=0;UI.ibScroll=0;refresh();};
+ ACT.ibTopic=(d,el)=>{UI.ibTopic=el?.value||'all';UI.ibPage=0;UI.ibScroll=0;refresh();};
+ ACT.ibPage=d=>{UI.ibPage=Math.max(0,+d.x||0);UI.ibScroll=0;refresh();};
+ ACT.ibReadAll=()=>{for(const m of S.my.inbox)m.read=true;const l=list();if(l)UI.ibScroll=l.scrollTop;refresh();autosave();};
  showMsg=function(id){
   const m=S.my.inbox.find(x=>x.id===id);if(!m)return;
-  const box=$('#modal .ib-list');if(box){UI.ibScroll=box.scrollTop;UI.ibArchive=!!box.querySelector('.ibov-archive[open]');}
-  render();ibListData();if(!UI.ibList.includes(id)){UI.ibFilter='all';UI.ibTopic='all';UI.ibPage=0;let d=ibListData();for(let j=1;j<d.pages&&!UI.ibList.includes(id);j++){UI.ibPage=j;ibListData();}if(!UI.ibList.includes(id))UI.ibList.push(id);}
-  m.read=true;
-  const reader='<div class="ib-read">'+ibReader(m)+'</div>';
-  openModal(wide()?'<div class="ibws split">'+ibHeader()+'<div class="ib-cols"><div class="ib-list">'+ibListHTML(id)+'</div>'+reader+'</div></div>':'<div class="ibws">'+reader+'</div>','ib-office');
-  if(wide()){const l=$('#modal .ib-list');if(l)l.scrollTop=UI.ibScroll||0;}
+  safeRender();
+  const l=list(),split=wide()&&l&&$('#modal .of-readpane');
+  if(l&&!$('#modal .of-body.reading')||split)UI.ibScroll=l.scrollTop;
+  ibListData();
+  if(!UI.ibList.includes(id)){UI.ibFilter='all';UI.ibTopic='all';UI.ibPage=0;let d=ibListData();for(let j=1;j<d.pages&&!UI.ibList.includes(id);j++){UI.ibPage=j;ibListData();}if(!UI.ibList.includes(id))UI.ibList.push(id);UI.ibScroll=null;}
+  m.read=true;UI.ibOpen=id;
+  const row=split&&UI.ibScroll!=null&&l.querySelector('.of-row[data-x="'+CSS.escape(id)+'"]');
+  if(row){
+   /* Desktop: update in place — the list keeps its position and only the affected rows change. */
+   for(const r of l.querySelectorAll('.of-row.on')){const old=S.my.inbox.find(x=>x.id===r.dataset.x);if(old)r.outerHTML=ibRow(old,false);}
+   const cur=l.querySelector('.of-row[data-x="'+CSS.escape(id)+'"]');if(cur)cur.outerHTML=ibRow(m,true);const now=l.querySelector('.of-row.on');if(now)now.scrollIntoView({block:'nearest'});
+   const pane=$('#modal .of-listpane');if(pane){pane.querySelectorAll('.of-tools,.of-desp').forEach(x=>x.remove());pane.insertAdjacentHTML('afterbegin',ibTools());}
+   const top=$('#modal .of-top');if(top)top.outerHTML=ibHeader();
+   const rp=$('#modal .of-readpane');rp.innerHTML=ibReader(m);rp.scrollTop=0;$('#modal .of-body').classList.add('reading');
+  }else{
+   open(id);
+   const r=wide()&&list()?.querySelector('.of-row.on');if(r)r.scrollIntoView({block:'nearest'});
+  }
   autosave();
  };
 })();
@@ -8560,7 +8764,7 @@ function ibFormVisual(f){return '<div class="ib-form">'+(f||[]).map(x=>'<span cl
 function ibMeter(label,v,max=100){return '<div class="ib-meter"><span>'+esc(label)+'</span><div role="meter" aria-label="'+esc(label)+'" aria-valuenow="'+v+'" aria-valuemax="'+max+'"><i style="width:'+clamp(v/Math.max(1,max)*100,0,100)+'%"></i></div></div>';}
 function ibFinanceVisual(d){const risk=['pressure','distress','administration'].includes(d.level),status=({healthy:'Stable',watch:'Keep watch',pressure:'Under pressure',distress:'Urgent financial pressure',administration:'Administration'})[d.level]||d.level;
  let h='<div class="ib-report-status '+(risk?'bad':'')+'">'+esc(status)+'</div>'+ibMetrics([['Cash',money(d.cash)],['Weekly outlook',money(d.net),d.net<0?'bad':'good'],['Runway',d.runway==null?'No deficit':Math.floor(d.runway)+' wk',risk?'bad':'']]);
- h+='<div class="ib-editorial">'+esc(d.net<0?(risk?'We are losing money every week. Protect the club’s reserves before taking on new commitments.':'The books are running at a loss. Keep new spending under review.'):'The weekly forecast is balanced or in surplus. We still need to protect our operating reserve.')+'</div>';
+ h+='<div class="ib-editorial">'+esc(d.net<0?(risk?'We are losing money every week. Protect the club’s reserves before taking on new commitments.':'The books are running at a loss. Keep new spending under review.'):risk?(d.cash<0?'Cash is below zero. The weekly forecast is in surplus, but new signings and projects remain restricted while reserves are this low.':'Reserves are low. The weekly forecast is in surplus, but new signings and projects remain restricted.'):'The weekly forecast is balanced or in surplus. We still need to protect our operating reserve.')+'</div>';
  h+='<div class="ib-sub">Player wage budget</div>'+ibMeter(money(d.payroll)+' / '+money(d.budget)+' per week',d.payroll,d.budget);
  if(d.costs?.length){const max=Math.max(...d.costs.map(x=>x.value),1);h+='<div class="ib-sub">Largest season costs</div>'+d.costs.map(x=>ibMeter(x.name+' · '+money(x.value),x.value,max)).join('');}
  return h+'<div class="ib-sub">Recorded at the time of this report</div>';
@@ -8594,6 +8798,9 @@ const ibOldMatch=ibMatch;ibMatch=function(m){const f=m.football,d=f.story;if(!d)
  if(d.need)h+='<div class="ib-note"><b>Squad concern</b> · '+esc(d.need)+'</div>';return h;};
 const oldCase15=ACT.ibCase;ACT.ibCase=function(d){const modal=openModal;openModal=function(h,cls){const m=S.my.inbox.find(x=>x.id===d.x);if(m?.reportData||m?.football?.story){const tail='<div class="ib-sub">Original report details</div><div class="ib-ledger">'+(m.lines||[]).map(l=>'<div>'+esc(l)+'</div>').join('')+'</div>';h=h.replace('</article>',tail+'</article>');}return modal(h,cls);};try{return oldCase15(d);}finally{openModal=modal;}};
 
+
+/* UX16 — finance outlook notices carry their recorded figures in the text; show them as the same metrics. */
+(function(){const acc=ibAccounts;ibAccounts=function(m){const f=!m.reportData&&!(m.lines||[]).length?ibFinanceInfo(m):null;if(!f||!(f.cash||f.net))return acc(m);const risk=['pressure','distress','administration'].includes(f.level);return '<div class="ib-sub">Recorded · week '+m.w+' · '+esc(seasonLabel(m.y))+'</div><div class="ib-report-status '+(risk?'bad':'')+'">'+esc(({healthy:'Stable',watch:'Keep watch',pressure:'Under pressure',distress:'In distress',administration:'Administration'})[f.level]||f.level)+'</div>'+ibMetrics([['Cash',f.cash||'—',/[-−]/.test(f.cash||'')?'bad':''],['Weekly balance',f.net||'—',/[-−]/.test(f.net||'')?'bad':'']])+ibText(m);};})();
 </script>
 </body>
 </html>

@@ -7630,6 +7630,41 @@ function footballDispatch(m){
  const show=showMsg;showMsg=function(id){const m=S.my.inbox.find(x=>x.id===id);if(!m?.football)return show(id);m.read=true;const p=m.from&&S.P[m.from];const cards=m.football.people.map(id=>S.PL[id]).filter(Boolean).map(p=>'<button class="btn ghost" data-a="player" data-x="'+esc(p.id)+'">'+esc(pname(p))+' · '+esc(p.pos)+'</button>').join('');openModal(mhead(esc(m.title),(p?esc(pname(p))+' · ':'')+'Week '+m.w+' · '+seasonLabel(m.y))+'<div class="mbody"><div class="ro-brief"><b>'+esc(m.football.score)+' · '+esc(m.football.opp)+'</b><p>'+esc(m.body)+'</p></div><ul class="nlines">'+m.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>'+dpPanel('People in this report',cards||'<div class="small dim">No current player profiles available.</div>')+'</div>');render();};
 })();
 
+
+/* UX 11B — external social identities on the existing Living World graph */
+function socialWorld(){const s=S.my.socialWorld||(S.my.socialWorld={actors:{},agents:{},houses:{},last:-1});return s;}
+function socialActor(key,role,title,interest){
+ const s=socialWorld();let p=S.P[s.actors[key]];
+ if(!p||!p.alive){p=newPerson({role,title,amb:interest});s.actors[key]=p.id;}
+ return p;
+}
+function socialAgent(pid){
+ const s=socialWorld(),p=S.PL[pid];if(!p)return null;
+ let a=S.P[s.agents[pid]];if(a?.alive)return a;
+ const slot=Array.from(String(pid)).reduce((n,c)=>n+c.charCodeAt(0),0)%4;
+ a=socialActor('agent:'+slot,'agent','Football agent',slot%2?'profit':'glory');s.agents[pid]=a.id;
+ lwAdj(a.id,pid,12,'Professional representation');return a;
+}
+function socialHouse(c){
+ if(!c||c.mine)return null;const s=socialWorld(),p=S.P[c.own];if(!p)return null;
+ const q=s.houses[c.id]||(s.houses[c.id]={name:p.ln+' family',founder:p.id,head:p.id,since:S.year,history:[]});
+ if(q.head!==p.id){q.history.push({y:S.year,from:q.head,to:p.id});q.history=q.history.slice(-12);q.head=p.id;}
+ return q;
+}
+function socialTick(){
+ const s=socialWorld();if(s.last===S.t)return;s.last=S.t;
+ const ed=S.P[S.my.town.editor];if(ed?.alive)s.actors.editor=ed.id;
+ socialActor('creator:local','creator','Independent football creator','community');
+ socialActor('press:regional','journalist','Regional football correspondent','glory');
+ for(const p of lwSquad())socialAgent(p.id);
+ for(const q of lwCompetitors())socialHouse(q.club);
+ for(const id of Object.keys(s.agents))if(!S.PL[id])delete s.agents[id];
+}
+(function(){
+ const old=lwTick;lwTick=function(){socialTick();return old.apply(this,arguments);};
+ const run=LW_ACTS.agent.run;LW_ACTS.agent.run=function(a,b,ctx){const out=run.apply(this,arguments),p=S.PL[a],i=lw().interest[a];if(!p||!i)return out;const ag=socialAgent(a),buyer=S.C[i.club];if(!ag||!buyer)return out;const house=socialHouse(buyer);i.agent=ag.id;lwAdj(ag.id,a,3,'Explored interest from '+buyer.name);lwFact({kind:'representation',a:ag.id,b:a,head:pname(ag)+' represents '+pname(p),text:pname(ag)+' is handling interest from '+buyer.name+(house?' (owned by the '+house.name+')':'')+'.',vis:'club',note:true,notePri:2,from:ag.id});return out;};
+})();
+
 </script>
 </body>
 </html>

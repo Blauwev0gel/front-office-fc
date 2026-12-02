@@ -6968,9 +6968,9 @@ function narrCaseKey(tpl,ctx,m){
  return {key:'tpl:'+tpl+(m&&m.from?':'+m.from:''),dom:'club',actors:m&&m.from?[m.from]:[]};
 }
 function narrCase(c){const n=narr();let x=n.cases[c.key];if(!x){x=n.cases[c.key]={key:c.key,dom:c.dom,actors:(c.actors||[]).slice(),first:S.t,touch:S.t,lastDecision:null,lastFp:null,hist:[],flags:{}};
-  const keys=Object.keys(n.cases);if(keys.length>140){keys.sort((a,b)=>n.cases[a].touch-n.cases[b].touch);for(const k of keys.slice(0,keys.length-120))delete n.cases[k];}}
+  const keys=Object.keys(n.cases);if(keys.length>140){keys.sort((a,b)=>n.cases[a].touch-n.cases[b].touch);let excess=keys.length-120;for(const k of keys){if(excess<=0)break;if(n.cases[k].flags?.footballWatch||S.my.inbox.some(m=>!m.done&&m.situation==='case:'+k))continue;delete n.cases[k];excess--;}}}
  if(c.actors&&c.actors.length)x.actors=[...new Set([...(x.actors||[]),...c.actors])];x.touch=S.t;return x;}
-function narrHistory(cs,entry){cs.hist.push({t:S.t,y:S.year,w:S.week,...entry});if(cs.hist.length>6)cs.hist.shift();cs.touch=S.t;}
+function narrHistory(cs,entry){cs.hist.push({t:S.t,y:S.year,w:S.week,...entry});if(cs.hist.length>48){const i=cs.hist.findIndex((e,j)=>j<cs.hist.length-12&&!e.choice);cs.hist.splice(i<0?0:i,1);}cs.touch=S.t;}
 function narrRecallLine(cs){
  const h=cs.hist.slice().reverse().find(e=>e.choice&&S.t-e.t<=138);if(!h)return null;
  const when='Wk '+h.w+', '+seasonLabel(h.y);
@@ -7597,7 +7597,7 @@ function footballDispatch(m){
  const xi=m.lineups[side].map(id=>S.PL[id]).filter(Boolean),goals=m.ev.filter(e=>e.t==='goal'&&e.side===side),counts={};
  for(const g of goals)counts[g.pid]=(counts[g.pid]||0)+1;
  f.results.push({t:S.t,y:S.year,w:S.week,res,gf,ga,opp:opp.name});f.results=f.results.slice(-8);
- const lines=[],people=[],highlights=[];f.watch=f.watch||{};const active=new Set(xi.map(p=>p.id));
+ const lines=[],people=[],highlights=[];f.watch=f.watch||{};for(const [id,w] of Object.entries(f.watch)){const p=S.PL[id];if(!p)continue;const cs=narrCase({key:'pl:'+id,dom:'squad',actors:[id]});cs.flags=cs.flags||{};if(!cs.flags.footballWatch)cs.flags.footballWatch=w;}f.watch={};for(const cs of Object.values(narr().cases)){const id=cs.key.startsWith('pl:')?cs.key.slice(3):null;if(id&&cs.flags?.footballWatch)f.watch[id]=cs.flags.footballWatch;}const active=new Set(xi.map(p=>p.id));
  for(const [id,w] of Object.entries(f.watch)){const p=S.PL[id];if(!p||p.club!==c.id){delete f.watch[id];continue;}if(w.inj&&active.has(id)&&!p.inj){highlights.push({p,why:'Returns to the starting eleven after the injury reported in week '+w.w,rank:9});delete f.watch[id];}else if(w.debut&&active.has(id)&&p.ca>=5){highlights.push({p,why:'Five club appearances since the academy debut we reported in week '+w.w,rank:8});delete f.watch[id];}else if(S.t-w.t>30)delete f.watch[id];}
  function mention(p,why){if(!p||people.includes(p.id)||people.length>=4)return;people.push(p.id);lines.push(pname(p)+' — '+why+' | '+(p.sApps||0)+' apps, '+(p.sGls||0)+' goals this season.');}
  for(const p of xi){
@@ -7622,6 +7622,7 @@ function footballDispatch(m){
  const msg=deskMsg('manager',title,lines,{body,category:'Football',pri:3});msg.football={people,score:gf+'–'+ga,opp:opp.name,res};msg.situation='football-season-'+S.year;
  msg.football.cases=[];for(const id of people){const hs=highlights.filter(x=>x.p.id===id&&x.rank>=6);if(!hs.length)continue;const key='pl:'+id,cs=narrCase({key,dom:'squad',actors:[...new Set([...(narr().cases[key]?.actors||[]),id,...(msg.from?[msg.from]:[])])]});const evidence=hs.map(x=>x.why).join('; ');if(!cs.hist.some(x=>x.matchReport===msg.id))narrHistory(cs,{matchReport:msg.id,title:pname(S.PL[id]),evidence,visibility:'club',source:msg.from||null});msg.football.cases.push(key);}
 
+ for(const cs of Object.values(narr().cases)){if(cs.key.startsWith('pl:')&&cs.flags?.footballWatch&&!f.watch[cs.key.slice(3)])delete cs.flags.footballWatch;}for(const [id,w] of Object.entries(f.watch)){const cs=narrCase({key:'pl:'+id,dom:'squad',actors:[id]});cs.flags=cs.flags||{};cs.flags.footballWatch=w;}delete f.watch;
  for(const id of Object.keys(f.players))if(S.t-f.players[id].last>92)delete f.players[id];
 }
 (function(){

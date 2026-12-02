@@ -481,6 +481,22 @@ body.nm-md-open #app{visibility:hidden}
 .ib-due{color:var(--warn);font-weight:700;white-space:nowrap}.ib-score{color:var(--hi);font-weight:700}.ib-date{white-space:nowrap}
 .ib-nav{display:flex;gap:6px;align-items:center;margin:-2px 0 8px}.ib-nav .btn{padding:4px 8px;font-size:12px}.ib-nav .btn[disabled]{opacity:.35}
 .ib-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+
+/* Correspondence reader: existing theme tokens, scoped to inbox. */
+.ib-reader .ib-letterhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ib-reader .ib-sender{font-size:17px;font-weight:700;color:var(--txt)}
+.ib-reader .ib-subject{font-family:var(--mono);font-size:23px;line-height:1.2;color:var(--txt);margin:0 0 5px}
+.ib-reader .ib-status{font-size:13px;color:var(--dim);margin-bottom:14px}
+.ib-reader .ib-letter{border-top:1px solid var(--line);padding-top:12px}
+.ib-reader .ib-letter p{font-size:17px;line-height:1.55;margin:0 0 12px;overflow-wrap:anywhere}
+.ib-reader .ib-details{font-size:15px;line-height:1.45;margin-bottom:16px}
+.ib-reader .ib-response{border-top:1px solid var(--line);padding-top:8px;margin-top:16px}
+.ib-reader .ib-default{display:block;color:var(--dim);margin-top:5px;font-size:12px}
+.ib-reader .ib-history{border-top:1px solid var(--line);margin-top:16px;padding:10px 0}
+.ib-reader .ib-history summary{cursor:pointer;color:var(--hi);padding:5px 0;font-size:15px}
+.ib-reader-nav{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:8px 12px}
+.ib-reader-nav .ib-nav{margin:0}.ib-reader-nav .btn{min-height:44px;font-size:14px}
+.ib-row .ib-title{font-size:16px;line-height:1.3}.ib-row .ib-prev{font-size:13px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -8111,9 +8127,9 @@ function ibRow(m){
 }
 function ibView(f='all'){
  UI.ibFilter=f;const all=S.my.inbox,pend=all.filter(m=>!m.done).sort((a,b)=>a.exp-b.exp||(b.pri||0)-(a.pri||0)),unread=all.filter(m=>!m.read).length;
- const list=(f==='action'?pend:all.filter(m=>m.done&&ibMatches(m,f))).slice().sort((a,b)=>b.t-a.t||(b.pri||0)-(a.pri||0));
+ const list=(f==='action'?pend:all.filter(m=>(f==='unread'||m.done)&&ibMatches(m,f))).slice().sort((a,b)=>b.t-a.t||(b.pri||0)-(a.pri||0));
  UI.ibList=(f==='all'?pend:[]).concat(list).map(m=>m.id);
- const counts=Object.fromEntries(Object.keys(IB_CATS).map(k=>[k,k==='all'?all.length:k==='action'?pend.length:all.filter(m=>m.done&&ibMatches(m,k)).length]));
+ const counts=Object.fromEntries(Object.keys(IB_CATS).map(k=>[k,k==='all'?all.length:k==='action'?pend.length:all.filter(m=>(k==='unread'||m.done)&&ibMatches(m,k)).length]));
  const chips='<div class="ib-chips">'+Object.keys(IB_CATS).filter(k=>k==='all'||counts[k]).map(k=>'<button class="ib-chip'+(f===k?' on':'')+'" data-a="ibFilter" data-x="'+k+'">'+IB_CATS[k]+(counts[k]?' <b>'+counts[k]+'</b>':'')+'</button>').join('')+'</div>';
  let groups='',last=null;for(const m of list){const g=ibWhen(m);if(g!==last){groups+='<div class="ib-group">'+g+'</div>';last=g;}groups+=ibRow(m);}
  const decide=f==='all'&&pend.length?'<div class="ib-group ib-hot">Needs your decision · '+pend.length+'</div>'+pend.map(ibRow).join(''):'';
@@ -8154,9 +8170,25 @@ function ibTransferMsg(p,from,to,fee,how){
  ACT.deskFilter=d=>openModal(ibView(d.x==='pending'?'action':d.x));
  ACT.ibFilter=d=>openModal(ibView(d.x));
  ACT.ibReadAll=()=>{for(const m of S.my.inbox)m.read=true;openModal(ibView(UI.ibFilter||'all'));render();autosave();};
- const show=showMsg;showMsg=function(id){const m=S.my.inbox.find(x=>x.id===id);if(!m)return show(id);const mo=openModal;
-  openModal=function(html,cls){const i=html.indexOf('<div class="mbody">'),j=html.lastIndexOf('</div>'),acts=ibActions(m),c=ibCat(m);let h=i<0?html:html.slice(0,i+19)+ibNav(m)+'<div class="ib-tags" style="margin:2px 0 8px"><span class="ib-tag ib-'+c+'">'+IB_TAG[c]+'</span>'+(m.category&&IB_TAG[c]!==m.category.toUpperCase()?'<span class="ib-tag">'+esc(m.category.toUpperCase())+'</span>':'')+'</div>'+html.slice(i+19);if(acts){const k=h.lastIndexOf('</div>');h=h.slice(0,k)+'<div class="ib-acts">'+acts+'</div>'+h.slice(k);}return mo(h,cls);};
-  try{return show(id);}finally{openModal=mo;}};
+
+ showMsg=function(id){
+  const m=S.my.inbox.find(x=>x.id===id);if(!m)return;
+  if(!(UI.ibList||[]).includes(id))ibView('all');
+  m.read=true;
+  const p=m.from&&S.P[m.from],c=ibCat(m),context=officeMessageContext(m),acts=ibActions(m);
+  const paragraphs=String(m.body||'').trim().split(/\n+/).filter(Boolean).map(t=>'<p>'+esc(t)+'</p>').join('');
+  let h=mhead('CHAIRMAN’S INBOX','Week '+m.w+' · '+seasonLabel(m.y))+'<div class="mbody ib-reader">';
+  h+='<div class="ib-letterhead">'+(p?face(p,48):'')+'<div class="grow"><div class="ib-sender">'+esc(p?pname(p):m.transfer?'Transfer desk':m.football?'Match report':'Club office')+'</div><div class="small dim">'+esc(p?p.title||p.role||'':m.category||IB_TAG[c])+'</div></div></div>';
+  h+='<h2 class="ib-subject">'+esc(m.title)+'</h2><div class="ib-status">'+(!m.done?'Response requested · '+Math.max(0,m.exp-S.t)+' wk left':m.kind==='dec'?'Decision recorded':'For your information')+'</div><div class="ib-letter">'+paragraphs+'</div>';
+  if(m.lines?.length)h+='<ul class="nlines ib-details">'+m.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>';
+  if(!m.done)h+='<section class="ib-response"><h4>Your response</h4>'+m.choices.map((c,i)=>'<button class="choice" data-a="choose" data-x="'+esc(m.id)+'" data-y="'+i+'"><b>'+esc(c.t)+'</b>'+(c.tip?'<span>'+esc(c.tip)+'</span>':'')+(i===m.def?'<small class="ib-default">Default if no response</small>':'')+'</button>').join('')+'<div class="small dim">Default applies in '+Math.max(0,m.exp-S.t)+' week(s).</div></section>';
+  else if(m.kind==='dec')h+='<div class="result">Decision: <b>'+esc(m.choices?.[m.chosen]?.t||'Recorded')+'</b>'+(m.auto?' (by default)':'')+'<br>'+esc(m.result||'')+'</div>';
+  if(m.recall||context)h+='<details class="ib-history"><summary>Related context &amp; history</summary>'+(m.recall?'<div class="recall">'+esc(m.recall)+'</div>':'')+context+'</details>';
+  if(acts)h+='<div class="ib-acts">'+acts+'</div>';
+  h+='</div><div class="ib-reader-nav">'+ibNav(m)+'</div>';
+  openModal(h,'ib-reading');render();autosave();
+ };
+
 })();
 
 </script>

@@ -7687,6 +7687,25 @@ function narrativeFactCase(f){
  const tick=lwTick;lwTick=function(){const out=tick.apply(this,arguments);for(const f of lw().log)if(f.known&&f.vis!=='private'&&!f.case)narrativeFactCase(f);return out;};
 })();
 
+
+/* UX11 media: perspectives on disclosed evidence, within existing agency budget. */
+LW_ACTS.mediaReaction={
+ gen(){const s=socialWorld(),out=[],w=lw();for(const key of ['creator:local','press:regional']){
+ const p=S.P[s.actors[key]];if(!p?.alive||!lwReady('media:'+p.id))continue;
+ const f=w.log.find(x=>x.vis==='public'&&x.known&&S.t-x.t<=4&&['interest','campaign','raid','taunt'].includes(x.kind)&&!(x.mediaSeen||[]).includes(p.id));
+ if(f)out.push({a:p.id,b:null,u:.23,ctx:{fact:f.id,key}});
+ }return out;},
+ run(a,b,ctx){const p=S.P[a],f=lw().log.find(x=>x.id===ctx.fact);if(!p?.alive||!f||f.vis!=='public'||!f.known)return;
+ f.mediaSeen=[...(f.mediaSeen||[]),a];lw().cd['media:'+a]=S.t+8;
+ const creator=ctx.key==='creator:local',player=S.PL[f.a]||S.PL[f.b],concern=f.kind==='interest'||f.kind==='raid';
+ const angle=creator?(concern?'Supporters deserve clarity about the squad’s future.':'Supporters will judge the club by its response.'):(concern?'Interest is not a completed transfer; the next step remains uncertain.':'The public claims need to be weighed against the club’s record.');
+ const title=pname(p)+(creator?' — supporter perspective':' — regional analysis');
+ lwFact({kind:'mediaReaction',a,b:player?.id||null,case:f.case,source:a,head:title,text:(f.head||f.text)+'. '+angle,vis:'public',cat:'news'});
+ if(creator&&concern){fans(-1);lwAdj(a,owner().id,-2,'Public concern about squad stability');}
+ }
+};
+LW_GLOBAL_CD.mediaReaction=4;
+
 </script>
 </body>
 </html>

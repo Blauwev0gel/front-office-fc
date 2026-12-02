@@ -7738,6 +7738,145 @@ function officeMessageContext(m){
  const row=msgRow;msgRow=function(m){const html=row(m),cases=officeMessageCases(m);if(!cases.length)return html;return html.replace('<span class="chev">','<span class="small dim">'+esc(cases.length>1?'Stories '+cases.length:'Story')+'</span><span class="chev">');};
 })();
 
+
+/* UX 12 — From simulation to gameplay.
+   No new engine: department positions are derived from squad, finance, academy and staff state; they feed the existing
+   initiative/agenda pipeline, mandates, commitments, trust, memories and governance relations. */
+Object.assign(INIT_APPROACH,{
+ backManager:{n:'Back the manager',wk:2,skill:'foot',risk:'Relationships',ruling:true,only:'direction',d:'Recruitment turns to proven, experienced players. The sporting director loses the argument; finance may object to the wage bill.'},
+ backDof:{n:'Back the sporting director',wk:2,skill:'biz',risk:'Relationships',ruling:true,only:'direction',d:'Recruitment turns to younger players with resale value (or bargains when money is tight). The manager must work with what they are given.'},
+ graduates:{n:'Give the graduates a chance',wk:3,skill:'cha',risk:'Results',ruling:true,only:'direction',d:'Instruct the manager to develop academy players for eight weeks. A promise the board will hold you to; results may suffer.'},
+ delegate:{n:'Let the departments settle it',wk:4,skill:'biz',risk:'Varies',ruling:true,only:'direction',d:'No chairman ruling. The stronger voice inside the club wins; how they settle it depends on their working relationship.'},
+ replace:{n:'Replace the head of department',wk:2,skill:'foot',risk:'Cost',ruling:true,only:'restructure',d:'Dismiss them and pay compensation. The department runs without a head until you appoint a successor; colleagues take note.'},
+ curb:{n:'Take decisions upstairs',wk:2,skill:'foot',risk:'Workload',ruling:true,only:'restructure',d:'The department must consult you before acting. Fewer mistakes, more approval requests, a resentful head.'}
+});
+function ux12(){return S.my.ux12||(S.my.ux12={inherited:0,predecessor:null,log:[]});}
+function ux12Log(t){const u=ux12();u.log.unshift({t:S.t,y:S.year,w:S.week,txt:t});if(u.log.length>30)u.log.pop();}
+/* Chairman's word: derived from the canonical commitment history, half of a predecessor's record is inherited. */
+function chairmanWord(){
+ const m=S.my,cs=commitments().filter(c=>c.status!=='open'&&(c.closed||0)>=S.t-104&&(c.chair??m.owner)===m.owner);
+ let v=0;for(const c of cs)v+=c.status==='kept'||c.status==='improved'?1:c.status==='broken'?-2:0;
+ const total=clamp(v+ux12().inherited,-8,8);return {v:total,kept:cs.filter(c=>c.status==='kept'||c.status==='improved').length,broken:cs.filter(c=>c.status==='broken').length,label:total>=3?'Trusted to keep their word':total<=-3?'Promises doubted':'Word still unproven'};
+}
+function ux12Mandate(dept,key,val,why){
+ const m=S.my;if(!m.man[dept]||m.man[dept][key]===undefined||m.man[dept][key]===val)return false;m.man[dept][key]=val;
+ const s=staff(dept),ph=PHIL[dept];if(s&&ph&&ph.key===key)addMem(s,val===s.phil?4:-4,val===s.phil?'Mandate matches my beliefs':'Mandate goes against my beliefs');
+ slog(dept,'New mandate: '+(MANDATES[dept]?.[key]?.label||key)+' → '+(MANDATES[dept]?.[key]?.opts?.[val]||val)+(why?' ('+why+')':'')+'.');
+ for(const c of commitments())commitmentCheck(c);return true;
+}
+function ux12Rel(id,d){const q=S.my.govRelations?.[id];if(q)q.score=clamp(q.score+d,-60,60);}
+function ux12Proud(p){return !!p&&(p.traits.includes('Proud')||p.traits.includes('Stubborn'));}
+/* Positions emerge from actual squad age, ambition, cash flow, academy readiness and personal philosophy. */
+function ux12Positions(){
+ const m=S.my,c=myClub(),sq=squadPlayers(c).filter(Boolean),out=[];if(!sq.length)return out;
+ const wk=projectedWeekly(),wages=playerWages(c),avgAge=avg(sq,p=>age(p)),pos=leaguePos(c.id),ambitious=planHas('promotion')||planHas('title')||m.man.manager.obj==='promotion';
+ let ready=[];try{ready=acadPlayers().filter(p=>{const q=acReadiness(p);return q.eligible&&q.meets;}).sort((a,b)=>b.ab-a.ab).slice(0,2);}catch(e){}
+ const mg=staff('manager'),dof=staff('dof'),fin=staff('finance'),yt=staff('youth');
+ if(mg){const want=mg.phil==='youth'?'potential':(ambitious||pos<=5||avgAge<24.5)?'proven':null;if(want)out.push({role:'manager',id:mg.id,key:'focus',want,claim:want==='proven'?'Wants experienced signings — squad average age '+avgAge.toFixed(1)+(ambitious?' and promotion is the target':', currently '+pos+ord(pos))+'.':'Wants young players they can develop.'});}
+ if(dof){const want=wk<0&&wages>0?'bargain':dof.phil==='proven'?'proven':dof.phil==='local'?'local':'potential';out.push({role:'dof',id:dof.id,key:'focus',want,claim:want==='bargain'?'Wants bargains only — the club is losing '+money(-wk)+' a week.':want==='potential'?'Wants younger players with resale value.':want==='proven'?'Backs proven signings.':'Wants local players who understand the club.'});}
+ if(fin){const tight=wk<0||m.cash<wages*8;if(tight||fin.phil==='prudent')out.push({role:'finance',id:fin.id,key:'stance',want:'prudent',claim:tight?'Warns the wage trajectory is unsustainable: wages '+money(wages)+'/wk, net '+money(wk)+'/wk.':'Wants the wage bill held where it is.'});else if(fin.phil==='bold')out.push({role:'finance',id:fin.id,key:'stance',want:'bold',claim:'Sees room to invest: net '+money(wk)+'/wk.'});}
+ if(yt&&ready.length)out.push({role:'youth',id:yt.id,key:'obj',want:'youth',ready:ready.map(p=>p.id),claim:'Believes '+ready.map(p=>pname(p)).join(' and ')+(ready.length>1?' are':' is')+' ready for first-team football.'});
+ return out;
+}
+function ux12DirectionConflict(ps=ux12Positions()){
+ const g=r=>ps.find(x=>x.role===r),m=S.my,mg=g('manager'),d=g('dof'),f=g('finance'),y=g('youth'),issues=[];
+ if(mg&&d&&mg.want!==d.want&&(m.man.dof.focus!==mg.want||m.man.dof.focus!==d.want))issues.push('recruitment');
+ if(f&&f.want==='prudent'&&m.man.dof.focus==='proven')issues.push('wages');
+ if(y&&m.man.manager.obj!=='youth')issues.push('pathway');
+ return issues;
+}
+function ux12Approaches(o){
+ if(o.kind==='direction'){const ps=ux12Positions(),has=r=>ps.some(x=>x.role===r);return ['backManager','backDof','graduates','dialogue','delegate'].filter(id=>(id!=='backManager'&&id!=='delegate'||has('manager')&&has('dof'))&&(id!=='backDof'||has('dof'))&&(id!=='graduates'||has('youth')&&staff('manager')));}
+ if(o.kind==='restructure')return ['dialogue','curb','replace'].filter(id=>id!=='curb'||S.my.auto[o.dept]==='free');
+ return Object.keys(INIT_APPROACH).filter(id=>!INIT_APPROACH[id].only);
+}
+function ux12Resolve(a){
+ if(!initiativeLive(a))return initiativeFinish(a,'lapsed','The people or circumstances have changed.');
+ const m=S.my,ap=a.approach,ps=ux12Positions(),g=r=>ps.find(x=>x.role===r),fin=staff('finance');let reason='';
+ const win=(p,t)=>{if(!p)return;addMem(p,5,t);characterTrust(p,4,'ux12:'+a.id);},lose=(p,t)=>{if(!p)return;const pr=ux12Proud(p);addMem(p,pr?-8:-4,t);characterTrust(p,pr?-6:-3,'ux12:'+a.id);};
+ const roll=()=>rnd()<clamp(initiativeProspects(a)*.55+a.progress/Math.max(1,a.elapsed)*.45,.08,.95);
+ if(a.kind==='direction'){
+  const mg=staff('manager'),dof=staff('dof'),yt=staff('youth');if(!mg||(ap!=='graduates'&&!dof)||(ap==='graduates'&&!yt))return initiativeFinish(a,'lapsed','A department head involved has left the club.');const wages=()=>{if(g('finance')?.want==='prudent'&&fin){addMem(fin,-3,'My wage warnings were ignored');characterTrust(fin,-2,'ux12w:'+a.id);ux12Rel('investment',-6);return ' Finance warned about the wage bill and was overruled.';}return '';};
+  if(ap==='backManager'){ux12Mandate('dof','focus','proven','chairman backed the manager');win(mg,'The chairman backed my recruitment plan');lose(dof,'The chairman overruled my recruitment strategy');ux12Rel('recruitment',-4);reason='Recruitment now targets proven players. '+pname(dof)+' lost the argument.'+wages();}
+  else if(ap==='backDof'){const v=g('dof')?.want==='bargain'?'bargain':g('dof')?.want==='local'?'local':'potential';ux12Mandate('dof','focus',v,'chairman backed the sporting director');win(dof,'The chairman backed my strategy');lose(mg,'The chairman sided with the sporting director');ux12Rel('recruitment',-4);if(fin&&g('finance')?.want==='prudent')win(fin,'Wage discipline was respected');reason='Recruitment now favours '+(MANDATES.dof?.focus?.opts?.[v]||v)+'. '+pname(mg)+' must work with what they are given.';}
+  else if(ap==='graduates'){ux12Mandate('manager','obj','youth','academy pathway');commitmentCreate({key:'pathway:'+yt.id,scope:'pathway',kind:'owner',rule:'policy',dept:'manager',policy:'obj',expected:'youth',actors:[yt.id,mg.id],depts:['manager','youth'],title:'Commit to academy progression',due:S.t+8,terms:'Maintain the youth-development objective for eight weeks; the manager retains selection authority.'});win(yt,'The chairman trusted my graduates');if(mg.phil!=='youth')lose(mg,'Told to field kids in a season that matters');ux12Rel('pathway',3);const r=g('youth')?.ready||[];for(const id of r){const p=S.PL[id];if(p)p.ux12Backed=S.t;}reason='The manager will develop academy players for eight weeks'+(r.length?' — '+r.map(id=>pname(S.PL[id])).join(', ')+' are the names to watch':'')+'. Changing course early breaks the promise.';}
+  else if(ap==='delegate'){
+   const sc=p=>(characterProfile(p)?.influence||40)+p.skill+(opinion(p)>0?3:0)+(ux12Proud(p)?4:0),w=sc(mg)>=sc(dof)?mg:dof,l=w===mg?dof:mg,want=g(w===mg?'manager':'dof')?.want,rel=govRel('recruitment').score;
+   if(want)ux12Mandate('dof','focus',want,'settled between the departments');
+   if(rel>=-5){for(const p of [mg,dof]){addMem(p,3,'Trusted to settle it ourselves');characterTrust(p,3,'ux12:'+a.id);}ux12Rel('recruitment',4);reason=pname(w)+' carried the argument and '+pname(l)+' accepted it. The departments settled it themselves.';}
+   else{lose(l,'Lost the argument inside the club');ux12Rel('recruitment',-5);reason=pname(w)+' won a bitter internal argument; '+pname(l)+' feels the chairman hid from the decision.';}
+   if(want==='proven')reason+=wages();
+   ux12Log(reason);return initiativeFinish(a,'success',reason);
+  }
+  else{if(!roll()){for(const p of [mg,dof])addMem(p,2,'The chairman listened',true);initiativeState().cooldowns[a.key]=S.t+6;ux12Log('Compromise talks failed');return initiativeFinish(a,'failed','No compromise was found; current policy stands. Both sides appreciated being heard.')||true;}
+   const v=(g('finance')?.want==='prudent'||projectedWeekly()<0)?'bargain':'potential';ux12Mandate('dof','focus',v,'compromise');m.govRelations=m.govRelations||{};const q=m.govRelations.recruitment;if(q){q.agreement={mode:'joint',until:S.t+12};registerLinkCommitment('recruitment',q.agreement,null);}
+   for(const p of [mg,dof]){addMem(p,4,'A fair compromise from the chairman');characterTrust(p,4,'ux12:'+a.id);}reason='A compromise: recruitment targets '+(MANDATES.dof?.focus?.opts?.[v]||v)+', reviewed jointly over twelve weeks.';}
+  stress(ap==='dialogue'?1:2);gainXP(INIT_APPROACH[ap].skill,4);ux12Log(reason);return initiativeFinish(a,'success',reason);
+ }
+ const p=staff(a.dept),dn=ROLEN[a.dept]||a.dept;
+ if(ap==='replace'){sackStaff(a.dept);reason=pname(p)+' was dismissed as '+dn+'. The post is vacant until you appoint a successor.';}
+ else if(ap==='curb'){m.auto[a.dept]='consult';lose(p,'My authority was taken away');slog(a.dept,'Decisions now require chairman approval.');reason='The '+dn+' must now consult the chairman before acting. Expect more approval requests.';}
+ else{const cost=Math.round(6000+p.skill*700);if(m.cash<cost)return initiativeFinish(a,'failed','There is no budget for a development programme ('+money(cost)+').');
+  if(!roll()){addMem(p,2,'The chairman tried to support me',true);return initiativeFinish(a,'failed','The talks did not produce a credible improvement plan. No money was spent.');}
+  book('Staff development',-cost);p.skill=Math.min(20,p.skill+1);win(p,'The chairman invested in my development');reason=pname(p)+' agreed an improvement plan with external mentoring ('+money(cost)+'). Competence improved modestly.';}
+ stress(2);ux12Log(reason);return initiativeFinish(a,'success',reason);
+}
+(function(){
+ const oldOptions=initiativeOptions;initiativeOptions=function(){
+  const out=oldOptions(),m=S.my,cd=m.initiativeState?.cooldowns||{},busy=k=>(cd[k]||0)>S.t||m.agenda.some(a=>a.k==='initiative'&&a.key===k);
+  const ps=ux12Positions(),issues=ux12DirectionConflict(ps);
+  if(issues.length&&!busy('direction:football')){const ids=ps.filter(x=>['manager','dof','finance','youth'].includes(x.role)).map(x=>x.id);out.push({key:'direction:football',kind:'direction',scope:'direction',actors:ids,dept:'dof',title:'Set the football direction',why:ps.map(x=>ROLEN[x.role]+': '+x.claim).join(' '),severity:58+issues.length*4});}
+  for(const r of roles()){const p=staff(r),v=p&&characterProfile(p,r);if(!p||!v||p.skill>8||(v.fulfilment>=55&&v.satisfaction>=50)||busy('restructure:'+p.id)||out.some(x=>x.actors[0]===p.id&&x.kind==='retention'))continue;out.push({key:'restructure:'+p.id,kind:'restructure',scope:'restructure',actors:[p.id],dept:r,title:'Restructure the '+(ROLEN[r]||r).toLowerCase()+' department',why:pname(p)+' (competence '+p.skill+') is not delivering: '+v.reason,severity:48});}
+  return out.sort((a,b)=>b.severity-a.severity||a.key.localeCompare(b.key));
+ };
+ const oldLive=initiativeLive;initiativeLive=function(a){
+  if(a.kind==='direction')return a.chair===S.my.owner&&a.actors.every(id=>roles().some(r=>staff(r)?.id===id));
+  if(a.kind==='restructure')return a.chair===S.my.owner&&staff(a.dept)?.id===a.actors[0];return oldLive(a);
+ };
+ const oldProspects=initiativeProspects;initiativeProspects=function(a){
+  const w=chairmanWord().v,share=S.my.shares[S.my.owner]||0;let v=oldProspects(a);
+  if(a.approach==='dialogue')v+=w*.02;else if(a.approach==='coalition')v+=w*.01+(boardScore()-50)*.002;else if(a.approach==='authority')v+=share>=50?.04:-.04;
+  return clamp(v,.1,.92);
+ };
+ const oldStart=initiativeStart;initiativeStart=function(key,approach){
+  const o=initiativeOptions().find(x=>x.key===key);if(!o||!ux12Approaches(o).includes(approach))return false;const a=oldStart(key,approach);
+  if(a&&INIT_APPROACH[approach].ruling){a.checkpointDone=true;a.investigate=0;}return a;
+ };
+ const oldResolve=initiativeResolve;initiativeResolve=function(a){
+  if(a.kind==='direction'||a.kind==='restructure')return ux12Resolve(a);
+  const before=new Set(a.actors),r=oldResolve(a),h=initiativeState().history.find(x=>x.id===a.id);if(!h)return r;
+  const ps=[...before].map(id=>S.P[id]).filter(p=>p?.alive),board=S.my.board.map(id=>S.P[id]).filter(p=>p?.alive&&p.id!==S.my.owner);
+  if(h.status==='success'){
+   if(a.approach==='authority'){for(const p of ps)if(ux12Proud(p))addMem(p,-3,'Pressured into agreement by the chairman');h.reason+=' Imposed from above: the proud may not forget it.';}
+   if(a.approach==='coalition'){for(const b of board)addMem(b,2,'Included in the chairman’s coalition',true);if(a.link)ux12Rel(a.link,3);h.reason+=' The board shares the credit.';}
+   if(a.approach==='dialogue'&&a.kind==='retention'&&S.my.auto[a.dept]){const c=commitmentCreate({key:'autonomy:'+a.actors[0],scope:'retention',kind:'owner',rule:'policy',dept:a.dept,policy:'authority',expected:S.my.auto[a.dept],actors:[a.actors[0]],depts:[a.dept],staffRole:a.dept,title:'Promise of professional autonomy',due:S.t+16,terms:'Keep the department’s current authority for sixteen weeks.'});if(c)h.reason+=' A personal promise on autonomy was given.';}
+  }else if(h.status==='failed'){
+   if(a.approach==='dialogue'){for(const p of ps)addMem(p,2,'The chairman listened',true);initiativeState().cooldowns[a.key]=S.t+6;}
+   if(a.approach==='coalition'&&board.length){const b=board.slice().sort((x,y)=>opinion(x)-opinion(y))[0];addMem(b,-3,'A public split over the chairman’s coalition');}
+  }
+  return r;
+ };
+ const oldCreate=commitmentCreate;commitmentCreate=function(o){const c=oldCreate(o);if(c&&c.chair==null)c.chair=S.my.owner;return c;};
+ const oldSucc=succession;succession=function(how){
+  const w=chairmanWord().v,prev=pname(owner());oldSucc(how);const u=ux12();u.inherited=Math.round(w/2);u.predecessor=prev;
+  let n=0;for(const c of commitments())if(c.status==='open'&&c.kind==='owner'){c.chair=S.my.owner;c.inherited=true;n++;}
+  for(const r of roles()){const p=staff(r);if(p&&opinion(p)>=20)addMem(p,-3,'Loyal to the old chairman, unsure of the new');}
+  ux12Log('Generation '+S.my.gen+': inherited '+(w>=3?'a trusted name':w<=-3?'a doubted name':'an unproven name')+' and '+n+' open promises from '+prev+'.');
+ };
+ const oldEvents=eventsTick;eventsTick=function(){
+  if(S.week%4===3){const ps=ux12Positions(),m=S.my;for(const x of ps){const cur=x.role==='youth'?m.man.manager.obj:x.role==='finance'?(m.man.dof.focus==='proven'&&x.want==='prudent'?'ignored':x.want):m.man.dof.focus;if(cur===x.want)continue;const p=S.P[x.id],t='My recommendation was not followed ('+S.year+')';if(p&&(ux12Proud(p)||p.amb)&&!p.mem.some(q=>q.t===t))addMem(p,-3,t);}}
+  return oldEvents();
+ };
+ const oldMigrate=migrate;migrate=function(){oldMigrate();ux12();};
+ initiativeSelect=function(key){const o=initiativeOptions().find(x=>x.key===key);if(!o)return agendaPicker();
+  openModal(mhead(esc(o.title),'Choose your approach')+'<div class="mbody"><div class="ro-brief">'+esc(o.why)+'</div>'+ux12Approaches(o).map(id=>{const p=INIT_APPROACH[id];return '<button class="choice" data-a="initiativeStart" data-x="'+esc(key)+'" data-y="'+id+'"><b>'+esc(p.n)+'</b><span>'+esc(p.d)+'</span><span class="dim">'+p.wk+' active weeks · '+esc(p.risk)+' risk · '+(p.ruling&&id!=='dialogue'?'chairman ruling':Math.round(initiativeProspects({...o,approach:id})*100)+'% initial prospects')+'</span></button>';}).join('')+'</div>');};
+ const oldPicker=agendaPicker;agendaPicker=function(){
+  const mo=openModal,ps=ux12Positions(),w=chairmanWord(),u=ux12();
+  const panel=dpPanel('Inside the club','<div class="small"><b>Your word:</b> '+esc(w.label)+' · '+w.kept+' kept, '+w.broken+' broken'+(u.predecessor?' · inherited from '+esc(u.predecessor):'')+'</div>'+ps.map(x=>'<div class="row"><div class="grow"><b>'+esc(ROLEN[x.role]||x.role)+'</b> <span class="small dim">'+esc(pname(S.P[x.id]))+'</span><div class="small">'+esc(x.claim)+'</div></div></div>').join('')+(u.log[0]?'<div class="small dim">Last decision: '+esc(u.log[0].txt)+'</div>':''));
+  openModal=function(h,c){const i=h.indexOf('<div class="mbody">');return mo(i<0?h:h.slice(0,i+19)+panel+h.slice(i+19),c);};try{return oldPicker();}finally{openModal=mo;}
+ };
+})();
+
 </script>
 </body>
 </html>

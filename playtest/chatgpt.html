@@ -7775,4 +7775,30 @@ function growthCoordinationPanel(){
 }
 (function(){const old=dpContent;dpContent=function(k,t){const base=old(k,t);return t==='overview'?base+(k==='ceo'?growthCoordinationPanel():growthPortfolioPanel(k)):base;};})();
 
+
+/* UX12 F–H: owner-sponsored growth proposals, canonical projects and finite contracts. */
+const GROWTH_PROJECTS={
+ localnetwork:{dept:'community',n:'Local football network',cost:1500,wk:5,gap:52,d:'Coordinate school and amateur football outreach.',need:()=>S.my.org.links.schools<70&&!!staff('youth'),effect:()=>{S.my.org.links.schools=Math.min(80,S.my.org.links.schools+10);fans(2);}},
+ matchdaypartner:{dept:'commercial',n:'Matchday business partnership',cost:2000,wk:6,gap:52,d:'Develop a finite local business sponsorship.',need:()=>S.my.sh.sponsors>=45&&S.my.sh.fans>=45&&!S.my.deals?.some(d=>d.n==='Matchday business partnership'&&d.until>S.t),effect:()=>{S.my.deals.push({n:'Matchday business partnership',wk:growthPartnerRevenue(),until:S.t+26});}},
+ facilitycare:{dept:'ops',n:'Joint facility improvement programme',cost:2500,wk:5,gap:26,d:'Restore existing stadium and training ground condition.',need:()=>S.my.org.cond.stadium<80&&S.my.org.cond.training<85,effect:()=>{restoreCondition('stadium',12);restoreCondition('training',12);}}
+};
+function growthPartnerRevenue(){return Math.max(10,Math.round(80*planScale()*(.7+skillOf('commercial')/25)*S.my.sh.sponsors/65));}
+for(const [k,p] of Object.entries(GROWTH_PROJECTS))recurringProject(p.dept,k,p.n,p.cost,p.wk,p.gap,p.d,p.need,p.effect);
+function growthProposalEligible(r,k){
+ const p=PLANS[r]?.find(x=>x.k===k),m=S.my;if(!p||!staff(r)||!m.org||(p.req&&!p.req())||(m.done[k]&&!p.rep)||m.plans.some(x=>x.k===k&&x.st==='active')||m.inbox.some(x=>!x.done&&x.tpl==='plan'&&x.ctx.k===k)||situationProjectDeferred(r,k)||deptBusy(r)>=deptCapacity(r))return false;
+ const risk=financeRisk(),cost=planCost(p);return !['pressure','distress','administration'].includes(risk.level)&&cost<=projectAvailable()&&cost<=Math.max(0,m.cash-risk.reserve);
+}
+function growthProposal(r,k){
+ if(!growthProposalEligible(r,k))return false;
+ const p=PLANS[r].find(x=>x.k===k),cost=planCost(p);
+ const msg=queueEvent('plan',{dept:r,k,cost,fdObj:true,ownerRequested:true});if(!msg)return false;msg.def=1;return true;
+}
+ACT.growthProposal=d=>{const ok=growthProposal(d.x,d.y);toast(ok?'Proposal sent for formal approval.':'Project no longer available within financial and capacity limits.');autosave();render();};
+function growthOwnerPanel(r){
+ const q=growthPortfolio(r),risk=financeRisk();
+ const rows=q.rows.map(x=>{const p=GROWTH_PROJECTS[x.k],rev=x.k==='matchdaypartner'?growthPartnerRevenue():0;return '<div class="row"><div class="grow"><b>'+esc(x.n)+'</b><div class="small dim">'+money(x.cost)+' · '+x.wk+' wk'+(rev?' · indicative gross '+money(rev*26)+' over 26 weeks':'')+'</div></div><button class="btn xs ghost" data-a="growthProposal" data-x="'+r+'" data-y="'+x.k+'" '+(!growthProposalEligible(r,x.k)?'disabled':'')+'>Request proposal</button></div>';}).join('');
+ return dpPanel('Owner-led development','<div class="small dim">Operating reserve '+money(risk.reserve)+' · '+esc(risk.level)+' outlook. Requests use the existing approval process; no automatic spending.</div>'+rows);
+}
+(function(){const old=dpContent;dpContent=function(k,t){return old(k,t)+(t==='overview'&&k!=='ceo'&&staff(k)?growthOwnerPanel(k):'');};})();
+
 </script></body></html>

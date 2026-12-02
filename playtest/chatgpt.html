@@ -548,7 +548,7 @@ body.nm-md-open #app{visibility:hidden}
  .ibrd{padding:14px 22px 0}
 }
 
-</style>
+.ibrd{padding:14px 16px 22px}.ibrd-h{align-items:center;gap:10px}.ibrd-s{margin:14px 0 10px;line-height:1.2}.ib-file{border:1px solid var(--line);background:var(--panel2);color:var(--hi);font:inherit;font-size:13px;padding:8px;min-height:44px;white-space:nowrap}.ib-decide{margin-top:20px;border-top:2px solid var(--hi);padding-top:10px}.ibc{background:var(--panel2);border:1px solid var(--line);padding:11px 12px;margin:6px 0;align-items:center;gap:8px}.ibc-t{flex:1;min-width:0}.ibc-t b{font-size:16px;line-height:1.25}.ibc-t small{display:block;font-size:14px;line-height:1.35;margin-top:3px}.ibc-arrow{color:var(--hi);font-size:22px}.ibc.off{opacity:.55}.ib-delegate{border-left:3px solid var(--hi)}.ib-assignee{color:var(--hi)}.ib-deadline{font-size:13px;line-height:1.35;margin-top:10px}.ibrd-h .grow{min-width:0}</style>
 </head>
 <body>
 <div id="app"><header id="top"></header><main id="main"></main><div id="cont"></div><nav id="nav"></nav></div>
@@ -8391,11 +8391,9 @@ function ibFxTags(tip){
 }
 function ibBlocked(m,i){if(m.tpl==='plan'&&i===0&&m.ctx?.budgetBlocked)return m.choices[0]?.tip||'Not affordable now';return null;}
 function ibDecide(m,k){
- const n=Math.max(0,m.exp-S.t),def=m.choices?.[m.def],weight=k==='dilemma'||k==='family'?' heavy':'';
- return '<section class="ib-decide'+weight+'"><div class="ib-dq">Your decision</div>'+m.choices.map((c,i)=>{const why=ibBlocked(m,i),key='ABCDEFG'[i];
-  if(why)return '<div class="ibc off" aria-disabled="true"><span class="ibc-k">'+key+'</span><span class="ibc-t"><b>'+esc(c.t)+'</b><small>Unavailable — '+esc(why)+'</small></span></div>';
-  return '<button class="ibc" data-a="choose" data-x="'+esc(m.id)+'" data-y="'+i+'"><span class="ibc-k">'+key+'</span><span class="ibc-t"><b>'+esc(c.t)+(i===m.def?' <em>default</em>':'')+'</b>'+(c.tip?'<small>'+esc(c.tip)+'</small>':'')+'<span class="ibc-fx">'+ibFxTags(c.tip)+'</span></span></button>';}).join('')
-  +'<div class="ib-deadline">'+(n?'No reply within '+n+' wk':'No reply this week')+': “'+esc(def?.t||'default')+'” applies.</div></section>';
+ const n=Math.max(0,m.exp-S.t),def=m.choices?.[m.def];
+ return '<section class="ib-decide"><div class="ib-dq">How will you respond?</div>'+m.choices.map((c,i)=>{const why=ibBlocked(m,i),spec=delegationChoice(m,i),head=spec&&staff(spec.dept);
+ return '<button class="ibc'+(spec?' ib-delegate':'')+(why?' off':'')+'" '+(why?'disabled':'data-a="choose" data-x="'+esc(m.id)+'" data-y="'+i+'"')+'>'+(head?face(head,28):'')+'<span class="ibc-t"><b>'+esc(c.t)+'</b><small>'+esc(why?'Unavailable — '+why:c.tip||'')+'</small>'+(head?'<small class="ib-assignee">'+esc(pname(head))+'</small>':'')+'</span><span class="ibc-arrow">›</span></button>';}).join('')+'<div class="ib-deadline">'+(n?'Reply within '+n+' wk':'Reply today')+' · Otherwise: '+esc(def?.t||'default')+'</div></section>';
 }
 function ibOutcome(m){
  if(m.kind!=='dec')return '';const c=m.choices?.[m.chosen];
@@ -8411,17 +8409,15 @@ function ibLinks(m){
 }
 function ibReader(m){
  const k=ibKind(m),s=ibSource(m),p=s.person,ids=UI.ibList||[],i=ids.indexOf(m.id),prev=i>0?ids[i-1]:null,next=i>=0&&i<ids.length-1?ids[i+1]:null;
- const cases=officeMessageCases(m),opts=officeMessageOptions(m,cases),ctx=officeMessageContext(m,false);
+ const cases=officeMessageCases(m),opts=officeMessageOptions(m,cases),links=ibLinks(m);
  let h='<div class="ibrd-bar"><button class="ibh-back" data-a="inbox">‹ Inbox</button><span class="ibrd-pos">'+(i>=0?(i+1)+' / '+ids.length:'')+'</span><button class="ibnav"'+(prev?' data-a="msg" data-x="'+esc(prev)+'"':' disabled')+' aria-label="Previous">▲</button><button class="ibnav"'+(next?' data-a="msg" data-x="'+esc(next)+'"':' disabled')+' aria-label="Next">▼</button></div>';
- h+='<article class="ibrd ib-k-'+k+'"><header class="ibrd-h">'+(p&&k!=='family'?face(p,36):'')+'<div class="grow"><div class="ibrd-from">'+esc(s.name)+'<span>'+esc(IB_KLABEL[k])+'</span></div><div class="small dim">'+esc(s.role||'')+(s.role?' · ':'')+'Wk '+m.w+', '+seasonLabel(m.y)+'</div></div></header><h2 class="ibrd-s">'+esc(m.title)+'</h2>';
+ h+='<article class="ibrd ib-k-'+k+'"><header class="ibrd-h">'+(p&&k!=='family'?face(p,36):'')+'<div class="grow"><div class="ibrd-from">'+esc(s.name)+'<span>'+esc(IB_KLABEL[k])+'</span></div><div class="small dim">'+esc(s.role||'')+(s.role?' · ':'')+'Wk '+m.w+', '+seasonLabel(m.y)+'</div></div>'+((cases.length||opts.length||links||m.recall)?'<button class="ib-file" data-a="ibCase" data-x="'+esc(m.id)+'">Case file ›</button>':'')+'</header><h2 class="ibrd-s">'+esc(m.title)+'</h2>';
  h+=ibBody(m,k);
- if(m.recall)h+='<div class="ib-recall">'+esc(m.recall)+'</div>';
+
  h+=!m.done&&m.choices?.length?ibDecide(m,k):ibOutcome(m);
- if(opts.length)h+='<details class="ib-more"><summary>Related initiatives · '+opts.length+'</summary>'+opts.map(o=>'<button class="choice" data-a="initiativeSelect" data-x="'+esc(o.key)+'" '+(agendaSlots()<=S.my.agenda.length?'disabled':'')+'><b>'+esc(o.title)+'</b><span>'+esc(o.why)+'</span></button>').join('')+'</details>';
- if(ctx)h+='<details class="ib-more"><summary>Background · '+cases.length+' related stor'+(cases.length===1?'y':'ies')+'</summary>'+ctx+'</details>';
- h+=ibLinks(m)+'</article>';
- return h;
+ h+='</article>';return h;
 }
+
 (function(){
  const wide=()=>typeof innerWidth==='number'&&innerWidth>=900;
  showInbox=function(){render();openModal(ibView(),'ib-office');const box=$('#modal .ib-list');if(box&&UI.ibScroll)box.scrollTop=UI.ibScroll;};
@@ -8517,6 +8513,35 @@ function ux15BResolve(a){if(!initiativeLive(a))return initiativeFinish(a,'lapsed
  const family=vFamily;vFamily=function(){const rows=ux15BOptions().filter(o=>o.scope==='family');return (rows.length?sec('FAMILY DEVELOPMENT',rows.map(o=>'<div class="row">'+face(S.P[o.actors[0]],30)+'<div class="grow"><b>'+esc(o.title)+'</b><div class="small dim">'+esc(o.why)+'</div></div><button class="btn xs" data-a="initiativeSelect" data-x="'+esc(o.key)+'">Discuss</button></div>').join('')):'')+family();};
  const panel=growthDirectionPanel;growthDirectionPanel=function(){const o=ux15BOptions().find(x=>x.kind==='strategyAlign');return panel()+(o?dpPanel('Strategy in practice','<div class="small">'+esc(o.why)+'</div><button class="btn sm" data-a="initiativeSelect" data-x="'+esc(o.key)+'">Discuss allocation</button>'):'');};
 })();
+
+/* UX15.1: delegated cases use canonical orders and decision resolution. */
+const DELEGATION={
+ homesick:[{key:'settleHousing',dept:'ops',n:'Arrange player housing',wk:3,label:'Assign housing to Operations',tip:'Find accommodation · no club subsidy',player:true},{key:'settleSquad',dept:'manager',n:'Help player settle into squad',wk:2,label:'Ask the manager to help',tip:'Squad integration · no housing subsidy',player:true}],
+ party:[{key:'disciplineTalk',dept:'manager',n:'Discuss player conduct',wk:2,label:'Let the manager handle it privately',tip:'Discuss conduct · no automatic fine',player:true}],
+ raise:[{key:'contractTalk',dept:'dof',n:'Negotiate player wage request',wk:2,label:'Ask the DoF to negotiate',tip:'Seek a compromise within the wage budget',player:true}]
+};
+const DELEGATE_BASE={homesick:2,party:3,raise:3};
+for(const specs of Object.values(DELEGATION))for(const d of specs)ORDERS[d.key]={dept:d.dept,n:d.n,wk:d.wk,cost:()=>0,tgt:'player',d:d.tip,caseOnly:true};
+function delegationChoice(m,i){return DELEGATION[m.tpl]?.[i-DELEGATE_BASE[m.tpl]]||null;}
+function delegationChoices(m){if(!DELEGATION[m.tpl]||m.done)return;const base=DELEGATE_BASE[m.tpl];m.choices=m.choices.slice(0,base);if(m.tpl==='homesick'){m.def=1;m.choices[0].tip='Club pays £4,000; immediate housing assistance';m.choices[1].t='Leave the player to settle';m.choices[1].tip='No expenditure; morale may decline';}for(const d of DELEGATION[m.tpl])m.choices.push({t:d.label,tip:d.wk+' weeks · '+d.tip});}
+function delegationBlock(m,i){const d=delegationChoice(m,i),p=S.PL[m.ctx?.pid];if(!d){if(m.tpl==='homesick'&&i===0&&!optionalSpendAllowed(4000,0))return 'Finance cannot release £4,000';return null;}if(!p||p.club!==S.my.club)return 'Player is no longer at the club';if(!staff(d.dept)?.alive)return 'No responsible department head';if((S.my.orders||[]).some(o=>o.tgt===p.id&&DELEGATION[m.tpl].some(x=>x.key===o.k)))return 'Staff are already handling this matter';return canOrder(d.dept,d.key);}
+(function(){
+ for(const [tpl,specs] of Object.entries(DELEGATION)){const old=EV[tpl].fx;EV[tpl].fx=function(i,c,m){const d=delegationChoice({tpl},i);if(!d)return old(i,c,m);const before=new Set((S.my.orders||[]).map(o=>o.id));const result=placeOrder(d.key,c.pid),o=(S.my.orders||[]).find(o=>!before.has(o.id)&&o.k===d.key&&o.tgt===c.pid);if(!o)return 'Not assigned: '+result;o.caseKey=m?.caseKey||null;o.requestedWage=c.amt||0;o.sourceMessage=m?.id||null;return result+' Staff will report back.';};}
+ const queue=queueEvent;queueEvent=function(t,c){const m=queue(t,c);if(m)delegationChoices(m);return m;};
+ const mig=migrate;migrate=function(){mig();for(const m of S.my.inbox||[])delegationChoices(m);};
+ const block=ibBlocked;ibBlocked=function(m,i){return delegationBlock(m,i)||block(m,i);};
+ const resolve=resolveMsg;resolveMsg=function(id,i){const m=S.my.inbox.find(x=>x.id===id);if(m&&!m.done&&DELEGATION[m.tpl]){delegationChoices(m);if(!Number.isInteger(i)||i<0||i>=m.choices.length||delegationBlock(m,i))return false;}return resolve(id,i);};
+ const run=runOrder;runOrder=function(o){if(!Object.values(DELEGATION).flat().some(d=>d.key===o.k))return run(o);const p=S.PL[o.tgt],h=staff(o.dept);let result;
+ if(!p||p.club!==S.my.club||!h||!h.alive||h.id!==o.by)result={ok:false,txt:'The player or responsible member of staff is no longer available.'};
+ else {const ok=chance(clamp(.25+h.skill*.025+(h.traits.includes('Diligent')?.1:0),.15,.85));let msg;
+ if(o.k==='contractTalk'){const raise=Math.max(0,Math.round(o.requestedWage/20)*10);if(ok&&raise>0&&playerWages(myClub())+raise<=S.my.budget.wage&&optionalSpendAllowed(0,raise)){p.wage+=raise;p.mor=clamp(p.mor+10,0,100);msg='Agreed a compromise: '+money(raise)+'/wk more.';result={ok:true,txt:pname(p)+': '+msg};}else{p.mor=clamp(p.mor-3,0,100);result={ok:false,txt:pname(p)+': no affordable agreement was reached.'};}}
+ else {const housing=o.k==='settleHousing';p.mor=clamp(p.mor+(ok?(housing?14:o.k==='disciplineTalk'?5:10):0),0,100);if(ok&&housing)p.form+=.5;msg=ok?(housing?' has found accommodation through local contacts.':o.k==='disciplineTalk'?' accepted the manager’s warning.':' is feeling more at home in the dressing room.'):' has received support, but the issue remains.';result={ok,txt:pname(p)+msg};}}
+ if(o.caseKey&&narr().cases[o.caseKey])narrHistory(narr().cases[o.caseKey],{title:ORDERS[o.k].n,evidence:result.txt,visibility:'club',source:o.by});return result;};
+ const tick=ordersTick;ordersTick=function(){const active=(S.my.orders||[]).filter(o=>o.left<=1&&o.caseKey&&ORDERS[o.k]?.caseOnly),before=new Set(S.my.inbox.map(m=>m.id));const r=tick();for(const o of active){const m=S.my.inbox.find(m=>!before.has(m.id)&&m.from===o.by&&m.title.endsWith(ORDERS[o.k].n)&&!m.caseKey);if(m){m.caseKey=o.caseKey;m.ctx={pid:o.tgt};}}return r;};
+ const body=ibBody;ibBody=function(m,k){return DELEGATION[m.tpl]?ibText(m)+(!m.done&&S.PL[m.ctx?.pid]?ibPlayerCard(S.PL[m.ctx.pid]):''):body(m,k);};
+})();
+officeMessageOptions=function(m,cases){const c=m.ctx||{};return initiativeOptions().filter(o=>(c.id&&o.scheme===c.id)||(c.key&&o.situation===c.key)||(c.link&&o.link===c.link)||cases.some(x=>o.link&&x.key==='link:'+o.link)).slice(0,3);};
+ACT.ibCase=d=>{const m=S.my.inbox.find(x=>x.id===d.x);if(!m)return;const cases=officeMessageCases(m),opts=officeMessageOptions(m,cases),active=(S.my.orders||[]).filter(o=>o.sourceMessage===m.id);openModal('<div class="ibws"><div class="ib-read"><div class="ibrd-bar"><button class="ibh-back" data-a="msg" data-x="'+esc(m.id)+'">‹ Message</button><span class="ibrd-pos">Case file</span></div><article class="ibrd"><h2 class="ibrd-s">'+esc(m.title)+'</h2>'+active.map(o=>'<div class="ib-rec">'+esc(ORDERS[o.k].n)+' · '+esc(pname(S.P[o.by]))+' · '+o.left+' wk remaining</div>').join('')+(m.recall?'<p>'+esc(m.recall)+'</p>':'')+officeMessageContext(m,false)+(opts.length?dpPanel('Available initiatives',opts.map(o=>'<button class="choice" data-a="initiativeSelect" data-x="'+esc(o.key)+'" '+(agendaSlots()<=S.my.agenda.length?'disabled':'')+'><b>'+esc(o.title)+'</b><span>'+esc(o.why)+'</span></button>').join('')):'')+ibLinks(m)+'</article></div></div>','ib-office');};
 
 </script>
 </body>

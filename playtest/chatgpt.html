@@ -646,6 +646,72 @@ body.nm-md-open #app{visibility:hidden}
  .of-readpane .ibrd{padding:26px 36px 44px}
 }
 @media(min-width:1600px){.of-readpane .ibrd{padding-left:48px}.of-glance{padding-left:48px}}
+
+/* FOUNDING II — three chapters in the Chairman's Office idiom: charcoal/green, muted gold, VT323 numerals, pixel portraits. */
+#modal.fdm{padding:0;background:#0d1213}
+#modal.fdm .mbox{background:#121819;border:0;max-width:720px;margin:0 auto;max-height:none;min-height:100%;padding:0}
+.fdw{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;color:var(--txt);font-family:var(--mono)}
+.fd-top{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 12px 0}
+.fd-brand{display:flex;align-items:baseline;gap:10px}.fd-brand b{font:22px/1 var(--retro);letter-spacing:2px;color:var(--hi)}.fd-brand small{font:15px/1 var(--retro);letter-spacing:1px;color:var(--dim);text-transform:uppercase}
+.fd-ch{display:flex;margin-top:6px}
+.fd-ch button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);font:600 15px var(--mono);cursor:pointer;padding:0 4px}
+.fd-ch button i{font:18px/1 var(--retro);font-style:normal;color:var(--dim)}
+.fd-ch button.on{color:var(--txt);border-bottom-color:var(--hi)}.fd-ch button.on i,.fd-ch button.done i{color:var(--hi)}
+.fd-body{flex:1;padding:14px 16px 24px}
+.fd-h{display:flex;align-items:baseline;gap:8px;margin:20px 0 8px;font:15px/1 var(--retro);letter-spacing:1.5px;text-transform:uppercase;color:var(--hi)}
+.fd-h small{margin-left:auto;font:13px var(--mono);letter-spacing:0;text-transform:none;color:var(--dim)}
+.fd-note{margin:8px 0 0;font-size:13.5px;line-height:1.35;color:var(--dim)}
+.fd-gold{color:var(--hi)!important}.fd-warn{color:var(--warn)!important}
+.fdw label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)}
+.fdw input{min-height:44px;font:600 16px var(--mono);padding:0 10px;width:100%;min-width:0;box-sizing:border-box}
+.fd-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;align-items:end}
+.fd-hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+.fd-face{display:flex;flex-direction:column;align-items:center;gap:8px}.fd-face svg,.fd-face canvas,.fd-face img{image-rendering:pixelated;border:1px solid var(--line);background:#1a2223}
+.fd-faceb{display:flex;flex-direction:column;gap:6px;width:100%}
+.fd-faceb button,.fd-traits button{min-height:36px;background:none;border:1px solid var(--line);color:var(--txt);font:600 13px var(--mono);padding:0 10px;cursor:pointer}
+.fd-traits{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}.fd-traits .trait{font-size:13px}
+.fd-age{display:flex;align-items:center;border:1px solid var(--line);min-height:44px}
+.fd-age button{width:44px;min-height:44px;background:none;border:0;color:var(--hi);font:22px var(--retro);cursor:pointer}
+.fd-age span{flex:1;text-align:center;line-height:1}.fd-age b{font:24px/1 var(--retro);color:var(--txt);display:block}.fd-age small{font-size:11px;color:var(--dim)}
+.fd-seg{display:flex;border:1px solid var(--line)}
+.fd-seg button{flex:1;min-width:0;min-height:44px;background:none;border:0;border-left:1px solid var(--line);color:var(--dim);font:600 14px var(--mono);cursor:pointer;padding:4px 4px;line-height:1.1;text-transform:capitalize}
+.fd-seg button:first-child{border-left:0}.fd-seg button b{display:block;font-weight:600}.fd-seg button small{display:block;font-size:11px;font-weight:400;color:var(--dim);margin-top:2px;text-transform:none}
+.fd-seg button.on{background:#2b2a1f;color:var(--txt);box-shadow:inset 0 -2px 0 var(--hi)}
+.fd-list{border-top:1px solid #2b3634}
+.fd-opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;padding:11px 12px 11px 14px;background:none;border:0;border-bottom:1px solid #2b3634;color:var(--txt);text-align:left;font:inherit;cursor:pointer;min-height:56px}
+.fd-opt.fd-static{grid-template-columns:auto minmax(0,1fr) auto;cursor:default}
+@media(hover:hover){button.fd-opt:hover,.fd-cand:hover{background:#1c2527}}
+.fd-opt.on{background:#273130;box-shadow:inset 3px 0 0 var(--hi)}
+.fd-optm{display:flex;flex-direction:column;gap:2px;min-width:0}.fd-optm b{font:600 15.5px var(--mono)}.fd-optm b small{font-weight:400;color:var(--dim);margin-left:4px}.fd-optm small{font-size:13px;line-height:1.3;color:var(--dim)}
+.fd-num{text-align:right;line-height:1}.fd-num b{font:22px/1 var(--retro);color:var(--txt);display:block}.fd-num small{font-size:11px;color:var(--dim)}
+.fd-club{display:flex;align-items:center;gap:16px;padding:16px;margin:-14px -16px 4px;background:linear-gradient(90deg,var(--k1) 0 6px,#1a2223 6px);border-bottom:1px solid var(--line)}
+.fd-badge{flex:none;filter:drop-shadow(2px 3px 0 #0008)}
+.fd-cname{min-width:0}.fd-cname b{display:block;font:700 24px/1.1 var(--mono);overflow-wrap:anywhere}.fd-cname small{display:block;font:15px/1.2 var(--retro);letter-spacing:1px;color:var(--dim);text-transform:uppercase}
+.fd-inp{display:flex}.fd-inp button{flex:none;width:44px;min-height:44px;background:none;border:1px solid #607061;border-left:0;color:var(--hi);font-size:18px;cursor:pointer}
+.fd-row2 .fd-shortl{max-width:90px}.fd-row2:has(.fd-shortl){grid-template-columns:1fr 90px}
+.fd-kit{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.fd-kit .pal{display:flex;flex-wrap:wrap;gap:4px}.fd-kit .pal i{width:28px;height:28px;border:1px solid #000;cursor:pointer;box-sizing:border-box}.fd-kit .pal i.on{outline:2px solid var(--hi);outline-offset:1px}
+.fd-own{padding:4px 0 2px}
+.fd-ownbar{display:flex;height:18px;border:1px solid var(--line);background:#1a2223}.fd-ownbar b{display:block;height:100%;border-right:1px solid #121819}
+.fd-ownl{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:13.5px;color:var(--dim)}.fd-ownl i{display:inline-block;width:10px;height:10px;margin-right:5px}.fd-ownl b{font:18px/1 var(--retro);color:var(--txt);margin-left:3px}
+.fd-pf{flex:none}
+.fd-ledger{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin-top:16px;padding:12px 14px;background:#1a2223;border-left:3px solid var(--hi);font-size:14px;color:var(--dim)}
+.fd-ledger b{font:20px/1 var(--retro);color:var(--txt);text-align:right}.fd-ledger .neg,.fd-outk .neg{color:var(--bad)}
+.fd-ledger .tot{color:var(--txt);font-weight:600;border-top:1px solid var(--line);padding-top:6px}.fd-ledger b.tot{font-size:24px;color:var(--hi)}
+.fd-role{margin-top:10px}.fd-role>b{display:block;font:600 14px var(--mono);color:var(--dim);margin-bottom:4px}
+.fd-cands{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px}
+.fd-cand{display:flex;gap:10px;align-items:center;padding:8px 10px;background:none;border:1px solid #34403d;color:var(--txt);text-align:left;font:inherit;cursor:pointer;min-height:56px}
+.fd-cand.on{border-color:var(--hi);background:#273130}
+.fd-more{display:flex;gap:8px;align-items:baseline;width:100%;margin-top:12px;min-height:44px;background:none;border:0;border-top:1px solid #2b3634;color:var(--txt);font:600 14px var(--mono);text-align:left;cursor:pointer;padding:8px 0}.fd-more small{font-weight:400;color:var(--dim)}
+.fd-out{padding:12px 14px;background:#1a2223;border-left:3px solid var(--good)}.fd-out.amb{border-left-color:var(--warn)}.fd-out.risk{border-left-color:var(--bad)}
+.fd-outk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;font-size:14px;color:var(--dim)}.fd-outk b{font:20px/1 var(--retro);color:var(--txt);text-align:right}.fd-outk .tot{color:var(--txt);font-weight:600;border-top:1px solid var(--line);padding-top:5px}
+.fd-out p{margin:10px 0 0;font-size:13.5px;line-height:1.35;color:var(--dim)}.fd-out p b{color:var(--txt)}
+.fd-nav{position:sticky;bottom:0;z-index:2;display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+.fd-back{flex:none;min-height:48px;padding:0 14px;background:none;border:1px solid var(--line);color:var(--txt);font:600 15px var(--mono);cursor:pointer}
+.fd-go{flex:1;min-height:48px;background:var(--hi);border:0;color:#161d20;font:700 16px var(--mono);cursor:pointer;letter-spacing:.2px}
+.fdw button:focus-visible,.fdw input:focus-visible,.fdw .pal i:focus-visible{outline:2px solid var(--hi);outline-offset:-2px}
+@media(max-width:360px){.fd-hero{grid-template-columns:1fr}.fd-face{flex-direction:row}.fd-faceb{flex-direction:row}.fd-row2{grid-template-columns:1fr}.fd-row2:has(.fd-shortl){grid-template-columns:1fr 80px}.fd-seg button small{display:none}.fd-ch button{font-size:13px}}
+@media(min-width:768px){#modal.fdm .mbox{border-left:1px solid var(--line);border-right:1px solid var(--line)}.fd-body{padding:18px 24px 28px}.fd-club{margin:-18px -24px 6px;padding:20px 24px}}
 </style>
 </head>
 <body>
@@ -1143,7 +1209,7 @@ function postMatch(m,cup){
 function ticketPrice(c){ return Math.round(TIXBASE[c.div]*{affordable:0.75,balanced:1,premium:1.35}[S.my.man.commercial.tix]*2)/2; }
 function attendance(c,opp,cup){
   const town=S.towns[c.town]; const my=S.my;
-  let d=(300+town.pop*120+0.6*Math.pow(c.rep,2.2))*DIVMULT[c.div];
+  let d=(300+townCatchment(c)*120+0.6*Math.pow(c.rep,2.2))*DIVMULT[c.div];
   if(c.mine){
     d*=0.6+0.8*my.sh.fans/100; d*=Math.pow(TIXBASE[c.div]/ticketPrice(c),0.8); d*=my.mods.att*(my.org?1+pw('ops','Stadium Manager')*0.04+(my.man.ops&&my.man.ops.focus==='matchday'?0.03:0):1);
     if(my.protest>0) d*=0.7; if(hasBiz('pub')) d*=1.03;
@@ -2337,7 +2403,7 @@ function vStaff(){
   for(const r of roles()){
     const s=staff(r);
     let body='';
-    if(!s){ body=`<div class="vac">VACANT</div><button class="btn" data-a="hire" data-x="${r}">Hire a ${ROLEN[r]}</button>`; }
+    if(!s){ body=isDormant(r)?`<div class="vac">NOT YET ESTABLISHED</div><p class="dim small">The chairman's office covers this at a basic level.</p><button class="btn" data-a="hire" data-x="${r}">Establish the post</button>`:`<div class="vac">VACANT</div><button class="btn" data-a="hire" data-x="${r}">Hire a ${ROLEN[r]}</button>`; }
     else{
       const o=opinion(s); const ph=PHIL[r]; const mis=my.man[r][ph.key]!==s.phil;
       body=`<div class="staff-h click" data-a="person" data-x="${s.id}">${face(s,52)}<div class="grow"><b>${esc(pname(s))}</b> <span class="dim">${age(s)}</span><div>Skill ${bar(s.skill,20)} ${s.skill}</div><div class="small">${s.traits.map(t=>`<span class="trait">${t}</span>`).join(' ')} <span class="${opCls(o)}">${opWord(o)} (${sign(o)})</span></div>${r==='manager'?`<div class="small dim">${s.form} · ${s.style}</div>`:''}<div class="small ${mis?'warn':'dim'}">Believes in: ${MANDATES[r][ph.key].opts[s.phil]}${mis?' — at odds with your mandate':''}</div></div></div>`;
@@ -2464,7 +2530,7 @@ function vBoard(){
 function vTown(){
   const my=S.my; const t=S.towns[myClub().town]; let h='';
   const ppl=[[my.town.mayor,'The mayor decides planning and land. Stance: '],[my.town.trust,'Speaks for the terraces.'],[my.town.editor,'Runs the Gazette.']].concat(my.town.investors.map(id=>[id,'Has money looking for a home.']));
-  h+=sec(t.n.toUpperCase(),`<div class="kv"><span>Population</span><b>${'▮'.repeat(t.pop)}${'▯'.repeat(10-t.pop)}</b><span>Council approval</span><b>${Math.round(my.sh.council)}</b><span>Other clubs in town</span><b>${townClubs(myClub().town).filter(c=>!c.mine).map(c=>esc(c.name)).join(', ')||'None'}</b><span>Local rivals</span><b>${myClub().rival?cl(myClub().rival,14):'—'}</b></div>`);
+  h+=sec(t.n.toUpperCase(),`<div class="kv"><span>Population</span><b>${townClass(t)} · ${townResidents(t).toLocaleString('en-GB')}</b><span>Local economy</span><b>${townEconLabel(t)}</b><span>Council approval</span><b>${Math.round(my.sh.council)}</b><span>Other clubs in town</span><b>${townClubs(myClub().town).filter(c=>!c.mine).map(c=>esc(c.name)).join(', ')||'None'}</b><span>Local rivals</span><b>${myClub().rival?cl(myClub().rival,14):'—'}</b></div>`);
   h+=sec('LOCAL FIGURES',ppl.map(([id,d])=>{ const p=S.P[id]; if(!p) return ''; const o=opinion(p); return `<div class="row click" data-a="person" data-x="${id}">${face(p,38)}<div class="grow"><b>${esc(pname(p))}</b> <span class="dim small">${esc(p.title)}</span><div class="small">${d}${p.stance?'<b>'+p.stance+'</b>':''} · <span class="${opCls(o)}">${opWord(o)}</span></div></div></div>`; }).join(''));
   const E=my.election;
   if(E&&!E.done) h+=sec('MAYORAL ELECTION · WEEK '+E.week,`<div>${pl(S.P[E.inc])} (${S.P[E.inc].stance}) vs ${pl(S.P[E.ch])} (${S.P[E.ch].stance})</div><div class="dim small">${E.endorse?'You endorsed '+esc(pname(S.P[E.endorse])):'You have not endorsed anyone.'}</div>`);
@@ -3373,7 +3439,7 @@ function deepWeekly(){
   if(my.foundation){ book('Foundation',-Math.round(1500*planScale())); my.sh.council+=0.08; my.sh.fans+=0.04; idnAdd('community',0.15); my.secrets=Math.max(0,my.secrets-0.02); if(S.week%8===0) addMem(editor(),1,'Foundation work',true); }
   // the board fills long vacancies with an interim appointment
   my.vacW=my.vacW||{};
-  for(const r of roles()){ if(staff(r)){ my.vacW[r]=0; continue; } my.vacW[r]=(my.vacW[r]||0)+1; if(my.vacW[r]>=3){ const ids=hireCandidates(r); const pick1=ids.map(id=>S.P[id]).filter(p=>p&&willingStaff(p)).sort((a,b)=>a.skill-b.skill)[0]; if(pick1){ appointStaff(r,pick1.id); my.cands=null; my.vacW[r]=0; inform(r,'Interim '+ROLEN[r]+' appointed','With the post empty for three weeks, the board appointed '+pname(pick1)+' (skill '+pick1.skill+') as '+ROLEN[r]+'. You can replace them under Club › Staff.',3); } } }
+  for(const r of roles()){ if(staff(r)||isDormant(r)){ my.vacW[r]=0; continue; } my.vacW[r]=(my.vacW[r]||0)+1; if(my.vacW[r]>=3){ const ids=hireCandidates(r); const pick1=ids.map(id=>S.P[id]).filter(p=>p&&willingStaff(p)).sort((a,b)=>a.skill-b.skill)[0]; if(pick1){ appointStaff(r,pick1.id); my.cands=null; my.vacW[r]=0; inform(r,'Interim '+ROLEN[r]+' appointed','With the post empty for three weeks, the board appointed '+pname(pick1)+' (skill '+pick1.skill+') as '+ROLEN[r]+'. You can replace them under Club › Staff.',3); } } }
   const ceo=staff('ceo');
   if(ceo){ if(my.man.ceo.style==='diplomat') my.friction=(my.friction||0)*(1-0.08*ceo.skill/12);
     if(my.auto.ceo==='free') for(const m of pendingDecisions()) if(CEO_TPL.includes(m.tpl)&&S.t-m.t>=1){ resolveMsg(m.id,m.def); m.auto=true; m.byCeo=true; slog('ceo',pname(ceo)+' handled: '+m.title+'.'); } }
@@ -4807,7 +4873,7 @@ function developments(){
   const T=my.tens||{}; if((T.mgrYouth||0)<-10) warn.push('Manager and Academy are pulling in different directions.'); if((T.fin||0)<-10) warn.push('The Finance Director is losing patience with spending.'); if((my.friction||0)<-15) warn.push('Manager and Director of Football are at odds.');
   if(my.raider&&S.P[my.raider.pid]) warn.push(pname(S.P[my.raider.pid])+' is building a stake in the club.');
   if(my.cash<0) warn.push('The club is overdrawn ('+money(my.cash)+').'); else if(my.org&&my.org.fc&&my.org.fc.weeks!=null&&my.org.fc.weeks<12) warn.push('Cash runs out in ~'+my.org.fc.weeks+' weeks at this rate.');
-  for(const r of roles()) if(!staff(r)) warn.push('No '+ROLEN[r]+' — the post is empty.');
+  for(const r of roles()) if(!staff(r)&&!isDormant(r)) warn.push('No '+ROLEN[r]+' — the post is empty.');
   if(my.org) for(const k of Object.keys(DEPTS)) if(deptBusy(k)) info.push(DD(k).n+' is working on your commission'+(busyFactor(k)<1?' (routine work −'+Math.round((1-busyFactor(k))*100)+'%)':'')+'.');
   const bn={att:'Crowds',inj:'Injury risk',merch:'Merchandise',upkeep:'Running costs'}; for(const b of (my.boosts||[]).filter(b=>b.until>S.t)) info.push((bn[b.k]||b.k)+' '+(b.v>1?'+':'−')+Math.round(Math.abs(b.v-1)*100)+'% for '+(b.until-S.t)+' wk ('+b.src+').');
   const pr=my.promises.filter(p=>!p.done); if(pr.length) info.push(pr.length+' promise'+(pr.length>1?'s':'')+' to keep: '+pr.map(p=>p.txt).join('; ')+'.');
@@ -8537,7 +8603,7 @@ function ibAccounts(m){
 }
 function ibBriefing(m){
  const r=m.dept,p=staff(r),M=MANDATES[r]||{},mand=Object.keys(M).map(k=>[M[k].label,esc(M[k].opts?.[S.my.man[r]?.[k]]||S.my.man[r]?.[k]||'—')]);
- let h='<div class="ib-dept">'+(p?face(p,32):'')+'<div><b>'+esc(ROLEN[r]||r)+'</b><div class="small dim">'+(p?esc(pname(p))+' · competence '+p.skill:'Post vacant')+'</div></div></div>'+ibText(m);
+ let h='<div class="ib-dept">'+(p?face(p,32):'')+'<div><b>'+esc(ROLEN[r]||r)+'</b><div class="small dim">'+(p?esc(pname(p))+' · competence '+p.skill:isDormant(r)?'Not yet established':'Post vacant')+'</div></div></div>'+ibText(m);
  if(m.lines?.length)h+='<ul class="ib-fx">'+m.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>';
  const cap=typeof deptCapacity==='function'?deptCapacity(r):0,busy=typeof deptBusy==='function'?deptBusy(r):0;
  h+='<div class="ib-sub">Department now</div>'+ibSpec(mand.concat([S.my.auto?.[r]?['Authority',S.my.auto[r]==='free'?'Acts on its own':'Consults you']:null,cap?['Workload',busy+' / '+cap,busy>cap?'bad':'']:null]));
@@ -8801,6 +8867,329 @@ const oldCase15=ACT.ibCase;ACT.ibCase=function(d){const modal=openModal;openModa
 
 /* UX16 — finance outlook notices carry their recorded figures in the text; show them as the same metrics. */
 (function(){const acc=ibAccounts;ibAccounts=function(m){const f=!m.reportData&&!(m.lines||[]).length?ibFinanceInfo(m):null;if(!f||!(f.cash||f.net))return acc(m);const risk=['pressure','distress','administration'].includes(f.level);return '<div class="ib-sub">Recorded · week '+m.w+' · '+esc(seasonLabel(m.y))+'</div><div class="ib-report-status '+(risk?'bad':'')+'">'+esc(({healthy:'Stable',watch:'Keep watch',pressure:'Under pressure',distress:'In distress',administration:'Administration'})[f.level]||f.level)+'</div>'+ibMetrics([['Cash',f.cash||'—',/[-−]/.test(f.cash||'')?'bad':''],['Weekly balance',f.net||'—',/[-−]/.test(f.net||'')?'bad':'']])+ibText(m);};})();
+
+/* ================= FOUNDING II — starting conditions, not destinies =================
+   The founding creates the starting conditions; the simulation writes the history.
+   - No founding identity: PRIORITIES no longer grant cash, players, facilities or identity.
+   - Every pound of opening cash has a source: founder equity, partner equity, an owner loan.
+   - A new club starts small: Manager + Director of Football; other posts are "not yet established".
+   - Hometowns are living settlements that grow, stagnate or decline (annual update).
+   - Draft config (W) -> preview on a throwaway copy of S -> one final founding transaction. */
+const FD_SETUP=6000;                         // registration, kit and pitch lease, paid on founding day
+const FD_INVEST=[40000,80000,140000,250000];
+const FD_LOAN=[0,25000,50000];
+const FD_CORE=['manager','dof'];             // a club cannot play or keep a squad without these
+const FD_LATER=['youth','commercial','finance'];
+const FD_PLEDGE=[['community','A club for this town','Cheap tickets and local roots.'],['youth','Our own young players','An academy that brings local lads through.'],['ambition','We are here to climb','Promotion is the aim, not a dream.'],['prudence','Built to last','We will never spend money we do not have.'],[null,'One season at a time','No promises. Judge us on what we do.']];
+
+/* Backgrounds: real circumstances only. Effects are wealth, skills, a business, and people who already know you. */
+Object.assign(BACKGROUNDS.industrialist,{d:'Made a fortune in manufacturing. Capital and business sense; little football knowledge.',fx:{inv:8},brings:'Local businesspeople already know you'});
+Object.assign(BACKGROUNDS.explayer,{d:'A local hero from the terraces to the pitch. Knows football, short of money.',fx:{fans:6,trust:10},brings:'The supporters remember you playing'});
+Object.assign(BACKGROUNDS.politician,{d:'Twenty years on the council. Knows how the town works, not how football works.',fx:{council:10,mayor:12},brings:'The mayor is an old colleague'});
+Object.assign(BACKGROUNDS.media,{d:'A familiar face from regional television. Charming, connected, moderately wealthy.',fx:{press:15,editor:10},brings:'The local editor owes you a favour'});
+
+/* ---------- settlements: living places with current circumstances, not destinies ---------- */
+function townResidents(t){ return Math.round(t.pop*t.pop*2500/500)*500; }
+function townClass(t){ const r=townResidents(t); return r<30000?'Village':r<80000?'Town':r<180000?'Large town':r<400000?'City':'Metropolis'; }
+function townEconLabel(t){ const e=t.econ??50; return e<30?'Depressed':e<45?'Struggling':e<58?'Steady':e<72?'Thriving':'Booming'; }
+function popBar(t){ const n=clamp(Math.round(t.pop),0,10); return '▮'.repeat(n)+'▯'.repeat(10-n); }
+function townCommercial(t){ return clamp(0.75+(t.econ??50)/200+((t.pop||5)-5)*0.02,0.7,1.35); }
+function townCatchment(c){ const t=S.towns[c.town]; if(!t) return 5; const others=Object.values(S.C).filter(o=>o!==c&&o.town===c.town).length; return t.pop*(1-0.12*Math.min(3,others)); }
+function townEnsure(t){ if(t.eco) return; t.pop0=t.pop; t.econ=Math.round(clamp(42+t.pop*2.5+(rnd()-0.5)*24,15,85)); t.infra=Math.round(clamp(30+t.pop*5+(rnd()-0.5)*16,10,90)); t.hist=[]; t.eco=1; }
+function townsInit(){ if(!S||!S.towns) return; S.towns.forEach(townEnsure); S.regEco=S.regEco||{N:0,E:0,S:0,W:0}; }
+function gauss(){ return (rnd()+rnd()+rnd()+rnd()-2)*0.866; }  // ~N(0,0.5)*... unit-ish, seeded
+function settlementYear(){
+  townsInit(); const my=S.my, mine=my&&myClub(); const R=S.regEco;
+  for(const k in R) R[k]=R[k]*0.85+gauss()*5;
+  const gs=[];
+  S.towns.forEach((t,i)=>{
+    // the club is one actor among many: its pull on the local economy is small and capped
+    let club=0;
+    if(mine&&mine.town===i){ const att=avg((my.attHistPrev&&my.attHistPrev.length?my.attHistPrev:my.attHist)||[0]); club=Math.min(3,att/3000+(my.foundation?1:0)+(my.biz||[]).length*0.4+Math.max(0,(mine.fac.stadium||1)-1)*0.3); }
+    const shock=chance(0.05)?(chance(0.5)?1:-1)*rf(8,16):0;
+    const target=50+(R[t.reg]||0)+(t.infra-50)*0.25+club;
+    t.econ=clamp(t.econ+(target-t.econ)*0.08+gauss()*5+shock,5,95);
+    let muni=(t.econ-t.infra)*0.08-0.4+gauss()*1.5;
+    if(mine&&mine.town===i){ const may=S.P[my.town.mayor]; if(may&&may.stance==='developer') muni+=1; }
+    t.infra=clamp(t.infra+muni,5,95);
+    let g=0.016*(t.econ-50)/25+0.006*(t.infra-50)/25+gauss()*0.012-0.002*Math.max(0,t.pop-9);
+    gs.push(g); t._g=g; t._shock=shock;
+  });
+  const mean=avg(gs);
+  S.towns.forEach((t,i)=>{
+    const before=townClass(t);
+    const g=clamp(t._g-mean+0.002,-0.06,0.06); t.pop=clamp(t.pop*Math.exp(g),0.6,30); delete t._g;
+    t.hist=t.hist||[]; t.hist.push({y:S.year,pop:Math.round(t.pop*100)/100,econ:Math.round(t.econ)}); if(t.hist.length>60) t.hist.shift();
+    const after=townClass(t);
+    if(after!==before){ const up=t.pop>(t.hist.length>1?t.hist[t.hist.length-2].pop:t.pop0); wire(up?2:1,t.n+(up?' grows into a ':' shrinks to a ')+after.toLowerCase(),'Population now around '+townResidents(t).toLocaleString('en-GB')+'.','town');
+      if(mine&&mine.town===i){ inform(null,t.n+' is now a '+after.toLowerCase(),'The council\'s latest figures put '+t.n+' at around '+townResidents(t).toLocaleString('en-GB')+' residents. '+(up?'A bigger town means a bigger potential crowd and sponsor market — but the club still has to win them over.':'A smaller town means a smaller potential crowd and fewer local sponsors.'),2); addTimeline(t.n+' became a '+after.toLowerCase()+'.'); } }
+    if(t._shock&&mine&&mine.town===i){ inform(null,t._shock>0?'A new employer comes to '+t.n:'Job losses in '+t.n,t._shock>0?'A major employer is opening in '+t.n+'. More work, more money in local pockets — good news for gates and sponsors in time.':'A major local employer is cutting jobs. Supporters and sponsors will feel the pinch.',2); }
+    delete t._shock;
+  });
+  // other clubs feel their town too: supporter mood drifts gently with local prosperity
+  for(const c of Object.values(S.C)){ if(c.mine) continue; const t=S.towns[c.town]; if(t) c.fan=clamp((c.fan||55)+((50+(t.econ-50)*0.2)-(c.fan||55))*0.1,25,85); }
+}
+
+/* ---------- not-yet-established posts (a small club is run from the chairman's office) ---------- */
+function isDormant(r){ return !!(S&&S.my&&S.my.dormant&&S.my.dormant.includes(r)); }
+(function(){ const _app=appointStaff; appointStaff=function(role,pid){ const m=S.my; const was=isDormant(role); _app(role,pid); if(m&&m.dormant&&was){ m.dormant=m.dormant.filter(r=>r!==role); if(!m.fdSetup) addTimeline('The club appointed its first '+ROLEN[role]+'.'); } }; })();
+function professionaliseCheck(){
+  const m=S.my, c=myClub(); if(!m||!m.dormant||!m.dormant.length) return; m.profAsk=m.profAsk||{};
+  const mgr=staff('manager'), turnover=annualRevenue?annualRevenue():0;
+  const need={
+    youth:[c.div<=5||c.fac.academy>=2,'Every club at this level runs its own youth set-up. Without a Head of Youth no young players come through.'],
+    commercial:[c.div<=5||turnover>250000,'Sponsors expect a proper commercial contact now. The chairman\'s office cannot keep up with the deals.'],
+    finance:[turnover>300000||(m.loans||[]).length>0||m.cash<0,'The books have outgrown the chairman\'s office. A Finance Director would bring control — at a wage.']
+  };
+  for(const r of m.dormant){ const n=need[r]; if(!n||!n[0]||(m.profAsk[r]&&S.year-m.profAsk[r]<3)) continue; m.profAsk[r]=S.year;
+    pushInbox({id:uid('m'),kind:'info',from:mgr?mgr.id:null,dept:r,title:'Should we appoint a '+ROLEN[r]+'?',body:n[1]+' The post does not exist yet; you can establish it from the Staff Room whenever you judge the club can carry the wage.',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:2}); }
+}
+
+/* ---------- words create expectations, actions create identity ---------- */
+EV.foundingPledge={make:c=>{ const ed=S.P[S.my.town.editor]; return {from:ed?ed.id:null,title:'The Gazette asks: what is this club for?',body:(ed?pname(ed):'The editor')+' wants a line for the founding edition. Whatever you say, people will remember it — and hold you to it. Saying it does not make it so.',choices:FD_PLEDGE.map(p=>({t:'"'+p[1]+'"',tip:p[0]?'Sets a public expectation. No immediate effect.':'No expectation set.'})),def:4,exp:5,pri:2}; },
+  fx:(i)=>{ const p=FD_PLEDGE[i]||FD_PLEDGE[4], m=S.my; m.pledge={k:p[0],line:p[1],y:S.year,base:{...m.idn},div:myClub().div,checks:0}; addTimeline('Founding words: "'+p[1]+'."'); return p[0]?'The Gazette prints it: "'+p[1]+'." People will remember.':'The Gazette prints it: no grand promises.'; }};
+function pledgeCheck(){
+  const m=S.my, p=m&&m.pledge; if(!p||!p.k||p.checks>=2) return; const yrs=S.year-p.y; if(yrs<2||(yrs-2)%3!==0) return;
+  let d=(m.idn[p.k]||0)-(p.base[p.k]||0); if(p.k==='ambition') d+=(p.div-myClub().div)*6; if(p.k==='prudence') d+=m.cash>0&&!(m.loans||[]).length?3:-3;
+  const ed=S.P[m.town.editor], tr=S.P[m.town.trust]; p.checks++;
+  if(d>=8){ addMem(ed,4,'Kept the founding promise',true); addMem(tr,3,'Kept the founding promise',true); for(const id of m.board){ const b=S.P[id]; if(b&&((p.k==='community'&&b.amb==='community')||(p.k==='ambition'&&b.amb==='glory')||(p.k==='prudence'&&b.amb==='profit'))) addMem(b,3,'True to the founding words',true); }
+    inform(null,'"'+p.line+'" — and they meant it',(ed?pname(ed):'The Gazette')+' looks back: the club said "'+p.line+'" when it was founded, and its record since bears it out.',2); }
+  else if(d<3){ addMem(ed,-5,'Founding promise forgotten',true); addMem(tr,-4,'Founding promise forgotten',true); if(p.k==='community'||p.k==='youth') m.sh.fans=clamp(m.sh.fans-3,0,100);
+    inform(null,'Whatever happened to "'+p.line+'"?',(ed?pname(ed):'The Gazette')+' reminds readers what the club promised at its founding — and asks what has been done about it.',2); }
+}
+
+/* ---------- capital: every pound has a source ---------- */
+function fdCapital(cfg){
+  const bg=BACKGROUNDS[cfg.bg]||BACKGROUNDS.industrialist;
+  const own=Math.max(0,Math.min(cfg.invest??80000,Math.floor(bg.w*0.5/1000)*1000));
+  const loan=Math.max(0,Math.min(cfg.loan||0,bg.w-own));
+  const parts=(cfg.cof||[]).slice(0,cfg.partners??2).filter(id=>S.P[id]).map(id=>({id,amt:Math.min(S.P[id].offer||0,S.P[id].wealth||0)}));
+  let pt=sum(parts,p=>p.amt); const maxP=Math.floor(own*49/51/1000)*1000;   // the founder keeps a working majority
+  if(pt>maxP){ const f=maxP/pt; parts.forEach(p=>p.amt=Math.floor(p.amt*f/1000)*1000); pt=sum(parts,p=>p.amt); }
+  const eq=own+pt, shares={};
+  parts.forEach(p=>shares[p.id]=Math.round(p.amt/eq*1000)/10);
+  shares.owner=Math.round((100-sum(parts,p=>shares[p.id]))*10)/10;
+  return {own,parts,pt,loan,setup:FD_SETUP,eq,cash:eq+loan-FD_SETUP,shares,wealthLeft:bg.w-own-loan,share:own/bg.w};
+}
+
+/* ---------- canonical founding (replaces the priority-based version) ---------- */
+foundClub=function foundClub(cfg){
+  townsInit();
+  const town=S.towns[cfg.town], last=S.L.length-1;
+  // the league keeps sixteen clubs: the weakest bottom-tier side folds over the summer and the newcomers take its place
+  const d4=S.L[last].clubs.map(id=>S.C[id]).filter(c=>c.town!==cfg.town).sort((a,b)=>a.rep-b.rep);
+  const gone=d4[0];
+  S.L[last].clubs=S.L[last].clubs.filter(id=>id!==gone.id);
+  for(const pid of gone.sq.slice()){ const p=S.PL[pid]; removeFromClub(p); p.con=0; S.fa.push(pid); }
+  S.P[gone.mgr].role='none'; S.P[gone.mgr].club=null; S.P[gone.own].role='none'; S.P[gone.own].club=null;
+  const goneName=gone.name; delete S.C[gone.id];
+  const c=newClub({name:cfg.name,short:cfg.short,town:cfg.town,col:cfg.col,pat:cfg.pat,rep:15,div:last,mine:true,founded:S.year});
+  S.L[last].clubs.push(c.id);
+  const base=Math.max(10,Math.round(avg(d4.filter(x=>x.id!==gone.id),x=>avg(squadPlayers(x),p=>p.ab)))-2);
+  const plan={GK:3,DF:7,MF:7,FW:5};
+  for(const pos of POS) for(let i=0;i<plan[pos];i++){ const p=genPlayer(base,pos,{loc:chance(0.4)}); p.yth=false; if(c.div>=5)p.wage=Math.max(c.div===7?30:40,Math.round(p.wage*[1,1,1,1,1,.82,.68,.55][c.div]/10)*10); addToClub(p,c); }
+  assignRivals();
+  const bg=BACKGROUNDS[cfg.bg]||BACKGROUNDS.industrialist, fx=bg.fx||{};
+  const A=clamp(cfg.age||42,28,58);
+  const owner=newPerson({fn:cfg.fn,ln:cfg.ln,sex:cfg.sex||'m',age:A,role:'chairman',club:c.id,traits:cfg.traits||randTraits(2),fam:'dyn',extra:{sk:{...bg.sk},hp:85}});
+  if(cfg.face) owner.face=cfg.face;
+  owner.title='Chairman & Owner'; c.own=owner.id;
+  const spouse=newPerson({sex:owner.sex==='m'?'f':'m',ln:owner.ln,age:Math.max(24,A-2),role:'family',fam:'dyn',extra:{sk:{biz:ri(4,12),cha:ri(6,14),cun:ri(4,12),foot:ri(1,8)},hp:85}});
+  owner.spouse=spouse.id; spouse.spouse=owner.id; spouse.title='Spouse';
+  for(const a of [A-28,A-31]){ if(a<1) continue; const k=newPerson({ln:owner.ln,age:a,role:'family',fam:'dyn',parents:[owner.id,spouse.id],extra:{sk:{biz:ri(1,5),cha:ri(1,5),cun:ri(1,5),foot:ri(1,5)},hp:90,edu:null}}); owner.kids.push(k.id); spouse.kids.push(k.id); k.title='Child'; }
+  dynastyFoundingFamily(owner);
+  // co-founders: real people with real money, chosen in the founding agreement
+  let cof=(cfg.cof||[]).filter(id=>S.P[id]);
+  if(!cfg.cof){ cof=[0,1].map(()=>fdPartner().id); cfg={...cfg,cof}; }
+  const cap=fdCapital(cfg);
+  const used=new Set(cap.parts.map(p=>p.id));
+  for(const id of cof) if(!used.has(id)) delete S.P[id];
+  const cf=cap.parts.map(x=>{ const p=S.P[x.id]; p.role='board'; p.club=c.id; p.title='Co-founder & Director'; p.base=10; p.wealth=Math.max(0,(p.wealth||0)-x.amt); p.invested=x.amt; delete p.offer; return p; });
+  const mk=(role,title,o={})=>{ const p=newPerson({role,age:ri(35,62),...o}); p.title=title; return p; };
+  const mayor=mk('mayor','Mayor of '+town.n,{extra:{stance:pick(['developer','community'])}});
+  const trust=mk('trust','Chair, Supporters\' Trust'); const editor=mk('editor','Editor, '+town.n+' Gazette');
+  const inv=[0,1].map(()=>mk('investor','Local Businessperson',{amb:pick(['profit','glory','control']),extra:{wealth:Math.round(ri(800,4000)*1000*townCommercial(town)/1000)*1000}}));
+  const rivalClub=S.C[c.rival];
+  const shares={[owner.id]:cap.shares.owner}; for(const x of cap.parts) shares[x.id]=cap.shares[x.id];
+  const dormant=cfg.picks?ROLES.filter(r=>!cfg.picks[r]&&!FD_CORE.includes(r)):[];
+  const my={ club:c.id, owner:owner.id, dynName:owner.ln, gen:1, cash:cap.cash, wealth:cap.wealthLeft, lifestyle:'comfortable', ownerLoan:cap.loan,
+    shares,
+    staff:{}, man:{manager:{obj:'tophalf'},dof:{focus:'proven',sell:'balance'},youth:{focus:'local'},commercial:{tix:'balanced',spon:'local'},finance:{stance:'balanced'}},
+    auto:{manager:'free',dof:'free',youth:'free',commercial:'free',finance:'free'}, hc:{manager:1,dof:1,youth:1,commercial:1,finance:1},
+    plans:[], done:{}, agenda:[], opps:[], inbox:[], log:[], projects:[], loans:[], biz:[], hooks:[], secrets:0,
+    budget:{transfer:8000,wage:Math.ceil(playerWages(c)*1.15/100)*100}, spentT:0,
+    sh:{fans:50+(fx.fans||0), council:50+(fx.council||0), sponsors:50},
+    mods:{merch:1,att:1,upkeep:1,inj:1,str:0,youthQ:0,scout:0,sponX:0,hosp:1,interest:0,sponMult:1},
+    sponsor:null, fin:{}, finPrev:null, cashHist:[], weekFin:{}, prestige:0, idn:{youth:0,community:0,ambition:0,prudence:0},
+    hist:{seasons:[],timeline:[],trophies:[],chairmen:[{name:owner.fn+' '+owner.ln,id:owner.id,from:S.year,to:null}],records:{}}, legends:{},
+    town:{mayor:mayor.id,trust:trust.id,editor:editor.id,investors:inv.map(p=>p.id)}, board:cf.map(p=>p.id), dressing:false, lastFamily:0,
+    pressBase:fx.press||0, heir:null, admin:0, negWeeks:0, gameOver:null, flags:{fdv:2}, pending:[] , election:null, planning:[] , tixLock:0,
+    dormant, founding:{y:S.year,bg:cfg.bg,own:cap.own,parts:cap.parts.map(p=>({id:p.id,amt:p.amt})),loan:cap.loan,setup:cap.setup,cash:cap.cash,folded:goneName} };
+  S.my=my;
+  for(const b of bg.biz) addBusiness(b,true);
+  // who already knows the founder
+  if(fx.mayor) addMem(mayor,fx.mayor,'An old council colleague');
+  if(fx.trust) addMem(trust,fx.trust,'Remembers them on the pitch');
+  if(fx.editor) addMem(editor,fx.editor,'Owes the founder a favour');
+  if(fx.inv) inv.forEach(p=>addMem(p,fx.inv,'Known in business circles'));
+  // the family has a view on the money
+  const risk=(cap.own+cap.loan)/bg.w;
+  if(risk>0.35) addMem(spouse,-8,'Staked the family savings on football'); else if(risk<0.12) addMem(spouse,3,'Kept the family secure');
+  for(const p of cf){ if(p.amb==='profit'&&cap.loan>0) addMem(p,-2,'An owner loan ahead of shareholders'); if(p.amb==='glory'&&cap.own>=140000) addMem(p,3,'A founder who backs the club'); }
+  addTimeline((rivalClub?'Founded in '+town.n+'. Local rivals: '+rivalClub.name+'.':'Founded in '+town.n+'.')+' '+goneName+' folded to make room in '+DIVN[last]+'.');
+  if(!S.setupCands){ S.setupCands={}; for(const r of ROLES) S.setupCands[r]=[genStaff(r,7.5).id,genStaff(r,7.5).id]; }
+  return c;
+};
+function fdPartner(){ const p=newPerson({role:'cand',age:ri(38,66),amb:pick(['control','profit','glory','community']),extra:{wealth:ri(150,600)*1000}}); p.offer=Math.round(p.wealth*rf(0.06,0.12)/1000)*1000; p.title='Prospective co-founder'; return p; }
+
+/* family ages follow the founder's age */
+dynastyFoundingFamily=function(o){
+  const A=age(o);
+  const father=newPerson({ln:o.ln,sex:'m',age:A+27,role:'family',fam:'dyn',extra:{sk:{biz:9,cha:8,cun:8,foot:6},hp:75}});
+  const mother=dynastyPartner(father,A+25);father.kids.push(o.id);mother.kids.push(o.id);o.parents=[father.id,mother.id];
+  for(const y of [A-3,A-7]){ if(y<18) continue; const sib=dynastyChild(father,mother,y);sib.title='Sibling';const partner=dynastyPartner(sib,y-1); for(const k of [y-27,y-30]) if(k>=1) dynastyChild(sib,partner,k); }
+};
+
+/* ---------- the draft founding configuration ---------- */
+function fdCfg(){ return {fn:W.fn,ln:W.ln,sex:W.sex,age:W.age,face:W.face,traits:W.traits.slice(),bg:W.bg,town:W.town,name:W.name,short:W.short,col:W.col.slice(),pat:W.pat,invest:W.invest,partners:W.partners,loan:W.loan,cof:W.cof.slice(),picks:{...W.picks}}; }
+function fdCommit(cfg){
+  foundClub(cfg); S.my.fdSetup=1;
+  for(const r of ROLES){ const id=cfg.picks?cfg.picks[r]:S.setupCands[r][0]; if(id) appointStaff(r,id); }
+  for(const r of ROLES) for(const id of S.setupCands[r]) if(id!==(cfg.picks?cfg.picks[r]:S.setupCands[r][0])) delete S.P[id];
+  delete S.setupCands;
+  setupSeason(); sponsorRenewal(); politicsSeason(); migrate();
+  const c=myClub(); S.my.budget.wage=Math.round(Math.max(playerWages(c)*1.08,S.my.budget.wage)/100)*100; delete S.my.fdSetup;
+  return c;
+}
+/* preview = the real founding run on a throwaway copy of the world, so the numbers reconcile exactly */
+function fdPreview(){
+  const cfg=fdCfg(), key=JSON.stringify(cfg); if(W.prev&&W.prev.key===key) return W.prev;
+  const snap=JSON.stringify(S); let out;
+  try{ fdCommit(cfg); const c=myClub(),m=S.my,inc=Math.round(projectedRevenueWeek()),net=projectedWeekly(),r=financeRisk(),pw=playerWages(c),sw=staffWages()+orgWages();
+    out={key,cash:m.cash,inc,pw,sw,other:inc-net-pw-sw,net,runway:r.runway,wealth:m.wealth,sponsor:m.sponsor?m.sponsor.wk:0}; }
+  catch(e){ console.error(e); out={key,err:String(e&&e.message||e)}; }
+  finally{ S=JSON.parse(snap); }
+  W.prev=out; return out;
+}
+function fdOutlook(cap,pv){
+  if(pv.err) return ['risk','Unknown'];
+  if(cap.share>0.35||(pv.net<0&&pv.runway<52)) return ['risk','High-risk start'];
+  if(cap.loan>0||cap.share>0.2||pv.net<0) return ['amb','Financially ambitious'];
+  return ['ok','Conservative start'];
+}
+
+/* ---------- the founding flow: I Founder · II Club · III Agreement ---------- */
+startWizard=function(){
+  const seed=(Date.now()^Math.floor(Math.random()*1e9))|0;
+  newWorld(seed); townsInit();
+  const towns=S.towns.map((t,i)=>i), bySize=towns.slice().sort((a,b)=>S.towns[b].pop-S.towns[a].pop);
+  const offer=[bySize[ri(0,4)],bySize[ri(8,20)],bySize[ri(22,38)],bySize[ri(40,55)],bySize[ri(56,65)]].filter((v,i,a)=>a.indexOf(v)===i);
+  S.setupCands={}; for(const r of ROLES) S.setupCands[r]=[genStaff(r,7.5).id,genStaff(r,7.5).id];
+  const cof=[fdPartner().id,fdPartner().id];
+  let col=[pick(PALETTE),pick(PALETTE)]; while(col[1]===col[0]) col[1]=pick(PALETTE);
+  W={v:2,step:1,fn:pick(MFN),ln:pick(SUR),sex:'m',age:42,face:ri(1,1e9),traits:randTraits(2),bg:'industrialist',offer,town:offer[2]??offer[1],suffix:pick(['United','Town','Athletic','Rovers','FC']),col,pat:pick(PATTERNS),
+     invest:80000,partners:2,loan:0,cof,picks:{manager:S.setupCands.manager[0],dof:S.setupCands.dof[0],youth:null,commercial:null,finance:null},more:false,prev:null,t0:Date.now(),taps:0};
+  W.name=S.towns[W.town].n+' '+W.suffix; W.short=fdShort(S.towns[W.town].n);
+  showWizard();
+};
+function fdShort(n){ const w=n.split(' '); return (w.length>1?w[0][0]+w[1].slice(0,2):n.slice(0,3)).toUpperCase(); }
+function fdFounder(){ return {id:'fd',fn:W.fn,ln:W.ln,sex:W.sex,born:S.year-W.age,face:W.face,alive:true,fam:'dyn',club:null,traits:W.traits}; }
+function fdSeg(x,opts,cur){ return `<div class="fd-seg">${opts.map(([v,l,s])=>`<button class="${String(v)===String(cur)?'on':''}" data-a="fd" data-x="${x}" data-y="${v}"><b>${l}</b>${s?`<small>${s}</small>`:''}</button>`).join('')}</div>`; }
+function fdHead(){
+  const st=W.step; return `<div class="fd-top"><div class="fd-brand"><b>NORTHMARCH</b><small>Founding a club · ${S.year}</small></div><nav class="fd-ch">${['Founder','Club','Agreement'].map((n,i)=>`<button class="${i+1===st?'on':i+1<st?'done':''}" data-a="fd" data-x="go" data-y="${i+1}"><i>${['I','II','III'][i]}</i>${n}</button>`).join('')}</nav></div>`;
+}
+showWizard=function(){
+  const st=W.step, t=S.towns[W.town]; let h=`<div class="fdw">${fdHead()}<div class="fd-body">`;
+  if(st===1){
+    const bg=BACKGROUNDS[W.bg];
+    h+=`<section class="fd-hero"><div class="fd-face">${face(fdFounder(),96)}<div class="fd-faceb"><button data-a="fd" data-x="face">New face</button><button data-a="fd" data-x="rand">Randomise</button></div></div>
+      <div class="fd-id"><div class="fd-row2"><label>First name<input id="fd_fn" value="${esc(W.fn)}" maxlength="20"></label><label>Surname<input id="fd_ln" value="${esc(W.ln)}" maxlength="20"></label></div>
+      <div class="fd-row2">${fdSeg('sex',[['m','Mr'],['f','Mrs']],W.sex)}<div class="fd-age"><button data-a="fd" data-x="age" data-y="-1" aria-label="Younger">−</button><span><b>${W.age}</b><small>years old</small></span><button data-a="fd" data-x="age" data-y="1" aria-label="Older">+</button></div></div>
+      <div class="fd-traits">${W.traits.map(x=>`<span class="trait" title="${esc(TRAITS[x]||'')}">${x}</span>`).join('')}<button data-a="fd" data-x="traits">Reroll personality</button></div>
+      <p class="fd-note">${W.age<36?'Young: your children are small or yet to come; a long reign ahead.':W.age>50?'Older: grown children and an heir sooner — succession comes into view.':'Your age shapes your family and how long you have.'}</p></div></section>
+      <h3 class="fd-h">Before football</h3><div class="fd-list">${Object.entries(BACKGROUNDS).map(([k,b])=>`<button class="fd-opt ${W.bg===k?'on':''}" data-a="fd" data-x="bg" data-y="${k}"><span class="fd-optm"><b>${b.n}</b><small>${b.d}</small><small class="fd-gold">${b.brings} · owns a ${BIZ[b.biz[0]].n.toLowerCase()}</small></span><span class="fd-num"><b>${money(b.w)}</b><small>fortune</small></span></button>`).join('')}</div>
+      <p class="fd-note">Skills: ${Object.entries(bg.sk).map(([s,v])=>SKILLN[s]+' '+v).join(' · ')}. They grow with experience.</p>`;
+  }
+  if(st===2){
+    h+=`<section class="fd-club" style="--k1:${W.col[0]};--k2:${W.col[1]}"><div class="fd-badge">${badge({col:W.col,pat:W.pat,short:W.short},92)}</div><div class="fd-cname"><small>Founded ${S.year} · ${esc(t.n)}</small><b>${esc(W.name)}</b><small>${DIVN[S.L.length-1]} · the ${S.L.length}th tier</small></div></section>
+      <div class="fd-row2"><label>Club name<span class="fd-inp"><input id="fd_name" value="${esc(W.name)}" maxlength="28"><button data-a="fd" data-x="suffix" aria-label="Another name">↻</button></span></label><label class="fd-shortl">Short<input id="fd_short" value="${esc(W.short)}" maxlength="3"></label></div>
+      <div class="fd-kit"><div class="pal">${PALETTE.map(c=>`<i style="background:${c}" class="${W.col[0]===c?'on':''}" data-a="fd" data-x="c0" data-y="${c}" title="Home colour"></i>`).join('')}</div><div class="pal">${PALETTE.map(c=>`<i style="background:${c}" class="${W.col[1]===c?'on':''}" data-a="fd" data-x="c1" data-y="${c}" title="Second colour"></i>`).join('')}</div>${fdSeg('pat',PATTERNS.map(p=>[p,p]),W.pat)}</div>
+      <h3 class="fd-h">Hometown</h3><div class="fd-list">${W.offer.map(i=>{ const x=S.towns[i], cs=townClubs(i), cm=Math.round((townCommercial(x)-1)*100); return `<button class="fd-opt ${W.town===i?'on':''}" data-a="fd" data-x="town" data-y="${i}"><span class="fd-optm"><b>${esc(x.n)}</b><small>${townClass(x)} · ${townResidents(x).toLocaleString('en-GB')} people · economy ${townEconLabel(x).toLowerCase()}</small><small class="${cs.length?'fd-warn':'fd-gold'}">${cs.length?'Shares supporters with '+cs.map(c=>esc(c.name)+' ('+DIVN[c.div]+')').join(', '):'No senior club yet — every supporter is up for grabs'}</small></span><span class="fd-num"><b>${cm>=0?'+':''}${cm}%</b><small>sponsors</small></span></button>`; }).join('')}</div>
+      <p class="fd-note">Size and prosperity are where a town is today, not where it must stay. Towns grow and decline over the decades.</p>`;
+  }
+  if(st===3){
+    const cap=fdCapital(fdCfg()), pv=fdPreview(), bg=BACKGROUNDS[W.bg], out=fdOutlook(cap,pv);
+    const parts=cap.parts.map(x=>S.P[x.id]);
+    const cols=['#8fae86','#c7a86a','#7f9bb3'];
+    h+=`<section class="fd-own"><div class="fd-ownbar"><b style="width:${cap.shares.owner}%;background:var(--hi)"></b>${cap.parts.map((x,i)=>`<b style="width:${cap.shares[x.id]}%;background:${cols[i]}"></b>`).join('')}</div>
+      <div class="fd-ownl"><span><i style="background:var(--hi)"></i>${esc(W.fn+' '+W.ln)} <b>${cap.shares.owner}%</b></span>${parts.map((p,i)=>`<span><i style="background:${cols[i]}"></i>${esc(pname(p))} <b>${cap.shares[p.id]}%</b></span>`).join('')}</div></section>
+      <h3 class="fd-h">Your stake <small>${money(bg.w)} fortune</small></h3>${fdSeg('invest',FD_INVEST.filter(a=>a<=bg.w*0.5).map(a=>[a,money(a),Math.round(a/bg.w*100)+'% of fortune']),W.invest)}
+      <h3 class="fd-h">Partners</h3>${fdSeg('partners',[[0,'Alone','100% yours'],[1,'One partner',''],[2,'Two partners','']],W.partners)}
+      ${parts.length?`<div class="fd-list">${parts.map((p,i)=>`<div class="fd-opt fd-static"><span class="fd-pf">${face(p,40)}</span><span class="fd-optm"><b>${esc(pname(p))} <small>${age(p)}</small></b><small>${AMBN[p.amb]}-minded · ${p.traits.join(', ')}</small><small class="fd-gold">${{profit:'Expects the club to pay its way — and dividends one day.',glory:'Will push you to spend for success.',community:'Will resist anything that prices out the town.',control:'Wants influence. Watch their stake.'}[p.amb]}</small></span><span class="fd-num"><b>${money(cap.parts[i].amt)}</b><small>${cap.shares[p.id]}%</small></span></div>`).join('')}</div>`:`<p class="fd-note">Sole owner: no partners to answer to — and no partner money either.</p>`}
+      <h3 class="fd-h">Owner loan <small>repayable · no shares</small></h3>${fdSeg('loan',FD_LOAN.filter(a=>a<=cap.wealthLeft+cap.loan).map(a=>[a,a?money(a):'None','']),W.loan)}
+      <div class="fd-ledger"><span>Your equity</span><b>${money(cap.own)}</b><span>Partners' equity</span><b>${money(cap.pt)}</b><span>Owner loan</span><b>${money(cap.loan)}</b><span>Registration, kit &amp; pitch lease</span><b class="neg">−${money(cap.setup)}</b><span class="tot">Opening club cash</span><b class="tot">${money(cap.cash)}</b><span>Your remaining fortune</span><b>${money(cap.wealthLeft)}</b></div>
+      <h3 class="fd-h">First appointments</h3>${FD_CORE.map(r=>fdCands(r,false)).join('')}
+      <button class="fd-more" data-a="fd" data-x="more">${W.more?'▾':'▸'} Further posts <small>${FD_LATER.filter(r=>W.picks[r]).length?FD_LATER.filter(r=>W.picks[r]).map(r=>ROLEN[r]).join(', '):'not yet established — run from the chairman\'s office'}</small></button>${W.more?FD_LATER.map(r=>fdCands(r,true)).join(''):''}
+      <h3 class="fd-h">First-season outlook</h3>${pv.err?`<p class="fd-warn">Forecast unavailable: ${esc(pv.err)}</p>`:`<div class="fd-out ${out[0]}"><div class="fd-outk"><span>Income / wk</span><b>${money(pv.inc)}</b><span>Player wages</span><b>−${money(pv.pw)}</b><span>Staff</span><b>−${money(pv.sw)}</b><span>Ground &amp; running costs</span><b>−${money(pv.other)}</b><span class="tot">Net / wk</span><b class="tot ${pv.net<0?'neg':''}">${pv.net<0?'−':'+'}${money(Math.abs(pv.net))}</b></div><p><b>${out[1]}.</b> ${pv.net<0?'Cash lasts about '+Math.round(pv.runway)+' weeks at this rate.':'Day-to-day the club pays its way; investment in players and facilities must come from the cash.'} Forecast from the actual opening state — results, crowds and sponsors will move it.</p></div>`}`;
+  }
+  h+=`</div><div class="fd-nav">${st>1?`<button class="fd-back" data-a="fd" data-x="go" data-y="${st-1}">‹ Back</button>`:`<button class="fd-back" data-a="fd" data-x="quick" title="Found with these defaults">Quick start ▶</button>`}<button class="fd-go" data-a="fd" data-x="${st===3?'found':'go'}" data-y="${st+1}">${st===3?'Sign the founding agreement':'Next: '+['','The club','The agreement'][st]+' ›'}</button></div></div>`;
+  openModal(h,'wzm fdm');
+};
+function fdCands(r,opt){
+  const ids=S.setupCands[r]; const cur=W.picks[r];
+  return `<div class="fd-role"><b>${ROLEN[r]}</b><div class="fd-cands">${opt?`<button class="fd-cand ${!cur?'on':''}" data-a="fd" data-x="pick" data-y="${r}|"><span class="fd-optm"><b>Not yet</b><small>Chairman's office covers it at a basic level</small></span></button>`:''}${ids.map(id=>{ const p=S.P[id]; return `<button class="fd-cand ${cur===id?'on':''}" data-a="fd" data-x="pick" data-y="${r}|${id}">${face(p,36)}<span class="fd-optm"><b>${esc(pname(p))}</b><small>Skill ${p.skill} · ${money(p.wage)}/wk · ${age(p)}</small><small>${MANDATES[r][PHIL[r].key].opts[p.phil]}${r==='manager'?' · '+p.form:''}</small></span></button>`; }).join('')}</div></div>`;
+}
+function fdRead(){ for(const k of ['fn','ln','name','short']){ const el=document.getElementById('fd_'+k); if(el) W[k]=el.value.trim()||W[k]; } W.short=(W.short||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3)||fdShort(S.towns[W.town].n); }
+wizardAct=function(d){
+  if(!W) return; fdRead(); W.taps++;
+  const k=d.x, y=d.y;
+  if(k==='face') W.face=ri(1,1e9);
+  if(k==='rand'){ W.sex=chance(0.5)?'m':'f'; W.fn=pick(W.sex==='m'?MFN:FFN); W.ln=pick(SUR); W.face=ri(1,1e9); W.traits=randTraits(2); W.age=ri(34,52); }
+  if(k==='traits') W.traits=randTraits(2);
+  if(k==='sex'){ if(W.sex!==y){ W.sex=y; W.fn=pick(y==='m'?MFN:FFN); } }
+  if(k==='age') W.age=clamp(W.age+(+y),28,58);
+  if(k==='bg'){ W.bg=y; const bw=BACKGROUNDS[y].w; if(W.invest>bw*0.5) W.invest=FD_INVEST.filter(a=>a<=bw*0.5).pop(); }
+  if(k==='town'){ W.town=+y; W.name=S.towns[W.town].n+' '+W.suffix; W.short=fdShort(S.towns[W.town].n); }
+  if(k==='suffix'){ const opts=SUFFIX.filter(s=>s!==W.suffix); W.suffix=pick(opts); W.name=S.towns[W.town].n+' '+W.suffix; }
+  if(k==='pat') W.pat=y;
+  if(k==='c0'){ W.col[0]=y; if(W.col[1]===y) W.col[1]=y==='#ffffff'?'#111111':'#ffffff'; }
+  if(k==='c1'&&y!==W.col[0]) W.col[1]=y;
+  if(k==='invest') W.invest=+y; if(k==='partners') W.partners=+y; if(k==='loan') W.loan=+y;
+  if(k==='more') W.more=!W.more;
+  if(k==='pick'){ const [r,id]=y.split('|'); W.picks[r]=id||null; }
+  if(k==='go') W.step=clamp(+y,1,3);
+  if(k==='quick'||k==='found'){ beginGame(); return; }
+  showWizard();
+};
+ACT.fd=d=>wizardAct(d);
+beginGame=function(){
+  const cfg=fdCfg(), pv=W.prev&&W.prev.key===JSON.stringify(cfg)?W.prev:null;
+  const c=fdCommit(cfg), m=S.my, o=owner(), town=S.towns[c.town];
+  if(pv&&!pv.err&&pv.cash!==m.cash) console.warn('Founding preview did not reconcile',pv.cash,m.cash);
+  m.flags.fdStats={secs:Math.round((Date.now()-W.t0)/1000),taps:W.taps};
+  const cf=m.board.map(id=>S.P[id]).filter(Boolean), f=m.founding;
+  const shareTxt=cf.length?'You hold '+myShare()+'% of the shares; '+cf.map(p=>pname(p)+' '+m.shares[p.id]+'%').join(' and ')+'.':'You own the club outright — every decision, and every bill, is yours.';
+  const later=(m.dormant||[]).map(r=>ROLEN[r]);
+  const body=(cf.length?'Well, '+o.fn+', it is done.':'It is done, '+o.fn+'.')+' '+c.name+' exist, and we start in '+DIVN[c.div]+' — the bottom of the '+S.L.length+'-tier pyramid. '+shareTxt+
+    '\n\nThe bank: '+money(f.own)+' from you'+(f.parts.length?', '+money(sum(f.parts,p=>p.amt))+' from your partners':'')+(f.loan?', a '+money(f.loan)+' owner loan':'')+', less '+money(f.setup)+' for registration, kit and the pitch lease: '+money(m.cash)+' in the account. '+money(projectedWeekly())+' a week is the honest forecast.'+
+    '\n\n'+pname(staff('manager'))+' picks the team; '+pname(staff('dof'))+' looks after the squad.'+(later.length?' '+later.join(', ')+(later.length>1?' do':' does')+' not exist yet — the chairman\'s office handles them at a basic level until you decide the club can afford proper appointments.':'')+' The summer transfer window runs until week 5.';
+  pushInbox({id:uid('m'),kind:'info',from:cf[0]?cf[0].id:null,title:'Founding day',body,t:S.t,y:S.year,w:S.week,read:false,done:true,pri:3});
+  queueEvent('foundingPledge',{});
+  const sp=S.P[o.spouse]; if(sp){ const mv=(sp.mem||[]).find(x=>/family/.test(x.t)); if(mv&&mv.v<0) pushInbox({id:uid('m'),kind:'info',from:sp.id,title:'About the money',body:'"'+money(f.own+f.loan)+', '+o.fn+'. I hope you know what you are doing." '+pname(sp)+' is not convinced the family can afford this.',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:2}); }
+  wire(5,'NEW CLUB FOR '+town.n.toUpperCase(),pname(o)+' launches '+c.name+(cf.length?' with '+cf.map(pname).join(' and '):'')+'. The club takes the place of '+f.folded+', who folded over the summer.');
+  const rv=S.C[c.rival]; if(rv) wire(2,rv.name+' unimpressed',pname(S.P[rv.own])+' shrugs off the newcomers.');
+  makeNewspaper();
+  W=null; closeModal(); UI.tab='office'; render(); autosave();
+  showPaper(0);
+};
+
+/* ---------- wiring into the season and saves ---------- */
+(function(){
+  const _se=seasonEnd; seasonEnd=function(){ const r=_se.apply(this,arguments); try{ settlementYear(); pledgeCheck(); professionaliseCheck(); }catch(e){ console.error(e); } return r; };
+  const _mg=migrate; migrate=function(){ _mg(); townsInit(); if(S.my&&S.my.dormant) S.my.dormant=S.my.dormant.filter(r=>!staff(r)); };
+  const _sr=sponsorRenewal; sponsorRenewal=function(){ const t=S.towns[myClub().town], f=t&&t.eco?townCommercial(t):1, m=S.my.mods; m.sponMult=(m.sponMult||1)*f; try{ return _sr.apply(this,arguments); } finally{ m.sponMult/=f; } };
+})();
+
 </script>
 </body>
 </html>

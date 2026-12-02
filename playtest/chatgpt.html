@@ -8473,7 +8473,41 @@ function ux15Resolve(a){const m=S.my,p=S.P[a.actors[0]];if(!initiativeLive(a))re
  const resolve=initiativeResolve;initiativeResolve=function(a){return ['capital','motion','prepare'].includes(a.kind)?ux15Resolve(a):resolve(a);};
  const stance=voteStance;voteStance=function(p,i){const v=stance(p,i);if(i.kind!=='shares'||i.act!=='issue'||!i.ctx)return v;const key=ux15Motion(i.ctx),q=(S.my.motionSupport||[]).filter(x=>x.pid===p.id&&x.motion===key&&x.chair===S.my.owner&&x.until>S.t&&S.my.opps.some(o=>o.id===x.offerId&&ux15Offer(o)&&ux15Motion(o.ctx)===key)).sort((a,b)=>b.shift-a.shift)[0];if(q){v.s+=q.shift;v.yes=v.s>=0;v.why+=' · discussed this motion';}return v;};
  const tick=oppsTick;oppsTick=function(){const r=tick();S.my.motionSupport=(S.my.motionSupport||[]).filter(x=>x.until>S.t&&x.chair===S.my.owner&&S.my.opps.some(o=>o.id===x.offerId&&ux15Offer(o)&&ux15Motion(o.ctx)===x.motion));return r;};
- const execute=execVote;execVote=function(v){if(v.act==='issue'){const o=S.my.opps.find(x=>ux15Offer(x)&&ux15Motion(x.ctx)===ux15Motion(v.ctx));if(!o||S.P[v.ctx.pid].wealth<v.ctx.price)return false;}return execute(v);};
+ const execute=execVote;execVote=function(v){if(v.act==='issue'){const o=S.my.opps.find(x=>ux15Offer(x)&&ux15Motion(x.ctx)===ux15Motion(v.ctx));if(!o||S.P[v.ctx.pid].wealth<v.ctx.price)return false;const p=S.P[v.ctx.pid],price=v.ctx.price;const ok=execute(v);if(ok)p.wealth-=price;return ok;}return execute(v);};
+})();
+
+/* UX15 B — family development and explicit strategy alignment. No new weekly engine. */
+Object.assign(INIT_APPROACH,{
+ familyMentoring:{n:'Mentor their chosen career',wk:8,skill:'cha',risk:'Low',d:'Share experience in their own field. They retain their ambitions and career.',only:true,ruling:true},
+ familyEducation:{n:'Fund professional education',wk:10,skill:'biz',risk:'Moderate',d:'Pay for training from personal wealth only if the relative accepts.',only:true,ruling:true},
+ successionTalk:{n:'Prepare the successor',wk:6,skill:'cha',risk:'Moderate',d:'Discuss responsibility and develop relevant skills without transferring shares or office.',only:true,ruling:true},
+ alignStrategy:{n:'Agree a development budget',wk:4,skill:'biz',risk:'Moderate',d:'Reallocate future departmental spending authority, not committed funds.',only:true,ruling:true}
+});
+const UX15_ALLOC={academy:{manager:15,dof:20,youth:35,medical:10,commercial:5,finance:5,ops:5,community:5,ceo:0},trading:{manager:15,dof:35,youth:25,medical:10,commercial:5,finance:5,ops:5,community:0,ceo:0},community:{manager:10,dof:10,youth:20,medical:5,commercial:20,finance:5,ops:10,community:20,ceo:0},promotion:{manager:35,dof:25,youth:10,medical:15,commercial:5,finance:5,ops:5,community:0,ceo:0},balanced:{...GOV_WEIGHTS}};
+function ux15FamilyCost(p){return Math.round(1000+skillFor(p)*250);}
+function ux15FamilyEligible(p){return !!(p?.alive&&p.fam==='dyn'&&p.id!==S.my.owner&&!p.defected&&p.sk&&age(p)>=18&&age(p)<65&&CAREER_SKILL[p.career]&&p.sk[CAREER_SKILL[p.career]]<19&&opinion(p)>-20&&!Object.values(S.my.staff).includes(p.id));}
+function ux15BOptions(){const m=S.my,cd=initiativeState().cooldowns,rows=[],busy=k=>(cd[k]||0)>S.t||m.agenda.some(a=>a.key===k);
+ for(const id of activeDynastyIds()){const p=S.P[id],key='familydev:'+id;if(!ux15FamilyEligible(p)||busy(key))continue;rows.push({key,kind:'familydev',scope:'family',actors:[id],dept:null,career:p.career,title:'Support '+p.fn+'’s career',why:pname(p)+' is pursuing '+CAREERN[p.career].toLowerCase()+'. '+SKILLN[CAREER_SKILL[p.career]]+' '+Math.floor(p.sk[CAREER_SKILL[p.career]])+'/20. Training would cost '+money(ux15FamilyCost(p))+' from your personal fortune.',severity:43});}
+ const h=currentHeir();if(h?.alive&&h.sk&&age(h)>=18&&h.id!==m.owner&&h.id!==owner().spouse&&!busy('succession:'+h.id))rows.push({key:'succession:'+h.id,kind:'successionPrep',scope:'family',actors:[h.id],dept:null,title:'Prepare '+h.fn+' for succession',why:'Discuss the responsibilities of ownership with the current heir. Their own ambitions and willingness matter.',severity:46});
+ const g=m.growthDirection||'balanced',w=UX15_ALLOC[g],fin=staff('finance'),key='align:'+g;if(fin&&w&&!busy(key)&&Object.keys(w).some(k=>governanceWeights()[k]!==w[k]))rows.push({key,kind:'strategyAlign',scope:'ownership',actors:[fin.id],dept:'finance',direction:g,title:'Align resources with '+growthDirection().n.toLowerCase(),why:'Agree a departmental allocation for future projects. No extra budget or spending is authorised.',severity:49});
+ return rows;
+}
+function ux15BResolve(a){if(!initiativeLive(a))return initiativeFinish(a,'lapsed','The person or strategy has changed.');const m=S.my,p=S.P[a.actors[0]],ap=a.approach;
+ let odds=initiativeProspects(a);if(a.kind==='successionPrep')odds=clamp(odds+(p.goal==='chair'?.15:p.goal==='love'?-.15:0),.08,.95);
+ if(rnd()>=odds){addMem(p,1,'We discussed our future',true);return initiativeFinish(a,'failed','No agreement was reached. No money or authority changed hands.');}
+ let reason;
+ if(a.kind==='familydev'){const k=CAREER_SKILL[p.career],cost=ux15FamilyCost(p);if(ap==='familyEducation'&&m.wealth<cost)return initiativeFinish(a,'failed','Personal funds are insufficient.');if(ap==='familyEducation')wealth(-cost);const before=p.sk[k];p.sk[k]=clamp(before+(ap==='familyEducation'?2:1),0,20);addMem(p,ap==='familyEducation'?5:3,'Supported my chosen career',true);reason=pname(p)+' accepted support in '+CAREERN[p.career].toLowerCase()+': '+SKILLN[k]+' '+before+' → '+p.sk[k]+(ap==='familyEducation'?' at a personal cost of '+money(cost):'')+'. Their career and ambitions remain their own.';careerNews(p,reason);}
+ else if(a.kind==='successionPrep'){const k=Object.keys(owner().sk).sort((a,b)=>owner().sk[b]-owner().sk[a])[0];p.sk[k]=clamp(p.sk[k]+1,0,20);addMem(p,5,'Discussed the responsibilities of succession',true);reason=pname(p)+' agreed to prepare for possible succession. '+SKILLN[k]+' improved; inheritance law, shares and current office remain unchanged.';careerNews(p,reason);}
+ else {const w=UX15_ALLOC[a.direction];m.governanceWeights={...w};if(m.deptFunds?.year===S.year)m.deptFunds.weights={...w};reason='Future project allocations now follow '+growthDirection().n.toLowerCase()+'. Existing commitments and total budget are unchanged.';ux12Log(reason);const cs=narrCase({key:'ownership:strategy',dom:'institution',actors:a.actors});narrHistory(cs,{title:a.title,result:reason,evidence:reason,visibility:'club',source:m.owner});}
+ return initiativeFinish(a,'success',reason);
+}
+(function(){
+ const opts=initiativeOptions;initiativeOptions=function(){return opts().concat(ux15BOptions()).sort((a,b)=>b.severity-a.severity||a.key.localeCompare(b.key));};
+ const approaches=ux12Approaches;ux12Approaches=function(o){if(o.kind==='familydev')return ['familyMentoring','familyEducation'].filter(k=>k!=='familyEducation'||S.my.wealth>=ux15FamilyCost(S.P[o.actors[0]]));if(o.kind==='successionPrep')return ['successionTalk'];if(o.kind==='strategyAlign')return ['alignStrategy'];return approaches(o);};
+ const live=initiativeLive;initiativeLive=function(a){if(!['familydev','successionPrep','strategyAlign'].includes(a.kind))return live(a);if(a.chair!==S.my.owner||!S.P[a.actors[0]]?.alive)return false;const p=S.P[a.actors[0]];if(a.kind==='familydev')return ux15FamilyEligible(p)&&p.career===a.career;if(a.kind==='successionPrep')return currentHeir()?.id===p.id&&age(p)>=18&&p.id!==owner().spouse;return staff('finance')?.id===p.id&&(S.my.growthDirection||'balanced')===a.direction;};
+ const resolve=initiativeResolve;initiativeResolve=function(a){return ['familydev','successionPrep','strategyAlign'].includes(a.kind)?ux15BResolve(a):resolve(a);};
+ const family=vFamily;vFamily=function(){const rows=ux15BOptions().filter(o=>o.scope==='family');return (rows.length?sec('FAMILY DEVELOPMENT',rows.map(o=>'<div class="row">'+face(S.P[o.actors[0]],30)+'<div class="grow"><b>'+esc(o.title)+'</b><div class="small dim">'+esc(o.why)+'</div></div><button class="btn xs" data-a="initiativeSelect" data-x="'+esc(o.key)+'">Discuss</button></div>').join('')):'')+family();};
+ const panel=growthDirectionPanel;growthDirectionPanel=function(){const o=ux15BOptions().find(x=>x.kind==='strategyAlign');return panel()+(o?dpPanel('Strategy in practice','<div class="small">'+esc(o.why)+'</div><button class="btn sm" data-a="initiativeSelect" data-x="'+esc(o.key)+'">Discuss allocation</button>'):'');};
 })();
 
 </script>

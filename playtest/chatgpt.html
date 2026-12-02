@@ -2020,7 +2020,7 @@ function payDividend(amt){
 
 /* ================= BOARD VOTE EXECUTION ================= */
 function execVote(v){
-  const my=S.my; const issue={kind:v.kind,need:v.need,cost:v.cost,community:v.community,forced:v.forced||[],favs:v.favs||[]};
+  const my=S.my; const issue={kind:v.kind,need:v.need,cost:v.cost,community:v.community,forced:v.forced||[],favs:v.favs||[],act:v.act,ctx:v.ctx};
   for(const id of issue.favs) useFav(id);
   const r=boardVote(issue);
   for(const vo of r.voters){ const p=S.P[vo.id]; if(p&&vo.id!==my.owner&&!vo.yes&&r.pass) addMem(p,-3,'Overruled in the boardroom'); }
@@ -2545,7 +2545,7 @@ function agendaPicker(){
 /* ---------- votes ---------- */
 function openVote(v){
   UI.vote=v; v.forced=v.forced||[];
-  v.favs=v.favs||[]; const r=boardVote({kind:v.kind,need:v.need,cost:v.cost,community:v.community,forced:v.forced,favs:v.favs});
+  v.favs=v.favs||[]; const r=boardVote({kind:v.kind,need:v.need,cost:v.cost,community:v.community,forced:v.forced,favs:v.favs,act:v.act,ctx:v.ctx});
   const my=S.my;
   let h=mhead('BOARD VOTE',esc(v.title));
   h+=`<div class="mbody"><div class="big ${r.pass?'good':'bad'}">${Math.round(r.yes)}% for · needs ${v.need===0.75?'75%':'over 50%'}</div><div class="shbar">${r.voters.map(x=>`<b style="width:${x.sh}%;background:${x.yes?'#4cd964':'#ff5a5a'}"></b>`).join('')}</div>${r.voters.map(x=>{ const p=S.P[x.id]; return `<div class="row">${face(p,30)}<div class="grow"><b>${esc(pname(p))}</b> <span class="dim small">${x.sh.toFixed(1)}%</span><div class="small">${x.yes?'<b class="good">FOR</b>':'<b class="bad">AGAINST</b>'} · ${esc(x.why)}</div></div>${!x.yes&&(my.fav[x.id]||0)>0?`<button class="btn xs" data-a="voteFav" data-x="${x.id}">Call in favour</button>`:''}${!x.yes&&my.hooks.includes(x.id)?`<button class="btn xs" data-a="voteHook" data-x="${x.id}">Use leverage</button>`:''}</div>`; }).join('')}<p class="dim small">Directors vote by their ambition and their opinion of you. Win them over beforehand, or use leverage.</p></div><div class="mfoot"><button class="btn ghost" data-a="close">Withdraw</button><button class="btn" data-a="voteCall">Call the vote</button></div>`;
@@ -8083,7 +8083,7 @@ function ux13FamilyOpp(a){
 function ux13Schools(a){
  const m=S.my,o=m.org,ok=rnd()<clamp(initiativeProspects(a),.15,.9);if(!ok)return initiativeFinish(a,'failed','The schools were not persuaded this time.');
  let reason;if(a.approach==='coalition'){o.links.schools=clamp(o.links.schools+8,0,100);o.links.grass=clamp(o.links.grass+6,0,100);council(3);reason='With the council behind it, a schools and grassroots partnership was agreed.';}
- else{o.links.schools=clamp(o.links.schools+12,0,100);const t=m.man.commercial.tix;if(t!=='premium')commitmentCreate({key:'schools:'+S.year,scope:'supporters',kind:'owner',rule:'policy',dept:'commercial',policy:'tix',expected:t,actors:a.actors.slice(0,1),depts:['commercial','community'].filter(r=>m.man[r]||staff(r)),title:'Keep football affordable for local families',due:S.t+26,terms:'Keep ticket pricing at its current level for twenty-six weeks.'});reason='Local schools join the club’s programme. A personal promise on ticket prices sealed it.';}
+ else{o.links.schools=clamp(o.links.schools+12,0,100);const t=m.man.commercial.tix;const pledge=t!=='premium'&&commitmentCreate({key:'schools:'+S.year,scope:'supporters',kind:'owner',rule:'policy',dept:'commercial',policy:'tix',expected:t,actors:a.actors.slice(0,1),depts:['commercial','community'].filter(r=>m.man[r]||staff(r)),title:'Keep football affordable for local families',due:S.t+26,terms:'Keep ticket pricing at its current level for twenty-six weeks.'});reason='Local schools join the club’s programme.'+(pledge?' A personal promise on ticket prices sealed it.':' No new ticket-price promise was recorded.');}
  const y=staff('youth');if(y)addMem(y,3,'A stronger schools pipeline');ux12Log(reason);return initiativeFinish(a,'success',reason);
 }
 /* CEO coordination: a capable CEO settles open conflicts within their management style; a weak one escalates or errs. */
@@ -8433,6 +8433,47 @@ function ibReader(m){
   if(wide()){const l=$('#modal .ib-list');if(l)l.scrollTop=UI.ibScroll||0;}
   autosave();
  };
+})();
+
+/* UX15 A — Proactive ownership and motion-specific persuasion. Existing agenda, opportunity and voting state are authoritative. */
+Object.assign(INIT_APPROACH,{
+ capitalMinority:{n:'Protect control',wk:6,skill:'biz',risk:'Moderate',d:'Seek a smaller equity investment; less dilution, less capital.',only:true,ruling:true},
+ capitalGrowth:{n:'Raise growth capital',wk:8,skill:'biz',risk:'High',d:'Seek a larger equity investment; more funds but greater loss of control.',only:true,ruling:true},
+ motionCase:{n:'Make the financial case',wk:3,skill:'biz',risk:'Moderate',d:'Discuss the exact proposal and its commercial merits. Support is temporary and specific to the terms.',only:true,ruling:true},
+ motionDialogue:{n:'Listen and negotiate',wk:5,skill:'cha',risk:'Moderate',d:'Address the shareholder’s concerns without promising a guaranteed return or surrendering authority.',only:true,ruling:true},
+ prepareProject:{n:'Commission a development proposal',wk:3,skill:'foot',risk:'Low',d:'Work with the department head. If the project remains eligible, request formal approval; no automatic spending.',only:true,ruling:true}
+});
+function ux15Motion(c){return 'shares:'+c.pid+':'+c.pct+':'+c.price;}
+function ux15Support(){return S.my.motionSupport||(S.my.motionSupport=[]);}
+function ux15Offer(o){return o?.k==='investor'&&o.exp>S.t&&S.P[o.ctx.pid]?.alive&&!S.my.shares[o.ctx.pid]&&Number.isFinite(o.ctx.price)&&o.ctx.price>0&&o.ctx.pct>0&&o.ctx.pct<100;}
+function ux15Available(){const m=S.my,cd=initiativeState().cooldowns,rows=[],busy=k=>(cd[k]||0)>S.t||m.agenda.some(a=>a.key===k);
+ if(!m.opps.some(ux15Offer)&&!m.agenda.some(a=>a.kind==='capital'||a.k==='investor')&&!busy('capital:strategy')&&!m.admin){
+  const candidates=m.town.investors.map(id=>S.P[id]).filter(p=>p?.alive&&!m.shares[p.id]&&p.wealth>0).sort((a,b)=>opinion(b)-opinion(a)||a.id.localeCompare(b.id));
+  if(candidates.length){const p=candidates[0];rows.push({key:'capital:strategy',kind:'capital',scope:'ownership',actors:[p.id],dept:null,title:'Seek strategic investment',why:'Approach '+pname(p)+' about funding the '+growthDirection().n.toLowerCase()+' strategy. Equity investment requires a separate 75% shareholder vote.',severity:52});}
+ }
+ for(const o of m.opps.filter(ux15Offer)){const c=o.ctx,issue={kind:'shares',need:.75,act:'issue',ctx:c},v=boardVote(issue);if(v.pass)continue;
+  for(const x of v.voters.filter(x=>!x.yes&&x.id!==m.owner&&S.P[x.id]?.alive)){const key='motion:'+o.id+':'+x.id;if(busy(key))continue;rows.push({key,kind:'motion',scope:'ownership',actors:[x.id],offerId:o.id,motion:ux15Motion(c),dept:null,title:'Discuss investment with '+S.P[x.id].fn,why:pname(S.P[x.id])+' controls '+x.sh.toFixed(1)+'% and currently opposes the '+c.pct+'% share issue. Offer expires in '+(o.exp-S.t)+' weeks; '+x.why+'.',severity:64});}
+ }
+ for(const r of roles()){const head=staff(r);if(!head||r==='ceo')continue;const q=growthPortfolio(r),p=q.rows.find(x=>growthProposalEligible(r,x.k));if(!p)continue;const key='prepare:'+r+':'+p.k;if(busy(key))continue;rows.push({key,kind:'prepare',scope:'ownership',actors:[head.id],dept:r,project:p.k,title:'Develop '+p.n.toLowerCase(),why:'Work with '+pname(head)+' on '+money(p.cost)+' of investment. Formal funding and capacity checks still apply.',severity:38});}
+ return rows;
+}
+function ux15Resolve(a){const m=S.my,p=S.P[a.actors[0]];if(!initiativeLive(a))return initiativeFinish(a,'lapsed','The original opportunity or participants changed.');
+ const chanceNow=initiativeProspects(a),ok=rnd()<clamp(chanceNow*.55+a.progress/Math.max(1,a.elapsed)*.45,.08,.95);
+ if(!ok)return initiativeFinish(a,'failed',a.kind==='capital'?'No acceptable equity terms were agreed.':a.kind==='motion'?'The shareholder remains unconvinced.':'The department could not agree a viable proposal.');
+ let reason;
+ if(a.kind==='capital'){if(m.opps.some(ux15Offer))return initiativeFinish(a,'lapsed','Another investment offer is already open.');const pct=a.approach==='capitalMinority'?10:20,price=Math.min(Math.floor(p.wealth/1000)*1000,Math.round(clubValue()*pct/100*rf(1.05,1.25)/1000)*1000);if(price<=0)return initiativeFinish(a,'failed','The investor cannot fund the offer.');addOpp('investor',{pid:p.id,pct,price});reason=pname(p)+' offered '+money(price)+' for '+pct+'% of newly issued shares. No money or shares change hands until the board approves.';}
+ else if(a.kind==='motion'){const o=m.opps.find(x=>x.id===a.offerId);const st=voteStance(p,{kind:'shares',act:'issue',ctx:o.ctx});const shift=a.approach==='motionCase'?(p.amb==='profit'?18:10):(p.amb==='control'?10:16);ux15Support().push({pid:p.id,motion:a.motion,offerId:o.id,chair:m.owner,until:o.exp,shift});reason=pname(p)+' has reconsidered the exact share issue. '+(st.s+shift>=0?'They are currently inclined to support it.':'They still oppose it despite the discussion.')+' Support expires with the offer; no vote has been cast.';}
+ else {if(!growthProposal(a.dept,a.project))return initiativeFinish(a,'failed','The project is no longer eligible within budget and capacity. No money spent.');reason='The department submitted a formal proposal. Review it in the Chairman’s Office; no money has been spent.';}
+ const cs=narrCase({key:'ownership:'+a.key,dom:'institution',actors:a.actors.slice()});narrHistory(cs,{title:a.title,choice:INIT_APPROACH[a.approach].n,result:reason,evidence:reason,visibility:'club',source:m.owner});return initiativeFinish(a,'success',reason);
+}
+(function(){
+ const opts=initiativeOptions;initiativeOptions=function(){return opts().concat(ux15Available()).sort((a,b)=>b.severity-a.severity||a.key.localeCompare(b.key));};
+ const approaches=ux12Approaches;ux12Approaches=function(o){if(o.kind==='capital')return ['capitalMinority','capitalGrowth'];if(o.kind==='motion')return ['motionCase','motionDialogue'].filter(k=>S.my.opps.find(x=>x.id===o.offerId)?.exp-S.t>INIT_APPROACH[k].wk);if(o.kind==='prepare')return ['prepareProject'];return approaches(o);};
+ const live=initiativeLive;initiativeLive=function(a){if(!['capital','motion','prepare'].includes(a.kind))return live(a);if(a.chair!==S.my.owner||!a.actors.every(id=>S.P[id]?.alive))return false;if(a.kind==='capital')return !S.my.admin&&!S.my.shares[a.actors[0]]&&S.P[a.actors[0]].wealth>0;if(a.kind==='prepare')return staff(a.dept)?.id===a.actors[0]&&growthProposalEligible(a.dept,a.project);const o=S.my.opps.find(x=>x.id===a.offerId);return ux15Offer(o)&&ux15Motion(o.ctx)===a.motion&&S.my.shares[a.actors[0]]>0;};
+ const resolve=initiativeResolve;initiativeResolve=function(a){return ['capital','motion','prepare'].includes(a.kind)?ux15Resolve(a):resolve(a);};
+ const stance=voteStance;voteStance=function(p,i){const v=stance(p,i);if(i.kind!=='shares'||i.act!=='issue'||!i.ctx)return v;const key=ux15Motion(i.ctx),q=(S.my.motionSupport||[]).filter(x=>x.pid===p.id&&x.motion===key&&x.chair===S.my.owner&&x.until>S.t&&S.my.opps.some(o=>o.id===x.offerId&&ux15Offer(o)&&ux15Motion(o.ctx)===key)).sort((a,b)=>b.shift-a.shift)[0];if(q){v.s+=q.shift;v.yes=v.s>=0;v.why+=' · discussed this motion';}return v;};
+ const tick=oppsTick;oppsTick=function(){const r=tick();S.my.motionSupport=(S.my.motionSupport||[]).filter(x=>x.until>S.t&&x.chair===S.my.owner&&S.my.opps.some(o=>o.id===x.offerId&&ux15Offer(o)&&ux15Motion(o.ctx)===x.motion));return r;};
+ const execute=execVote;execVote=function(v){if(v.act==='issue'){const o=S.my.opps.find(x=>ux15Offer(x)&&ux15Motion(x.ctx)===ux15Motion(v.ctx));if(!o||S.P[v.ctx.pid].wealth<v.ctx.price)return false;}return execute(v);};
 })();
 
 </script>

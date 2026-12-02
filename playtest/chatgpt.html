@@ -7586,6 +7586,48 @@ function ux10DeskSnapshot(k){const c=myClub(),m=S.my,p=staff(k);if(!p)return nul
  const old=intrigueVotingShift;intrigueVotingShift=function(p,issue){const base=old(p,issue);if(!base||!S.my.lw)return base;const allies=intrigueRecords().filter(q=>q.status==='active'&&q.kind==='board'&&q.actors.includes(p.id)).flatMap(q=>q.actors.filter(id=>id!==p.id&&lwTag(id,p.id)==='ally'&&lwV(id,p.id)>=20));if(!allies.length)return base;return {...base,shift:clamp(base.shift+Math.sign(base.shift)*Math.min(3,new Set(allies).size),-18,18),why:base.why+' · allied directors'};};
 })();
 
+
+/* UX 11A — Football Intelligence: evidence-led match correspondence */
+function footballDispatch(m){
+ const c=myClub(),my=S.my,side=m.h===c.id?'h':'a',opp=S.C[side==='h'?m.a:m.h];
+ if(!opp||!m.lineups?.[side])return;
+ const f=my.footballOffice||(my.footballOffice={last:-1,players:{},results:[]});
+ if(f.last===S.t)return;f.last=S.t;
+ const gf=side==='h'?m.hg:m.ag,ga=side==='h'?m.ag:m.hg,res=resLetter(m,c.id);
+ const xi=m.lineups[side].map(id=>S.PL[id]).filter(Boolean),goals=m.ev.filter(e=>e.t==='goal'&&e.side===side),counts={};
+ for(const g of goals)counts[g.pid]=(counts[g.pid]||0)+1;
+ f.results.push({t:S.t,y:S.year,w:S.week,res,gf,ga,opp:opp.name});f.results=f.results.slice(-8);
+ const lines=[],people=[],highlights=[];
+ function mention(p,why){if(!p||people.includes(p.id)||people.length>=4)return;people.push(p.id);lines.push(pname(p)+' — '+why+' | '+(p.sApps||0)+' appearances, '+(p.sGls||0)+' goals this season.');}
+ for(const p of xi){
+  const prev=f.players[p.id]||{run:0,last:-99};const consecutive=prev.last===f.results.at(-2)?.t;
+  const run=consecutive?prev.run+1:1;
+  f.players[p.id]={last:S.t,run};
+  if(p.ca===1)highlights.push({p,why:p.yth?'Academy graduate makes his first senior club appearance':'First appearance for the club',rank:5});
+  else if([25,50,100,150,200,250,300].includes(p.ca))highlights.push({p,why:p.ca+' appearances for the club',rank:6});
+  else if(run===5||run===10||run===20)highlights.push({p,why:run+' consecutive starts in tracked matches',rank:3});
+  if(counts[p.id])highlights.push({p,why:counts[p.id]+' goal'+(counts[p.id]>1?'s':'')+' today'+(p.cg===counts[p.id]?' — first goal for the club':''),rank:counts[p.id]>=2?7:4});
+ }
+ for(const p of squadPlayers(c).filter(p=>p.inj>0&&my.injNews?.includes(p.id)))highlights.push({p,why:'Injured today; estimated absence '+p.inj+' weeks',rank:5});
+ highlights.sort((a,b)=>b.rank-a.rank||String(a.p.id).localeCompare(String(b.p.id)));
+ for(const h of highlights)mention(h.p,h.why);
+ if(people.length<2){const p=xi.filter(p=>!people.includes(p.id)).sort((a,b)=>(b.sApps||0)-(a.sApps||0)||String(a.id).localeCompare(String(b.id)))[0];mention(p,'Started today; '+(p.ca||0)+' career club appearances');}
+ const pos=leaguePos(c.id),target=mandateLeagueTarget(),recent=f.results.slice(-5),wins=recent.filter(x=>x.res==='W').length,losses=recent.filter(x=>x.res==='L').length;
+ lines.unshift('League position: '+pos+ord(pos)+' | mandate: '+target+ord(target)+' | last '+recent.length+' tracked matches: '+recent.map(x=>x.res).join(' ')+'.');
+ const need=squadNeeds(c)[0];if(need)lines.push('Squad priority: '+deskNeedText(need)+'.');
+ const unavailable=squadPlayers(c).filter(p=>p.inj>0);if(unavailable.length)lines.push('Unavailable: '+unavailable.slice(0,4).map(p=>pname(p)+' ('+p.inj+'w)').join(', ')+'.');
+ const leader=highlights[0],title=leader&&leader.rank>=5?pname(leader.p)+': '+leader.why:res==='W'?'Victory over '+opp.name:res==='L'?'Defeat against '+opp.name:'Draw with '+opp.name;
+ const body=c.name+' '+gf+'–'+ga+' '+opp.name+(m.pens?' (penalties '+m.pens.join('–')+')':'')+'. '+(recent.length>=3&&wins>=3?'Momentum is building. ':recent.length>=3&&losses>=3?'Recent results are a concern. ':'')+'The following is the match and squad update.';
+ const msg=deskMsg('manager',title,lines,{body,category:'Football',pri:3});msg.football={people,score:gf+'–'+ga,opp:opp.name,res};msg.situation='football-season-'+S.year;
+ for(const id of Object.keys(f.players))if(S.t-f.players[id].last>92)delete f.players[id];
+}
+(function(){
+ const old=postMatch;postMatch=function(m,cup){const out=old.apply(this,arguments);footballDispatch(m);return out;};
+ const row=msgRow;msgRow=function(m){const html=row(m);if(!m.football)return html;return html.replace('<span class="chev">','<span class="small dim">'+esc(m.football.score)+'</span><span class="chev">');};
+
+ const show=showMsg;showMsg=function(id){const m=S.my.inbox.find(x=>x.id===id);if(!m?.football)return show(id);m.read=true;const p=m.from&&S.P[m.from];const cards=m.football.people.map(id=>S.PL[id]).filter(Boolean).map(p=>'<button class="btn ghost" data-a="player" data-x="'+esc(p.id)+'">'+esc(pname(p))+' · '+esc(p.pos)+'</button>').join('');openModal(mhead(esc(m.title),(p?esc(pname(p))+' · ':'')+'Week '+m.w+' · '+seasonLabel(m.y))+'<div class="mbody"><div class="ro-brief"><b>'+esc(m.football.score)+' · '+esc(m.football.opp)+'</b><p>'+esc(m.body)+'</p></div><ul class="nlines">'+m.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>'+dpPanel('People in this report',cards||'<div class="small dim">No current player profiles available.</div>')+'</div>');render();};
+})();
+
 </script>
 </body>
 </html>

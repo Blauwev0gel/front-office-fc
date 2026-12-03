@@ -7176,7 +7176,7 @@ function continuityClear(p,wage){
  return wage<=Math.min(m.budget.wage-playerWages(c),r.net,continuityWage(c))&&m.cash-wage*4>=-credit;
 }
 function continuityTick(){
- const c=myClub(),m=S.my;if(c.div<4||!staff('dof')||m.auto.dof!=='free'||m.admin)return;
+ const c=myClub(),m=S.my,lead=staff('dof')||(m.flags?.fdv>=4&&isDormant('dof')?staff('manager'):null);if((c.div<4&&staff('dof'))||!lead||m.auto[staff('dof')?'dof':'manager']!=='free'||m.admin)return;
  const q=m.continuity||(m.continuity={last:-999,signed:0});if(S.t-q.last<1)return;
  const need=continuityPlan().find(n=>n.now<n.target);if(!need)return;
  const wage=continuityWage(c),r=financeRisk();if(wage>Math.min(m.budget.wage-playerWages(c),r.net)||m.cash-wage*4< -Math.min(50000,Math.max(10000,r.reserve*8)))return;
@@ -7185,7 +7185,7 @@ function continuityTick(){
  if(!pool.length&&S.t-(q.trialAt??-999)>=2){q.trialAt=S.t;for(let i=0;i<2;i++){const p=genPlayer(Math.max(11,level-13),need.pos,{age:ri(19,32),loc:true});p.con=0;S.fa.push(p.id);if(p.ab<=level-3&&p.pers!=='Ambitious'&&willingToJoin(p,c))pool.push(p);}}
  pool.sort((a,b)=>b.ab-a.ab||a.id.localeCompare(b.id));
  const p=pool[0];if(!p||!continuityClear(p,wage))return;q.last=S.t;
- if(attemptSign({pid:p.id,fee:0,wage,est:scoutEst(p),continuity:true})){p.con=1;q.signed++;slog('dof','Local cover: '+pname(p)+' on a one-season contract.');}
+ if(attemptSign({pid:p.id,fee:0,wage,est:scoutEst(p),continuity:true})){p.con=1;q.signed++;slog(staff('dof')?'dof':'manager','Local cover: '+pname(p)+' on a one-season contract.');}
 }
 (function(){const old=staffWeekly;staffWeekly=function(){const result=old();continuityTick();return result;};})();
 
@@ -8884,7 +8884,7 @@ const FD_INVEST=[20000,40000,80000,140000,250000];
 FAC.training.wk[1]=4; FAC.academy.wk[1]=6;
 (function(){const base=projectCost;projectCost=function(fac,lvl){if(S?.my?.flags?.fdv>=3&&lvl===1&&(fac==='training'||fac==='academy'))return Math.round((fac==='training'?12000:18000)*(hasBiz('construction')?.85:1));return base(fac,lvl);};})();
 const FD_LOAN=[0,25000,50000];
-const FD_CORE=['manager','dof'];             // a club cannot play or keep a squad without these
+const FD_CORE=['manager']; // recruitment responsibility rests with the manager until a DoF is appointed
 const FD_LATER=['youth','commercial','finance'];
 const FD_PLEDGE=[['community','A club for this town','Cheap tickets and local roots.'],['youth','Our own young players','An academy that brings local lads through.'],['ambition','We are here to climb','Promotion is the aim, not a dream.'],['prudence','Built to last','We will never spend money we do not have.'],[null,'One season at a time','No promises. Judge us on what we do.']];
 
@@ -8961,6 +8961,7 @@ function professionaliseCheck(){
   const m=S.my, c=myClub(); if(!m||!m.dormant||!m.dormant.length) return; m.profAsk=m.profAsk||{};
   const mgr=staff('manager'), turnover=annualRevenue?annualRevenue():0;
   const need={
+    dof:[c.div<=5||continuityPlan().some(n=>n.now<n.starter)||turnover>250000,'Recruitment is becoming a separate job. A Director of Football could take that responsibility from the manager, but would add a salary.'],
     youth:[c.div<=5||c.fac.academy>=2,'Every club at this level runs its own youth set-up. Without a Head of Youth no young players come through.'],
     commercial:[c.div<=5||turnover>250000,'Sponsors expect a proper commercial contact now. The chairman\'s office cannot keep up with the deals.'],
     finance:[turnover>300000||(m.loans||[]).length>0||m.cash<0,'The books have outgrown the chairman\'s office. A Finance Director would bring control — at a wage.']
@@ -9115,7 +9116,7 @@ startWizard=function(){
   const cof=[];
   let col=[pick(PALETTE),pick(PALETTE)]; while(col[1]===col[0]) col[1]=pick(PALETTE);
   W={v:2,step:1,fn:pick(MFN),ln:pick(SUR),sex:'m',age:42,face:ri(1,1e9),traits:randTraits(2),bg:'amateur',offer,town:offer[2]??offer[1],suffix:pick(['United','Town','Athletic','Rovers','FC']),col,pat:pick(PATTERNS),
-     invest:0,partners:0,loan:0,cof,picks:{manager:S.setupCands.manager[0],dof:S.setupCands.dof[0],youth:null,commercial:null,finance:null},more:false,agreementOpen:false,prev:null,t0:Date.now(),taps:0};
+     invest:0,partners:0,loan:0,cof,picks:{manager:S.setupCands.manager[0],dof:null,youth:null,commercial:null,finance:null},more:false,agreementOpen:false,prev:null,t0:Date.now(),taps:0};
   W.name=S.towns[W.town].n+' '+W.suffix; W.short=fdShort(S.towns[W.town].n);
   showWizard();
 };
@@ -9187,7 +9188,7 @@ beginGame=function(){
   const later=(m.dormant||[]).map(r=>ROLEN[r]);
   const body=(cf.length?'Well, '+o.fn+', it is done.':'It is done, '+o.fn+'.')+' '+c.name+' exist, and we start in '+DIVN[c.div]+' — the bottom of the '+S.L.length+'-tier pyramid. '+shareTxt+
     '\n\nThe bank: '+(f.subscriptions?money(f.subscriptions)+' from '+f.subscribers+' local founding subscribers':money(f.own)+' from you')+(f.parts.length?', '+money(sum(f.parts,p=>p.amt))+' from your partners':'')+(f.loan?', a '+money(f.loan)+' owner loan':'')+', less '+money(f.setup)+' for registration, kit and the pitch lease: '+money(m.cash)+' in the account. '+money(projectedWeekly())+' a week is the honest forecast.'+
-    '\n\n'+pname(staff('manager'))+' picks the team; '+pname(staff('dof'))+' looks after the squad.'+(later.length?' '+later.join(', ')+(later.length>1?' do':' does')+' not exist yet — the chairman\'s office handles them at a basic level until you decide the club can afford proper appointments.':'')+' The summer transfer window runs until week 5.';
+    '\n\n'+pname(staff('manager'))+' picks the team and '+(staff('dof')?'works with '+pname(staff('dof'))+' on recruitment.':'handles essential local recruitment until the club establishes a technical office.')+(later.length?' '+later.join(', ')+(later.length>1?' do':' does')+' not exist yet — essential responsibilities are covered by the manager and basic club administration until you decide the club can afford proper appointments.':'')+' The summer transfer window runs until week 5.';
   pushInbox({id:uid('m'),kind:'info',from:cf[0]?cf[0].id:null,title:'Founding day',body,t:S.t,y:S.year,w:S.week,read:false,done:true,pri:3});
   if(m.flags.fdv<4) queueEvent('foundingPledge',{});
   const sp=S.P[o.spouse]; if(sp){ const mv=(sp.mem||[]).find(x=>/family/.test(x.t)); if(mv&&mv.v<0) pushInbox({id:uid('m'),kind:'info',from:sp.id,title:'About the money',body:'"'+money(f.own+f.loan)+', '+o.fn+'. I hope you know what you are doing." '+pname(sp)+' is not convinced the family can afford this.',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:2}); }

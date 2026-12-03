@@ -956,7 +956,7 @@ function foundClub(cfg){
   assignRivals();
   const bg=BACKGROUNDS[cfg.bg];
   // dynasty
-  const owner=newPerson({fn:cfg.fn,ln:cfg.ln,sex:cfg.sex||'m',age:42,role:'chairman',club:c.id,traits:cfg.traits||randTraits(2),fam:'dyn',extra:{sk:{...bg.sk},hp:85}});
+  const owner=newPerson({fn:cfg.fn,ln:cfg.ln,sex:cfg.sex||'m',age:42,role:'chairman',club:c.id,traits:cfg.traits||randTraits(2),fam:'dyn',extra:{sk:fdOrdinary(cfg)?fdSkills(cfg):{...bg.sk},hp:85}});
   owner.title='Chairman & Owner';
   c.own=owner.id;
   const spouse=newPerson({sex:owner.sex==='m'?'f':'m',ln:owner.ln,age:40,role:'family',fam:'dyn',extra:{sk:{biz:ri(4,12),cha:ri(6,14),cun:ri(4,12),foot:ri(1,8)},hp:85}});
@@ -1241,7 +1241,8 @@ function weeklyFinance(){
   my.loans=my.loans.filter(l=>l.bal>1);
   if(my.cash<0) book('Overdraft interest',-Math.round(-my.cash*0.16/52));
   // personal wealth
-  let inc=0; for(const b of my.biz) inc+=bizIncome(b);
+  let inc=0; for(const b of my.biz){const v=bizIncome(b);const p=b.ownerId&&S.P[b.ownerId];if(my.flags?.fdv>=4&&p?.alive&&p.id!==my.owner)p.personalWealth=(p.personalWealth||0)+v;else inc+=v;}
+  if(my.flags?.fdv>=4&&owner().alive) inc+=age(owner())<67?Math.round(240+(owner().sk.biz+owner().sk.cha)*2):190;
   const life=-householdCost();
   wealth(inc+life); my.wInc=inc; my.wOut=life;
 }
@@ -1761,7 +1762,7 @@ function addBusiness(type,free){
   if(!free) wealth(-BIZ[type].price);
   return b;
 }
-function hasBiz(t){ return S.my.biz.some(b=>b.type===t); }
+function hasBiz(t){ return S.my.biz.some(b=>b.type===t&&(!S.my.flags||S.my.flags.fdv<4||!b.ownerId||b.ownerId===S.my.owner)); }
 function bizIncome(b){ const m=b.mgr&&S.P[b.mgr]&&S.P[b.mgr].alive?S.P[b.mgr]:null; return Math.round(BIZ[b.type].inc*(1+(b.lvl-1)*0.7)*(S.econ||1)*(1+(owner().sk.biz-10)*0.02)*(m?1+(m.sk.biz-8)*0.03:1)); }
 function bizUpgradeCost(b){ return Math.round(BIZ[b.type].price*0.6*b.lvl); }
 function bizValue(b){ return Math.round(BIZ[b.type].price*(0.75+0.45*(b.lvl-1))*(S.econ||1)); }
@@ -2588,8 +2589,8 @@ function vFamily(){
 }
 function vWealth(){
   const my=S.my; let h='';
-  h+=sec('PERSONAL FORTUNE',`<div class="kv"><span>Wealth</span><b class="${my.wealth<0?'bad':''}">${money(my.wealth)}</b><span>Business income (after 25% tax)</span><b class="good">${money(my.wInc||0)}/wk</b><span>Household (incl. family)</span><b class="bad">${money(my.wOut||0)}/wk</b></div><label class="sel"><span>Lifestyle</span><select data-a="life"><option value="modest" ${my.lifestyle==='modest'?'selected':''}>Modest</option><option value="comfortable" ${my.lifestyle==='comfortable'?'selected':''}>Comfortable</option><option value="lavish" ${my.lifestyle==='lavish'?'selected':''}>Lavish — family & prestige, less stress</option></select></label><div class="ctl"><button class="btn sm" data-a="inject">Invest in the club</button></div>`);
-  h+=sec('BUSINESSES',my.biz.map(b=>`<div class="biz"><b>${esc(b.name)}</b> <span class="dim small">${BIZ[b.type].n} · Lv ${b.lvl}</span><div class="small">${money(bizIncome(b))}/wk · ${BIZ[b.type].syn}</div>${bizMgrSel(b)}<div class="ctl">${b.lvl<3?`<button class="btn xs" data-a="bizUp" data-x="${b.id}">Expand (${money(bizUpgradeCost(b))})</button>`:''}<button class="btn xs ghost" data-a="bizSell" data-x="${b.id}">Sell (${money(bizValue(b))})</button></div></div>`).join('')||'<div class="dim">No businesses. Watch Opportunities for sales.</div>');
+  h+=sec('PERSONAL FORTUNE',`<div class="kv"><span>Wealth</span><b class="${my.wealth<0?'bad':''}">${money(my.wealth)}</b><span>${my.flags?.fdv>=4?'Employment / pension and business income':'Business income (after 25% tax)'}</span><b class="good">${money(my.wInc||0)}/wk</b><span>Household (incl. family)</span><b class="bad">${money(my.wOut||0)}/wk</b></div><label class="sel"><span>Lifestyle</span><select data-a="life"><option value="modest" ${my.lifestyle==='modest'?'selected':''}>Modest</option><option value="comfortable" ${my.lifestyle==='comfortable'?'selected':''}>Comfortable</option><option value="lavish" ${my.lifestyle==='lavish'?'selected':''}>Lavish — family & prestige, less stress</option></select></label><div class="ctl"><button class="btn sm" data-a="inject">Invest in the club</button></div>`);
+  h+=sec('BUSINESSES',my.biz.map(b=>`<div class="biz"><b>${esc(b.name)}</b> <span class="dim small">${BIZ[b.type].n} · Lv ${b.lvl}</span><div class="small">${money(bizIncome(b))}/wk · ${BIZ[b.type].syn}</div>${bizMgrSel(b)}${fdBusinessControl(b)?`<div class="ctl">${b.lvl<3?`<button class="btn xs" data-a="bizUp" data-x="${b.id}">Expand (${money(bizUpgradeCost(b))})</button>`:''}<button class="btn xs ghost" data-a="bizSell" data-x="${b.id}">Sell (${money(bizValue(b))})</button></div>`:''}</div>`).join('')||'<div class="dim">No businesses. Watch Opportunities for sales.</div>');
   h+=sec('LOCAL ECONOMY',`<div>${(S.econ||1)>1.05?'<b class="good">Booming</b>':(S.econ||1)<0.95?'<b class="bad">Recession</b>':'Steady'} <span class="dim small">(${Math.round((S.econ||1)*100)})</span></div>`);
   return h;
 }
@@ -2885,9 +2886,9 @@ const ACT={
  abdicate:()=>{ const h=currentHeir(); confirmBox('Hand over to '+esc(pname(h))+'?',esc(pname(h))+' becomes chairman and inherits your shares. You retire as Chairman Emeritus. This cannot be undone.','abdicateDo','','','Abdicate'); },
  abdicateDo:()=>{ succession('abdicate'); closeModal(); render(); },
  life:(d,el)=>{ S.my.lifestyle=el.value; render(); },
- bizUp:d=>{ const b=S.my.biz.find(x=>x.id===d.x); const c=bizUpgradeCost(b); if(S.my.wealth<c){ toast('Not enough wealth.'); return; } wealth(-c); b.lvl++; toast(b.name+' expanded.'); render(); },
- bizSell:d=>{ const b=S.my.biz.find(x=>x.id===d.x); confirmBox('Sell '+esc(b.name)+'?','You will receive '+money(bizValue(b))+'.','bizSellDo',d.x,'','Sell'); },
- bizSellDo:d=>{ const b=S.my.biz.find(x=>x.id===d.x); wealth(bizValue(b)); S.my.biz=S.my.biz.filter(x=>x!==b); closeModal(); render(); },
+ bizUp:d=>{ const b=S.my.biz.find(x=>x.id===d.x); if(!b||!fdBusinessControl(b)){toast('This business belongs to another family member.');return;} const c=bizUpgradeCost(b); if(S.my.wealth<c){ toast('Not enough wealth.'); return; } wealth(-c); b.lvl++; toast(b.name+' expanded.'); render(); },
+ bizSell:d=>{ const b=S.my.biz.find(x=>x.id===d.x); if(!b||!fdBusinessControl(b)){toast('This business belongs to another family member.');return;} confirmBox('Sell '+esc(b.name)+'?','You will receive '+money(bizValue(b))+'.','bizSellDo',d.x,'','Sell'); },
+ bizSellDo:d=>{ const b=S.my.biz.find(x=>x.id===d.x); if(!b||!fdBusinessControl(b))return; wealth(bizValue(b)); S.my.biz=S.my.biz.filter(x=>x!==b); closeModal(); render(); },
  menu:()=>showMenu(), help:()=>showHelp(),
  saveSlot:d=>{ if(saveTo('nm_save_'+d.x)) toast('Saved to slot '+d.x+'.'); showMenu(); },
  loadSlot:d=>{ if(loadFrom(d.x==='auto'?'nm_auto':'nm_save_'+d.x)){ closeModal(); toast('Loaded.'); } },
@@ -3229,6 +3230,7 @@ function dynastyShareEstate(p){
   for(const id of heirs){my.shares[id]=(my.shares[id]||0)+stake/heirs.length;if(id!==my.owner&&!my.board.includes(id))my.board.push(id);}
 }
 function personalEstate(p){
+  if(S.my.flags?.fdv>=4){const heirs=(p.kids||[]).filter(id=>S.P[id]?.alive);const heir=heirs[0]||(S.P[p.spouse]?.alive?p.spouse:null)||S.my.owner;for(const b of S.my.biz.filter(b=>b.ownerId===p.id)){b.ownerId=heir;if(b.mgr===p.id)b.mgr=null;}}
   const amount=Math.max(0,p.personalWealth||0); if(!amount) return;
   const heirs=[...new Set((p.kids||[]).filter(id=>S.P[id]?.alive))];
   if(!heirs.length&&p.spouse&&S.P[p.spouse]?.alive) heirs.push(p.spouse);
@@ -3272,8 +3274,8 @@ function careerReview(p,a,heir){
 function careerStep(p){
   const my=S.my; careerRecord(p); const previous=p.cl; p.cl=Math.min(5,p.cl+1); const L=p.cl; p.careerMilestones=p.careerMilestones||{}; const milestone=L>(p.careerMilestones[p.career]||0); p.careerMilestones[p.career]=Math.max(L,p.careerMilestones[p.career]||0); let txt=null;
   if(p.career==='business'){ if(L>previous) p.sk.biz=clamp(p.sk.biz+1,0,20);
-    if(milestone&&L===2){ const types=Object.keys(BIZ).filter(t=>!hasBiz(t)); if(types.length){ const t=pick(types); const b=addBusiness(t,true); b.mgr=p.id; b.name=p.fn+'\'s '+BIZ[t].n; txt=pname(p)+' founded '+b.name+' — a new family business.'; } }
-    else if(milestone&&L===4){ const v=Math.round(200000*rf(0.5,1.5)*(S.econ||1)); p.personalWealth=(p.personalWealth||0)+v; txt=pname(p)+' sold a venture and earned '+money(v)+' for their own fortune.'; }
+    if((milestone&&L===2)||(my.flags?.fdv>=4&&L>=2&&!p.fundedVenture)){ const types=Object.keys(BIZ).filter(t=>!my.biz.some(b=>b.type===t&&b.ownerId===p.id)&&(!my.flags||my.flags.fdv<4||(p.personalWealth||0)>=Math.round(BIZ[t].price*.4))); if(types.length){ const t=pick(types); if(my.flags?.fdv>=4){const cost=Math.round(BIZ[t].price*.4);p.personalWealth-=cost;p.fundedVenture=true;txt=pname(p)+' invested '+money(cost)+' of their own savings in a family business.';} const b=addBusiness(t,true); b.mgr=p.id; if(my.flags?.fdv>=4)b.ownerId=p.id; b.name=p.fn+'\'s '+BIZ[t].n; txt=txt||pname(p)+' founded '+b.name+' — a new family business.'; } }
+    else if(milestone&&L===4){ const b=my.biz.find(b=>my.flags?.fdv>=4?b.ownerId===p.id:b.mgr===p.id); if(my.flags?.fdv>=4){if(b){const v=bizValue(b);my.biz=my.biz.filter(x=>x!==b);p.personalWealth=(p.personalWealth||0)+v;txt=pname(p)+' sold '+b.name+' for '+money(v)+' into their own fortune.';}}else{const v=Math.round(200000*rf(0.5,1.5)*(S.econ||1));p.personalWealth=(p.personalWealth||0)+v;txt=pname(p)+' sold a venture and earned '+money(v)+' for their own fortune.';} }
     else if(milestone&&L===5) txt=pname(p)+' is now one of the richest people in the region.'; }
   if(p.career==='politics'){ if(L>previous) p.sk.cun=clamp(p.sk.cun+1,0,20);
     if(milestone&&L===2&&p.office!=='Mayor'){ p.office='Councillor'; council(5); txt=pname(p)+' was elected to the town council.'; }
@@ -3665,7 +3667,8 @@ function familySuccessionPanel(){
   const my=S.my; const lg=my.legit==null?70:my.legit;
   return sec('SUCCESSION',`<label class="sel"><span>Inheritance law</span><select data-a="law">${Object.entries(LAWN).map(([k,n])=>`<option value="${k}" ${my.law===k?'selected':''}>${n.split(' — ')[0]}</option>`).join('')}</select></label><div class="small dim">${LAWN[my.law]}</div><div>Legitimacy ${bar(lg,100,lg<45?'r':lg>70?'g':'')} ${lg}</div><div class="small dim">How firmly the boardroom accepts the current chairman. Low legitimacy invites challenges; it grows each season you survive.</div>`);
 }
-function bizMgrSel(b){ const fam=activeDynastyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=18); if(!fam.length) return ''; return `<label class="sel"><span>Run by</span><select data-a="bizMgr" data-x="${b.id}"><option value="">A hired manager</option>${fam.map(p=>`<option value="${p.id}" ${b.mgr===p.id?'selected':''}>${esc(pname(p))} (Bus ${Math.floor(p.sk.biz)})</option>`).join('')}</select></label>`; }
+function fdBusinessControl(b){return !S.my.flags||S.my.flags.fdv<4||!b.ownerId||b.ownerId===S.my.owner;}
+function bizMgrSel(b){ if(!fdBusinessControl(b))return '<div class="small dim">Owned independently by '+esc(pname(S.P[b.ownerId]))+'</div>'; const fam=activeDynastyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=18); if(!fam.length) return ''; return `<label class="sel"><span>Run by</span><select data-a="bizMgr" data-x="${b.id}"><option value="">A hired manager</option>${fam.map(p=>`<option value="${p.id}" ${b.mgr===p.id?'selected':''}>${esc(pname(p))} (Bus ${Math.floor(p.sk.biz)})</option>`).join('')}</select></label>`; }
 function vChronicle(){
   const my=S.my; let h='';
   const open=my.threads.filter(t=>t.open), shut=my.threads.filter(t=>!t.open);
@@ -3691,7 +3694,7 @@ Object.assign(ACT,{
  law:(d,el)=>{ const my=S.my, v=el.value, o=owner(); if(v===my.law) return; my.law=v; const kids=(o.kids||[]).map(id=>S.P[id]).filter(p=>p&&p.alive&&age(p)>=14).sort((a,b)=>a.born-b.born); const h=currentHeir();
    kids.forEach((k,i)=>{ if(v==='partition') addMem(k,k===h?-4:8,'The new inheritance law'); else if(v==='primogeniture') addMem(k,i===0?12:-6,'The new inheritance law'); });
    addTimeline('Changed the family inheritance law: '+LAWN[v].split(' — ')[0]+'.'); render(); },
- bizMgr:(d,el)=>{ const b=S.my.biz.find(x=>x.id===d.x); if(!b) return; b.mgr=el.value||null; if(el.value) addMem(S.P[el.value],6,'Trusted with the family business'); render(); },
+ bizMgr:(d,el)=>{ const b=S.my.biz.find(x=>x.id===d.x); if(!b||!fdBusinessControl(b)) return; b.mgr=el.value||null; if(el.value) addMem(S.P[el.value],6,'Trusted with the family business'); render(); },
  planFav:d=>{ const a=S.my.planning.find(x=>x.fac===d.x); if(a&&useFav(S.my.town.mayor)){ a.fav=true; toast('The mayor will lean on the committee.'); } render(); },
  voteFav:d=>{ UI.vote.favs=UI.vote.favs||[]; if(!UI.vote.favs.includes(d.x)) UI.vote.favs.push(d.x); openVote(UI.vote); },
  refConsult:d=>{ const my=S.my; const ok=rnd()<clamp(0.4+my.sh.fans/150+(hasDoc('community')?0.15:0),0.1,0.95); if(ok){ fans(5); addTimeline('Members backed the stadium expansion in a referendum.'); closeModal(); toast('The members voted YES.'); ACT.build({x:d.x,y:'1'}); } else openModal(mhead('THE MEMBERS SAID NO')+`<div class="mbody"><p>The members rejected the expansion.</p><button class="choice" data-a="refOverride" data-x="${d.x}"><b>Build it anyway</b><span>Fans −12; the Trust will never forget</span></button><button class="choice" data-a="close"><b>Respect the vote</b><span>Fans +4</span></button></div>`); if(!ok) fans(4); },
@@ -4065,7 +4068,7 @@ function orgSeasonStart(){ if(!S.my.org) return; academyIntake(); }
 function initOrg(){
   const my=S.my, c=myClub();
   my.org={d:{},rep:{},acad:[],alumni:[],coach:{},yres:{},yhist:[],ycup:{round:0,alive:true},pipe:[],cond:{},links:{schools:my.idn.community>=15?20:8,grass:my.idn.community>=15?18:6,sup:15},kpi:{},captain:null,fc:null};
-  for(const k in DEPTS){ const hc=my.hc&&my.hc[k]||1; my.org.d[k]={lvl:k==='manager'?Math.max(2,hc):NEWROLES.includes(k)?(k==='ops'?1:k==='community'&&my.idn.community>=15?1:k==='medical'?1:0):Math.max(1,hc),emp:[],log:[],hist:[],req:0}; }
+  for(const k in DEPTS){ const hc=my.hc&&my.hc[k]||1; const small=my.flags?.fdv>=3; my.org.d[k]={lvl:small?(my.staff[k]?1:0):k==='manager'?Math.max(2,hc):NEWROLES.includes(k)?(k==='ops'?1:k==='community'&&my.idn.community>=15?1:k==='medical'?1:0):Math.max(1,hc),emp:[],log:[],hist:[],req:0}; }
   for(const k of NEWROLES) if(my.org.d[k].lvl>=1){ my.man[k]={focus:PHIL[k].opts[0]}; my.auto[k]='free'; my.hc[k]=1; my.staff[k]=my.staff[k]||null; }
   for(const k in FAC) my.org.cond[k]=85;
   for(const k in DEPTS) for(const s of wantedSpecs(k)) hireEmp(k,s,true);
@@ -5344,7 +5347,7 @@ function bizIncome(b){
 }
 function bizUpgradeCost(b){ return Math.round(BIZ[b.type].price*0.9*b.lvl); }
 function bizValue(b){ return Math.round(BIZ[b.type].price*(0.6+0.35*(b.lvl-1))*(S.econ||1)); }
-function householdCost(){ const my=S.my; const base={modest:900,comfortable:2000,lavish:6000}[my.lifestyle]; const adults=familyIds().map(id=>S.P[id]).filter(p=>p&&age(p)>=18&&!p.defected).length; const per={modest:250,comfortable:600,lavish:1400}[my.lifestyle]; return Math.round((base+adults*per+Math.max(0,my.wealth)*0.0002)*(hasPerk('frugal')?0.75:1)); }
+function householdCost(){ const my=S.my; if(my.flags?.fdv>=4){const o=owner(),sp=S.P[o.spouse],kids=(o.kids||[]).map(id=>S.P[id]).filter(p=>p?.alive&&age(p)<18).length;const base={modest:95,comfortable:200,lavish:600}[my.lifestyle]??95;return Math.round((base+(sp?.alive?35:0)+kids*20+Math.max(0,my.wealth)*0.0002)*(hasPerk('frugal')?0.75:1));} const base={modest:900,comfortable:2000,lavish:6000}[my.lifestyle]; const adults=familyIds().map(id=>S.P[id]).filter(p=>p&&age(p)>=18&&!p.defected).length; const per={modest:250,comfortable:600,lavish:1400}[my.lifestyle]; return Math.round((base+adults*per+Math.max(0,my.wealth)*0.0002)*(hasPerk('frugal')?0.75:1)); }
 function bizWeekly(){
   const my=S.my;
   for(const b of my.biz){ if(chance(0.006)){ const bad=chance(0.65); b.shock={v:bad?rf(0.1,0.5):rf(1.4,1.9),until:S.t+ri(4,10)}; inform(null,(bad?'Trouble at ':'Boom at ')+b.name,bad?pick(['A fire closed the premises.','A key contract was lost.','Suppliers went bust.','The local economy hit the business hard.']):pick(['A big contract came in.','Trade is booming.','A rival closed down.']),2); } }
@@ -5596,7 +5599,7 @@ clubAppeal=function(c){const range=DIVREP[c.div],mid=(range[0]+range[1])/2;retur
 willingToJoin=function(p,c){const ap=clubAppeal(c)+(c.mine?Math.min(3,idAppeal(p)*.3):0);const lim=ap+7+(c.mine&&p.loc?3:0)+(p.club?0:3)-(p.pers==='Ambitious'?4:0)-(p.pers==='Loyal'&&p.club?3:0);if(p.ab>lim)return false;if(p.club&&S.C[p.club]&&clubAppeal(S.C[p.club])>ap+8&&age(p)<30)return false;return true;};
 function freeAgentBase(){const d=Math.min(DIVAB.length-1,Math.floor(Math.sqrt(rnd())*DIVAB.length));return DIVAB[d]-3;}
 function clubOperatingCost(c){const base=65+(TV[c.div]||0)*.075+(DIVAB.length-c.div)*40;const efficiency=c.mine?clamp(1-(skillOf('finance')-6)*.035-(S.my.man.finance.stance==='prudent'?.12:0),.48,1.18):1;return Math.round(base*efficiency);}
-function projectedGate(c){const my=S.my;const h=my.attHist?.length?my.attHist:my.attHistPrev;const att=Math.min(facCap(c),h?.length?avg(h):Math.min(500,facCap(c)));return att*ticketPrice(c)*15/SEASON_WEEKS;}
+function projectedGate(c){const my=S.my;const h=my.attHist?.length?my.attHist:my.attHistPrev;const att=Math.min(facCap(c),h?.length?avg(h):Math.min(c.mine&&my.flags?.fdv>=3?Math.max(30,Math.round(townResidents(S.towns[c.town])*.035)):500,facCap(c)));return att*ticketPrice(c)*15/SEASON_WEEKS;}
 function affordableAIBuyer(b,p,fee){if(!b||b.mine||b.sq.length>=28||!willingToJoin(p,b))return false;const w=Math.max(1,playerWages(b));const cash=b.eco?.cash??Math.max(15000,w*16);return p.ab>=clubTarget(b)-10&&cash-fee-p.wage*12>=w*8&&p.wage<=Math.max(60,w*.16);}
 
 /* ================= NORTHMARCH VI.1: READABLE, GAME-LIKE CHROME ================= */
@@ -7146,7 +7149,7 @@ function academyGiftAffordable(){
 }
 /* Economic stability — coordinated retention and local cover. */
 function continuityFormation(c){return FORMS[(S.P[c.mgr]&&S.P[c.mgr].form)||'4-4-2'];}
-function continuityTarget(c){const f=continuityFormation(c);return Object.fromEntries(POS.map(pos=>[pos,f[pos]+1]));}
+function continuityTarget(c){const f=continuityFormation(c);return Object.fromEntries(POS.map(pos=>[pos,f[pos]+(S.my?.flags?.fdv>=4&&pos!=='GK'?2:1)]));}
 function continuityWage(c){return c.div===7?30:c.div===6?40:c.div>=4?60:Math.max(60,Math.round(wageFor(divLevel(c.div))*.65/10)*10);}
 function retentionEnvelope(payroll,budget,net){return Math.max(0,Math.floor(Math.min(payroll,budget,Math.max(0,payroll+net))));}
 function retainSquadContracts(c){
@@ -7175,7 +7178,7 @@ function continuityClear(p,wage){
  return wage<=Math.min(m.budget.wage-playerWages(c),r.net,continuityWage(c))&&m.cash-wage*4>=-credit;
 }
 function continuityTick(){
- const c=myClub(),m=S.my;if(c.div<4||!staff('dof')||m.auto.dof!=='free'||m.admin)return;
+ const c=myClub(),m=S.my,lead=staff('dof')||(m.flags?.fdv>=4&&isDormant('dof')?staff('manager'):null);if((c.div<4&&staff('dof'))||!lead||m.auto[staff('dof')?'dof':'manager']!=='free'||m.admin)return;
  const q=m.continuity||(m.continuity={last:-999,signed:0});if(S.t-q.last<1)return;
  const need=continuityPlan().find(n=>n.now<n.target);if(!need)return;
  const wage=continuityWage(c),r=financeRisk();if(wage>Math.min(m.budget.wage-playerWages(c),r.net)||m.cash-wage*4< -Math.min(50000,Math.max(10000,r.reserve*8)))return;
@@ -7184,7 +7187,7 @@ function continuityTick(){
  if(!pool.length&&S.t-(q.trialAt??-999)>=2){q.trialAt=S.t;for(let i=0;i<2;i++){const p=genPlayer(Math.max(11,level-13),need.pos,{age:ri(19,32),loc:true});p.con=0;S.fa.push(p.id);if(p.ab<=level-3&&p.pers!=='Ambitious'&&willingToJoin(p,c))pool.push(p);}}
  pool.sort((a,b)=>b.ab-a.ab||a.id.localeCompare(b.id));
  const p=pool[0];if(!p||!continuityClear(p,wage))return;q.last=S.t;
- if(attemptSign({pid:p.id,fee:0,wage,est:scoutEst(p),continuity:true})){p.con=1;q.signed++;slog('dof','Local cover: '+pname(p)+' on a one-season contract.');}
+ if(attemptSign({pid:p.id,fee:0,wage,est:scoutEst(p),continuity:true})){p.con=1;q.signed++;slog(staff('dof')?'dof':'manager','Local cover: '+pname(p)+' on a one-season contract.');}
 }
 (function(){const old=staffWeekly;staffWeekly=function(){const result=old();continuityTick();return result;};})();
 
@@ -8875,10 +8878,15 @@ const oldCase15=ACT.ibCase;ACT.ibCase=function(d){const modal=openModal;openModa
    - A new club starts small: Manager + Director of Football; other posts are "not yet established".
    - Hometowns are living settlements that grow, stagnate or decline (annual update).
    - Draft config (W) -> preview on a throwaway copy of S -> one final founding transaction. */
+/* Founding III: comparable small settlements, no predetermined growth path. */
+const FD_VILLAGES=[['Alderwick','N'],['Brambleford','E'],['Westmere','W'],['Little Harrow','S'],['Ferncross','N']];
 const FD_SETUP=6000;                         // registration, kit and pitch lease, paid on founding day
-const FD_INVEST=[40000,80000,140000,250000];
+const FD_INVEST=[20000,40000,80000,140000,250000];
+/* Level zero is no dedicated facility. Establishing level one is a real project. */
+FAC.training.wk[1]=4; FAC.academy.wk[1]=6;
+(function(){const base=projectCost;projectCost=function(fac,lvl){if(S?.my?.flags?.fdv>=3&&lvl===1&&(fac==='training'||fac==='academy'))return Math.round((fac==='training'?12000:18000)*(hasBiz('construction')?.85:1));return base(fac,lvl);};})();
 const FD_LOAN=[0,25000,50000];
-const FD_CORE=['manager','dof'];             // a club cannot play or keep a squad without these
+const FD_CORE=['manager']; // recruitment responsibility rests with the manager until a DoF is appointed
 const FD_LATER=['youth','commercial','finance'];
 const FD_PLEDGE=[['community','A club for this town','Cheap tickets and local roots.'],['youth','Our own young players','An academy that brings local lads through.'],['ambition','We are here to climb','Promotion is the aim, not a dream.'],['prudence','Built to last','We will never spend money we do not have.'],[null,'One season at a time','No promises. Judge us on what we do.']];
 
@@ -8888,9 +8896,23 @@ Object.assign(BACKGROUNDS.explayer,{d:'A local hero from the terraces to the pit
 Object.assign(BACKGROUNDS.politician,{d:'Twenty years on the council. Knows how the town works, not how football works.',fx:{mayor:12},brings:'The mayor is an old colleague'});
 Object.assign(BACKGROUNDS.media,{d:'A familiar face from regional television. Charming, connected, moderately wealthy.',fx:{editor:10},brings:'The local editor owes you a favour'});
 
+/* Founding IV: shared zero-asset baseline, ordinary working lives. */
+const FD_ORDINARY={
+ amateur:{n:'Amateur footballer',d:'Knows the grassroots game; less commercial experience.',sk:{biz:5,cha:8,cun:7,foot:12}},
+ clerk:{n:'Office administrator',d:'Understands records and organisation; little football experience.',sk:{biz:11,cha:7,cun:9,foot:5}},
+ sales:{n:'Sales assistant',d:'Comfortable negotiating; less football knowledge.',sk:{biz:12,cha:9,cun:6,foot:5}},
+ reporter:{n:'Local reporter',d:'Experienced communicator; less commercial experience.',sk:{biz:5,cha:12,cun:9,foot:6}},
+ volunteer:{n:'Community volunteer',d:'Good with people; less business experience.',sk:{biz:5,cha:12,cun:7,foot:8}},
+ trades:{n:'Tradesperson',d:'Practical business experience; less public-facing experience.',sk:{biz:10,cha:6,cun:8,foot:8}}
+};
+for(const b of Object.values(FD_ORDINARY)){b.w=0;b.biz=[];b.fx={};}
+Object.assign(BACKGROUNDS,FD_ORDINARY);
+function fdOrdinary(cfg){return !!FD_ORDINARY[cfg.bg];}
+function fdSkills(cfg){const b=BACKGROUNDS[cfg.bg];const delta=Math.floor(((cfg.age||42)-40)/12);return Object.fromEntries(Object.entries(b.sk).map(([k,v])=>[k,clamp(v+delta,3,15)]));}
+function fdCommunityCapital(cfg){const setup=fdSetup(S.towns[cfg.town]);return {subscriptions:15000,subscribers:150,perSubscriber:100,setup,cash:15000-setup};}
 /* ---------- settlements: living places with current circumstances, not destinies ---------- */
 function townResidents(t){ return Math.round(t.pop*t.pop*2500/500)*500; }
-function townClass(t){ const r=townResidents(t); return r<30000?'Village':r<80000?'Town':r<180000?'Large town':r<400000?'City':'Metropolis'; }
+function townClass(t){ const r=townResidents(t); return r<5000?'Village':r<25000?'Town':r<100000?'Large town':r<400000?'City':'Metropolis'; }
 function townEconLabel(t){ const e=t.econ??50; return e<30?'Depressed':e<45?'Struggling':e<58?'Steady':e<72?'Thriving':'Booming'; }
 function popBar(t){ const n=clamp(Math.round(t.pop),0,10); return '▮'.repeat(n)+'▯'.repeat(10-n); }
 function townCommercial(t){ return clamp(0.75+(t.econ??50)/200+((t.pop||5)-5)*0.02,0.7,1.35); }
@@ -8911,18 +8933,21 @@ function settlementYear(){
     let club=0;
     if(mine&&mine.town===i){ const att=avg((my.attHistPrev&&my.attHistPrev.length?my.attHistPrev:my.attHist)||[0]); club=Math.min(3,att/3000+(my.foundation?1:0)+(my.biz||[]).length*0.4+Math.max(0,(mine.fac.stadium||1)-1)*0.3); }
     const shock=chance(0.05)?(chance(0.5)?1:-1)*rf(8,16):0;
-    const target=50+(R[t.reg]||0)+(t.infra-50)*0.25+club;
+    // Persistent local investment/migration cycles; no permanent town archetype.
+    if(!t.cycle||t.cycle.left<=0){t.cycle={left:ri(8,25),strength:chance(.14)?rf(.025,.045):chance(.20)?-rf(.008,.022):rf(-.004,.007)};}
+    const cycle=t.cycle.strength;t.cycle.left--;
+    const target=50+(R[t.reg]||0)+(t.infra-50)*0.25+club+cycle*400;
     t.econ=clamp(t.econ+(target-t.econ)*0.08+gauss()*5+shock,5,95);
     let muni=(t.econ-t.infra)*0.08-0.4+gauss()*1.5;
     if(mine&&mine.town===i){ const may=S.P[my.town.mayor]; if(may&&may.stance==='developer') muni+=1; }
     t.infra=clamp(t.infra+muni,5,95);
-    let g=0.016*(t.econ-50)/25+0.006*(t.infra-50)/25+gauss()*0.012-0.002*Math.max(0,t.pop-9);
+    let g=0.016*(t.econ-50)/25+0.006*(t.infra-50)/25+gauss()*0.012+cycle-0.002*Math.max(0,t.pop-9);
     gs.push(g); t._g=g; t._shock=shock;
   });
   const mean=avg(gs);
   S.towns.forEach((t,i)=>{
     const before=townClass(t);
-    const g=clamp(t._g-mean+0.002,-0.06,0.06); t.pop=clamp(t.pop*Math.exp(g),0.6,30); delete t._g;
+    const g=clamp(t._g-mean+0.002,-0.06,0.06); t.pop=Math.max(0.35,t.pop*Math.exp(g)); delete t._g;
     t.hist=t.hist||[]; t.hist.push({y:S.year,pop:Math.round(t.pop*100)/100,econ:Math.round(t.econ)}); if(t.hist.length>60) t.hist.shift();
     const after=townClass(t);
     if(after!==before){ const up=t.pop>(t.hist.length>1?t.hist[t.hist.length-2].pop:t.pop0); wire(up?2:1,t.n+(up?' grows into a ':' shrinks to a ')+after.toLowerCase(),'Population now around '+townResidents(t).toLocaleString('en-GB')+'.','town');
@@ -8936,14 +8961,16 @@ function settlementYear(){
 
 /* ---------- not-yet-established posts (a small club is run from the chairman's office) ---------- */
 function isDormant(r){ return !!(S&&S.my&&S.my.dormant&&S.my.dormant.includes(r)); }
-(function(){ const _app=appointStaff; appointStaff=function(role,pid){ const m=S.my; const was=isDormant(role); _app(role,pid); if(m&&m.dormant&&was){ m.dormant=m.dormant.filter(r=>r!==role); if(!m.fdSetup) addTimeline('The club appointed its first '+ROLEN[role]+'.'); } }; })();
+(function(){ const _app=appointStaff; appointStaff=function(role,pid){ const m=S.my; const was=isDormant(role); _app(role,pid); if(m&&m.dormant&&was){ m.dormant=m.dormant.filter(r=>r!==role); if(m.org?.d?.[role]&&m.org.d[role].lvl===0){m.org.d[role].lvl=1;m.hc[role]=1;} if(!m.fdSetup) addTimeline('The club appointed its first '+ROLEN[role]+'.'); } }; })();
 function professionaliseCheck(){
   const m=S.my, c=myClub(); if(!m||!m.dormant||!m.dormant.length) return; m.profAsk=m.profAsk||{};
   const mgr=staff('manager'), turnover=annualRevenue?annualRevenue():0;
+  const depth=continuityPlan(), recruitmentPressure=depth.filter(n=>n.now<n.target||n.next<n.starter).length, contracts=squadPlayers(c).filter(p=>p.con<=1).length;
   const need={
-    youth:[c.div<=5||c.fac.academy>=2,'Every club at this level runs its own youth set-up. Without a Head of Youth no young players come through.'],
-    commercial:[c.div<=5||turnover>250000,'Sponsors expect a proper commercial contact now. The chairman\'s office cannot keep up with the deals.'],
-    finance:[turnover>300000||(m.loans||[]).length>0||m.cash<0,'The books have outgrown the chairman\'s office. A Finance Director would bring control — at a wage.']
+    dof:[recruitmentPressure>=2&&(contracts>=4||depth.some(n=>n.now<n.starter)),'Recruitment is becoming a separate job. A Director of Football could take that responsibility from the manager, but would add a salary.'],
+    youth:[c.fac.academy>=1,'We have invested in academy facilities. A Head of Youth would turn those facilities into a functioning development programme.'],
+    commercial:[(m.deals||[]).length>=2||turnover>250000&&townCommercial(S.towns[c.town])>1.05,'Our commercial activity is expanding. Dedicated support could manage the growing sponsor workload.'],
+    finance:[turnover>300000||(m.loans||[]).length>0||(m.projects||[]).length>=2||m.cash<0,'The books have outgrown the chairman\'s office. A Finance Director would bring control — at a wage.']
   };
   for(const r of m.dormant){ const n=need[r]; if(!n||!n[0]||(m.profAsk[r]&&S.year-m.profAsk[r]<3)) continue; m.profAsk[r]=S.year;
     pushInbox({id:uid('m'),kind:'info',from:mgr?mgr.id:null,dept:r,title:'Should we appoint a '+ROLEN[r]+'?',body:n[1]+' The post does not exist yet; you can establish it from the Staff Room whenever you judge the club can carry the wage.',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:2}); }
@@ -8965,6 +8992,7 @@ function pledgeCheck(){
 /* ---------- capital: every pound has a source ---------- */
 function fdCapital(cfg){
   const bg=BACKGROUNDS[cfg.bg]||BACKGROUNDS.industrialist, liq=fdLiquid(bg), setup=fdSetup(S.towns[cfg.town]);
+  if(fdOrdinary(cfg)){const f=fdCommunityCapital(cfg);return {own:0,parts:[],pt:0,loan:0,setup:f.setup,eq:0,cash:f.cash,shares:{owner:100},wealthLeft:0,share:0,liq:0,subscriptions:f.subscriptions,subscribers:f.subscribers,perSubscriber:f.perSubscriber};}
   const own=Math.max(0,Math.min(cfg.invest??80000,Math.floor(liq*0.5/1000)*1000));
   const loan=Math.max(0,Math.min(cfg.loan||0,liq-own));
   const parts=(cfg.cof||[]).slice(0,cfg.partners??2).filter(id=>S.P[id]).map(id=>({id,amt:Math.min(S.P[id].offer||0,S.P[id].wealth||0)}));
@@ -8991,8 +9019,9 @@ foundClub=function foundClub(cfg){
   const goneName=gone.name; delete S.C[gone.id];
   const c=newClub({name:cfg.name,short:cfg.short,town:cfg.town,col:cfg.col,pat:cfg.pat,rep:15,div:last,mine:true,founded:S.year});
   S.L[last].clubs.push(c.id);
+  c.fac.academy=0;c.fac.training=0;
   const base=Math.max(10,Math.round(avg(d4.filter(x=>x.id!==gone.id),x=>avg(squadPlayers(x),p=>p.ab)))-2);
-  const plan={GK:3,DF:7,MF:7,FW:5};
+  const plan={GK:2,DF:6,MF:6,FW:4};
   for(const pos of POS) for(let i=0;i<plan[pos];i++){ const p=genPlayer(base,pos,{loc:chance(0.4)}); p.yth=false; if(c.div>=5)p.wage=Math.max(c.div===7?30:40,Math.round(p.wage*[1,1,1,1,1,.82,.68,.55][c.div]/10)*10); addToClub(p,c); }
   assignRivals();
   const bg=BACKGROUNDS[cfg.bg]||BACKGROUNDS.industrialist, fx=bg.fx||{};
@@ -9018,7 +9047,7 @@ foundClub=function foundClub(cfg){
   const rivalClub=S.C[c.rival];
   const shares={[owner.id]:cap.shares.owner}; for(const x of cap.parts) shares[x.id]=cap.shares[x.id];
   const dormant=cfg.picks?ROLES.filter(r=>!cfg.picks[r]&&!FD_CORE.includes(r)):[];
-  const my={ club:c.id, owner:owner.id, dynName:owner.ln, gen:1, cash:cap.cash, wealth:cap.wealthLeft, lifestyle:'comfortable', ownerLoan:cap.loan,
+  const my={ club:c.id, owner:owner.id, dynName:owner.ln, gen:1, cash:cap.cash, wealth:cap.wealthLeft, lifestyle:fdOrdinary(cfg)?'modest':'comfortable', ownerLoan:cap.loan,
     shares,
     staff:{}, man:{manager:{obj:'tophalf'},dof:{focus:'proven',sell:'balance'},youth:{focus:'local'},commercial:{tix:'balanced',spon:'local'},finance:{stance:'balanced'}},
     auto:{manager:'free',dof:'free',youth:'free',commercial:'free',finance:'free'}, hc:{manager:1,dof:1,youth:1,commercial:1,finance:1},
@@ -9029,8 +9058,8 @@ foundClub=function foundClub(cfg){
     sponsor:null, fin:{}, finPrev:null, cashHist:[], weekFin:{}, prestige:0, idn:{youth:0,community:0,ambition:0,prudence:0},
     hist:{seasons:[],timeline:[],trophies:[],chairmen:[{name:owner.fn+' '+owner.ln,id:owner.id,from:S.year,to:null}],records:{}}, legends:{},
     town:{mayor:mayor.id,trust:trust.id,editor:editor.id,investors:inv.map(p=>p.id)}, board:cf.map(p=>p.id), dressing:false, lastFamily:0,
-    pressBase:0, heir:null, admin:0, negWeeks:0, gameOver:null, flags:{fdv:2}, pending:[] , election:null, planning:[] , tixLock:0,
-    dormant, founding:{y:S.year,bg:cfg.bg,own:cap.own,parts:cap.parts.map(p=>({id:p.id,amt:p.amt})),loan:cap.loan,setup:cap.setup,cash:cap.cash,folded:goneName} };
+    pressBase:0, heir:null, admin:0, negWeeks:0, gameOver:null, flags:{fdv:fdOrdinary(cfg)?4:3}, pending:[] , election:null, planning:[] , tixLock:0,
+    dormant, founding:{y:S.year,bg:cfg.bg,own:cap.own,parts:cap.parts.map(p=>({id:p.id,amt:p.amt})),loan:cap.loan,setup:cap.setup,cash:cap.cash,subscriptions:cap.subscriptions||0,subscribers:cap.subscribers||0,perSubscriber:cap.perSubscriber||0,folded:goneName} };
   S.my=my;
   for(const b of bg.biz) addBusiness(b,true);
   // who already knows the founder
@@ -9040,7 +9069,7 @@ foundClub=function foundClub(cfg){
   if(fx.inv) inv.forEach(p=>addMem(p,fx.inv,'Known in business circles'));
   // the family has a view on the money
   const risk=cap.share;
-  if(risk>0.35) addMem(spouse,-8,'Staked the family savings on football'); else if(risk<0.12) addMem(spouse,3,'Kept the family secure');
+  if(!fdOrdinary(cfg)&&risk>0.35) addMem(spouse,-8,'Staked the family savings on football'); else if(!fdOrdinary(cfg)&&risk<0.12) addMem(spouse,3,'Kept the family secure');
   for(const p of cf){ if(p.amb==='profit'&&cap.loan>0) addMem(p,-2,'An owner loan ahead of shareholders'); if(p.amb==='glory'&&cap.own>=140000) addMem(p,3,'A founder who backs the club'); }
   addTimeline((rivalClub?'Founded in '+town.n+'. Local rivals: '+rivalClub.name+'.':'Founded in '+town.n+'.')+' '+goneName+' folded to make room in '+DIVN[last]+'.');
   if(!S.setupCands){ S.setupCands={}; for(const r of ROLES) S.setupCands[r]=[genStaff(r,7.5).id,genStaff(r,7.5).id]; }
@@ -9088,13 +9117,12 @@ function fdOutlook(cap,pv){
 startWizard=function(){
   const seed=(Date.now()^Math.floor(Math.random()*1e9))|0;
   newWorld(seed); townsInit();
-  const towns=S.towns.map((t,i)=>i), bySize=towns.slice().sort((a,b)=>S.towns[b].pop-S.towns[a].pop);
-  const offer=[bySize[ri(0,4)],bySize[ri(8,20)],bySize[ri(22,38)],bySize[ri(40,55)],bySize[ri(56,65)]].filter((v,i,a)=>a.indexOf(v)===i);
-  S.setupCands={}; for(const r of ROLES) S.setupCands[r]=[genStaff(r,7.5).id,genStaff(r,7.5).id];
-  const cof=[fdPartner().id,fdPartner().id];
+  const offer=FD_VILLAGES.map(([n,reg])=>{const i=S.towns.length;S.towns.push({n,reg,pop:0.8,pop0:0.8,econ:50,infra:35,hist:[],eco:1});return i;});
+  S.setupCands={}; for(const r of ROLES) S.setupCands[r]=[0,1].map(()=>{const p=genStaff(r,7.5);const rate=[1,1,.95,.85,.7,.48,.30,.20][S.L.length-1]??1;p.wage=Math.max(10,Math.round((90+p.skill*p.skill*4)*(r==='manager'?1.5:1)*rate/10)*10);return p.id;});
+  const cof=[];
   let col=[pick(PALETTE),pick(PALETTE)]; while(col[1]===col[0]) col[1]=pick(PALETTE);
-  W={v:2,step:1,fn:pick(MFN),ln:pick(SUR),sex:'m',age:42,face:ri(1,1e9),traits:randTraits(2),bg:'industrialist',offer,town:offer[2]??offer[1],suffix:pick(['United','Town','Athletic','Rovers','FC']),col,pat:pick(PATTERNS),
-     invest:80000,partners:2,loan:0,cof,picks:{manager:S.setupCands.manager[0],dof:S.setupCands.dof[0],youth:null,commercial:null,finance:null},more:false,prev:null,t0:Date.now(),taps:0};
+  W={v:2,step:1,fn:pick(MFN),ln:pick(SUR),sex:'m',age:42,face:ri(1,1e9),traits:randTraits(2),bg:'amateur',offer,town:offer[2]??offer[1],suffix:pick(['United','Town','Athletic','Rovers','FC']),col,pat:pick(PATTERNS),
+     invest:0,partners:0,loan:0,cof,picks:{manager:S.setupCands.manager[0],dof:null,youth:null,commercial:null,finance:null},more:false,agreementOpen:false,prev:null,t0:Date.now(),taps:0};
   W.name=S.towns[W.town].n+' '+W.suffix; W.short=fdShort(S.towns[W.town].n);
   showWizard();
 };
@@ -9102,7 +9130,7 @@ function fdShort(n){ const w=n.split(' '); return (w.length>1?w[0][0]+w[1].slice
 function fdFounder(){ return {id:'fd',fn:W.fn,ln:W.ln,sex:W.sex,born:S.year-W.age,face:W.face,alive:true,fam:'dyn',club:null,traits:W.traits}; }
 function fdSeg(x,opts,cur){ return `<div class="fd-seg">${opts.map(([v,l,s])=>`<button class="${String(v)===String(cur)?'on':''}" data-a="fd" data-x="${x}" data-y="${v}"><b>${l}</b>${s?`<small>${s}</small>`:''}</button>`).join('')}</div>`; }
 function fdHead(){
-  const st=W.step; return `<div class="fd-top"><div class="fd-brand"><b>NORTHMARCH</b><small>Founding a club · ${S.year}</small></div><nav class="fd-ch">${['Founder','Club','Agreement'].map((n,i)=>`<button class="${i+1===st?'on':i+1<st?'done':''}" data-a="fd" data-x="go" data-y="${i+1}"><i>${['I','II','III'][i]}</i>${n}</button>`).join('')}</nav></div>`;
+  const st=W.step; return `<div class="fd-top"><div class="fd-brand"><b>NORTHMARCH</b><small>Founding a club · ${S.year}</small></div><nav class="fd-ch">${['Founder','Club'].map((n,i)=>`<button class="${i+1===st?'on':i+1<st?'done':''}" data-a="fd" data-x="go" data-y="${i+1}"><i>${['I','II','III'][i]}</i>${n}</button>`).join('')}</nav></div>`;
 }
 showWizard=function(){
   const st=W.step, t=S.towns[W.town]; let h=`<div class="fdw">${fdHead()}<div class="fd-body">`;
@@ -9113,32 +9141,18 @@ showWizard=function(){
       <div class="fd-row2">${fdSeg('sex',[['m','Mr'],['f','Mrs']],W.sex)}<div class="fd-age"><button data-a="fd" data-x="age" data-y="-1" aria-label="Younger">−</button><span><b>${W.age}</b><small>years old</small></span><button data-a="fd" data-x="age" data-y="1" aria-label="Older">+</button></div></div>
       <div class="fd-traits">${W.traits.map(x=>`<span class="trait" title="${esc(TRAITS[x]||'')}">${x}</span>`).join('')}<button data-a="fd" data-x="traits">Reroll personality</button></div>
       <p class="fd-note">${W.age<36?'Young: your children are small or yet to come; a long reign ahead.':W.age>50?'Older: grown children and an heir sooner — succession comes into view.':'Your age shapes your family and how long you have.'}</p></div></section>
-      <h3 class="fd-h">Before football</h3><div class="fd-list">${Object.entries(BACKGROUNDS).map(([k,b])=>`<button class="fd-opt ${W.bg===k?'on':''}" data-a="fd" data-x="bg" data-y="${k}"><span class="fd-optm"><b>${b.n}</b><small>${b.d}</small><small class="fd-gold">${b.brings}</small><small>Owns a ${BIZ[b.biz[0]].n.toLowerCase()} worth ${money(fdBizValue(b))} — part of the fortune, not extra</small></span><span class="fd-num"><b>${money(fdLiquid(b))}</b><small>to invest</small></span></button>`).join('')}</div>
-      <p class="fd-note">Skills: ${Object.entries(bg.sk).map(([s,v])=>SKILLN[s]+' '+v).join(' · ')}. Every background trades money against football knowledge and contacts; none is free.</p>`;
+      <h3 class="fd-h">Before football</h3><div class="fd-list">${Object.entries(FD_ORDINARY).map(([k,b])=>`<button class="fd-opt ${W.bg===k?'on':''}" data-a="fd" data-x="bg" data-y="${k}"><span class="fd-optm"><b>${b.n}</b><small>${b.d}</small><small>${Object.entries(fdSkills({...W,bg:k})).map(([s,v])=>SKILLN[s]+' '+v).join(' · ')}</small></span></button>`).join('')}</div>
+      <p class="fd-note">Skills: ${Object.entries(fdSkills(W)).map(([s,v])=>SKILLN[s]+' '+v).join(' · ')}. Same starting wealth and club resources for everyone. Experience changes skills, not assets.</p>`;
   }
   if(st===2){
     h+=`<section class="fd-club" style="--k1:${W.col[0]};--k2:${W.col[1]}"><div class="fd-badge">${badge({col:W.col,pat:W.pat,short:W.short},92)}</div><div class="fd-cname"><small>Founded ${S.year} · ${esc(t.n)}</small><b>${esc(W.name)}</b><small>${DIVN[S.L.length-1]} · the ${S.L.length}th tier</small></div></section>
       <div class="fd-row2"><label>Club name<span class="fd-inp"><input id="fd_name" value="${esc(W.name)}" maxlength="28"><button data-a="fd" data-x="suffix" aria-label="Another name">↻</button></span></label><label class="fd-shortl">Short<input id="fd_short" value="${esc(W.short)}" maxlength="3"></label></div>
       <div class="fd-kit"><div class="pal">${PALETTE.map(c=>`<i style="background:${c}" class="${W.col[0]===c?'on':''}" data-a="fd" data-x="c0" data-y="${c}" title="Home colour"></i>`).join('')}</div><div class="pal">${PALETTE.map(c=>`<i style="background:${c}" class="${W.col[1]===c?'on':''}" data-a="fd" data-x="c1" data-y="${c}" title="Second colour"></i>`).join('')}</div>${fdSeg('pat',PATTERNS.map(p=>[p,p]),W.pat)}</div>
-      <h3 class="fd-h">Hometown</h3><div class="fd-list">${W.offer.map(i=>{ const x=S.towns[i], cs=townClubs(i), sm=townSponsorMarket(x,i,null), cm=townCostMul(x); return `<button class="fd-opt ${W.town===i?'on':''}" data-a="fd" data-x="town" data-y="${i}"><span class="fd-optm"><b>${esc(x.n)}</b><small>${townClass(x)} · ${townResidents(x).toLocaleString('en-GB')} people · economy ${townEconLabel(x).toLowerCase()}</small><small class="${cs.length?'fd-warn':'fd-gold'}">${cs.length?'Fans already follow '+cs.map(c=>esc(c.name)).join(' and ')+' — you start with a small share':'No senior club — you are the town\'s club from day one'}</small><small>Sponsors ${sm>=1.1?'plentiful':sm>=0.95?'average':'scarce'} · running costs ${cm>=1.1?'high':cm>=0.97?'average':'low'} · council ${x.pop<=4?'watches you closely':x.pop>=7?'barely notices you':'interested'}</small></span><span class="fd-num"><b>${money(fdSetup(x))}</b><small>to set up</small></span></button>`; }).join('')}</div>
-      <p class="fd-note">A big town has more people and sponsors, but costs more and its fans already have a club. A small town is cheap and yours alone, but small. Towns grow and decline over the decades.</p>`;
+      <h3 class="fd-h">Hometown</h3><div class="fd-list">${W.offer.map(i=>{ const x=S.towns[i]; return `<button class="fd-opt ${W.town===i?'on':''}" data-a="fd" data-x="town" data-y="${i}"><span class="fd-optm"><b>${esc(x.n)}</b><small>${townClass(x)} · ${townResidents(x).toLocaleString('en-GB')} residents · no senior club</small></span><span class="fd-num"><small>${W.town===i?'Selected':'Choose'}</small></span></button>`; }).join('')}</div>
+      <p class="fd-note">Every founding village starts on comparable terms. Pick the place that feels like home. Its future is not predetermined: local economies and populations can grow or decline.</p>`;
   }
-  if(st===3){
-    const cap=fdCapital(fdCfg()), pv=fdPreview(), bg=BACKGROUNDS[W.bg], out=fdOutlook(cap,pv);
-    const parts=cap.parts.map(x=>S.P[x.id]);
-    const cols=['#8fae86','#c7a86a','#7f9bb3'];
-    h+=`<section class="fd-own"><div class="fd-ownbar"><b style="width:${cap.shares.owner}%;background:var(--hi)"></b>${cap.parts.map((x,i)=>`<b style="width:${cap.shares[x.id]}%;background:${cols[i]}"></b>`).join('')}</div>
-      <div class="fd-ownl"><span><i style="background:var(--hi)"></i>${esc(W.fn+' '+W.ln)} <b>${cap.shares.owner}%</b></span>${parts.map((p,i)=>`<span><i style="background:${cols[i]}"></i>${esc(pname(p))} <b>${cap.shares[p.id]}%</b></span>`).join('')}</div></section>
-      <h3 class="fd-h">Your stake <small>${money(cap.liq)} available</small></h3>${fdSeg('invest',FD_INVEST.filter(a=>a<=cap.liq*0.5).map(a=>[a,money(a),Math.round(a/cap.liq*100)+'% of savings']),W.invest)}
-      <h3 class="fd-h">Partners</h3>${fdSeg('partners',[[0,'Alone','100% yours'],[1,'One partner',''],[2,'Two partners','']],W.partners)}
-      ${parts.length?`<div class="fd-list">${parts.map((p,i)=>`<div class="fd-opt fd-static"><span class="fd-pf">${face(p,40)}</span><span class="fd-optm"><b>${esc(pname(p))} <small>${age(p)}</small></b><small>${AMBN[p.amb]}-minded · ${p.traits.join(', ')}</small><small class="fd-gold">${{profit:'Expects the club to pay its way — and dividends one day.',glory:'Will push you to spend for success.',community:'Will resist anything that prices out the town.',control:'Wants influence. Watch their stake.'}[p.amb]}</small></span><span class="fd-num"><b>${money(cap.parts[i].amt)}</b><small>${cap.shares[p.id]}%</small></span></div>`).join('')}</div>`:`<p class="fd-note">Sole owner: no partners to answer to — and no partner money either.</p>`}
-      <h3 class="fd-h">Owner loan <small>repayable · no shares</small></h3>${fdSeg('loan',FD_LOAN.filter(a=>a<=cap.wealthLeft+cap.loan).map(a=>[a,a?money(a):'None','']),W.loan)}
-      <div class="fd-ledger"><span>Your equity</span><b>${money(cap.own)}</b><span>Partners' equity</span><b>${money(cap.pt)}</b><span>Owner loan</span><b>${money(cap.loan)}</b><span>Registration, kit &amp; pitch lease (${esc(S.towns[W.town].n)})</span><b class="neg">−${money(cap.setup)}</b><span class="tot">Opening club cash</span><b class="tot">${money(cap.cash)}</b><span>Your remaining fortune</span><b>${money(cap.wealthLeft)}</b></div>
-      <h3 class="fd-h">First appointments</h3>${FD_CORE.map(r=>fdCands(r,false)).join('')}
-      <button class="fd-more" data-a="fd" data-x="more">${W.more?'▾':'▸'} Further posts <small>${FD_LATER.filter(r=>W.picks[r]).length?FD_LATER.filter(r=>W.picks[r]).map(r=>ROLEN[r]).join(', '):'not yet established — run from the chairman\'s office'}</small></button>${W.more?FD_LATER.map(r=>fdCands(r,true)).join(''):''}
-      <h3 class="fd-h">First-season outlook</h3>${pv.err?`<p class="fd-warn">Forecast unavailable: ${esc(pv.err)}</p>`:`<div class="fd-out ${out[0]}"><div class="fd-outk"><span>Income / wk</span><b>${money(pv.inc)}</b><span>Player wages</span><b>−${money(pv.pw)}</b><span>Staff</span><b>−${money(pv.sw)}</b><span>Ground &amp; running costs</span><b>−${money(pv.other)}</b><span class="tot">Net / wk</span><b class="tot ${pv.net<0?'neg':''}">${pv.net<0?'−':'+'}${money(Math.abs(pv.net))}</b></div><p><b>${out[1]}.</b> ${pv.net<0?'Cash lasts about '+Math.round(pv.runway)+' weeks at this rate.':'Day-to-day the club pays its way; investment in players and facilities must come from the cash.'} Forecast from the actual opening state — results, crowds and sponsors will move it.</p></div>`}`;
-  }
-  h+=`</div><div class="fd-nav">${st>1?`<button class="fd-back" data-a="fd" data-x="go" data-y="${st-1}">‹ Back</button>`:`<button class="fd-back" data-a="fd" data-x="quick" title="Found with these defaults">Quick start ▶</button>`}<button class="fd-go" data-a="fd" data-x="${st===3?'found':'go'}" data-y="${st+1}">${st===3?'Sign the founding agreement':'Next: '+['','The club','The agreement'][st]+' ›'}</button></div></div>`;
+  if(st===2){ const f=fdCommunityCapital(W);h+=`<div class="fd-out ok"><p><b>Starting from scratch.</b> ${f.subscribers} local founding subscribers contribute ${money(f.perSubscriber)} each. After registration, kit and pitch access, the club has ${money(f.cash)}. No personal investment, company, academy or dedicated training ground.</p></div>`; }
+  h+=`</div><div class="fd-nav">${st>1?`<button class="fd-back" data-a="fd" data-x="go" data-y="${st-1}">‹ Back</button>`:`<button class="fd-back" data-a="fd" data-x="quick" title="Found with these defaults">Quick start ▶</button>`}<button class="fd-go" data-a="fd" data-x="${st===2?'found':'go'}" data-y="${st+1}">${st===2?'Found your club':'Next: The club ›'}</button></div></div>`;
   openModal(h,'wzm fdm');
 };
 function fdCands(r,opt){
@@ -9154,7 +9168,7 @@ wizardAct=function(d){
   if(k==='traits') W.traits=randTraits(2);
   if(k==='sex'){ if(W.sex!==y){ W.sex=y; W.fn=pick(y==='m'?MFN:FFN); } }
   if(k==='age') W.age=clamp(W.age+(+y),28,58);
-  if(k==='bg'){ W.bg=y; const bw=fdLiquid(BACKGROUNDS[y]); if(W.invest>bw*0.5) W.invest=FD_INVEST.filter(a=>a<=bw*0.5).pop(); }
+  if(k==='bg'&&FD_ORDINARY[y]) W.bg=y;
   if(k==='town'){ W.town=+y; W.name=S.towns[W.town].n+' '+W.suffix; W.short=fdShort(S.towns[W.town].n); }
   if(k==='suffix'){ const opts=SUFFIX.filter(s=>s!==W.suffix); W.suffix=pick(opts); W.name=S.towns[W.town].n+' '+W.suffix; }
   if(k==='pat') W.pat=y;
@@ -9162,9 +9176,11 @@ wizardAct=function(d){
   if(k==='c1'&&y!==W.col[0]) W.col[1]=y;
   if(k==='invest') W.invest=+y; if(k==='partners') W.partners=+y; if(k==='loan') W.loan=+y;
   if(k==='more') W.more=!W.more;
+  if(k==='agreement') W.agreementOpen=!W.agreementOpen;
+  if(k==='partnerPick'&&W.partners>0&&W.cof.indexOf(y)>=W.partners){const a=W.cof.indexOf(y);[W.cof[a],W.cof[W.partners-1]]=[W.cof[W.partners-1],W.cof[a]];}
   if(k==='pick'){ const [r,id]=y.split('|'); W.picks[r]=id||null; }
-  if(k==='go') W.step=clamp(+y,1,3);
-  if(k==='quick'||k==='found'){ beginGame(); return; }
+  if(k==='go') W.step=clamp(+y,1,2);
+  if(k==='quick'||k==='found'){const pv=fdPreview();if(pv.err||!Number.isFinite(pv.net)||pv.cash<=0){W.step=2;showWizard();toast('Unable to establish the club. Please restart the founding.');return;} beginGame(); return; }
   showWizard();
 };
 ACT.fd=d=>wizardAct(d);
@@ -9174,13 +9190,13 @@ beginGame=function(){
   if(pv&&!pv.err&&pv.cash!==m.cash) console.warn('Founding preview did not reconcile',pv.cash,m.cash);
   m.flags.fdStats={secs:Math.round((Date.now()-W.t0)/1000),taps:W.taps};
   const cf=m.board.map(id=>S.P[id]).filter(Boolean), f=m.founding;
-  const shareTxt=cf.length?'You hold '+myShare()+'% of the shares; '+cf.map(p=>pname(p)+' '+m.shares[p.id]+'%').join(' and ')+'.':'You own the club outright — every decision, and every bill, is yours.';
+  const shareTxt=cf.length?'You hold '+myShare()+'% of the shares; '+cf.map(p=>pname(p)+' '+m.shares[p.id]+'%').join(' and ')+'.':'You own the club outright; the club has its own finances and obligations.';
   const later=(m.dormant||[]).map(r=>ROLEN[r]);
   const body=(cf.length?'Well, '+o.fn+', it is done.':'It is done, '+o.fn+'.')+' '+c.name+' exist, and we start in '+DIVN[c.div]+' — the bottom of the '+S.L.length+'-tier pyramid. '+shareTxt+
-    '\n\nThe bank: '+money(f.own)+' from you'+(f.parts.length?', '+money(sum(f.parts,p=>p.amt))+' from your partners':'')+(f.loan?', a '+money(f.loan)+' owner loan':'')+', less '+money(f.setup)+' for registration, kit and the pitch lease: '+money(m.cash)+' in the account. '+money(projectedWeekly())+' a week is the honest forecast.'+
-    '\n\n'+pname(staff('manager'))+' picks the team; '+pname(staff('dof'))+' looks after the squad.'+(later.length?' '+later.join(', ')+(later.length>1?' do':' does')+' not exist yet — the chairman\'s office handles them at a basic level until you decide the club can afford proper appointments.':'')+' The summer transfer window runs until week 5.';
+    '\n\nThe bank: '+(f.subscriptions?money(f.subscriptions)+' from '+f.subscribers+' local founding subscribers':money(f.own)+' from you')+(f.parts.length?', '+money(sum(f.parts,p=>p.amt))+' from your partners':'')+(f.loan?', a '+money(f.loan)+' owner loan':'')+', less '+money(f.setup)+' for registration, kit and the pitch lease: '+money(m.cash)+' in the account. '+money(projectedWeekly())+' a week is the honest forecast.'+
+    '\n\n'+pname(staff('manager'))+' picks the team and '+(staff('dof')?'works with '+pname(staff('dof'))+' on recruitment.':'handles essential local recruitment until the club establishes a technical office.')+(later.length?' '+later.join(', ')+(later.length>1?' do':' does')+' not exist yet — essential responsibilities are covered by the manager and basic club administration until you decide the club can afford proper appointments.':'')+' The summer transfer window runs until week 5.';
   pushInbox({id:uid('m'),kind:'info',from:cf[0]?cf[0].id:null,title:'Founding day',body,t:S.t,y:S.year,w:S.week,read:false,done:true,pri:3});
-  queueEvent('foundingPledge',{});
+  if(m.flags.fdv<4) queueEvent('foundingPledge',{});
   const sp=S.P[o.spouse]; if(sp){ const mv=(sp.mem||[]).find(x=>/family/.test(x.t)); if(mv&&mv.v<0) pushInbox({id:uid('m'),kind:'info',from:sp.id,title:'About the money',body:'"'+money(f.own+f.loan)+', '+o.fn+'. I hope you know what you are doing." '+pname(sp)+' is not convinced the family can afford this.',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:2}); }
   wire(5,'NEW CLUB FOR '+town.n.toUpperCase(),pname(o)+' launches '+c.name+(cf.length?' with '+cf.map(pname).join(' and '):'')+'. The club takes the place of '+f.folded+', who folded over the summer.');
   const rv=S.C[c.rival]; if(rv) wire(2,rv.name+' unimpressed',pname(S.P[rv.own])+' shrugs off the newcomers.');

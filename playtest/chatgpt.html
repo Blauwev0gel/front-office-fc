@@ -738,6 +738,22 @@ body.nm-md-open #app{visibility:hidden}
 .cir-favh{margin-top:12px;color:var(--hi);font-weight:700}
 .cir-hist{margin-top:12px;padding-top:8px;border-top:1px dashed var(--line);font-size:12px}
 @media (max-width:600px){.cir-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* THE CLUB'S WAY */
+.tw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:8px 0}
+.tw-card{background:#f2ead3;color:#1d1d1d;border:3px solid #1d1d1d;box-shadow:4px 4px 0 #000;padding:10px 12px;position:relative}
+.tw-card.pro{border-color:#8f1d1d;box-shadow:4px 4px 0 #8f1d1d}
+.tw-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:2px solid #1d1d1d;padding-bottom:4px}
+.tw-top b{font-family:Georgia,'Times New Roman',serif;font-size:19px}
+.tw-yr{font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.tw-motto{font-family:Georgia,'Times New Roman',serif;font-style:italic;margin:6px 0 2px;font-size:15px}
+.tw-origin{font-size:12px;color:#555;margin-bottom:6px}
+.tw-row{font-size:12px;margin:2px 0}.tw-row span{display:inline-block;min-width:48px;font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.08em}
+.tw-btns{display:flex;gap:6px;margin-top:8px;align-items:center}
+.tw-card .btn{background:#1d1d1d;color:#f2ead3;border-color:#1d1d1d}
+.tw-pro{font-size:11px;letter-spacing:.1em;color:#8f1d1d;font-weight:700}
+.tw-h{margin:12px 0 4px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--hi)}
+.tw-shape{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.tw-pips{display:inline-flex;gap:3px;flex:none}.tw-pips i{width:12px;height:12px;border:2px solid var(--hi)}.tw-pips i.on{background:var(--hi)}
 </style>
 </head>
 <body>
@@ -2687,7 +2703,7 @@ function personAct(k,id){
   if(k==='praise'){ addMem(p,p.traits.includes('Proud')?12:7,'Public praise'); cdSet(); toast('Praise noted.'); }
   if(k==='criticise'){ addMem(p,p.traits.includes('Proud')?-22:-12,'Public criticism'); p.skillBoost=S.t+8; cdSet(); if(p.job==='manager') for(const q of squadPlayers(myClub())) q.mor+=2; toast('Criticism delivered.'); }
   if(k==='renew'){ p.con+=2; p.wage=Math.round(p.wage*1.1/10)*10; addMem(p,6,'Contract extended'); toast('Extended until '+(S.year+p.con)+'.'); }
-  if(k==='sack'){ confirmBox('Dismiss '+esc(pname(p))+'?','Compensation: '+money(p.wage*Math.max(1,p.con)*12)+'. Other staff will notice.','sackDo',p.job,'','Dismiss'); return; }
+  if(k==='sack'){ confirmBox('Dismiss '+esc(pname(p))+'?','Compensation: '+money(p.wage*Math.max(1,p.con)*12)+'. Other staff will notice.'+tradWarn(p.job==='manager'?'patience':null),'sackDo',p.job,'','Dismiss'); return; }
   if(k==='seat'){ my.board.push(id); addMem(p,15,'Given a board seat'); if(p.role==='trust'){ fans(8); idnAdd('community',6); } p.title+=' & Director'; addTimeline(pname(p)+' joined the board.'); toast('Welcome to the board.'); }
   if(k==='buyShares'){ sharesOffer(id); return; }
   if(k==='wooA'||k==='dirtA'||k==='mentorA'){ const key={wooA:'woo',dirtA:'dirt',mentorA:'mentor'}[k]; if(!startAgenda(key,id)) toast('Your agenda is full.'); else toast('Added to your agenda.'); closeModal(); render(); return; }
@@ -9710,6 +9726,157 @@ Object.assign(ACT,{
 (function(){ const _hi=vHist; vHist=function(){ let h=_hi(); if(!S.my.circle) return h; const c=cir();
   h=sec('THOSE WHO WERE THERE',c.founders.map(f=>{ const p=S.P[f.pid]; return `<div class="row">${p?face(p,28):''}<div class="grow"><b>${esc(p?pname(p):f.n||'Someone')}</b> <span class="dim small">${esc(f.role)}</span><div class="small">${esc(cirFate(f))}</div></div></div>`; }).join('')+`<div class="small dim" style="margin-top:6px">Eras: ${c.eras.map(e=>esc(ERAS[e.e].n)+' ('+e.y+')').join(' → ')}</div>`)+h; return h; }; })();
 
+
+/* ================= THE CLUB'S WAY — traditions =================
+   Design: docs/NORTHMARCH_CLUBS_WAY.md. An ownership philosophy is not picked from a menu: it is what
+   you keep doing. Real behaviour, season after season (local players in the side, never selling to the
+   rival, patience with managers, affordable tickets, living within means, keeping club heroes,
+   academy graduates), hardens into a named, dated tradition with its own origin story. A tradition
+   changes the world: who wants to join, who applies, who comes home, how the town and crowd treat
+   you. The world then holds you to it. Breaking one is a moment the club remembers; letting one fade
+   is quieter. The chairman can proclaim a tradition (higher stakes, stronger pull) or retire it.
+   Successors inherit them. */
+const TRAD={
+  own:{n:'Our own',need:3,motto:'A side built from local players.',rule:'Local players make up the core of the side (10+ games each), in seasons when the club also recruits.',
+    tested:()=>!!tradS().flags.signed,
+    gives:'Local players are more willing to join; local talent elsewhere may ask to come home; a fuller ground.',
+    test:()=>squadPlayers(myClub()).filter(p=>p.loc&&(p.sApps||0)>=10).length>=(myClub().div>=6?8:myClub().div>=4?6:4),
+    origin:()=>{ const p=squadPlayers(myClub()).filter(p=>p.loc).sort((a,b)=>(b.ca||0)-(a.ca||0))[0]; return p?'Since '+p.fn+' '+p.ln+' led a side of local players':'Built on local players'; }},
+  academy:{n:'Home-grown',need:3,motto:'Our academy feeds our first team.',rule:'At least two academy graduates play regularly (8+ games).',
+    gives:'Families send their best youngsters to you; stronger academy intakes.',
+    test:()=>squadPlayers(myClub()).filter(p=>p.yth&&(p.sApps||0)>=8).length>=2,
+    origin:()=>{ const p=squadPlayers(myClub()).filter(p=>p.yth).sort((a,b)=>(b.ca||0)-(a.ca||0))[0]; return p?'Since '+p.fn+' '+p.ln+' came through the academy':'Built on the academy'; }},
+  patience:{n:'Patience',need:3,motto:'We do not sack managers.',rule:'Managers keep their job through bad seasons. Broken by a sacking.',
+    tested:()=>{ const c=myClub(); return leaguePos(c.id)>sortedTable(c.div).length/2||!!tradS().flags.sacked; },
+    gives:'Better managers apply when the job is open, because they know they will get time.',
+    test:()=>!tradS().flags.sacked&&!!staff('manager'),
+    origin:()=>{ const m=staff('manager'); return m?'Since '+pname(m)+' was given time to build':'A club that gives managers time'; }},
+  rival:{n:'Never to the rival',need:2,motto:'Our players do not cross to them.',rule:'Bids from the rival are turned down. Broken by selling them a player.',
+    tested:()=>!!(tradS().flags.rivalNo||tradS().flags.soldRival),
+    gives:'Derby days fill the ground; the supporters\' loyalty runs deep.',
+    test:()=>!tradS().flags.soldRival&&!!myClub().rival&&!!S.C[myClub().rival],
+    origin:()=>{ const r=S.C[myClub().rival]; return r?'Not one player to '+r.name:'Not one player to the rival'; }},
+  doors:{n:'Open doors',need:3,motto:'Football anyone in town can afford.',rule:'Affordable ticket prices all season. Broken by premium prices.',
+    gives:'A crowd that stays loyal when results do not.',
+    test:()=>S.my.man.commercial.tix==='affordable'&&!tradS().flags.premium,
+    origin:()=>'Affordable since '+(S.year-2)},
+  books:{n:'Living within our means',need:5,motto:'We do not borrow.',rule:'No loans and no season ending in debt. Broken by taking a loan.',
+    gives:'The council and the bank trust the club; council projects get support more easily.',
+    test:()=>S.my.cash>=0&&!(S.my.loans||[]).length&&!tradS().flags.loan,
+    origin:()=>'Debt-free since '+(S.year-3)},
+  loyal:{n:'Keeping our heroes',need:2,motto:'We do not sell our legends.',rule:'Bids for long-serving players are turned down. Broken by selling a player with 100+ appearances.',
+    tested:()=>!!(tradS().flags.heroNo||tradS().flags.soldHero),
+    gives:'Players stay longer; contract renewals come easier.',
+    test:()=>!tradS().flags.soldHero,
+    origin:()=>{ const st=tradS(); if(st.hero) return 'Since the club turned down '+(st.heroBy||'a bigger club')+' for '+st.hero; const p=squadPlayers(myClub()).sort((a,b)=>(b.ca||0)-(a.ca||0))[0]; return p?'Since the club refused to sell '+p.fn+' '+p.ln:'A club that keeps its legends'; }}
+};
+const TRAD_FADE=['own','academy','doors'];
+function tradS(){ const m=S.my; if(!m.trad) m.trad={streak:{},est:{},past:[],flags:{},owner:m.owner,opp:{}}; return m.trad; }
+function tradOn(k){ return !!(S.my&&S.my.trad&&S.my.trad.est[k]); }
+function tradStr(k){ const t=S.my&&S.my.trad&&S.my.trad.est[k]; if(!t) return 0; return Math.min(1,0.4+0.1*(S.year-t.since))*(t.proclaimed?1.5:1); }
+function tradAge(t){ return Math.max(0,S.year-t.since); }
+function tradRange(t){ return t.since+'–'+S.year; }
+function tradWitnesses(){ const out=[]; const tr=S.P[S.my.town.trust]; if(tr) out.push(tr); for(const r of ROLES){ const s=staff(r); if(s&&(s.seat||(s.hist||[]).length>=4)) out.push(s); } return out; }
+/* a decisive act that goes against a tradition */
+function tradBreak(k,why){
+  const st=tradS(), t=st.est[k]; if(!t) return; const T=TRAD[k], yrs=tradAge(t), w=(1+Math.min(10,yrs)*0.25)*(t.proclaimed?2:1);
+  delete st.est[k]; st.streak[k]=0; st.past.unshift({k,n:T.n,from:t.since,to:S.year,how:'broken',why,origin:t.origin,proclaimed:!!t.proclaimed}); if(st.past.length>30) st.past.length=30;
+  S.my.sh.fans=clamp(S.my.sh.fans-Math.round(3*w),0,100); idnAdd('community',-Math.round(2*w)); stress(Math.round(3*w));
+  const wit=tradWitnesses(); for(const p of wit) addMem(p,-Math.round(4*w),'Broke with '+T.n);
+  if(typeof cirStory==='function') for(const p of wit) if(p.id===S.my.town.trust) cirStory(p,'Saw the club break with "'+T.n+'" after '+yrs+' years.');
+  const head='"'+T.n+'" is over';
+  wire(3,myClub().name+': '+T.n.toLowerCase()+' ends after '+yrs+' year'+(yrs===1?'':'s'),why);
+  inform(null,'A tradition broken: '+T.n+' ('+t.since+'–'+S.year+')',why+'\n\n'+t.origin+', the club had kept to it for '+yrs+' year'+(yrs===1?'':'s')+(t.proclaimed?' — and you had proclaimed it in public':'')+'. '+(wit.length?wit.map(pname).join(', ')+' will remember who ended it. ':'')+'Supporters feel it.',3);
+  addTimeline('Broke with the tradition "'+T.n+'" ('+t.since+'–'+S.year+'): '+why);
+  thread('trad:'+k,'Tradition: '+T.n,'Broken in '+S.year+': '+why); closeThread('trad:'+k);
+}
+function tradFade(k){ const st=tradS(), t=st.est[k]; if(!t) return; const T=TRAD[k];
+  delete st.est[k]; st.past.unshift({k,n:T.n,from:t.since,to:S.year,how:'faded',origin:t.origin,proclaimed:!!t.proclaimed});
+  S.my.sh.fans=clamp(S.my.sh.fans-(t.proclaimed?4:1),0,100);
+  inform(null,'A tradition has faded: '+T.n,'Nobody decided it. It simply stopped happening: '+T.rule.toLowerCase()+' That was not true this season. '+(t.proclaimed?'You had proclaimed it in public, so people noticed.':'Some old supporters noticed.')+' It can grow back.',2);
+  addTimeline('The tradition "'+T.n+'" quietly faded ('+t.since+'–'+S.year+').'); thread('trad:'+k,'Tradition: '+T.n,'Faded in '+S.year+'.'); closeThread('trad:'+k); }
+function tradEstablish(k){ const st=tradS(), T=TRAD[k]; const prev=st.past.find(p=>p.k===k);
+  const t={since:S.year-T.need+1,origin:T.origin(),proclaimed:false}; st.est[k]=t;
+  const back=prev?' It is back: the club '+(prev.how==='broken'?'broke with it in '+prev.to:'let it fade in '+prev.to)+'.':'';
+  wire(2,'"'+T.n+'": the '+myClub().name+' way','For '+T.need+' seasons running: '+T.motto.toLowerCase()+back);
+  inform(null,'A tradition has formed: '+T.n,t.origin+'. For '+T.need+' seasons in a row: '+T.motto.toLowerCase()+back+'\n\nWhat it brings: '+T.gives+'\nWhat it asks: '+T.rule+'\n\nYou can proclaim it in public (Club → Identity) to raise the stakes, or let it stand quietly.',3);
+  addTimeline('A tradition formed: "'+T.n+'". '+t.origin+'.'); thread('trad:'+k,'Tradition: '+T.n,t.origin+'.'); }
+function tradSeason(){
+  const st=tradS(), m=S.my;
+  if(st.owner!==m.owner){ const ks=Object.keys(st.est); st.owner=m.owner; if(ks.length) inform(null,'What you inherit',pname(owner())+' takes over a club with '+ks.length+' tradition'+(ks.length>1?'s':'')+': '+ks.map(k=>'"'+TRAD[k].n+'" (since '+st.est[k].since+')').join(', ')+'. They were not your choices. Keeping them is — and so is ending them.',3); }
+  for(const k of Object.keys(TRAD)){ const T=TRAD[k]; if(T.tested&&!T.tested()) continue;
+    const ok=T.test();
+    if(ok){ st.streak[k]=(st.streak[k]||0)+1; if(!st.est[k]&&st.streak[k]>=T.need) tradEstablish(k); else if(st.est[k]) thread('trad:'+k,'Tradition: '+T.n,'Kept in '+S.year+' ('+(tradAge(st.est[k])+1)+' years).'); }
+    else { st.streak[k]=0; if(st.est[k]&&TRAD_FADE.includes(k)) tradFade(k); else if(st.est[k]&&k==='books') tradBreak(k,'The season ended in debt.'); }
+  }
+  st.flags={};
+}
+/* ---- acts that break traditions, detected where they happen ---- */
+(function(){ const _tp=transferPlayer; transferPlayer=function(p,from,to,fee){ const mine=from&&from.mine&&to&&!to.mine;
+  if(to&&to.mine&&S.my&&!(from&&from.mine)) tradS().flags.signed=1;
+  if(mine&&S.my){ const st=tradS(); const rv=myClub().rival;
+    if(to.id===rv){ st.flags.soldRival=1; if(tradOn('rival')) tradBreak('rival',pname(p)+' was sold to '+to.name+(fee?' for '+money(fee):'')+'.'); }
+    if((p.ca||0)>=100){ st.flags.soldHero=1; if(tradOn('loyal')) tradBreak('loyal',pname(p)+', '+p.ca+' appearances for the club, was sold to '+to.name+(fee?' for '+money(fee):'')+'.'); } }
+  return _tp.apply(this,arguments); }; })();
+(function(){ const _sk=sackStaff; sackStaff=function(r){ if(r==='manager'&&S.my&&staff('manager')){ const st=tradS(), mg=staff('manager'); st.flags.sacked=1; if(tradOn('patience')) tradBreak('patience',pname(mg)+' was dismissed as manager.'); } return _sk.apply(this,arguments); }; })();
+function tradWeekly(){ const m=S.my; if(!m||!m.trad) return; const st=m.trad;
+  if(m.man.commercial.tix==='premium'){ st.flags.premium=1; if(tradOn('doors')) tradBreak('doors','Ticket prices went up to premium levels.'); }
+  const nl=(m.loans||[]).length; if(nl>(st.loans||0)){ st.flags.loan=1; if(tradOn('books')) tradBreak('books','The club took out a loan.'); } st.loans=nl;
+  if(tradOn('doors')&&m.sh.fans<40) m.sh.fans=Math.min(40,m.sh.fans+0.3*tradStr('doors'));
+  tradOpps();
+}
+(function(){ const _bf=EV.bid.fx; EV.bid.fx=function(i,c){ const p=S.PL[c.pid]; if(i===1&&p&&p.club===S.my.club){ const st=tradS(); if(c.buyer===myClub().rival) st.flags.rivalNo=1; if((p.ca||0)>=60){ st.flags.heroNo=1; st.hero=pname(p); st.heroBy=S.C[c.buyer]?S.C[c.buyer].name:null; } } return _bf.apply(this,arguments); }; })();
+/* ---- what traditions open up in the world ---- */
+function tradOpps(){ const m=S.my, st=tradS(); if(S.week<3||S.week>40) return;
+  if(tradOn('own')&&(st.opp.home||-99)<S.year&&chance(0.04*tradStr('own'))){ const c=myClub();
+    const p=Object.values(S.PL).filter(x=>x.loc&&x.club&&x.club!==c.id&&S.C[x.club]&&!x.acad&&age(x)>=20&&age(x)<=33&&x.ab>=divLevel(c.div)-4&&x.ab<=divLevel(c.div)+8&&!(st.asked||[]).includes(x.id)).sort((a,b)=>b.ab-a.ab)[0];
+    if(p){ st.opp.home=S.year; st.asked=(st.asked||[]).concat(p.id).slice(-40); queueEvent('tradHome',{pid:p.id}); } }
+  if(tradOn('academy')&&(st.opp.acad||-99)<S.year&&chance(0.04*tradStr('academy'))){ st.opp.acad=S.year; queueEvent('tradAcad',{}); }
+}
+EV.tradHome={make:c=>{ const p=S.PL[c.pid]; if(!p||!p.club) return null; const from=S.C[p.club], fee=Math.round(Math.max(0,p.ab-30)*120/100)*100; c.fee=fee; c.wage=Math.round(wageFor(p.ab)*0.8/10)*10;
+  return {title:pname(p)+' wants to come home',body:pname(p)+' ('+age(p)+', '+POSN[p.pos].toLowerCase()+') grew up in '+S.towns[myClub().town].n+' and plays for '+from.name+'. Word has reached the player that this club still builds its side on local players. '+(p.pers==='Loyal'?'They are loyal to '+from.name+', but home is home.':'They would take a pay cut to play at home.')+' Fee '+money(fee)+', wage '+money(c.wage)+'/wk.',choices:[{t:'Bring them home',tip:'Signs if you can afford it.'},{t:'Not now',tip:'The chance passes.'}],def:1,exp:3,pri:2}; },
+  fx:(i,c)=>{ const p=S.PL[c.pid]; if(i!==0||!p||!p.club) return 'The chance passes.'; const fr=financeRisk(); if(S.my.cash-c.fee<fr.reserve) return 'Finance blocked it: the fee would breach the operating reserve.';
+    const from=S.C[p.club]; book('Transfers',-c.fee); transferPlayer(p,from,myClub(),c.fee); p.wage=c.wage; p.con=3; phist(p,'Came home to '+myClub().name); S.my.sh.fans=clamp(S.my.sh.fans+3,0,100); idnAdd('community',2);
+    addTimeline(pname(p)+' came home from '+from.name+'.'); return pname(p)+' signs. The clubhouse is full on the night of the announcement.'; }};
+EV.tradAcad={make:c=>{ const t=S.towns[myClub().town]; return {title:'A family wants their son in your academy',body:'A boy of fourteen from '+t.n+' has offers from bigger clubs. His parents say they want him where academy players actually get a first-team chance — "like they do at your club".',choices:[{t:'Welcome him',tip:'A promising youngster joins the academy.'},{t:'The academy is full',tip:'He goes elsewhere.'}],def:0,exp:3,pri:1}; },
+  fx:i=>{ if(i!==0) return 'He goes elsewhere.'; const c=myClub(); const p=genPlayer(Math.max(8,divLevel(c.div)-14),pick(['DF','MF','FW']),{age:15,loc:true}); p.pot=Math.max(p.pot,divLevel(c.div)+8+ri(0,8)); p.acad=true; p.yth=true; p.club=null; S.my.org.acad.push(p.id); phist(p,'Chose the academy for its tradition of giving youngsters a chance'); return pname(p)+' joins the academy. The scouts say he is the best they have seen in years.'; }};
+/* ---- effects on existing systems ---- */
+(function(){ const _wj=willingToJoin; willingToJoin=function(p,c){ const r=_wj(p,c); if(!r&&c&&c.mine&&p.loc&&tradOn('own')&&p.ab<=clubAppeal(c)+14+6*tradStr('own')) return true; return r; }; })();
+(function(){ const _at=attendance; attendance=function(c,opp,cup){ let v=_at(c,opp,cup); if(c&&c.mine&&S.my&&S.my.trad){ if(tradOn('own')) v*=1+0.04*tradStr('own'); if(tradOn('rival')&&opp&&opp.id===c.rival) v*=1+0.15*tradStr('rival'); } return v; }; })();
+(function(){ const _cr=contractRetention; contractRetention=function(c,p){ const v=_cr(c,p); return c&&c.mine&&tradOn('loyal')?clamp(v+0.08*tradStr('loyal'),0,0.97):v; }; })();
+(function(){ const _ts=twnSupport; twnSupport=function(P){ const v=_ts(P); return tradOn('books')?clamp(v+0.1*tradStr('books'),0.05,0.99):v; }; })();
+(function(){ const _hc=hireCandidates; hireCandidates=function(role){ const ids=_hc(role); const m=S.my;
+  if(role==='manager'&&tradOn('patience')&&m.cands&&m.cands.ids===ids&&!m.cands.patience){ m.cands.patience=1; const c=myClub(); const p=genStaff('manager',5+c.rep/12+(7-c.div)*.38+3+3*tradStr('patience')); p.why='Applied because this club gives managers time'; phist(p,'Applied for the job because of the club\'s patience with managers'); ids.unshift(p.id); }
+  return ids; }; })();
+(function(){ const _yi=youthIntake; youthIntake=function(){ const before=new Set(S.my.org.acad); const r=_yi.apply(this,arguments); if(tradOn('academy')){ const s=tradStr('academy'); for(const id of S.my.org.acad) if(!before.has(id)&&S.PL[id]) S.PL[id].pot=Math.min(99,S.PL[id].pot+Math.round(3+4*s)); } return r; }; })();
+(function(){ const old=staffWeekly; staffWeekly=function(){ const r=old.apply(this,arguments); tradWeekly(); return r; }; })();
+(function(){ const _se=seasonEnd; seasonEnd=function(){ if(S.my) tradSeason(); return _se.apply(this,arguments); }; })();
+/* ---- the chairman's hand: proclaim or retire ---- */
+Object.assign(ACT,{
+  tradProclaim:d=>{ const t=tradS().est[d.x], T=TRAD[d.x]; if(!t||t.proclaimed) return; t.proclaimed=S.year; S.my.sh.fans=clamp(S.my.sh.fans+3,0,100); const tr=S.P[S.my.town.trust]; if(tr) addMem(tr,6,'Proclaimed "'+T.n+'"');
+    wire(2,'Chairman: "'+T.motto+'"',pname(owner())+' has publicly committed '+myClub().name+' to "'+T.n+'".'); addTimeline('The chairman proclaimed the tradition "'+T.n+'".'); thread('trad:'+d.x,'Tradition: '+T.n,'Proclaimed in public by '+pname(owner())+'.'); toast('Proclaimed: '+T.n); render(); },
+  tradRetire:d=>{ const st=tradS(), t=st.est[d.x], T=TRAD[d.x]; if(!t) return; delete st.est[d.x]; st.streak[d.x]=0; st.past.unshift({k:d.x,n:T.n,from:t.since,to:S.year,how:'retired',origin:t.origin}); S.my.sh.fans=clamp(S.my.sh.fans-(t.proclaimed?3:1),0,100);
+    inform(null,'Tradition retired: '+T.n,'You explained to the supporters\' trust why "'+T.n+'" no longer fits the club. Not everyone agreed, but you said it to their faces.',2); addTimeline('The chairman retired the tradition "'+T.n+'" ('+t.since+'–'+S.year+').'); thread('trad:'+d.x,'Tradition: '+T.n,'Retired by the chairman in '+S.year+'.'); closeThread('trad:'+d.x); render(); }
+});
+function tradPanel(){
+  const st=tradS(), est=Object.entries(st.est), shaping=Object.keys(TRAD).filter(k=>!st.est[k]&&(st.streak[k]||0)>0);
+  const card=(k,t)=>{ const T=TRAD[k], a=tradAge(t); return `<div class="tw-card${t.proclaimed?' pro':''}"><div class="tw-top"><b>${esc(T.n)}</b><span class="tw-yr">since ${t.since}${a?' · '+a+' yr'+(a>1?'s':''):''}</span></div><div class="tw-motto">“${esc(T.motto)}”</div><div class="tw-origin">${esc(t.origin)}.</div><div class="tw-row"><span>Brings</span>${esc(T.gives)}</div><div class="tw-row"><span>Asks</span>${esc(T.rule)}</div><div class="tw-btns">${t.proclaimed?`<b class="tw-pro">PROCLAIMED ${t.proclaimed}</b>`:`<button class="btn sm" data-a="tradProclaim" data-x="${k}">Proclaim</button>`}<button class="btn sm" data-a="tradRetire" data-x="${k}">Retire</button></div></div>`; };
+  const shape=k=>{ const T=TRAD[k], n=st.streak[k]||0; return `<div class="tw-shape"><div><b>${esc(T.n)}</b> <span class="dim small">${esc(T.rule)}</span></div><span class="tw-pips">${Array.from({length:T.need},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span></div>`; };
+  const past=st.past.slice(0,6).map(p=>`<div class="small">· <b>${esc(p.n)}</b> ${p.from}–${p.to} <span class="${p.how==='broken'?'bad':'dim'}">${p.how}</span>${p.why?' — '+esc(p.why):''}</div>`).join('');
+  return sec('THE CLUB\'S WAY',`<p class="small dim">Traditions are not chosen; they form from what the club keeps doing, season after season. Once formed, the world counts on them.</p>`+
+    (est.length?`<div class="tw-grid">${est.map(([k,t])=>card(k,t)).join('')}</div>`:'<p class="dim">No traditions yet. Keep doing something long enough and it becomes who you are.</p>')+
+    (shaping.length?`<div class="tw-h">Taking shape</div>${shaping.map(shape).join('')}`:'')+
+    (past?`<div class="tw-h">Past traditions</div>${past}`:''));
+}
+(function(){ const _vg=vGrowth; vGrowth=function(){ return (S.my?tradPanel():'')+_vg(); }; })();
+
+
+function tradWarn(k){ const t=k&&S.my&&S.my.trad&&S.my.trad.est[k]; if(!t) return ''; return ' This ends the tradition "'+TRAD[k].n+'" (since '+t.since+(t.proclaimed?', proclaimed in public':'')+').'; }
+(function(){ const _bm=EV.bid.make; EV.bid.make=function(c){ const d=_bm(c); if(!d) return d; const p=S.PL[c.pid]; let w='';
+  if(c.buyer===myClub().rival) w+=tradWarn('rival')||(tradS().streak.rival?' Turning the rival down again would build the tradition "Never to the rival".':'');
+  if(p&&(p.ca||0)>=100) w+=tradWarn('loyal'); else if(p&&(p.ca||0)>=60&&!tradOn('loyal')) w+=' Refusing would count towards "Keeping our heroes".';
+  if(w) d.body+='\n\nTradition:'+w; return d; }; })();
+(function(){ const _md=ACT.mandate; ACT.mandate=function(d,el){ const r=_md.apply(this,arguments); if(d.x==='commercial'&&d.y==='tix'&&el&&el.value==='premium'&&tradOn('doors')) toast('Premium prices will end the tradition "Open doors" when the week is played.'); return r; }; })();
 </script>
 </body>
 </html>

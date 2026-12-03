@@ -8880,8 +8880,8 @@ const FD_VILLAGES=[['Alderwick','N'],['Brambleford','E'],['Westmere','W'],['Litt
 const FD_SETUP=6000;                         // registration, kit and pitch lease, paid on founding day
 const FD_INVEST=[20000,40000,80000,140000,250000];
 /* Level zero is no dedicated facility. Establishing level one is a real project. */
-FAC.training.cost[1]=12000; FAC.training.wk[1]=4;
-FAC.academy.cost[1]=18000; FAC.academy.wk[1]=6;
+FAC.training.wk[1]=4; FAC.academy.wk[1]=6;
+(function(){const base=projectCost;projectCost=function(fac,lvl){if(S?.my?.flags?.fdv>=3&&lvl===1&&(fac==='training'||fac==='academy'))return Math.round((fac==='training'?12000:18000)*(hasBiz('construction')?.85:1));return base(fac,lvl);};})();
 const FD_LOAN=[0,25000,50000];
 const FD_CORE=['manager','dof'];             // a club cannot play or keep a squad without these
 const FD_LATER=['youth','commercial','finance'];

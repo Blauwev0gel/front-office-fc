@@ -712,6 +712,32 @@ body.nm-md-open #app{visibility:hidden}
 .fdw button:focus-visible,.fdw input:focus-visible,.fdw .pal i:focus-visible{outline:2px solid var(--hi);outline-offset:-2px}
 @media(max-width:360px){.fd-hero{grid-template-columns:1fr}.fd-face{flex-direction:row}.fd-faceb{flex-direction:row}.fd-row2{grid-template-columns:1fr}.fd-row2:has(.fd-shortl){grid-template-columns:1fr 80px}.fd-seg button small{display:none}.fd-ch button{font-size:13px}}
 @media(min-width:768px){#modal.fdm .mbox{border-left:1px solid var(--line);border-right:1px solid var(--line)}.fd-body{padding:18px 24px 28px}.fd-club{margin:-18px -24px 6px;padding:20px 24px}}
+/* THE CIRCLE */
+.cir-era{font-weight:400;color:var(--hi)}
+.cir-card{padding:10px}
+.cir-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}.cir-top .btn{margin-left:auto}
+.cir-chips{display:inline-flex;gap:3px}.cir-chips i{width:10px;height:10px;border:2px solid var(--hi);display:inline-block}.cir-chips i.on{background:var(--hi)}
+.cir-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.cir-p{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;background:var(--panel2);border:2px solid var(--line);color:var(--txt);cursor:pointer;min-width:0;font:inherit}
+.cir-p:hover{border-color:var(--hi)}
+.cir-n{font-weight:700;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cir-r{font-size:10px;color:var(--dim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cir-s{position:absolute;top:2px;right:2px;font-size:10px;padding:0 3px;border:1px solid #000;background:var(--panel);color:var(--txt)}
+.cir-s.want{background:var(--warn);color:#111}.cir-s.hot{background:var(--bad);color:#111;animation:cirp 1s steps(2) infinite}.cir-s.hint{background:var(--dim);color:#111}.cir-s.fav{background:var(--hi);color:#111}
+@keyframes cirp{50%{opacity:.45}}
+.cirmodal .mbox{border-color:var(--warn)}
+.cir-m{padding:14px}
+.cir-mh{display:flex;gap:12px;align-items:center}.cir-mh h2{margin:2px 0;font-size:22px}.cir-x{margin-left:auto;align-self:flex-start}
+.cir-kick{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--hi)}
+.cir-mems{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.cir-mem{font-size:11px;padding:1px 6px;border:1px solid var(--line)}.cir-mem.pos{color:var(--good)}.cir-mem.neg{color:var(--bad)}
+.cir-q{margin:12px 0 6px;padding:12px 14px;background:#f2ead3;color:#1a1a1a;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:16px;line-height:1.45;border-left:6px solid var(--warn);box-shadow:3px 3px 0 #000}
+.cir-fuse{font-size:12px;color:var(--warn);margin-bottom:8px}
+.cir-dim{color:var(--dim);font-style:italic}
+.cir-res{margin:10px 0;padding:8px 10px;border:2px dashed var(--hi);font-size:13px}
+.cir-favh{margin-top:12px;color:var(--hi);font-weight:700}
+.cir-hist{margin-top:12px;padding-top:8px;border-top:1px dashed var(--line);font-size:12px}
+@media (max-width:600px){.cir-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -9361,6 +9387,328 @@ function squadFloor(){
 }
 (function(){ const old=staffWeekly; staffWeekly=function(){ const r=old.apply(this,arguments); squadFloor(); return r; }; })();
 (function(){ const _sm=simMatch; simMatch=function(hid,aid){ const c=myClub(); if(c&&(hid===c.id||aid===c.id)) squadFloor(); return _sm.apply(this,arguments); }; })();
+
+
+/* ================= THE CIRCLE — people who want things =================
+   Design: docs/NORTHMARCH_CIRCLE.md. The important people around the chairman (manager, heads of
+   department, family, mayor, supporters' trust, editor) come to want things. A wish starts hidden,
+   surfaces through hints and conversations, burns down on a fuse and resolves through what the
+   chairman gives, refuses or ignores. Kept wishes leave favours that can be called in later; ignored
+   ones leave scars. What the chairman can offer changes with the club's era: in the kitchen-table
+   years you give your own evenings; later you can only give money, positions and favours. */
+const ERAS={
+  kitchen:{n:'The kitchen-table years',talks:3,d:'You know everyone by name. Problems are solved with your own evenings and your own hands.'},
+  committee:{n:'The committee years',talks:2,d:'Volunteers are becoming staff. You can still be everywhere — almost.'},
+  boardroom:{n:'The boardroom years',talks:2,d:'Departments have their own opinions. Your time now goes through other people.'},
+  institution:{n:'The institution',talks:1,d:'The club is bigger than you. Every conversation you have is noticed.'}
+};
+const ERA_ORDER=['kitchen','committee','boardroom','institution'];
+function eraNow(){ const c=myClub(), paid=ROLES.filter(r=>r!=='manager'&&staff(r)).length;
+  if(c.div<=2) return 'institution'; if(c.div<=4||paid>=4) return 'boardroom'; if(paid<=1&&c.div>=6) return 'kitchen'; return 'committee'; }
+function cir(){ const m=S.my; if(!m.circle){ m.circle={y0:S.year,era:eraNow(),eras:[{e:eraNow(),y:S.year}],talk:{t:-1,n:0},fav:{},founders:[],hintT:-99,cover:null,councilYes:false}; cirFounders(); } return m.circle; }
+function cirFounders(){
+  const c=S.my.circle, fresh=S.my.flags&&S.my.flags.fdv>=2&&S.year-((S.my.hist.seasons[0]||{}).y||S.year)<=1;
+  const add=(p,role)=>{ if(p&&!c.founders.some(f=>f.pid===p.id)) c.founders.push({pid:p.id,n:pname(p),role,y:S.year}); };
+  const o=owner();
+  add(o,fresh?'the founder':'chairman when this chapter began');
+  add(staff('manager'),fresh?'the first manager':'manager in '+S.year);
+  if(o.spouse) add(S.P[o.spouse],'stood beside the chairman');
+  add(S.P[S.my.town.trust],fresh?'the first voice of the supporters':'leading the supporters in '+S.year);
+  add(S.P[S.my.town.mayor],'mayor in '+S.year);
+  add(S.P[S.my.town.editor],'editor of the Gazette in '+S.year);
+}
+function cirFixNames(c){ for(const x of c.founders) if(!x.n&&S.P[x.pid]) x.n=pname(S.P[x.pid]); }
+function cirTalks(){ const c=cir(), o=owner(); return ERAS[c.era].talks+((o.sk.cha||0)>=14?1:0); }
+function cirTalksLeft(){ const c=cir(); if(c.talk.t!==S.t) return cirTalks(); return Math.max(0,cirTalks()-c.talk.n); }
+function cirUseTalk(){ const c=cir(); if(c.talk.t!==S.t){ c.talk={t:S.t,n:0}; } c.talk.n++; }
+function circleIds(){
+  const m=S.my, ids=[]; const push=id=>{ const p=id&&S.P[id]; if(p&&p.alive!==false&&!ids.includes(id)&&id!==m.owner) ids.push(id); };
+  for(const r of ROLES) if(staff(r)) push(staff(r).id);
+  for(const id of familyIds()) if(age(S.P[id])>=16) push(id);
+  push(m.town.mayor); push(m.town.trust); push(m.town.editor);
+  return ids;
+}
+function cirRole(p){
+  const m=S.my, o=owner();
+  for(const r of ROLES) if(m.staff[r]===p.id) return {k:r==='manager'?'manager':'staff',r,label:ROLEN[r]};
+  if(familyIds().includes(p.id)) return {k:'family',label:p.id===o.spouse?'Your partner':(o.kids||[]).includes(p.id)?'Your '+(p.sex==='f'?'daughter':'son'):'Family'};
+  if(p.id===m.town.mayor) return {k:'mayor',label:'Mayor of '+S.towns[myClub().town].n};
+  if(p.id===m.town.trust) return {k:'trust',label:'Supporters\' Trust'};
+  if(p.id===m.town.editor) return {k:'editor',label:'Editor, the Gazette'};
+  return {k:'other',label:p.title||''};
+}
+function cirScale(){ return Math.max(1,annualRevenue()/60000); }
+function cirCost(base){ return Math.round(base*cirScale()/50)*50; }
+function cirCanPay(x){ return S.my.cash-x>=financeRisk().reserve; }
+function cirFreeSlot(){ return S.my.agenda.length<agendaSlots(); }
+function cirBusy(p,weeks,label){ S.my.agenda.push({id:uid('a'),k:'personal',tgt:p.id,title:label,left:weeks,tot:weeks}); }
+AGENDA.personal={n:'A personal promise',sk:null,wk:4,req:()=>false,d:'Time you gave to someone in person.',ok:t=>'You kept your word to '+pname(S.P[t])+'. People noticed you turned up yourself.'};
+function cirStory(p,txt){ const r=cirRole(p); thread('cir:'+p.id,pname(p)+(r.label?' — '+r.label:''),txt,[p.id]); phist(p,txt); }
+function cirFav(p,n){ const c=cir(); c.fav[p.id]=Math.max(0,(c.fav[p.id]||0)+n); }
+function cirOthers(p,v,why){ for(const r of ROLES){ const s=staff(r); if(s&&s.id!==p.id) addMem(s,v,why,true); } }
+function cirPos(){ const c=myClub(); const n=sortedTable(c.div).length; return {pos:leaguePos(c.id),n}; }
+
+/* ---- the wishes ---- each: who, era weights, setup → data|null, say, hint, fuse, options, ignore */
+const WISH={
+  mgr_backing:{who:r=>r.k==='manager', w:1.2,
+    setup:()=>{ const q=cirPos(); return S.week>=8&&q.pos>q.n*0.6?{pos:q.pos}:null; },
+    say:(p,d)=>'Lying '+d.pos+'th, everyone in the clubhouse has an opinion. I need to know you\'re behind me — and I need them to know it too.',
+    hint:p=>'The manager looks like someone expecting the sack.', fuse:[4,7],
+    opts:[{t:p=>'Back '+(p.sex==='f'?'her':'him')+' publicly',tip:'Strong bond and a favour owed. Supporters will remember if it goes wrong.',go:(p,d)=>{ addPerm(p,18,'Backed me when it was hard'); cirFav(p,1); p.backedT=S.t; S.my.sh.fans=clamp(S.my.sh.fans-2,0,100); cirStory(p,'Publicly backed by the chairman, '+d.pos+'th in the table.'); return 'You stand next to '+p.fn+' in the clubhouse and say it out loud. Some supporters shake their heads. '+p.fn+' will not forget it.'; }},
+          {t:'"Results will decide"',tip:'Honest, cold. They know where they stand.',go:p=>{ addMem(p,-8,'Hung out to dry'); return p.fn+' nods. "Right. Results, then."'; }}],
+    ignore:p=>{ addMem(p,-10,'Left me hanging'); myClub().coh=Math.max(20,(myClub().coh||60)-6); return 'You never said a word. The dressing room read the silence.'; }},
+  mgr_lad:{who:r=>r.k==='manager', w:{kitchen:1.4,committee:1.2,boardroom:0.8,institution:0.6},
+    setup:()=>{ const c=myClub(); const y=squadPlayers(c).concat(acadPlayers()).filter(x=>x&&age(x)<=19&&!x.loan).sort((a,b)=>b.pot-a.pot)[0]; return y?{pid:y.id,n:y.fn+' '+y.ln}:null; },
+    say:(p,d)=>'There\'s a kid — '+d.n+'. Raw, but there is something there. I want to build the side around him, and I want your blessing before I do.',
+    hint:(p,d)=>'The manager keeps staying late to work with '+d.n+'.', fuse:[6,10],
+    opts:[{t:'Give your blessing',tip:'The youngster becomes his project. A favour owed.',go:(p,d)=>{ const y=S.PL[d.pid]; if(y){ y.flag='keep'; y.mor=clamp((y.mor||60)+12,0,100); y.mentor=p.id; phist(y,'Became '+pname(p)+'\'s project, with the chairman\'s blessing'); } addPerm(p,12,'Trusted my eye for a player'); cirFav(p,1); cirStory(p,'Built the side around young '+d.n+'.'); return 'Your word travels fast. '+d.n+' trains as if possessed.'; }},
+          {t:'"He\'s not ready"',tip:'You may be right. They will remember either way.',go:(p,d)=>{ addMem(p,-6,'Overruled on '+d.n); return p.fn+' shrugs. "We\'ll see."'; }}],
+    ignore:(p,d)=>{ addMem(p,-4,'Chairman showed no interest in the kids'); return 'Nobody asked you again about '+d.n+'.'; }},
+  mgr_signing:{who:r=>r.k==='manager', w:{kitchen:0.6,committee:1,boardroom:1.3,institution:1.3},
+    setup:()=>({amt:cirCost(3000)}),
+    say:(p,d)=>'Give me one more proper player and I\'ll give you a season to remember. '+money(d.amt)+' on the transfer budget. That\'s all.',
+    hint:p=>'The manager has been seen watching players at other clubs.', fuse:[6,10],
+    opts:[{t:p=>'Find the money',tip:'Raises the transfer budget from club cash. Finance will not like it.',can:(p,d)=>cirCanPay(d.amt)||'Paying this would breach the operating reserve.',go:(p,d)=>{ S.my.budget.transfer+=d.amt; addPerm(p,10,'Chairman found money for the squad'); cirFav(p,1); const f=staff('finance'); if(f) addMem(f,-6,'Budget overruled for the manager'); cirStory(p,'Was given '+money(d.amt)+' extra for the squad.'); return 'The budget goes up by '+money(d.amt)+'. '+p.fn+' is already on the phone.'+(f?' '+f.fn+' in finance is not amused.':''); }},
+          {t:'"Work with what you have"',tip:'Sound finances, a disappointed manager.',go:p=>{ addMem(p,-6,'No backing in the market'); return '"Fine. But don\'t expect miracles."'; }}],
+    ignore:p=>{ addMem(p,-7,'Ignored my squad request'); return 'The window came and went. So did '+p.fn+'\'s patience.'; }},
+  mgr_stay:{who:r=>r.k==='manager', w:{kitchen:0.4,committee:1,boardroom:1.2,institution:1.2},
+    setup:p=>p.con<=2?{}:null,
+    say:p=>'I\'ve had calls. I\'d rather stay — this is my club too now. But I want a longer deal, so my family knows where it stands.',
+    hint:p=>'Another club has been asking around about your manager.', fuse:[5,9],
+    opts:[{t:'Two more years, a little more money',tip:'Contract +2 years, wage +10%.',go:p=>{ p.con+=2; p.wage=Math.round(p.wage*1.1/10)*10; addPerm(p,12,'Given security'); cirFav(p,1); cirStory(p,'Signed a longer contract rather than leave.'); return p.fn+' signs on the spot. "Right. Let\'s get to work."'; }},
+          {t:'"Let\'s talk at the end of the season"',tip:'Keeps your options open. It sounds like a no.',go:p=>{ addMem(p,-5,'Kept waiting on a contract'); p.restless=S.t; return p.fn+' forces a smile.'; }}],
+    ignore:p=>{ addMem(p,-12,'Took me for granted'); if(!(cir().fav[p.id]>0)&&chance(0.45)){ cirStory(p,'Left for another club after the chairman never answered.'); slog('manager',pname(p)+' has left for another club.'); wire(3,pname(p)+' leaves '+myClub().name,p.fn+' says the club never answered about a new contract.'); vacate('manager'); return pname(p)+' has gone. '+p.fn+' told the Gazette the club never answered about a new contract.'; } return p.fn+' stayed — this time, with a good deal less goodwill for the club.'; }},
+  st_seat:{who:r=>r.k==='staff', w:{kitchen:0.3,committee:0.8,boardroom:1.4,institution:1.5},
+    setup:p=>!p.seat?{}:null,
+    say:p=>'I\'ve given this club years. I\'d like a say in where it goes — a seat when the board meets.',
+    hint:p=>p.fn+' has been complaining that decisions are made without them.', fuse:[8,12],
+    opts:[{t:'Give them a seat at the table',tip:'Devoted ally, a favour owed. The others will call it favouritism.',go:p=>{ p.seat=true; addPerm(p,18,'Given a voice in the boardroom'); cirFav(p,1); cirOthers(p,-5,'Favouritism in the boardroom'); cirStory(p,'Given a seat at the board table.'); return p.fn+' takes the seat. Two colleagues stop talking when you walk past.'; }},
+          {t:'"Not yet"',tip:'Keeps the peace with the others.',go:p=>{ addMem(p,-7,'Kept out of the boardroom'); return '"Not yet. Right."'; }}],
+    ignore:p=>{ addMem(p,-9,'Never heard back about the board'); return p.fn+' stopped asking. That is not the same as forgetting.'; }},
+  st_course:{who:r=>r.k==='staff'||r.k==='manager', w:1,
+    setup:p=>p.skill<18?{amt:cirCost(600+p.skill*60)}:null,
+    say:(p,d)=>'There\'s a course I\'d love to do. It costs '+money(d.amt)+' and I\'d be away some evenings — but I\'d come back better at this job.',
+    hint:p=>p.fn+' has a prospectus on the desk and keeps looking at it.', fuse:[6,10],
+    opts:[{t:'Pay for it',tip:'Skill +1 and a grateful colleague.',can:(p,d)=>cirCanPay(d.amt)||'Not affordable within the reserve.',go:(p,d)=>{ book('Staff development',-d.amt); p.skill=Math.min(20,p.skill+1); addPerm(p,10,'Chairman invested in me'); cirFav(p,1); cirStory(p,'Sent on a course at the club\'s expense.'); return p.fn+' comes back full of ideas.'; }},
+          {t:'"Maybe next year"',tip:'Saves money.',go:p=>{ addMem(p,-4,'Course turned down'); return '"Sure."'; }}],
+    ignore:p=>{ addMem(p,-5,'Nobody cared about my development'); return 'The deadline for the course passed.'; }},
+  fam_home:{who:(r,p)=>r.k==='family'&&p.id===owner().spouse, w:1.3,
+    setup:()=>({}),
+    say:p=>'You\'re never here. Saturdays at the ground, evenings at the clubhouse, Sundays on the phone. I didn\'t marry a football club.',
+    hint:p=>'At home things have gone quiet. '+p.fn+' has stopped asking how the match went.', fuse:[5,9],
+    opts:[{t:'Promise Sundays to the family',tip:'One pursuit slot is taken for 12 weeks. Calmer, happier home.',can:()=>cirFreeSlot()||'All your pursuit slots are taken.',go:p=>{ cirBusy(p,12,'Sundays with the family'); addPerm(p,15,'Chose the family'); for(const id of familyIds()) addMem(S.P[id],4,'Chairman home more',true); stress(-12); cirFav(p,1); cirStory(p,'The chairman promised Sundays to the family.'); return 'The phone stays off on Sundays. It is harder than you expected.'; }},
+          {t:'"The club needs me now"',tip:'The club gets you. Home pays for it.',go:p=>{ addMem(p,-12,'Always the club'); stress(6); cirStory(p,'Was told the club came first.'); return p.fn+' leaves the room without a word.'; }}],
+    ignore:p=>{ addMem(p,-15,'Always the club'); stress(8); cirStory(p,'Waited, and stopped waiting.'); return 'You meant to talk. You never did. The house is very quiet.'; }},
+  fam_job:{who:(r,p)=>r.k==='family'&&p.id!==owner().spouse&&age(p)>=18&&age(p)<=40&&!p.clubJob&&!Object.values(S.my.staff).includes(p.id), w:1,
+    setup:p=>({wage:Math.max(40,Math.round(cirScale()*60/10)*10)}),
+    say:p=>'Let me do something at the club. I grew up in that clubhouse. I don\'t want to watch from the stand forever.',
+    hint:p=>p.fn+' has been helping out on matchdays without being asked.', fuse:[8,14],
+    opts:[{t:'Unpaid helper in the office',tip:'They take some of your office work. Staff may mutter.',era:['kitchen','committee'],go:p=>{ p.clubJob={wage:0,since:S.year}; addPerm(p,12,'Brought into the club'); cirOthers(p,-2,'Family in the office'); cirFav(p,1); cirStory(p,'Started helping in the club office, unpaid.'); return p.fn+' turns up on Monday with a notebook.'; }},
+          {t:(p,d)=>'A paid junior role ('+money(d.wage)+'/wk)',tip:'Less office work for you, a wage, and talk of nepotism.',go:(p,d)=>{ p.clubJob={wage:d.wage,since:S.year}; addPerm(p,14,'Given a real job at the club'); cirOthers(p,-5,'Nepotism'); cirFav(p,1); cirStory(p,'Joined the club staff in a junior role.'); return 'The staff smile politely at the new colleague.'; }},
+          {t:'"Make your own way first"',tip:'They will build a life somewhere else.',go:p=>{ addMem(p,-8,'Kept out of the family club'); p.goal=p.goal==='chair'?'career':p.goal; cirStory(p,'Told to make their own way first.'); return '"Fine. I will."'; }}],
+    ignore:p=>{ addMem(p,-8,'Kept out of the family club'); return p.fn+' has stopped turning up on matchdays.'; }},
+  fam_venture:{who:(r,p)=>r.k==='family'&&p.id!==owner().spouse&&age(p)>=21&&!p.venture, w:{kitchen:0.7,committee:1,boardroom:1.1,institution:1.1},
+    setup:p=>({amt:Math.round(Math.max(8000,Math.min(60000,(S.my.wealth||0)*0.08))/1000)*1000}),
+    say:(p,d)=>'I want to start my own business in town. '+money(d.amt)+' from you and I\'ll pay you back — with interest. Will you back me?',
+    hint:p=>p.fn+' has been drawing up plans at the kitchen table.', fuse:[6,10],
+    opts:[{t:(p,d)=>'Back them ('+money(d.amt)+' of your own money)',tip:'Personal wealth, not club money. It may pay off in two seasons — or not.',can:(p,d)=>(S.my.wealth||0)>=d.amt||'You do not have that much personal wealth.',go:(p,d)=>{ S.my.wealth-=d.amt; p.venture={amt:d.amt,y:S.year}; addPerm(p,15,'Believed in me'); cirFav(p,1); cirStory(p,'Started a business in '+S.towns[myClub().town].n+' with the chairman\'s money.'); return 'You sign the cheque at the kitchen table.'; }},
+          {t:'"Put it into the club instead"',tip:'They hear: the club matters more than me.',go:p=>{ addMem(p,-10,'The club always comes first'); return 'A long silence.'; }}],
+    ignore:p=>{ addMem(p,-8,'Never answered about the business'); return p.fn+' found the money elsewhere. They did not mention it again.'; }},
+  fam_play:{who:(r,p)=>r.k==='family'&&age(p)>=16&&age(p)<=21&&!p.playerId, w:1.4,
+    setup:()=>({}),
+    say:p=>'I want to play. For us. Not because I\'m your '+(p.sex==='f'?'daughter':'son')+' — because I\'m good enough. Give me a trial.',
+    hint:p=>p.fn+' has been training with the reserves on Tuesday nights.', fuse:[6,10],
+    opts:[{t:'Arrange a trial with the manager',tip:'They join the squad. If they are not good enough, the manager will resent it.',go:p=>{ const c=myClub(), lv=divLevel(c.div); const pos=pick(['DF','MF','FW']); const pl=genPlayer(Math.max(10,lv-6+((p.sk&&p.sk.foot)||8)/3),pos,{age:age(p),loc:true}); pl.fn=p.fn; pl.ln=p.ln; transferPlayer(pl,null,c,0); pl.wage=continuityWage(c); pl.con=2; pl.famId=p.id; p.playerId=pl.id; phist(pl,'The chairman\'s '+(p.sex==='f'?'daughter':'son')+', signed after a trial'); const m=staff('manager'); const weak=pl.ab<avg(squadPlayers(c),x=>x.ab)-4; if(m) addMem(m,weak?-8:2,weak?'Family player forced on the squad':'A good young player',true); addPerm(p,16,'Given a chance to play'); cirFav(p,1); cirStory(p,'Signed for the club as a player, aged '+age(p)+'.'); return pname(p)+' is registered as a '+POSN[pos].toLowerCase()+'. '+(weak?'In training it is obvious they are not yet at this level. The manager says nothing — loudly.':'In training they hold their own.'); }},
+          {t:'"Play somewhere else first"',tip:'Fair, and it hurts.',go:p=>{ addMem(p,-8,'Not good enough for my own family\'s club'); return '"Right. Somewhere else, then."'; }}],
+    ignore:p=>{ addMem(p,-6,'Never got the trial'); return p.fn+' signed for a club in the next village.'; }},
+  may_project:{who:r=>r.k==='mayor', w:1,
+    setup:()=>{ const P=twnProjects().find(x=>twnAvailable(x)); return P?{k:P.k,n:P.n,cost:Math.round(P.cost/2)}:null; },
+    say:(p,d)=>'The voters need to see something built. The '+d.n.toLowerCase()+' — the council pays half, you pay '+money(d.cost)+'. Do it with me and I won\'t forget it.',
+    hint:p=>'The mayor has been talking about "the club\'s place in this town" at every meeting.', fuse:[6,10],
+    opts:[{t:'Shake on it',tip:'The project starts with council funding guaranteed.',can:(p,d)=>{ const P=twnProjects().find(x=>x.k===d.k); return !P||!twnAvailable(P)?'Another project is already under way.':cirCanPay(d.cost)||'Your half would breach the operating reserve.'; },go:(p,d)=>{ const P=twnProjects().find(x=>x.k===d.k); twnStart(P,0.5,1,true); addPerm(p,14,'Built something together'); cirFav(p,1); cirStory(p,'Started the '+P.n.toLowerCase()+' together with the club.'); return 'A handshake on the town hall steps, and a photo for the Gazette.'; }},
+          {t:'"Not this year"',tip:'The town hall will remember.',go:p=>{ addMem(p,-6,'Club would not help the town'); return '"Shame. Really, a shame."'; }}],
+    ignore:p=>{ addMem(p,-8,'Club would not help the town'); S.my.sh.council=clamp(S.my.sh.council-4,0,100); return 'The mayor found another partner for the photo opportunity.'; }},
+  may_endorse:{who:r=>r.k==='mayor', w:0.8,
+    setup:()=>({}),
+    say:p=>'Elections are coming. A few kind words from the chairman of the town\'s club would go a long way.',
+    hint:p=>'The mayor\'s campaign team have been asking the club secretary questions.', fuse:[4,7],
+    opts:[{t:'Endorse them publicly',tip:'A strong ally at the town hall. The Gazette and some supporters will call it meddling.',go:p=>{ addPerm(p,20,'Endorsed me'); cirFav(p,2); addMem(S.P[S.my.town.editor],-6,'Club meddling in politics'); S.my.sh.fans=clamp(S.my.sh.fans-3,0,100); S.my.sh.council=clamp(S.my.sh.council+6,0,100); cirStory(p,'Publicly endorsed by the club chairman.'); return 'The quote makes the front page. Not everyone is pleased.'; }},
+          {t:'"The club stays out of politics"',tip:'Neutral and safe. Cooler town hall.',go:p=>{ addMem(p,-5,'Chairman would not stand with me'); return 'A thin smile.'; }}],
+    ignore:p=>{ addMem(p,-5,'Chairman would not stand with me'); return 'The election came without you.'; }},
+  tr_kids:{who:r=>r.k==='trust', w:1.2,
+    setup:()=>({amt:cirCost(1500)}),
+    say:(p,d)=>'There are kids on the estate who\'ve never seen a match. Let them in. That\'s how you get supporters for life.',
+    hint:p=>p.fn+' has been collecting names of families who can\'t afford tickets.', fuse:[6,10],
+    opts:[{t:'Run the kids\' gate yourself',tip:'Costs your Saturdays — one pursuit slot for 8 weeks — not money.',era:['kitchen','committee'],can:()=>cirFreeSlot()||'All your pursuit slots are taken.',go:p=>{ cirBusy(p,8,'Running the kids\' gate'); S.my.sh.fans=clamp(S.my.sh.fans+6,0,100); idnAdd('community',4); addPerm(p,14,'Chairman stood at the gate in person'); cirFav(p,1); cirStory(p,'The chairman ran the kids\' gate himself.'); return 'Muddy boots, a cash tin and fifty kids who have never been to a match.'; }},
+          {t:(p,d)=>'Fund free kids\' tickets ('+money(d.amt)+')',tip:'Club money. Supporters and community identity grow.',can:(p,d)=>cirCanPay(d.amt)||'Not affordable within the reserve.',go:(p,d)=>{ book('Community tickets',-d.amt); S.my.sh.fans=clamp(S.my.sh.fans+5,0,100); idnAdd('community',3); addPerm(p,10,'Club opened its doors to kids'); cirFav(p,1); cirStory(p,'Persuaded the club to fund free tickets for kids.'); return 'The scheme is announced. Uptake is better than anyone expected.'; }},
+          {t:'"We can\'t afford it"',tip:'Probably true.',go:p=>{ addMem(p,-6,'Club turned its back on the estate'); return '"Then don\'t be surprised when the stands stay empty."'; }}],
+    ignore:p=>{ addMem(p,-7,'Club turned its back on the estate'); S.my.sh.fans=clamp(S.my.sh.fans-2,0,100); return 'The trust newsletter asks why the club never answered.'; }},
+  tr_voice:{who:r=>r.k==='trust', w:{kitchen:0.4,committee:0.9,boardroom:1.3,institution:1.5},
+    setup:()=>!S.my.fanSeat?{}:null,
+    say:p=>'The supporters want a voice. One of ours on the board. We\'re not asking to run the club — just to be in the room.',
+    hint:p=>'The supporters\' trust has started a petition.', fuse:[8,12],
+    opts:[{t:'Give the supporters a seat',tip:'Supporters trust you. A fan in the boardroom will speak up when you raise prices or sell the soul of the club.',go:p=>{ S.my.fanSeat={pid:p.id,y:S.year}; S.my.sh.fans=clamp(S.my.sh.fans+8,0,100); idnAdd('community',5); addPerm(p,20,'Gave the supporters a voice'); cirFav(p,2); cirOthers(p,-3,'A supporter in the boardroom'); cirStory(p,'Took a seat on the board for the supporters.'); return 'Applause in the clubhouse. Some of your staff look less pleased.'; }},
+          {t:'"The board stays the board"',tip:'Control kept. Trust lost.',go:p=>{ addMem(p,-12,'Shut the supporters out'); S.my.sh.fans=clamp(S.my.sh.fans-4,0,100); return 'The petition gets more signatures.'; }}],
+    ignore:p=>{ addMem(p,-10,'Shut the supporters out'); S.my.sh.fans=clamp(S.my.sh.fans-3,0,100); return 'The petition went unanswered. The trust remembers that kind of thing.'; }},
+  ed_scoop:{who:r=>r.k==='editor', w:0.9,
+    setup:()=>({}),
+    say:p=>'Give me something real for once. A proper interview — the plans, the money, the truth. Our readers deserve it.',
+    hint:p=>'The Gazette has been sniffing around the club office.', fuse:[4,8],
+    opts:[{t:'Give an honest interview',tip:'A friend at the paper. Your staff may not like what you say about them.',go:p=>{ addPerm(p,14,'Gave us the real story'); cirFav(p,1); if(chance(0.35)){ cirOthers(p,-4,'Read about it in the Gazette first'); stress(4); cirStory(p,'Got an honest interview — with a line the staff did not like.'); return 'The interview is fair. One sentence about your staff is not. They read it before you can explain.'; } cirStory(p,'Got an honest interview with the chairman.'); return 'A thoughtful two-page spread. People stop you in the street to talk about it.'; }},
+          {t:'"No comment"',tip:'Safe. The paper will look elsewhere for stories.',go:p=>{ addMem(p,-5,'Stonewalled the press'); return '"Suit yourself."'; }}],
+    ignore:p=>{ addMem(p,-6,'Stonewalled the press'); return 'The Gazette ran a story anyway, quoting "a source close to the club".'; }}
+};
+function cirSpecial(p,k,d){ if(p.wish) return; p.wish={k,d,t0:S.t,until:S.t+8,known:true,hinted:true}; }
+Object.assign(WISH,{
+  fam_after:{who:()=>false,w:0,setup:()=>null,fuse:[8,8],
+    say:(p,d)=>'I lost your money. All of it. I keep waiting for you to say something.',hint:p=>p.fn+' avoids you at dinner.',
+    opts:[{t:'"It was only money. I\'m proud you tried."',tip:'A bond that lasts. A favour owed.',go:p=>{ addPerm(p,16,'Forgave me when I failed'); cirFav(p,1); cirStory(p,'Was forgiven by the chairman after the business failed.'); return p.fn+' cries, briefly, and then laughs about it.'; }},
+          {t:'"Learn from it."',tip:'Business sense +2. A cooler relationship.',go:p=>{ if(p.sk) p.sk.biz=Math.min(20,(p.sk.biz||8)+2); addMem(p,-4,'A lecture instead of a hug'); cirStory(p,'Was told to learn from the failure.'); return '"I will."'; }}],
+    ignore:p=>{ addMem(p,-10,'Silence after my business failed'); return 'You never talked about it. That became its own conversation.'; }},
+  fam_sponsor:{who:()=>false,w:0,setup:()=>null,fuse:[8,8],
+    say:(p,d)=>'The business is doing well. Let it put its name on the shirts — '+money(d.amt)+' a season for three seasons. Family money, back into the family club.',hint:p=>p.fn+' has been asking what the shirt deal is worth.',
+    opts:[{t:'Accept the family sponsorship',tip:'Income for three seasons. The Gazette and some staff will call it a conflict of interest.',go:(p,d)=>{ p.sponsor={amt:d.amt,until:S.year+3}; book('Family sponsorship',d.amt); addPerm(p,8,'My business on the shirts'); addMem(S.P[S.my.town.editor],-5,'Family business on the shirts'); cirStory(p,'Their business became the club\'s shirt sponsor.'); return 'The new shirts arrive. Your family name, twice: on the badge of the business and in the gossip.'; }},
+          {t:'"Keep the club and the family apart"',tip:'Clean, and a little cold.',go:p=>{ addMem(p,-5,'Turned down my sponsorship'); return '"Fair enough. Your loss."'; }}],
+    ignore:p=>{ addMem(p,-5,'Turned down my sponsorship'); return 'The offer went to the rugby club instead.'; }}
+});
+function wishW(W,era){ return typeof W.w==='number'?W.w:(W.w[era]??1); }
+function cirNewWish(p){
+  const r=cirRole(p), era=cir().era, last=p.wishHist||[];
+  const opts=Object.entries(WISH).filter(([k,W])=>W.who(r,p)&&!last.slice(-3).includes(k)&&!(S.t-((p.wishLast||{})[k]??-999)<138)).map(([k,W])=>({k,W,d:W.setup(p),w:wishW(W,era)})).filter(x=>x.d);
+  if(!opts.length) return false;
+  const x=wpick(opts,o=>o.w); if(!x) return false;
+  (p.wishLast=p.wishLast||{})[x.k]=S.t; p.wish={k:x.k,d:x.d,t0:S.t,until:S.t+ri(x.W.fuse[0],x.W.fuse[1])+4,known:false,hinted:false};
+  return true;
+}
+function cirClose(p,outcome,txt){ const w=p.wish; p.wishHist=(p.wishHist||[]).concat(w.k).slice(-6); p.wish=null; p.wishCd=S.t+(cirRole(p).k==='manager'?30:16);
+  const c=cir(); c.log=(c.log||[]); c.log.unshift({pid:p.id,k:w.k,o:outcome,y:S.year,w:S.week,txt}); if(c.log.length>40) c.log.length=40; }
+function cirExpire(p){ const W=WISH[p.wish.k], d=p.wish.d, known=p.wish.known; const txt=W.ignore(p,d);
+  cirStory(p,known?'Asked the chairman for something and never got an answer.':'Wanted something the chairman never found out about.');
+  inform(null,pname(p)+' stopped waiting',(known?'':'You never found out what was on '+p.fn+'\'s mind. ')+txt,2); cirClose(p,'ignored',txt); }
+function cirWeekly(){
+  const m=S.my; if(!m||m.gameOver) return; const c=cir(); cirFixNames(c);
+  const e=eraNow(); if(e!==c.era&&ERA_ORDER.indexOf(e)!==ERA_ORDER.indexOf(c.era)){ const old=c.era; c.era=e; c.eras.push({e,y:S.year}); cirEraNews(old,e); }
+  for(const p of familyIds().map(id=>S.P[id])) if(p&&p.clubJob&&p.clubJob.wage) book('Family on the payroll',-p.clubJob.wage);
+  const ids=circleIds();
+  for(const p of Object.values(S.P)) if(p.wish&&!ids.includes(p.id)){ p.wish=null; }
+  for(const id of ids){ const p=S.P[id]; if(p.wish&&S.t>=p.wish.until) cirExpire(p); }
+  c.mourned=c.mourned||{};
+  for(const t of m.threads){ if(!t.k.startsWith('cir:')) continue; const pid=t.k.slice(4), p=S.P[pid]; if(!p||p.alive!==false||c.mourned[pid]) continue; c.mourned[pid]=S.year;
+    const notes=t.notes.slice(-4).map(n=>n.y+' — '+n.t).join('\n'), f=c.founders.find(x=>x.pid===pid);
+    closeThread(t.k,'Died in '+(p.died||S.year)+'.');
+    inform(null,'In memory of '+pname(p),(f?pname(p)+' was '+f.role+'. ':'')+'What you shared with the club:\n'+notes+'\n\nThe clubhouse flag flies at half-mast on Saturday.',3);
+    addTimeline('Death of '+pname(p)+(f?', '+f.role:'')+'.'); }
+  if(S.t-c.hintT>=3){ const hid=ids.map(id=>S.P[id]).filter(p=>p.wish&&!p.wish.known&&!p.wish.hinted&&S.t-p.wish.t0>=2);
+    if(hid.length&&chance(0.6)){ const p=hid[0]; p.wish.hinted=true; c.hintT=S.t; const by=ids.filter(x=>x!==p.id).map(x=>S.P[x]); const b=by.length?pick(by):null;
+      inform(null,'Word about '+pname(p),(b?pname(b)+' mentions it in passing: ':'You hear it second-hand: ')+'"'+WISH[p.wish.k].hint(p,p.wish.d)+'"\n\nTalk to '+p.fn+' (Your people, on the home screen) to find out what it is about.',1); } }
+  if(S.t<3) return;
+  if(ids.filter(id=>S.P[id].wish).length>=3) return;
+  for(const id of ids.slice().sort(()=>rnd()-0.5)){ const p=S.P[id]; if(p.wish||(p.wishCd||0)>S.t) continue; if(!chance(cirRole(p).k==='manager'?0.018:0.03)) continue; if(cirNewWish(p)) break; }
+  cirEchoes();
+}
+function cirSeason(){
+  const c=cir();
+  for(const p of familyIds().map(id=>S.P[id])){ if(!p||!p.venture||p.venture.done||S.year-p.venture.y<2) continue;
+    const v=p.venture, ok=chance(clamp(0.35+(((p.sk&&p.sk.biz)||8)-8)*0.04+(S.towns[myClub().town].econ||50)/400,0.15,0.8)); v.done=true;
+    if(ok){ const back=Math.round(v.amt*1.6); S.my.wealth=(S.my.wealth||0)+back; p.localBiz=true; addPerm(p,10,'Paid my parent back'); const tw=S.towns[myClub().town]; tw.econ=clamp((tw.econ||50)+1.5,5,95); cirSpecial(p,'fam_sponsor',{amt:cirCost(2500)}); cirStory(p,'The business took off; paid back '+money(back)+'.');
+      inform(null,pname(p)+'\'s business is a success','Two years on, '+p.fn+'\'s business in '+S.towns[myClub().town].n+' is doing well. '+money(back)+' comes back to you — and the town has a new employer with your family\'s name above the door.',2); }
+    else { addMem(p,-4,'My business failed'); cirSpecial(p,'fam_after',{amt:v.amt}); cirStory(p,'The business folded; the chairman\'s '+money(v.amt)+' was lost.'); inform(null,pname(p)+'\'s business has folded','The money is gone. '+p.fn+' is embarrassed and avoids the subject. How you react now will matter more than the money did.',2); }
+  }
+  const c2=myClub();
+  for(const pl of Object.values(S.PL)){ if(!pl.mentor&&!pl.famId) continue; const who=S.P[pl.mentor||pl.famId]; if(!who) continue; pl.cirSeen=pl.cirSeen||{};
+    if(pl.club!==c2.id&&!pl.cirSeen.left){ pl.cirSeen.left=1; const to=pl.club&&S.C[pl.club]; if(pl.famId){ cirStory(who,'Left the club as a player'+(to?' for '+to.name:'')+'.'); } else { cirStory(who,'Saw their protégé '+pl.fn+' '+pl.ln+' leave'+(to?' for '+to.name:'')+'.'); if(cirRole(who).k==='manager') addMem(who,to?-6:-2,'Lost '+pl.fn+', the youngster I built the side around'); } continue; }
+    if(pl.club===c2.id){ const apps=pl.ca||0; for(const n of [25,50,100,200]) if(apps>=n&&!pl.cirSeen['a'+n]){ pl.cirSeen['a'+n]=1; cirStory(who,(pl.famId?'Reached ':pl.fn+' '+pl.ln+' reached ')+n+' appearances for the club.'); if(n>=50){ addPerm(who,5,pl.famId?'Became part of the team':'My youngster became a regular'); idnAdd('community',1); } } }
+  }
+  for(const p of familyIds().map(id=>S.P[id])) if(p&&p.sponsor&&S.year<p.sponsor.until&&S.year>((p.sponsor.paid)||0)){ p.sponsor.paid=S.year; book('Family sponsorship',p.sponsor.amt); }
+  const yrs=S.year-c.y0; if(yrs>0&&(yrs%10===0||yrs===25)) cirAnniversary(yrs);
+}
+function cirFate(f){ const p=S.P[f.pid]; if(!p) return 'Left the club long ago; nobody in town has heard from them since.';
+  if(p.alive===false) return 'Died'+(p.died?' in '+p.died:'')+'.';
+  if(p.id===S.my.owner) return 'Still in the chairman\'s office.';
+  const r=cirRole(p); if(r.k!=='other') return 'Still here: '+r.label+'.';
+  if(p.club&&S.C[p.club]) return 'Now at '+S.C[p.club].name+'.';
+  return (p.title?p.title+'. ':'')+'Still around town; '+opWord(opinion(p)).toLowerCase()+' towards the club.'; }
+function cirAnniversary(yrs){ const c=cir();
+  const lines=c.founders.map(f=>{ const p=S.P[f.pid]; return '• '+(p?pname(p):f.n||'Someone')+', '+f.role+' — '+cirFate(f); });
+  inform(null,yrs+' years on: where are they now?','The Gazette looks back over '+yrs+' years since '+c.y0+'.\n\n'+lines.join('\n'),2);
+  addTimeline(yrs+' years since '+c.y0+'. The Gazette asked where the people from the beginning are now.'); }
+function cirEraNews(old,e){ const up=ERA_ORDER.indexOf(e)>ERA_ORDER.indexOf(old);
+  const what={kitchen:'Fewer people, closer ties: three conversations a week, and you can give your own time again.',committee:'Two conversations a week. You can still offer your own evenings.',boardroom:'Two conversations a week. Personal gestures like running a gate are no longer possible — the club is too big for that. People want positions, budgets and a voice.',institution:'One conversation a week. Everything you give is a position, a budget or a public statement.'}[e];
+  inform(null,(up?'A new era: ':'Back to ')+ERAS[e].n,ERAS[old].n+' are over. '+ERAS[e].d+'\n\nWhat changes: '+what,3);
+  addTimeline((up?'The club entered ':'The club fell back into ')+ERAS[e].n.toLowerCase()+'.'); thread('era','The eras of the club',ERAS[e].n+' began.'); }
+
+/* ---- echoes: earlier choices coming back ---- */
+function cirEchoes(){ const m=S.my, c=cir();
+  if(m.fanSeat&&m.man.commercial.tix==='premium'&&c.seatObj!==S.year){ const p=S.P[m.fanSeat.pid]; c.seatObj=S.year; if(p){ addMem(p,-10,'Premium prices over our objection'); m.sh.fans=clamp(m.sh.fans-3,0,100); cirStory(p,'Objected in the boardroom to premium ticket prices.');
+    inform(null,'The supporters\' director objects',pname(p)+' voted against premium ticket prices in the boardroom and told the trust about it. Giving supporters a seat means hearing them.',2); } }
+}
+(function(){ const _sk=sackStaff; sackStaff=function(r){ const p=staff(r); if(p&&p.backedT&&S.t-p.backedT<40){ const tr=S.P[S.my.town.trust]; if(tr) addMem(tr,-8,'Backed the manager, then sacked them'); S.my.sh.fans=clamp(S.my.sh.fans-3,0,100); stress(5); cirStory(p,'Sacked '+(S.t-p.backedT)+' weeks after the chairman publicly backed him.'); inform(null,'"You said you were behind him"','The clubhouse remembers the speech. Sacking '+pname(p)+' '+(S.t-p.backedT)+' weeks after backing him in public costs you credibility with the supporters.',2); }
+  const ex=p&&cir().fav[p.id]; const res=_sk.apply(this,arguments); if(ex) cirStory(p,'Left owing the chairman nothing — and owed '+ex+' favour'+(ex>1?'s':'')+' that were never called in.'); return res; }; })();
+/* ---- favours: what a kept wish buys you later ---- */
+const FAVOURS={
+  manager:{t:'Ask the manager to hold the dressing room together',tip:'Cohesion and morale up now.',go:p=>{ const c=myClub(); c.coh=Math.min(100,(c.coh||60)+15); for(const x of squadPlayers(c)) x.mor=clamp((x.mor||60)+6,0,100); return p.fn+' gathers the players. Whatever was said, it worked.'; }},
+  staff:{t:'Ask them to take work off your desk',tip:'Lightens the chairman\'s office for a season.',go:p=>{ cir().cover={pid:p.id,until:S.t+40}; return p.fn+' takes a pile of folders off your desk. "Leave it with me."'; }},
+  family:{t:'Ask for help at the club',tip:'Lightens the chairman\'s office for a season.',go:p=>{ cir().cover={pid:p.id,until:S.t+40}; return p.fn+' starts coming in three evenings a week.'; }},
+  mayor:{t:'Call in a favour at the town hall',tip:'Your next council project is approved.',go:p=>{ cir().councilYes=true; S.my.sh.council=clamp(S.my.sh.council+5,0,100); return '"Consider it done. Within reason."'; }},
+  trust:{t:'Ask the supporters to rally',tip:'Supporter mood up sharply.',go:p=>{ S.my.sh.fans=clamp(S.my.sh.fans+10,0,100); stress(-5); return 'Banners, a packed clubhouse and a song with your name in it.'; }},
+  editor:{t:'Ask for a kinder week in the paper',tip:'Less pressure on you; supporters a little warmer.',go:p=>{ stress(-10); S.my.sh.fans=clamp(S.my.sh.fans+3,0,100); return 'The back page is generous this week.'; }}
+};
+(function(){ const _ol=officeLoad; officeLoad=function(){ const L=_ol(); const c=S.my&&S.my.circle; if(!c||!L.parts) return L; let rel=0;
+  if(c.cover&&c.cover.until>S.t) rel+=0.8;
+  for(const id of familyIds()){ const p=S.P[id]; if(p&&p.clubJob) rel+=0.4; }
+  if(!rel) return L; const load=Math.max(0,L.load-rel); return {...L,load:+load.toFixed(2),over:+Math.max(0,load-L.cap).toFixed(2),relief:rel}; }; })();
+(function(){ const _ts=twnSupport; twnSupport=function(P){ return S.my.circle&&S.my.circle.councilYes?0.99:_ts(P); };
+  const _st=twnStart; twnStart=function(P,share,eff,council){ if(council&&S.my.circle) S.my.circle.councilYes=false; return _st(P,share,eff,council); }; })();
+(function(){ const old=staffWeekly; staffWeekly=function(){ const r=old.apply(this,arguments); cirWeekly(); return r; }; })();
+(function(){ const _se=seasonEnd; seasonEnd=function(){ const r=_se.apply(this,arguments); cirSeason(); return r; }; })();
+
+/* ---- interface ---- */
+function cirStatus(p){ const w=p.wish, c=cir(), f=c.fav[p.id]||0;
+  if(w&&w.known){ const left=w.until-S.t; return {cls:left<=3?'hot':'want',txt:left+'w',tip:'Wants something — '+left+' weeks of patience left'}; }
+  if(w&&w.hinted) return {cls:'hint',txt:'?',tip:'Something is on their mind'};
+  if(f) return {cls:'fav',txt:'★'+f,tip:f+' favour'+(f>1?'s':'')+' owed'};
+  return null; }
+function cirSorted(){ return circleIds().map(id=>S.P[id]).sort((a,b)=>{ const s=p=>{ const w=p.wish; return w&&w.known?100-(w.until-S.t):w&&w.hinted?50:(cir().fav[p.id]?20:0); }; return s(b)-s(a); }); }
+function cirCard(){
+  if(!S.my||!myClub()) return ''; const c=cir(), ppl=cirSorted(), left=cirTalksLeft(), tot=cirTalks();
+  const chips=Array.from({length:tot},(_,i)=>`<i class="${i<left?'on':''}"></i>`).join('');
+  const tile=p=>{ const st=cirStatus(p), r=cirRole(p); return `<button class="cir-p" data-a="cirTalk" data-x="${p.id}" title="${esc(st?st.tip:opWord(opinion(p)))}">${face(p,34)}<span class="cir-n">${esc(p.fn)}</span><span class="cir-r">${esc(r.label)}</span>${st?`<b class="cir-s ${st.cls}">${st.txt}</b>`:''}</button>`; };
+  return `<div class="ux-section-label">Your people <b class="cir-era">${esc(ERAS[c.era].n)}</b></div><section class="panel cir-card"><div class="cir-top"><span class="cir-chips">${chips}</span><span class="dim small">${left} conversation${left===1?'':'s'} left this week</span><button class="btn sm" data-a="cirAll">All ›</button></div><div class="cir-grid">${ppl.slice(0,8).map(tile).join('')}</div></section>`;
+}
+function cirModal(p,result){
+  const r=cirRole(p), w=p.wish, c=cir(), f=c.fav[p.id]||0, op=opinion(p), left=cirTalksLeft();
+  const mem=(p.mem||[]).filter(x=>Math.abs(x.v)>=4).slice(0,3).map(x=>`<span class="cir-mem ${x.v>0?'pos':'neg'}">${x.v>0?'+':'−'} ${esc(x.t)}</span>`).join('');
+  let body='';
+  if(result) body+=`<div class="cir-res">${esc(result)}</div>`;
+  if(w&&w.known){ const W=WISH[w.k];
+    body+=`<blockquote class="cir-q">“${esc(W.say(p,w.d))}”</blockquote><div class="cir-fuse">Patience: ${w.until-S.t} week${w.until-S.t===1?'':'s'}. Doing nothing is also an answer.</div>`;
+    body+=W.opts.map((o,i)=>{ if(o.era&&!o.era.includes(c.era)) return ''; const can=o.can?o.can(p,w.d):true; const lab=typeof o.t==='function'?o.t(p,w.d):o.t;
+      return `<button class="choice" data-a="cirOpt" data-x="${p.id}" data-y="${i}" ${can===true?'':'disabled'}><b>${esc(lab)}</b><span>${esc(can===true?o.tip:can)}</span></button>`; }).join('');
+  } else if(w){ body+=`<p class="cir-dim">${w.hinted?esc(WISH[w.k].hint(p,w.d)):'Something seems to be on '+esc(p.fn)+'\'s mind.'}</p><button class="choice" data-a="cirAsk" data-x="${p.id}" ${left?'':'disabled'}><b>Ask what is on their mind</b><span>${left?'Uses one of this week\'s conversations.':'No conversations left this week.'}</span></button>`; }
+  else { body+=`<p class="cir-dim">${esc(cirMood(p))}</p><button class="choice" data-a="cirChat" data-x="${p.id}" ${left?'':'disabled'}><b>Spend an evening together</b><span>${left?'Uses one conversation. Small things add up over years.':'No conversations left this week.'}</span></button>`; }
+  if(f&&FAVOURS[r.k]){ const F=FAVOURS[r.k]; body+=`<div class="cir-favh">★ ${f} favour${f>1?'s':''} owed</div><button class="choice" data-a="cirFavour" data-x="${p.id}"><b>${esc(F.t)}</b><span>${esc(F.tip)} Uses one favour.</span></button>`; }
+  const hist=(p.hist||[]).slice(-3).reverse().map(h=>`<div><span class="dim">${h.y}</span> ${esc(h.t)}</div>`).join('');
+  openModal(`<div class="cir-m"><div class="cir-mh">${face(p,64)}<div><div class="cir-kick">${esc(r.label)}</div><h2>${esc(pname(p))}</h2><div class="small">${age(p)} · ${esc((p.traits||[]).join(', '))} · <b class="${op>=10?'good':op<=-10?'bad':''}">${opWord(op)}</b></div></div><button class="btn sm cir-x" data-a="close">✕</button></div>${mem?`<div class="cir-mems">${mem}</div>`:''}<div class="cir-body">${body}</div>${hist?`<div class="cir-hist"><div class="cir-kick">Their story with the club</div>${hist}</div>`:''}</div>`,'cirmodal');
+}
+function cirMood(p){ const op=opinion(p), t=p.traits||[];
+  if(op<=-30) return p.fn+' is polite, and nothing more. Something between you has gone wrong.';
+  if(t.includes('Ambitious')) return p.fn+' talks about the future — theirs, mostly.';
+  if(t.includes('Loyal')) return p.fn+' asks after your family before talking about the club.';
+  if(t.includes('Greedy')) return p.fn+' mentions, twice, what people elsewhere are paid.';
+  if(op>=40) return p.fn+' is glad to see you. You talk about the old days.';
+  return p.fn+' is getting on with things.'; }
+Object.assign(ACT,{
+  cirTalk:d=>cirModal(S.P[d.x]),
+  cirAsk:d=>{ const p=S.P[d.x]; if(!p||!p.wish||!cirTalksLeft()) return; cirUseTalk(); p.wish.known=true; p.wish.hinted=true; addMem(p,2,'The chairman listened',true); cirModal(p,'After a while, '+p.fn+' opens up.'); render(); },
+  cirChat:d=>{ const p=S.P[d.x]; if(!p||!cirTalksLeft()) return; cirUseTalk(); addMem(p,3,'Time with the chairman',true); const before=!!p.wish; if(!p.wish&&(p.wishCd||0)<=S.t&&chance(0.35)&&cirNewWish(p)){ p.wish.known=true; p.wish.hinted=true; } cirModal(p,p.wish&&!before?'Late in the evening, '+p.fn+' brings something up.':'A good evening. Nothing urgent — and that is worth something too.'); render(); },
+  cirOpt:d=>{ const p=S.P[d.x]; if(!p||!p.wish) return; const W=WISH[p.wish.k], o=W.opts[+d.y]; if(!o) return; const can=o.can?o.can(p,p.wish.d):true; if(can!==true){ toast(can); return; } const txt=o.go(p,p.wish.d); cirClose(p,+d.y===W.opts.length-1?'refused':'kept',txt); cirModal(p,txt); render(); },
+  cirFavour:d=>{ const p=S.P[d.x], c=cir(); const r=cirRole(p), F=FAVOURS[r.k]; if(!p||!F||!(c.fav[p.id]>0)) return; c.fav[p.id]--; const txt=F.go(p); cirStory(p,'Called in a favour: '+F.t.toLowerCase()+'.'); cirModal(p,txt); render(); },
+  cirAll:()=>{ const c=cir(); const ppl=cirSorted();
+    openModal(mhead('YOUR PEOPLE',ERAS[c.era].n)+`<div class="mbody"><p class="small dim">${esc(ERAS[c.era].d)} ${cirTalks()} conversation${cirTalks()===1?'':'s'} a week.</p>${ppl.map(p=>{ const st=cirStatus(p), r=cirRole(p); return `<div class="row click" data-a="cirTalk" data-x="${p.id}">${face(p,28)}<div class="grow"><b>${esc(pname(p))}</b><div class="small dim">${esc(r.label)} · ${opWord(opinion(p))}${st?' · '+esc(st.tip):''}</div></div></div>`; }).join('')}${(c.log||[]).length?`<h4 class="cir-kick" style="margin-top:12px">Recently</h4>`+c.log.slice(0,6).map(l=>`<div class="small">· <span class="dim">${l.y}</span> ${esc(pname(S.P[l.pid]))}: ${l.o==='kept'?'you came through':l.o==='refused'?'you said no':'you never answered'}</div>`).join(''):''}</div>`); }
+});
+(function(){ const _vh=vHome; vHome=function(){ const h=_vh(); const card=cirCard(); const k='<div class="ux-section-label">Chairman\'s agenda</div>'; return h.includes(k)?h.replace(k,card+k):h+card; }; })();
+(function(){ const _hi=vHist; vHist=function(){ let h=_hi(); if(!S.my.circle) return h; const c=cir();
+  h=sec('THOSE WHO WERE THERE',c.founders.map(f=>{ const p=S.P[f.pid]; return `<div class="row">${p?face(p,28):''}<div class="grow"><b>${esc(p?pname(p):f.n||'Someone')}</b> <span class="dim small">${esc(f.role)}</span><div class="small">${esc(cirFate(f))}</div></div></div>`; }).join('')+`<div class="small dim" style="margin-top:6px">Eras: ${c.eras.map(e=>esc(ERAS[e.e].n)+' ('+e.y+')').join(' → ')}</div>`)+h; return h; }; })();
 
 </script>
 </body>

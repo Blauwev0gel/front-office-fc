@@ -131,3 +131,44 @@ Code: block `TOWN & CLUB` at the end of the script; `settlementYear` now uses `t
 - **Joint projects with the council** (Town screen): clubhouse & community pitch (+4 infrastructure), youth sports hub with schools (+5), and ground access/parking/bus stop (+7). Costs scale with the town; build time is 16–30 weeks; one project at a time; each project at most once per 10 years. The council decides (mayor's opinion, council approval, mayor's stance). If it agrees, the club pays half. If it refuses, the player can go ahead alone at full cost for 60% of the effect, or withdraw. The operating reserve is respected.
 - **Town report** each season: change in residents plus the causes (club as employer, family businesses, foundation, completed projects, regional economy, investment cycle, shocks). The report appears in the inbox and on the Town screen.
 - **Test** (2 worlds, 20 seasons, passive vs. a chairman who proposes every project): one world 2,500 vs **4,500** residents (active), the other 2,500 for both (weak region). Town status (5,000+) within 20 years needs effort *and* favourable conditions. No errors; headless passive/aggressive/youth, ux12 and narrative pass. The Town screen HTML was generated headlessly; it has not been checked visually.
+
+## 8. From simulation to management game: economy, workload and robustness
+
+### Audit: why a passive chairman got rich
+Headless runs of a club where the chairman does nothing (4 seeds, 10 seasons) showed cash rising every
+season, from about £11.5k to £104k–£287k. There were two causes:
+1. **Central money with no strings attached** made up more than half of a village club's income (`TV[div]`), whatever the club did.
+2. **Dormant posts cost nothing.** A club with no finance, commercial or football director had no wages and suffered nothing for the gap.
+
+### Changes (new clubs only, `flags.fdv>=2`; old saves keep the old economy)
+- **Grassroots league grant** (`grantMul`): tiers 4–7 get 90/80/70/60% of the central distribution, not full broadcast money. Applied both where the money is booked (`weeklyFinance`) and where it is forecast (`projectedRevenueWeek`), so the forecasts stay honest.
+- **Clubhouse bar** (`clubhouseIncome`): the council project "Clubhouse & community pitch" now earns money on matchdays, tied to crowds and town size. It is something the player earns through effort, not a gift.
+- **The chairman's office** (`officeLoad`, `officeWeekly`): work for posts that don't exist yet falls on the chairman. As the club's revenue and division grow, the load passes what the chairman can carry (business and cunning skill raise the limit). An overloaded office causes stress, missed commercial income (if commercial is dormant) and a chance of late-filing penalties (if finance is dormant). A warning arrives at most every 26 weeks. The Staff room shows the workload as a percentage. Professionalisation happens because the club needs it, not because the game demands it.
+- **Squad floor** (`squadFloor`, all clubs): when contracts lapse and finance blocks local cover, a club could end up with a single player and an empty team sheet (crash in a 15-season run). Now unpaid local amateurs fill the squad up to 13 fit players. They are weak, supporters lose some goodwill (−2), and the club gets one message per 10 weeks. It is a consequence, not a rescue.
+
+### Bug fixes
+- A council project the club funded alone ignored the **operating reserve** → now refused if it would breach the reserve.
+- A **refused application** could be resubmitted the same week → 26-week cooldown, and the button reads "Refused".
+- Going ahead alone was blocked by that same cooldown (found by the new test) → that check now only looks at whether another project is already running.
+- **Order of events at season end**: the town now develops *before* the new season's commercial deals (`settlementYear` before `seasonEnd`), and the `try/catch` that swallowed errors has been removed.
+- `footballDispatch` crashed when there was no unused starter left to mention (`p.ca` on `undefined`). This bug already existed.
+
+### Identity
+Community identity grows for every strategy because it comes from real behaviour: local players in the starting XI, local signings, affordable tickets, a local sponsor. This is deliberate and stays.
+
+### Validation (headless; seeds 41–52)
+| Strategy | 10 seasons | 25/50 seasons |
+|---|---|---|
+| Passive (old) | cash £104k–£287k, always rising | — |
+| Passive (new) | −£14k to £85k | 50 seasons with no errors |
+| Community | £76k / £170k, low stress | seed 52: town grew to 11,000 residents; seed 51: 50 seasons with no errors, permanently slightly negative |
+| Conservative | saves money, no sporting progress | 50 seasons with no errors, £368k, 3 trophies, 2nd generation |
+| Ambitious / poor | seed 41/52: debt, stress 99–100 | poor seed 51, 15 seasons: no errors after both fixes |
+
+Regression tests: `tests/town-council.cjs` (new: cooldown, reserve, project cost, completion, bar income), `headless.cjs` (passive/aggressive/youth/commercial, 5 seasons, no errors), `ux13-institution` (old save migrates), `ux12`, `narrative`.
+
+### Limitations (honest)
+- **Sporting progression:** in 25–50 seasons no test bot gets past tier 6. The old build does the same (base ambitious/conservative, seed 52: best tier 6). The cause is the test bot, which never signs players, sets tactics or uses the transfer market. That says something about the bot, not necessarily about the game. A balance pass on promotion for active players still needs to happen with real play.
+- `narrative-scenarios`: the case "recall is rendered in the message view" fails, on the old build too (it depends on the stub DOM).
+- Visual check limited to the Staff room and Town screens at 390px. There has been no full manual playthrough.
+- The numbers (grant percentages, office capacity, amateur level) are first settings and need tuning from player feedback.

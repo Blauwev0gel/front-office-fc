@@ -1229,7 +1229,7 @@ function merchIncome(c){ return Math.round(Math.pow(c.rep,1.5)*3*(1+c.fac.shop*0
 function weeklyFinance(){
   const c=myClub(), my=S.my;
   let tv=TV[c.div]; if(S.rules.tvMerit){ const pos=leaguePos(c.id); tv*=1.35-pos*0.04; }
-  tv*=tvDistMult(c.div)*(my.mods.tvX||1);
+  tv*=tvDistMult(c.div)*(my.mods.tvX||1)*grantMul(c);
   book('TV money',Math.round(tv));
   if(my.sponsor){ book('Sponsorship',my.sponsor.wk); }
   for(const d of (my.deals||[]))if(d.until<=S.t&&d.next){d.wk=d.next.wk;d.until=d.next.until;d.local=d.next.local;delete d.next;} my.deals=(my.deals||[]).filter(d=>d.until>S.t); const dx=sum(my.deals,d=>d.wk)+my.mods.sponX; if(dx) book('Sponsorship',dx);
@@ -4621,7 +4621,7 @@ function expectations(){
   if(idv('commerce')>=45){ out.push({k:'commerce',t:'Trophies to sell shirts with',met:my.hist.trophies.some(t=>t.y>=S.year-2)}); }
   return out;
 }
-function projectedRevenueWeek(){const my=S.my,c=myClub();return TV[c.div]*(S.rules.tvMerit&&S.L[c.div]?.tab?.[c.id]?1.35-leaguePos(c.id)*.04:1)*tvDistMult(c.div)*(my.mods.tvX||1)+(my.sponsor?.wk||0)+(my.mods.sponX||0)+sum(my.deals||[],d=>d.until>S.t?d.wk:d.next&&d.next.until>S.t?d.next.wk:0)+merchIncome(c)+projectedGate(c);}
+function projectedRevenueWeek(){const my=S.my,c=myClub();return grantMul(c)*TV[c.div]*(S.rules.tvMerit&&S.L[c.div]?.tab?.[c.id]?1.35-leaguePos(c.id)*.04:1)*tvDistMult(c.div)*(my.mods.tvX||1)+(my.sponsor?.wk||0)+(my.mods.sponX||0)+sum(my.deals||[],d=>d.until>S.t?d.wk:d.next&&d.next.until>S.t?d.next.wk:0)+merchIncome(c)+projectedGate(c);}
 function identitySeason(){
   const my=S.my; const prof=sum(Object.values(my.fin)); if(prof>0) idnAdd('prudence',4); if(my.spentT<my.budget.transfer*0.5&&my.cash>0&&!my.loans.length) idnAdd('prudence',3); if(my.spentT>my.budget.transfer*0.9&&my.spentT>0) idnAdd('ambition',3);
   for(const k in my.idn) my.idn[k]=Math.round(my.idn[k]*0.92*10)/10;
@@ -7898,7 +7898,7 @@ function footballDispatch(m){
  for(const p of squadPlayers(c).filter(p=>p.inj>0&&my.injNews?.includes(p.id))){highlights.push({p,why:'Injured today; estimated absence '+p.inj+' weeks',rank:6});f.watch[p.id]={inj:true,t:S.t,w:S.week};}
  highlights.sort((a,b)=>b.rank-a.rank||String(a.p.id).localeCompare(String(b.p.id)));
  for(const h of highlights)mention(h.p,h.why);
- if(people.length<2){const p=xi.filter(p=>!people.includes(p.id)).sort((a,b)=>(b.sApps||0)-(a.sApps||0)||String(a.id).localeCompare(String(b.id)))[0];mention(p,'Started today; '+(p.ca||0)+' career club appearances');}
+ if(people.length<2){const p=xi.filter(p=>!people.includes(p.id)).sort((a,b)=>(b.sApps||0)-(a.sApps||0)||String(a.id).localeCompare(String(b.id)))[0];mention(p,'Started today; '+(p?.ca||0)+' career club appearances');}
  const pos=leaguePos(c.id),target=mandateLeagueTarget(),recent=f.results.slice(-5),wins=recent.filter(x=>x.res==='W').length,losses=recent.filter(x=>x.res==='L').length;
  lines.unshift('League position: '+pos+ord(pos)+' | mandate: '+target+ord(target)+' | last '+recent.length+' tracked matches: '+recent.map(x=>x.res).join(' ')+'.');
  const need=squadNeeds(c)[0];if(need)lines.push('Squad priority: '+deskNeedText(need)+'.');
@@ -9215,7 +9215,7 @@ beginGame=function(){
 
 /* ---------- wiring into the season and saves ---------- */
 (function(){
-  const _se=seasonEnd; seasonEnd=function(){ const r=_se.apply(this,arguments); try{ settlementYear(); pledgeCheck(); professionaliseCheck(); }catch(e){ console.error(e); } return r; };
+  const _se=seasonEnd; seasonEnd=function(){ settlementYear(); const r=_se.apply(this,arguments); pledgeCheck(); professionaliseCheck(); return r; };
   const _oc=clubOperatingCost; clubOperatingCost=function(c){ const v=_oc(c); return c&&c.mine&&S.my&&S.my.flags&&S.my.flags.fdv>=2?Math.round(v*townCostMul(S.towns[c.town])):v; };
   const _mg=migrate; migrate=function(){ _mg(); townsInit(); if(S.my&&S.my.dormant) S.my.dormant=S.my.dormant.filter(r=>!staff(r)); };
   const _sr=sponsorRenewal; sponsorRenewal=function(){ const c0=myClub(), t=S.towns[c0.town], f=t&&t.eco?(S.my.flags&&S.my.flags.fdv>=2?townSponsorMarket(t,c0.town,c0):townCommercial(t)):1, m=S.my.mods; m.sponMult=(m.sponMult||1)*f; try{ return _sr.apply(this,arguments); } finally{ m.sponMult/=f; } };
@@ -9259,14 +9259,14 @@ function townReport(t,g){
 function twnProjects(){
   const t=S.towns[myClub().town], r=townResidents(t);
   return [
-    {k:'clubhouse',n:'Clubhouse & community pitch',d:'A meeting place for the village and a pitch the whole town can use.',cost:Math.round((8000+r*1.5)/500)*500,wk:16,infra:4,pref:'community'},
+    {k:'clubhouse',n:'Clubhouse & community pitch',d:'A meeting place and a pitch for the whole village — and a bar that earns on matchdays.',cost:Math.round((8000+r*1.5)/500)*500,wk:16,infra:4,pref:'community'},
     {k:'hub',n:'Youth sports hub with local schools',d:'Shared facilities for schools and junior teams.',cost:Math.round((10000+r*2)/500)*500,wk:24,infra:5,pref:'community'},
     {k:'access',n:'Ground access, parking & bus stop',d:'Roads and transport around the ground, built with the council.',cost:Math.round((15000+r*3)/500)*500,wk:30,infra:7,pref:'developer'}
   ];
 }
 function twnState(){ const m=S.my; m.twn=m.twn||{active:null,done:{}}; return m.twn; }
 function twnSupport(P){ const may=S.P[S.my.town.mayor]; const o=may?opinion(may):0; return clamp(0.25+o/80+(S.my.sh.council-50)/100+(may&&may.stance===P.pref?0.12:0),0.05,0.9); }
-function twnAvailable(P){ const st=twnState(); return !st.active&&!(st.done[P.k]&&S.year-st.done[P.k]<10); }
+function twnAvailable(P){ const st=twnState(); return !st.active&&!(st.done[P.k]&&S.year-st.done[P.k]<10)&&!((st.refused||{})[P.k]>S.t); }
 function twnStart(P,share,eff,council){ const st=twnState(); book('Town project',-Math.round(P.cost*share)); st.active={k:P.k,n:P.n,until:S.t+P.wk,infra:P.infra*eff,council,paid:Math.round(P.cost*share)}; addTimeline((council?'With the council, the club began: ':'The club began, alone: ')+P.n+'.'); }
 ACT.twnPropose=d=>{
   const P=twnProjects().find(x=>x.k===d.x); if(!P||!twnAvailable(P)) return;
@@ -9274,12 +9274,12 @@ ACT.twnPropose=d=>{
   const may=S.P[S.my.town.mayor];
   if(chance(twnSupport(P))){ twnStart(P,0.5,1,true); if(may) addMem(may,2,'Working together on the town',true);
     inform(null,'Council backs: '+P.n,(may?pname(may):'The council')+' agrees to fund half. The club pays '+money(half)+'. Expected completion in '+P.wk+' weeks.',2); }
-  else { queueEvent('twnAlone',{k:P.k}); }
+  else { const st=twnState(); st.refused=st.refused||{}; st.refused[P.k]=S.t+26; queueEvent('twnAlone',{k:P.k}); }
   render();
 };
 EV.twnAlone={make:c=>{ const P=twnProjects().find(x=>x.k===c.k); if(!P) return null; const may=S.P[S.my.town.mayor];
   return {from:may?may.id:null,title:'Council declines: '+P.n,body:(may?pname(may):'The council')+' will not fund it this time. The club could go ahead alone at full cost ('+money(P.cost)+'), but without council roads, permits and services it will do less for the town.',choices:[{t:'Go ahead alone ('+money(P.cost)+')',tip:'60% of the effect; council relations unchanged'},{t:'Withdraw the proposal',tip:'No cost'}],def:1,exp:4,pri:2}; },
-  fx:(i,c)=>{ const P=twnProjects().find(x=>x.k===c.k); if(i!==0||!P) return 'The proposal is shelved.'; if(!twnAvailable(P)) return 'Another project is already under way.'; if(S.my.cash<P.cost) return 'There is not enough cash in the club account.'; twnStart(P,1,0.6,false); return 'Work begins. The club carries the full cost.'; }};
+  fx:(i,c)=>{ const P=twnProjects().find(x=>x.k===c.k); if(i!==0||!P) return 'The proposal is shelved.'; if(twnState().active) return 'Another project is already under way.'; if(S.my.cash-P.cost<financeRisk().reserve) return 'Finance blocked it: paying '+money(P.cost)+' alone would breach the operating reserve.'; twnStart(P,1,0.6,false); return 'Work begins. The club carries the full cost.'; }};
 function twnTick(){
   const st=twnState(), a=st.active; if(!a||S.t<a.until) return;
   const t=S.towns[myClub().town]; t.infra=clamp(t.infra+a.infra,5,95); t.projInfra=(t.projInfra||0)+a.infra;
@@ -9296,9 +9296,71 @@ function twnTick(){
     `<p class="dim small">As the town grows, the club becomes a smaller part of its economy.</p>`);
   const a=st.active;
   h+=sec('JOINT PROJECTS WITH THE COUNCIL',(a?`<div><b>${esc(a.n)}</b> · ready in ${Math.max(0,a.until-S.t)} weeks${a.council?' · co-funded':' · club-funded'}</div>`:'')+
-    twnProjects().map(P=>{ const ok=twnAvailable(P), sup=twnSupport(P); return `<div class="row"><div class="grow"><b>${esc(P.n)}</b><div class="small dim">${esc(P.d)} Club share ${money(P.cost/2)} · ${P.wk} weeks · council ${sup>=0.6?'likely to back it':sup>=0.35?'undecided':'sceptical'}</div></div><button class="btn sm" data-a="twnPropose" data-x="${P.k}" ${ok?'':'disabled'}>${st.done[P.k]&&S.year-st.done[P.k]<10?'Done':'Propose'}</button></div>`; }).join('')+
+    twnProjects().map(P=>{ const ok=twnAvailable(P), sup=twnSupport(P); return `<div class="row"><div class="grow"><b>${esc(P.n)}</b><div class="small dim">${esc(P.d)} Club share ${money(P.cost/2)} · ${P.wk} weeks · council ${sup>=0.6?'likely to back it':sup>=0.35?'undecided':'sceptical'}</div></div><button class="btn sm" data-a="twnPropose" data-x="${P.k}" ${ok?'':'disabled'}>${st.done[P.k]&&S.year-st.done[P.k]<10?'Done':(st.refused||{})[P.k]>S.t?'Refused':'Propose'}</button></div>`; }).join('')+
     `<p class="dim small">The council decides. A refusal leaves you the choice to go ahead alone, at full cost and with less effect.</p>`);
   return h; }; })();
+
+
+/* ================= GRASSROOTS ECONOMY & THE CHAIRMAN'S OFFICE =================
+   Why passive clubs got rich: unconditional central money was >50% of a village club's income and
+   empty posts cost nothing. Now (new clubs only, flags.fdv>=2):
+   - the bottom tiers pay a modest league grant, not full broadcast money;
+   - a clubhouse (a council project) brings bar income tied to crowds and the town;
+   - posts that do not exist still have work: it lands on the chairman, and as the club grows the
+     office overloads — stress, missed income, filing penalties. Professionalisation follows need. */
+function grantMul(c){ if(!c||!c.mine||!S.my||!S.my.flags||!(S.my.flags.fdv>=2)) return 1; return [1,1,1,1,0.9,0.8,0.7,0.6][c.div]??1; }
+function clubhouseIncome(){ const m=S.my, st=m.twn; if(!st||!st.done||!st.done.clubhouse) return 0; const c=myClub(), t=S.towns[c.town];
+  const att=avg((m.attHist&&m.attHist.length?m.attHist:m.attHistPrev)||[0]); return Math.round(att*0.8+Math.min(400,townResidents(t)*0.02)); }
+const OFFICE_LOAD={dof:0.8,commercial:1,finance:1,youth:0.6};
+function officeLoad(){
+  const m=S.my, c=myClub(); if(!m||!m.dormant) return {load:0,cap:1,over:0,parts:[]};
+  const scale=Math.max(0.3,annualRevenue()/60000+(S.L.length-1-c.div)*0.4);
+  const parts=m.dormant.filter(r=>OFFICE_LOAD[r]&&(r!=='youth'||c.fac.academy>=1||c.div<=5)).map(r=>({r,v:OFFICE_LOAD[r]*scale}));
+  const o=owner(), cap=1.5+((o.sk.biz||0)+(o.sk.cun||0))/12;
+  const load=sum(parts,p=>p.v); return {load:+load.toFixed(2),cap:+cap.toFixed(2),over:+Math.max(0,load-cap).toFixed(2),parts};
+}
+function officeWeekly(){
+  const m=S.my; if(!m||!m.flags||!(m.flags.fdv>=2)) return;
+  const bar=clubhouseIncome(); if(bar) book('Clubhouse bar',bar);
+  const L=officeLoad(); m.office=m.office||{peak:0,warned:0};
+  if(L.over<=0) return;
+  stress(L.over*0.25,'An overstretched office');
+  const c=myClub();
+  if(m.dormant.includes('commercial')) book('Missed commercial income',-Math.round(L.over*35*(1+(S.L.length-1-c.div)*0.5)));
+  if(m.dormant.includes('finance')&&chance(Math.min(0.15,0.025*L.over))){ const fine=Math.round((400+annualRevenue()*0.01)/50)*50; book('Late filing penalty',-fine);
+    inform(null,'Late filing penalty: '+money(fine),'The league and the tax office fined the club for late paperwork. Nobody at the club does the books full-time.',2); }
+  if(L.over>0.5&&S.t-m.office.warned>=26){ m.office.warned=S.t; const worst=L.parts.slice().sort((a,b)=>b.v-a.v)[0];
+    inform(null,'The chairman\'s office is overstretched','The club has outgrown what one person can do in the evenings. '+(worst?'Most of the time goes on work a '+ROLEN[worst.r]+' would normally do. ':'')+'You can appoint someone from the Staff Room — a wage, but also someone with their own views — or carry on and accept the strain.',2); }
+}
+(function(){ const old=staffWeekly; staffWeekly=function(){ const r=old.apply(this,arguments); officeWeekly(); return r; }; })();
+(function(){ const _pr=projectedRevenueWeek; projectedRevenueWeek=function(){ return _pr()+clubhouseIncome(); }; })();
+(function(){ const _vs=vStaff; vStaff=function(){ let h=_vs(); const m=S.my; if(!m||!m.dormant||!m.dormant.length||!(m.flags&&m.flags.fdv>=2)) return h;
+  const L=officeLoad(), pct=Math.round(L.load/L.cap*100);
+  return sec('THE CHAIRMAN\'S OFFICE',`<div class="kv"><span>Workload</span><b class="${pct>100?'bad':pct>80?'warn':''}">${pct}% of what you can carry</b><span>Not yet established</span><b>${m.dormant.map(r=>ROLEN[r]).join(', ')}</b></div><p class="dim small">${pct>100?'Overstretched: stress, missed income and penalties until you appoint someone.':'Manageable for now. The work grows with the club.'}</p>`)+h; }; })();
+
+
+/* ================= SQUAD FLOOR — a club always fields eleven =================
+   When contracts lapse and finance blocks local cover, a club could end up with almost no players and
+   an empty team sheet (found in 15-season runs of a badly run club). Grassroots reality: the manager
+   rings round and unpaid local amateurs turn out. They are weak, the results show it and supporters
+   notice — a consequence, not a rescue. */
+function squadFloor(){
+  const c=myClub(), m=S.my; if(!c||!m) return 0;
+  const fit=()=>squadPlayers(c).filter(p=>p.inj<=0&&!p.loan);
+  if(fit().length>=13) return 0;
+  const f=continuityFormation(c), level=divLevel(c.div); let n=0;
+  while(fit().length<13&&n<13){
+    const pos=POS.slice().sort((a,b)=>fit().filter(p=>p.pos===a).length/f[a]-fit().filter(p=>p.pos===b).length/f[b])[0];
+    const p=genPlayer(Math.max(9,level-18),pos,{age:ri(18,34),loc:true}); transferPlayer(p,null,c,0); p.wage=0; p.con=1; p.amateur=true; n++;
+  }
+  m.sh.fans=clamp(m.sh.fans-2,0,100);
+  if(S.t-((m.office&&m.office.floor)||-99)>=10){ m.office=m.office||{peak:0,warned:0}; m.office.floor=S.t;
+    inform(null,'Amateurs make up the numbers','The squad was too thin to field a team. The manager brought in '+n+' unpaid local amateur'+(n>1?'s':'')+' to make up the numbers. They will try hard, but they are not good enough — supporters have noticed.',2);
+    slog('manager','Registered '+n+' unpaid local amateurs to field a full team.'); }
+  return n;
+}
+(function(){ const old=staffWeekly; staffWeekly=function(){ const r=old.apply(this,arguments); squadFloor(); return r; }; })();
+(function(){ const _sm=simMatch; simMatch=function(hid,aid){ const c=myClub(); if(c&&(hid===c.id||aid===c.id)) squadFloor(); return _sm.apply(this,arguments); }; })();
 
 </script>
 </body>

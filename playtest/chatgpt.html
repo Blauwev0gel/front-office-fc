@@ -8911,7 +8911,7 @@ function fdOrdinary(cfg){return !!FD_ORDINARY[cfg.bg];}
 function fdSkills(cfg){const b=BACKGROUNDS[cfg.bg];const delta=Math.floor(((cfg.age||42)-40)/12);return Object.fromEntries(Object.entries(b.sk).map(([k,v])=>[k,clamp(v+delta,3,15)]));}
 function fdCommunityCapital(cfg){const setup=fdSetup(S.towns[cfg.town]);return {subscriptions:15000,subscribers:150,perSubscriber:100,setup,cash:15000-setup};}
 /* ---------- settlements: living places with current circumstances, not destinies ---------- */
-function townResidents(t){ return Math.round(t.pop*t.pop*2500/500)*500; }
+function townResidents(t){ const r=t.pop*t.pop*2500, s=r<10000?50:500; return Math.round(r/s)*s; }
 function townClass(t){ const r=townResidents(t); return r<5000?'Village':r<25000?'Town':r<100000?'Large town':r<400000?'City':'Metropolis'; }
 function townEconLabel(t){ const e=t.econ??50; return e<30?'Depressed':e<45?'Struggling':e<58?'Steady':e<72?'Thriving':'Booming'; }
 function popBar(t){ const n=clamp(Math.round(t.pop),0,10); return '▮'.repeat(n)+'▯'.repeat(10-n); }
@@ -8931,7 +8931,8 @@ function settlementYear(){
   S.towns.forEach((t,i)=>{
     // the club is one actor among many: its pull on the local economy is small and capped
     let club=0;
-    if(mine&&mine.town===i){ const att=avg((my.attHistPrev&&my.attHistPrev.length?my.attHistPrev:my.attHist)||[0]); club=Math.min(3,att/3000+(my.foundation?1:0)+(my.biz||[]).length*0.4+Math.max(0,(mine.fac.stadium||1)-1)*0.3); }
+    t._econ0=t.econ; t._infra0=t.infra;
+    if(mine&&mine.town===i){ const ci=townClubImpact(); club=ci.total; t._ci=ci; }
     const shock=chance(0.05)?(chance(0.5)?1:-1)*rf(8,16):0;
     // Persistent local investment/migration cycles; no permanent town archetype.
     if(!t.cycle||t.cycle.left<=0){t.cycle={left:ri(8,25),strength:chance(.14)?rf(.025,.045):chance(.20)?-rf(.008,.022):rf(-.004,.007)};}
@@ -8941,7 +8942,7 @@ function settlementYear(){
     let muni=(t.econ-t.infra)*0.08-0.4+gauss()*1.5;
     if(mine&&mine.town===i){ const may=S.P[my.town.mayor]; if(may&&may.stance==='developer') muni+=1; }
     t.infra=clamp(t.infra+muni,5,95);
-    let g=0.016*(t.econ-50)/25+0.006*(t.infra-50)/25+gauss()*0.012+cycle-0.002*Math.max(0,t.pop-9);
+    let g=0.016*(t.econ-50)/25+0.006*(t.infra-50)/25+gauss()*0.012+cycle-0.002*Math.max(0,t.pop-9)+club*0.0012; // a club that matters locally draws people in
     gs.push(g); t._g=g; t._shock=shock;
   });
   const mean=avg(gs);
@@ -8953,6 +8954,7 @@ function settlementYear(){
     if(after!==before){ const up=t.pop>(t.hist.length>1?t.hist[t.hist.length-2].pop:t.pop0); wire(up?2:1,t.n+(up?' grows into a ':' shrinks to a ')+after.toLowerCase(),'Population now around '+townResidents(t).toLocaleString('en-GB')+'.','town');
       if(mine&&mine.town===i){ inform(null,t.n+' is now a '+after.toLowerCase(),'The council\'s latest figures put '+t.n+' at around '+townResidents(t).toLocaleString('en-GB')+' residents. '+(up?'A bigger town means a bigger potential crowd and sponsor market — but the club still has to win them over.':'A smaller town means a smaller potential crowd and fewer local sponsors.'),2); addTimeline(t.n+' became a '+after.toLowerCase()+'.'); } }
     if(t._shock&&mine&&mine.town===i){ inform(null,t._shock>0?'A new employer comes to '+t.n:'Job losses in '+t.n,t._shock>0?'A major employer is opening in '+t.n+'. More work, more money in local pockets — good news for gates and sponsors in time.':'A major local employer is cutting jobs. Supporters and sponsors will feel the pinch.',2); }
+    if(mine&&mine.town===i) townReport(t,g);
     delete t._shock;
   });
   // other clubs feel their town too: supporter mood drifts gently with local prosperity
@@ -9222,6 +9224,82 @@ beginGame=function(){
 
 // Founding day: caretaker keeps the existing engine safe until the first appointment.
 EV.fdFirstManager={make:()=>{const f=S.my.founding;if(!f?.managerPending)return null;const ids=f.managerCandidates.filter(id=>S.P[id]);return {title:'Your first manager',body:'Three local coaches are interested in leading '+myClub().name+'. The first is covering training temporarily. Choose who will lead the club into its first season.',choices:ids.map(id=>{const p=S.P[id];return {t:pname(p)+' · '+money(p.wage)+'/wk',tip:'Age '+age(p)+' · Skill '+p.skill+'/20 · '+p.traits.join(', ')+' · '+p.form};}),def:0,exp:2,pri:5};},fx:(i)=>{const f=S.my.founding;if(!f?.managerPending)return 'Already appointed.';const id=f.managerCandidates[i],p=S.P[id];if(!p)return 'Candidate unavailable.';if(staff('manager')?.id!==id)appointStaff('manager',id);f.managerPending=false;for(const q of f.managerCandidates)if(q!==id&&S.P[q]?.role==='cand')delete S.P[q];addTimeline('First manager: '+pname(p)+'.');return pname(p)+' appointed at '+money(p.wage)+'/wk.';}};
+
+/* ================= TOWN & CLUB — the chairman can help a town grow, never control it =================
+   The club acts through employment, matchday spending, family businesses, its foundation and joint
+   projects with the council. The council decides; projects cost money and take time. Effects shrink
+   as the town grows (the club becomes a smaller part of a bigger economy), so there is no runaway. */
+const TWN_SPEND=3;   // average local spend per home supporter on a matchday (pubs, shops, transport)
+function townClubImpact(){
+  const m=S.my,c=myClub(),t=S.towns[c.town];
+  const att=avg((m.attHistPrev&&m.attHistPrev.length?m.attHistPrev:m.attHist)||[0]);
+  const wages=playerWages(c)+staffWages()+orgWages();
+  const spend=(wages+att*TWN_SPEND*0.5)*52;               // half the weeks are home games
+  const size=Math.max(200000,townResidents(t)*350);      // a notional local economy
+  const jobs=Math.min(10,spend/size*50);
+  const fam=Math.min(3,(m.biz||[]).length*1.5), fdn=m.foundation?1:0;
+  return {jobs:+jobs.toFixed(1),fam,fdn,total:Math.min(14,jobs+fam+fdn),spend:Math.round(spend)};
+}
+function townReport(t,g){
+  const m=S.my, ci=t._ci||{jobs:0,fam:0,fdn:0}, reg=S.regEco[t.reg]||0, cyc=(t.cycle?t.cycle.strength:0)*400;
+  const proj=t.projInfra||0; t.projInfra=0;
+  const lines=[];
+  const add=(v,txt)=>{ if(Math.abs(v)>=0.5) lines.push((v>0?'+ ':'− ')+txt); };
+  add(ci.jobs,'The club as employer and matchday trade');
+  add(ci.fam,'Family businesses in town');
+  add(ci.fdn,'The club foundation');
+  add(proj,'Joint projects completed with the council');
+  add(reg,reg>0?'The regional economy is doing well':'The regional economy is weak');
+  add(cyc,cyc>0?'Private investment and newcomers are arriving':'Investors and young families are leaving');
+  if(t._shock) add(t._shock,t._shock>0?'A major new employer':'Major job losses');
+  const pct=Math.round((Math.exp(2*g)-1)*1000)/10;   // residents scale with pop²
+  t.report={y:S.year,pct,lines,res:townResidents(t)};
+  inform(null,t.n+' this year: '+(pct>=0?'+':'')+pct+'% residents',t.n+' now has about '+townResidents(t).toLocaleString('en-GB')+' residents ('+(pct>=0?'+':'')+pct+'%). What moved it:\n'+(lines.length?lines.join('\n'):'Nothing stood out — a quiet year.')+'\n\nThe club helps, but the region, investors and the council matter more.',1);
+}
+function twnProjects(){
+  const t=S.towns[myClub().town], r=townResidents(t);
+  return [
+    {k:'clubhouse',n:'Clubhouse & community pitch',d:'A meeting place for the village and a pitch the whole town can use.',cost:Math.round((8000+r*1.5)/500)*500,wk:16,infra:4,pref:'community'},
+    {k:'hub',n:'Youth sports hub with local schools',d:'Shared facilities for schools and junior teams.',cost:Math.round((10000+r*2)/500)*500,wk:24,infra:5,pref:'community'},
+    {k:'access',n:'Ground access, parking & bus stop',d:'Roads and transport around the ground, built with the council.',cost:Math.round((15000+r*3)/500)*500,wk:30,infra:7,pref:'developer'}
+  ];
+}
+function twnState(){ const m=S.my; m.twn=m.twn||{active:null,done:{}}; return m.twn; }
+function twnSupport(P){ const may=S.P[S.my.town.mayor]; const o=may?opinion(may):0; return clamp(0.25+o/80+(S.my.sh.council-50)/100+(may&&may.stance===P.pref?0.12:0),0.05,0.9); }
+function twnAvailable(P){ const st=twnState(); return !st.active&&!(st.done[P.k]&&S.year-st.done[P.k]<10); }
+function twnStart(P,share,eff,council){ const st=twnState(); book('Town project',-Math.round(P.cost*share)); st.active={k:P.k,n:P.n,until:S.t+P.wk,infra:P.infra*eff,council,paid:Math.round(P.cost*share)}; addTimeline((council?'With the council, the club began: ':'The club began, alone: ')+P.n+'.'); }
+ACT.twnPropose=d=>{
+  const P=twnProjects().find(x=>x.k===d.x); if(!P||!twnAvailable(P)) return;
+  const half=Math.round(P.cost/2); if(S.my.cash-half<financeRisk().reserve){ toast('Finance: our half ('+money(half)+') would breach the operating reserve.'); return; }
+  const may=S.P[S.my.town.mayor];
+  if(chance(twnSupport(P))){ twnStart(P,0.5,1,true); if(may) addMem(may,2,'Working together on the town',true);
+    inform(null,'Council backs: '+P.n,(may?pname(may):'The council')+' agrees to fund half. The club pays '+money(half)+'. Expected completion in '+P.wk+' weeks.',2); }
+  else { queueEvent('twnAlone',{k:P.k}); }
+  render();
+};
+EV.twnAlone={make:c=>{ const P=twnProjects().find(x=>x.k===c.k); if(!P) return null; const may=S.P[S.my.town.mayor];
+  return {from:may?may.id:null,title:'Council declines: '+P.n,body:(may?pname(may):'The council')+' will not fund it this time. The club could go ahead alone at full cost ('+money(P.cost)+'), but without council roads, permits and services it will do less for the town.',choices:[{t:'Go ahead alone ('+money(P.cost)+')',tip:'60% of the effect; council relations unchanged'},{t:'Withdraw the proposal',tip:'No cost'}],def:1,exp:4,pri:2}; },
+  fx:(i,c)=>{ const P=twnProjects().find(x=>x.k===c.k); if(i!==0||!P) return 'The proposal is shelved.'; if(!twnAvailable(P)) return 'Another project is already under way.'; if(S.my.cash<P.cost) return 'There is not enough cash in the club account.'; twnStart(P,1,0.6,false); return 'Work begins. The club carries the full cost.'; }};
+function twnTick(){
+  const st=twnState(), a=st.active; if(!a||S.t<a.until) return;
+  const t=S.towns[myClub().town]; t.infra=clamp(t.infra+a.infra,5,95); t.projInfra=(t.projInfra||0)+a.infra;
+  st.done[a.k]=S.year; st.active=null; S.my.sh.council=clamp(S.my.sh.council+(a.council?3:1),0,100); S.my.sh.fans=clamp(S.my.sh.fans+1,0,100);
+  idnAdd('community',a.council?3:2);
+  inform(null,'Completed: '+a.n,'The project is finished. It improves '+t.n+'\'s facilities; whether that brings new residents and businesses depends on the wider economy.',2);
+  addTimeline('Completed: '+a.n+'.');
+}
+(function(){ const old=staffWeekly; staffWeekly=function(){ const r=old.apply(this,arguments); try{ twnTick(); }catch(e){ console.error(e); } return r; }; })();
+(function(){ const _vt=vTown; vTown=function(){
+  let h=_vt(); const t=S.towns[myClub().town], ci=townClubImpact(), st=twnState(), rep=t.report;
+  h+=sec('THE CLUB AND '+esc(t.n.toUpperCase()),`<div class="kv"><span>Local spending by the club</span><b>${money(ci.spend)}/yr</b><span>Pull on the local economy</span><b>${ci.total>=8?'Strong':ci.total>=4?'Noticeable':ci.total>=1.5?'Modest':'Slight'}</b><span>Infrastructure</span><b>${Math.round(t.infra)}/100</b></div>`+
+    (rep?`<p class="small"><b>${rep.y}: ${rep.pct>=0?'+':''}${rep.pct}% residents.</b></p><div class="small dim">${rep.lines.length?rep.lines.map(esc).join('<br>'):'A quiet year.'}</div>`:'<p class="dim small">The first town report arrives at the end of the season.</p>')+
+    `<p class="dim small">As the town grows, the club becomes a smaller part of its economy.</p>`);
+  const a=st.active;
+  h+=sec('JOINT PROJECTS WITH THE COUNCIL',(a?`<div><b>${esc(a.n)}</b> · ready in ${Math.max(0,a.until-S.t)} weeks${a.council?' · co-funded':' · club-funded'}</div>`:'')+
+    twnProjects().map(P=>{ const ok=twnAvailable(P), sup=twnSupport(P); return `<div class="row"><div class="grow"><b>${esc(P.n)}</b><div class="small dim">${esc(P.d)} Club share ${money(P.cost/2)} · ${P.wk} weeks · council ${sup>=0.6?'likely to back it':sup>=0.35?'undecided':'sceptical'}</div></div><button class="btn sm" data-a="twnPropose" data-x="${P.k}" ${ok?'':'disabled'}>${st.done[P.k]&&S.year-st.done[P.k]<10?'Done':'Propose'}</button></div>`; }).join('')+
+    `<p class="dim small">The council decides. A refusal leaves you the choice to go ahead alone, at full cost and with less effect.</p>`);
+  return h; }; })();
+
 </script>
 </body>
 </html>

@@ -9094,7 +9094,7 @@ function fdCommit(cfg){
   if(cfg.family){S.my.founding.managerCandidates=S.setupCands.manager.slice();S.my.founding.managerPending=true;}
   for(const r of ROLES) for(const id of S.setupCands[r]) if(id!==(cfg.picks?cfg.picks[r]:S.setupCands[r][0])&&!(cfg.family&&r==='manager')) delete S.P[id];
   delete S.setupCands;
-  setupSeason(); sponsorRenewal(); politicsSeason(); migrate();
+  const idn0={...S.my.idn}; setupSeason(); sponsorRenewal(); politicsSeason(); migrate(); S.my.idn={...S.my.idn,...idn0}; // setting up is not behaviour: identity starts at zero
   const c=myClub(); S.my.budget.wage=Math.round(Math.max(playerWages(c)*1.08,S.my.budget.wage)/100)*100; delete S.my.fdSetup;
   return c;
 }

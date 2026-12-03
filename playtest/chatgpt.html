@@ -1241,7 +1241,7 @@ function weeklyFinance(){
   my.loans=my.loans.filter(l=>l.bal>1);
   if(my.cash<0) book('Overdraft interest',-Math.round(-my.cash*0.16/52));
   // personal wealth
-  let inc=0; for(const b of my.biz) inc+=bizIncome(b);
+  let inc=0; for(const b of my.biz){const v=bizIncome(b);const p=b.ownerId&&S.P[b.ownerId];if(my.flags?.fdv>=4&&p?.alive&&p.id!==my.owner)p.personalWealth=(p.personalWealth||0)+v;else inc+=v;}
   if(my.flags?.fdv>=4&&owner().alive) inc+=age(owner())<67?Math.round(240+(owner().sk.biz+owner().sk.cha)*2):190;
   const life=-householdCost();
   wealth(inc+life); my.wInc=inc; my.wOut=life;
@@ -1762,7 +1762,7 @@ function addBusiness(type,free){
   if(!free) wealth(-BIZ[type].price);
   return b;
 }
-function hasBiz(t){ return S.my.biz.some(b=>b.type===t); }
+function hasBiz(t){ return S.my.biz.some(b=>b.type===t&&(!S.my.flags||S.my.flags.fdv<4||!b.ownerId||b.ownerId===S.my.owner)); }
 function bizIncome(b){ const m=b.mgr&&S.P[b.mgr]&&S.P[b.mgr].alive?S.P[b.mgr]:null; return Math.round(BIZ[b.type].inc*(1+(b.lvl-1)*0.7)*(S.econ||1)*(1+(owner().sk.biz-10)*0.02)*(m?1+(m.sk.biz-8)*0.03:1)); }
 function bizUpgradeCost(b){ return Math.round(BIZ[b.type].price*0.6*b.lvl); }
 function bizValue(b){ return Math.round(BIZ[b.type].price*(0.75+0.45*(b.lvl-1))*(S.econ||1)); }
@@ -2590,7 +2590,7 @@ function vFamily(){
 function vWealth(){
   const my=S.my; let h='';
   h+=sec('PERSONAL FORTUNE',`<div class="kv"><span>Wealth</span><b class="${my.wealth<0?'bad':''}">${money(my.wealth)}</b><span>${my.flags?.fdv>=4?'Employment / pension and business income':'Business income (after 25% tax)'}</span><b class="good">${money(my.wInc||0)}/wk</b><span>Household (incl. family)</span><b class="bad">${money(my.wOut||0)}/wk</b></div><label class="sel"><span>Lifestyle</span><select data-a="life"><option value="modest" ${my.lifestyle==='modest'?'selected':''}>Modest</option><option value="comfortable" ${my.lifestyle==='comfortable'?'selected':''}>Comfortable</option><option value="lavish" ${my.lifestyle==='lavish'?'selected':''}>Lavish — family & prestige, less stress</option></select></label><div class="ctl"><button class="btn sm" data-a="inject">Invest in the club</button></div>`);
-  h+=sec('BUSINESSES',my.biz.map(b=>`<div class="biz"><b>${esc(b.name)}</b> <span class="dim small">${BIZ[b.type].n} · Lv ${b.lvl}</span><div class="small">${money(bizIncome(b))}/wk · ${BIZ[b.type].syn}</div>${bizMgrSel(b)}<div class="ctl">${b.lvl<3?`<button class="btn xs" data-a="bizUp" data-x="${b.id}">Expand (${money(bizUpgradeCost(b))})</button>`:''}<button class="btn xs ghost" data-a="bizSell" data-x="${b.id}">Sell (${money(bizValue(b))})</button></div></div>`).join('')||'<div class="dim">No businesses. Watch Opportunities for sales.</div>');
+  h+=sec('BUSINESSES',my.biz.map(b=>`<div class="biz"><b>${esc(b.name)}</b> <span class="dim small">${BIZ[b.type].n} · Lv ${b.lvl}</span><div class="small">${money(bizIncome(b))}/wk · ${BIZ[b.type].syn}</div>${bizMgrSel(b)}${fdBusinessControl(b)?`<div class="ctl">${b.lvl<3?`<button class="btn xs" data-a="bizUp" data-x="${b.id}">Expand (${money(bizUpgradeCost(b))})</button>`:''}<button class="btn xs ghost" data-a="bizSell" data-x="${b.id}">Sell (${money(bizValue(b))})</button></div>`:''}</div>`).join('')||'<div class="dim">No businesses. Watch Opportunities for sales.</div>');
   h+=sec('LOCAL ECONOMY',`<div>${(S.econ||1)>1.05?'<b class="good">Booming</b>':(S.econ||1)<0.95?'<b class="bad">Recession</b>':'Steady'} <span class="dim small">(${Math.round((S.econ||1)*100)})</span></div>`);
   return h;
 }
@@ -2886,9 +2886,9 @@ const ACT={
  abdicate:()=>{ const h=currentHeir(); confirmBox('Hand over to '+esc(pname(h))+'?',esc(pname(h))+' becomes chairman and inherits your shares. You retire as Chairman Emeritus. This cannot be undone.','abdicateDo','','','Abdicate'); },
  abdicateDo:()=>{ succession('abdicate'); closeModal(); render(); },
  life:(d,el)=>{ S.my.lifestyle=el.value; render(); },
- bizUp:d=>{ const b=S.my.biz.find(x=>x.id===d.x); const c=bizUpgradeCost(b); if(S.my.wealth<c){ toast('Not enough wealth.'); return; } wealth(-c); b.lvl++; toast(b.name+' expanded.'); render(); },
- bizSell:d=>{ const b=S.my.biz.find(x=>x.id===d.x); confirmBox('Sell '+esc(b.name)+'?','You will receive '+money(bizValue(b))+'.','bizSellDo',d.x,'','Sell'); },
- bizSellDo:d=>{ const b=S.my.biz.find(x=>x.id===d.x); wealth(bizValue(b)); S.my.biz=S.my.biz.filter(x=>x!==b); closeModal(); render(); },
+ bizUp:d=>{ const b=S.my.biz.find(x=>x.id===d.x); if(!b||!fdBusinessControl(b)){toast('This business belongs to another family member.');return;} const c=bizUpgradeCost(b); if(S.my.wealth<c){ toast('Not enough wealth.'); return; } wealth(-c); b.lvl++; toast(b.name+' expanded.'); render(); },
+ bizSell:d=>{ const b=S.my.biz.find(x=>x.id===d.x); if(!b||!fdBusinessControl(b)){toast('This business belongs to another family member.');return;} confirmBox('Sell '+esc(b.name)+'?','You will receive '+money(bizValue(b))+'.','bizSellDo',d.x,'','Sell'); },
+ bizSellDo:d=>{ const b=S.my.biz.find(x=>x.id===d.x); if(!b||!fdBusinessControl(b))return; wealth(bizValue(b)); S.my.biz=S.my.biz.filter(x=>x!==b); closeModal(); render(); },
  menu:()=>showMenu(), help:()=>showHelp(),
  saveSlot:d=>{ if(saveTo('nm_save_'+d.x)) toast('Saved to slot '+d.x+'.'); showMenu(); },
  loadSlot:d=>{ if(loadFrom(d.x==='auto'?'nm_auto':'nm_save_'+d.x)){ closeModal(); toast('Loaded.'); } },
@@ -3230,6 +3230,7 @@ function dynastyShareEstate(p){
   for(const id of heirs){my.shares[id]=(my.shares[id]||0)+stake/heirs.length;if(id!==my.owner&&!my.board.includes(id))my.board.push(id);}
 }
 function personalEstate(p){
+  if(S.my.flags?.fdv>=4){const heirs=(p.kids||[]).filter(id=>S.P[id]?.alive);const heir=heirs[0]||(S.P[p.spouse]?.alive?p.spouse:null)||S.my.owner;for(const b of S.my.biz.filter(b=>b.ownerId===p.id)){b.ownerId=heir;if(b.mgr===p.id)b.mgr=null;}}
   const amount=Math.max(0,p.personalWealth||0); if(!amount) return;
   const heirs=[...new Set((p.kids||[]).filter(id=>S.P[id]?.alive))];
   if(!heirs.length&&p.spouse&&S.P[p.spouse]?.alive) heirs.push(p.spouse);
@@ -3273,8 +3274,8 @@ function careerReview(p,a,heir){
 function careerStep(p){
   const my=S.my; careerRecord(p); const previous=p.cl; p.cl=Math.min(5,p.cl+1); const L=p.cl; p.careerMilestones=p.careerMilestones||{}; const milestone=L>(p.careerMilestones[p.career]||0); p.careerMilestones[p.career]=Math.max(L,p.careerMilestones[p.career]||0); let txt=null;
   if(p.career==='business'){ if(L>previous) p.sk.biz=clamp(p.sk.biz+1,0,20);
-    if((milestone&&L===2)||(my.flags?.fdv>=4&&L>=2&&!p.fundedVenture)){ const types=Object.keys(BIZ).filter(t=>!hasBiz(t)&&(!my.flags||my.flags.fdv<4||(p.personalWealth||0)>=Math.round(BIZ[t].price*.4))); if(types.length){ const t=pick(types); if(my.flags?.fdv>=4){const cost=Math.round(BIZ[t].price*.4);p.personalWealth-=cost;p.fundedVenture=true;txt=pname(p)+' invested '+money(cost)+' of their own savings in a family business.';} const b=addBusiness(t,true); b.mgr=p.id; b.name=p.fn+'\'s '+BIZ[t].n; txt=txt||pname(p)+' founded '+b.name+' — a new family business.'; } }
-    else if(milestone&&L===4){ const b=my.biz.find(b=>b.mgr===p.id); if(my.flags?.fdv>=4){if(b){const v=bizValue(b);my.biz=my.biz.filter(x=>x!==b);p.personalWealth=(p.personalWealth||0)+v;txt=pname(p)+' sold '+b.name+' for '+money(v)+' into their own fortune.';}}else{const v=Math.round(200000*rf(0.5,1.5)*(S.econ||1));p.personalWealth=(p.personalWealth||0)+v;txt=pname(p)+' sold a venture and earned '+money(v)+' for their own fortune.';} }
+    if((milestone&&L===2)||(my.flags?.fdv>=4&&L>=2&&!p.fundedVenture)){ const types=Object.keys(BIZ).filter(t=>!my.biz.some(b=>b.type===t&&b.ownerId===p.id)&&(!my.flags||my.flags.fdv<4||(p.personalWealth||0)>=Math.round(BIZ[t].price*.4))); if(types.length){ const t=pick(types); if(my.flags?.fdv>=4){const cost=Math.round(BIZ[t].price*.4);p.personalWealth-=cost;p.fundedVenture=true;txt=pname(p)+' invested '+money(cost)+' of their own savings in a family business.';} const b=addBusiness(t,true); b.mgr=p.id; if(my.flags?.fdv>=4)b.ownerId=p.id; b.name=p.fn+'\'s '+BIZ[t].n; txt=txt||pname(p)+' founded '+b.name+' — a new family business.'; } }
+    else if(milestone&&L===4){ const b=my.biz.find(b=>my.flags?.fdv>=4?b.ownerId===p.id:b.mgr===p.id); if(my.flags?.fdv>=4){if(b){const v=bizValue(b);my.biz=my.biz.filter(x=>x!==b);p.personalWealth=(p.personalWealth||0)+v;txt=pname(p)+' sold '+b.name+' for '+money(v)+' into their own fortune.';}}else{const v=Math.round(200000*rf(0.5,1.5)*(S.econ||1));p.personalWealth=(p.personalWealth||0)+v;txt=pname(p)+' sold a venture and earned '+money(v)+' for their own fortune.';} }
     else if(milestone&&L===5) txt=pname(p)+' is now one of the richest people in the region.'; }
   if(p.career==='politics'){ if(L>previous) p.sk.cun=clamp(p.sk.cun+1,0,20);
     if(milestone&&L===2&&p.office!=='Mayor'){ p.office='Councillor'; council(5); txt=pname(p)+' was elected to the town council.'; }
@@ -3666,7 +3667,8 @@ function familySuccessionPanel(){
   const my=S.my; const lg=my.legit==null?70:my.legit;
   return sec('SUCCESSION',`<label class="sel"><span>Inheritance law</span><select data-a="law">${Object.entries(LAWN).map(([k,n])=>`<option value="${k}" ${my.law===k?'selected':''}>${n.split(' — ')[0]}</option>`).join('')}</select></label><div class="small dim">${LAWN[my.law]}</div><div>Legitimacy ${bar(lg,100,lg<45?'r':lg>70?'g':'')} ${lg}</div><div class="small dim">How firmly the boardroom accepts the current chairman. Low legitimacy invites challenges; it grows each season you survive.</div>`);
 }
-function bizMgrSel(b){ const fam=activeDynastyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=18); if(!fam.length) return ''; return `<label class="sel"><span>Run by</span><select data-a="bizMgr" data-x="${b.id}"><option value="">A hired manager</option>${fam.map(p=>`<option value="${p.id}" ${b.mgr===p.id?'selected':''}>${esc(pname(p))} (Bus ${Math.floor(p.sk.biz)})</option>`).join('')}</select></label>`; }
+function fdBusinessControl(b){return !S.my.flags||S.my.flags.fdv<4||!b.ownerId||b.ownerId===S.my.owner;}
+function bizMgrSel(b){ if(!fdBusinessControl(b))return '<div class="small dim">Owned independently by '+esc(pname(S.P[b.ownerId]))+'</div>'; const fam=activeDynastyIds().map(id=>S.P[id]).filter(p=>p.sk&&age(p)>=18); if(!fam.length) return ''; return `<label class="sel"><span>Run by</span><select data-a="bizMgr" data-x="${b.id}"><option value="">A hired manager</option>${fam.map(p=>`<option value="${p.id}" ${b.mgr===p.id?'selected':''}>${esc(pname(p))} (Bus ${Math.floor(p.sk.biz)})</option>`).join('')}</select></label>`; }
 function vChronicle(){
   const my=S.my; let h='';
   const open=my.threads.filter(t=>t.open), shut=my.threads.filter(t=>!t.open);
@@ -3692,7 +3694,7 @@ Object.assign(ACT,{
  law:(d,el)=>{ const my=S.my, v=el.value, o=owner(); if(v===my.law) return; my.law=v; const kids=(o.kids||[]).map(id=>S.P[id]).filter(p=>p&&p.alive&&age(p)>=14).sort((a,b)=>a.born-b.born); const h=currentHeir();
    kids.forEach((k,i)=>{ if(v==='partition') addMem(k,k===h?-4:8,'The new inheritance law'); else if(v==='primogeniture') addMem(k,i===0?12:-6,'The new inheritance law'); });
    addTimeline('Changed the family inheritance law: '+LAWN[v].split(' — ')[0]+'.'); render(); },
- bizMgr:(d,el)=>{ const b=S.my.biz.find(x=>x.id===d.x); if(!b) return; b.mgr=el.value||null; if(el.value) addMem(S.P[el.value],6,'Trusted with the family business'); render(); },
+ bizMgr:(d,el)=>{ const b=S.my.biz.find(x=>x.id===d.x); if(!b||!fdBusinessControl(b)) return; b.mgr=el.value||null; if(el.value) addMem(S.P[el.value],6,'Trusted with the family business'); render(); },
  planFav:d=>{ const a=S.my.planning.find(x=>x.fac===d.x); if(a&&useFav(S.my.town.mayor)){ a.fav=true; toast('The mayor will lean on the committee.'); } render(); },
  voteFav:d=>{ UI.vote.favs=UI.vote.favs||[]; if(!UI.vote.favs.includes(d.x)) UI.vote.favs.push(d.x); openVote(UI.vote); },
  refConsult:d=>{ const my=S.my; const ok=rnd()<clamp(0.4+my.sh.fans/150+(hasDoc('community')?0.15:0),0.1,0.95); if(ok){ fans(5); addTimeline('Members backed the stadium expansion in a referendum.'); closeModal(); toast('The members voted YES.'); ACT.build({x:d.x,y:'1'}); } else openModal(mhead('THE MEMBERS SAID NO')+`<div class="mbody"><p>The members rejected the expansion.</p><button class="choice" data-a="refOverride" data-x="${d.x}"><b>Build it anyway</b><span>Fans −12; the Trust will never forget</span></button><button class="choice" data-a="close"><b>Respect the vote</b><span>Fans +4</span></button></div>`); if(!ok) fans(4); },
@@ -8963,11 +8965,12 @@ function isDormant(r){ return !!(S&&S.my&&S.my.dormant&&S.my.dormant.includes(r)
 function professionaliseCheck(){
   const m=S.my, c=myClub(); if(!m||!m.dormant||!m.dormant.length) return; m.profAsk=m.profAsk||{};
   const mgr=staff('manager'), turnover=annualRevenue?annualRevenue():0;
+  const depth=continuityPlan(), recruitmentPressure=depth.filter(n=>n.now<n.target||n.next<n.starter).length, contracts=squadPlayers(c).filter(p=>p.con<=1).length;
   const need={
-    dof:[c.div<=5||continuityPlan().some(n=>n.now<n.starter)||turnover>250000,'Recruitment is becoming a separate job. A Director of Football could take that responsibility from the manager, but would add a salary.'],
-    youth:[c.div<=5||c.fac.academy>=2,'Every club at this level runs its own youth set-up. Without a Head of Youth no young players come through.'],
-    commercial:[c.div<=5||turnover>250000,'Sponsors expect a proper commercial contact now. The chairman\'s office cannot keep up with the deals.'],
-    finance:[turnover>300000||(m.loans||[]).length>0||m.cash<0,'The books have outgrown the chairman\'s office. A Finance Director would bring control — at a wage.']
+    dof:[recruitmentPressure>=2&&(contracts>=4||depth.some(n=>n.now<n.starter)),'Recruitment is becoming a separate job. A Director of Football could take that responsibility from the manager, but would add a salary.'],
+    youth:[c.fac.academy>=1,'We have invested in academy facilities. A Head of Youth would turn those facilities into a functioning development programme.'],
+    commercial:[(m.deals||[]).length>=2||turnover>250000&&townCommercial(S.towns[c.town])>1.05,'Our commercial activity is expanding. Dedicated support could manage the growing sponsor workload.'],
+    finance:[turnover>300000||(m.loans||[]).length>0||(m.projects||[]).length>=2||m.cash<0,'The books have outgrown the chairman\'s office. A Finance Director would bring control — at a wage.']
   };
   for(const r of m.dormant){ const n=need[r]; if(!n||!n[0]||(m.profAsk[r]&&S.year-m.profAsk[r]<3)) continue; m.profAsk[r]=S.year;
     pushInbox({id:uid('m'),kind:'info',from:mgr?mgr.id:null,dept:r,title:'Should we appoint a '+ROLEN[r]+'?',body:n[1]+' The post does not exist yet; you can establish it from the Staff Room whenever you judge the club can carry the wage.',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:2}); }

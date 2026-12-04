@@ -10102,8 +10102,8 @@ function cwAllocate(){ const w=cw(), units=cwUnits(), act=w.streams.filter(s=>s.
 /* Preview the existing allocator without leaving a changed load or mandate behind. */
 function cwPriorityImpact(s){
  if(!s||s.st!=='active'||!CW[s.k]||CW[s.k].passive)return null;
- const w=cw(),oldLoad=w.load,old=s.urgent;let before,after;
- try{before=cwAllocate();s.urgent=!old;after=cwAllocate();}finally{s.urgent=old;w.load=oldLoad;}
+ const w=cw(),oldLoad=w.load,old=s.urgent,had=Object.prototype.hasOwnProperty.call(s,'urgent');let before,after;
+ try{before=cwAllocate();s.urgent=!old;after=cwAllocate();}finally{if(had)s.urgent=old;else delete s.urgent;w.load=oldLoad;}
  const a=before[s.id]?.pow||0,b=after[s.id]?.pow||0;
  const others=w.streams.filter(x=>x.id!==s.id&&x.st==='active'&&Math.abs((before[x.id]?.pow||0)-(after[x.id]?.pow||0))>0.005).map(x=>({title:x.title,from:before[x.id]?.pow||0,to:after[x.id]?.pow||0}));
  return {from:a,to:b,others,meaningful:Math.abs(a-b)>0.005&&others.length>0};

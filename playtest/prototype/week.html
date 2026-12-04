@@ -188,6 +188,14 @@ tr.slide{animation:slide .9s ease-out}
 .note{background:#2a2614;border:1px solid #5c5126;padding:10px 12px;margin-bottom:8px;font-size:15px}
 .note b{color:var(--hi)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:140px;z-index:70;background:var(--hi);color:#000;font-weight:600;padding:8px 14px;border:2px solid #000;display:none;max-width:90%}
+.log{background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin-bottom:8px}
+.log .did{font-size:16px;font-weight:600;margin-top:4px;line-height:1.25}
+.log .say{font-style:italic;color:var(--dim);font-size:15px;margin-top:2px}
+.log .other{font-size:14px;margin-top:4px}
+.log .other b{color:var(--hi);font-weight:600}
+.log .lnk{margin-top:6px;display:inline-block}
+.mv-row{display:flex;flex-direction:column;padding:4px 0;border-top:1px solid #ffffff10}
+.mv-row:first-child{border-top:0}
 .proto{font-size:13px;color:var(--dim);text-align:center;margin:18px 0 0}
 </style>
 
@@ -257,153 +265,156 @@ const RED_XI=['Barker','Hollis','Grant','Platt','Fenwick','Doyle','Marsh','Quinn
 const HRV_XI=['Crane','Lomax','Pugh','Starling','Birch','Riley','Wade','Coates','Mullen','Vance','Kirby'];
 
 /* ============ game state ============ */
-const st={week:6,phase:'mon',cash:11500,net:-102,fans:57,board:62,talks:3,
- joeMood:66,wealth:42000,clarkeGames:2,clarkeStart:null,briggs:true,bank:'none',facility:'none',facilityWeeks:0,grads:1,
- desk:[],done:{},tab:'week',sub:{team:'squad',club:'map',town:'board',fam:'family'},room:null,pre:null,last:null,history:[],moves:{},
- mandate:{first:'Balance',acad:'Fast-track',fin:'Prudent'},legacy:null,inbox:[
-  {t:'Ashby Colliery sign a striker from Wellsby',w:5},{t:'Rival chairman Vic Rowe: "Little Harrow are a hobby club."',w:5},{t:'County FA confirms cup draw date: week 9',w:4},{t:'Pelham Sports in money trouble, says the Wire',w:4},{t:'League assembly will vote on Sunday kick-offs in week 12',w:3}]};
+Object.assign(PEOPLE,{
+ rita:{id:'rita',n:'Rita Blake',role:'Manager',age:39,f:1,belief:'Young players deserve a chance.',rel:60,shirt:'#1f7a4a',wants:'Time, and boys from the academy.'},
+ bob:{id:'bob',n:'Bob Kettle',role:'Manager candidate',age:52,belief:'Results first, always.',rel:50,shirt:'#444',wants:'A bigger wage budget.'},
+ gordon:{id:'gordon',n:'Gordon Lyle',role:'Builder, local investor',age:48,belief:'Every brick should pay rent.',rel:50,shirt:'#7a5a2a',wants:'A seat on the board.'}
+});
+const st={week:6,phase:'mon',cash:11500,net:-102,fans:57,board:62,wealth:42000,
+ manager:'joe',joeMood:66,clarkeGames:2,clarkeStarts:false,briggs:true,bid:null,
+ bank:'none',cyrilTalked:false,facility:'none',facilityWeeks:0,grads:1,frank:null,investor:null,
+ mandate:{first:'Balance',rec:'Keep the core',acad:'Fast-track',fin:'Prudent'},legacy:null,
+ log:[],owner:[],because:[],tab:'week',sub:{team:'squad',club:'map',town:'board',fam:'family'},room:null,last:null,cleared:{},
+ inbox:[{t:'Ashby Colliery sign a striker from Wellsby',w:5},{t:'Vic Rowe: "Little Harrow are a hobby club."',w:5},{t:'County FA: cup draw in week 9',w:4},{t:'Pelham Sports in money trouble, says the Wire',w:4},{t:'League assembly votes on Sunday kick-offs in week 12',w:3}]};
+const mgr=()=>PEOPLE[st.manager];
 
-/* ============ desk: decisions brought by people ============ */
-const CARDS={
- clarke:{who:'joe',tags:[['amb','Ambition: academy pathway'],['','Saturday']],
-  def:2,ask:'Centre-back on Saturday: Ray Hargreaves (31) or Peter Clarke (19)?',
-  views:[['Joe Ward','"Hargreaves. Redmire will put long balls in. I need experience."'],['Lars Hill','"Clarke is ready. Two games so far, he needs five to count as a graduate."'],['Margaret','"No cost either way."']],
-  opts:[['Back Lars: start Clarke',()=>{st.clarkeStart=true;st.joeMood-=6;return 'Clarke starts. Joe accepts it, but he will remember who picked his defence.';}],['Back Joe: start Hargreaves',()=>{st.clarkeStart=false;st.joeMood+=3;return 'Hargreaves starts. Lars is quiet. Clarke stays on 2/5 games.';}],['Leave it to the manager',()=>{st.clarkeStart=false;return 'Joe picks Hargreaves. Delegating is a choice too: the pathway waits.';}]]},
- briggs:{who:'howard',tags:[['money','Money'],['','Transfer window: closes Friday']],
-  ask:'Howard Bright bids £4,000 for Tommy Briggs, our top scorer (4 goals).',
-  views:[['Howard Bright','"Four grand for a County League striker. Generous, I would say."'],['Joe Ward','"Sell him and we lose our goals. There is nobody to replace him before Friday."'],['Margaret','"£4,000 is a third of the youth facility."']],
-  def:0,opts:[['Reject',()=>'Briggs stays. Howard shrugs: "Your loss."'],['Counter at £7,000',()=>{if(Math.random()<.55){st.briggs=false;st.cash+=7000;return 'Howard grumbles, then pays £7,000. Briggs leaves today. Kerr leads the line on Saturday.';}return 'Howard walks away: "Dream on." Briggs stays, a little unsettled.';}],['Accept £4,000',()=>{st.briggs=false;st.cash+=4000;return 'Briggs is sold. +£4,000. The dressing room is stunned.';}]]},
- bank:{who:'meg',tags:[['amb','Ambition: youth facility'],['money','Money']],
-  def:2,ask:'The youth facility costs £18,000. We have £11,500. The bank will talk.',
-  views:[['Margaret','"The bank offers up to £15,000 at 8%. That is about £330 a week for three years."'],['Lars Hill','"Without a facility I cannot register a single boy. The pathway stops at Clarke."'],['Cyril Dunn','"Debt. I would want the board to vote on it."']],
-  opts:[['Open talks with the bank',()=>{st.bank='talks';return 'Margaret books the bank for Thursday. The board will vote next week. (Step added to your ambition.)';}],['Put in £6,500 of my own money',()=>{st.bank='own';st.facility='building';st.facilityWeeks=8;st.cash-=11500;st.wealth-=6500;return 'You write a personal cheque. Construction starts Monday: 8 weeks. Laura raises an eyebrow.';}],['Not this season',()=>'The facility waits. Lars will keep scouting, but cannot sign anyone.']]},
- joeAngry:{who:'joe',tags:[['','People']],ask:'Joe Ward: "Chairman, either I pick the team or you do."',
-  views:[['Joe Ward','"The lads can see who is running the dressing room. It is not me."'],['Ann Booth','"Managers come and go. The pathway is the plan."']],
-  opts:[['Reassure him over lunch',()=>{st.joeMood+=8;return 'A long lunch at the Crown. Joe feels heard. One conversation used.';}],['Stand firm: the plan is the plan',()=>{st.joeMood-=4;st.board+=2;return 'Joe nods slowly. Ann likes it. The papers will hear of it.';}],['Promise not to interfere again',()=>{st.joeMood+=12;return 'Joe is happy. But you have just given up a lever over the pathway.';}]]},
- boardVote:{who:'cyril',tags:[['amb','Ambition: youth facility'],['','Boardroom']],def:2,ask:'Board vote: borrow £15,000 for the youth facility?',
-  views:[['Cyril Dunn','"Against. This town remembers the last club that went bust."'],['Ann Booth','"For. No facility, no future."'],['Margaret','"Affordable if gates hold at 600."']],
-  opts:[['Call the vote (you hold 70%)',()=>{st.bank='loan';st.facility='building';st.facilityWeeks=8;st.cash+=15000-18000;st.net-=330;PEOPLE.cyril.rel-=10;return 'Passed 85–15. Cyril votes against and says so in the Gazette. Construction starts: 8 weeks.';}],['Win Cyril over first (uses a conversation)',()=>{if(st.talks<=0)return 'No conversations left this week.';st.talks--;PEOPLE.cyril.rel+=6;st.bank='loan';st.facility='building';st.facilityWeeks=8;st.cash-=3000;st.net-=330;return 'A pint with Cyril. He abstains; the vote passes unanimously. Construction starts: 8 weeks.';}],['Withdraw the proposal',()=>{st.bank='none';return 'Withdrawn. The pathway stalls again.';}]]},
- lars2:{who:'lars',tags:[['amb','Ambition: academy pathway']],def:1,ask:'Lars Hill: "Clarke was immense. Give him the shirt for the season?"',
-  views:[['Lars Hill','"Make it a commitment and he will be our first real graduate by Christmas."'],['Joe Ward','"One good game. Let us not get carried away."']],
-  opts:[['Commit: Clarke starts every week',()=>{st.clarkeStart='always';return 'Commitment made: "Give Peter Clarke a real chance — due week 20". Joe will be held to it.';}],['Leave selection to Joe',()=>{st.clarkeStart=null;return 'Joe keeps the choice. Clarke will play when Joe wants him.';}]]},
- frank:{who:'frank',tags:[['','Family'],['amb','Ambition: academy']],ask:'Frank (12) wants a trial with the club\'s under-13s.',
-  views:[['Laura','"Only if it is fair. People will talk."'],['Lars Hill','"I will judge him like anyone else. Honestly."']],
-  opts:[['Let Lars judge him fairly',()=>{PEOPLE.frank.rel+=6;return 'Frank trains on Tuesday. Lars: "Raw, but he listens." The town notices you trust your staff.';}],['Not while I am chairman',()=>{PEOPLE.frank.rel-=10;PEOPLE.laura.rel+=3;return 'Frank sulks for a week. Laura thinks you are right.';}]]},
- tattersall:{who:'lars',tags:[['amb','Ambition: academy pathway']],ask:'Dragan Tattersall (17) is ready, says Lars. A first professional contract: £45/wk.',
-  views:[['Lars Hill','"He is the best I have seen at this level. Kingsnorth are watching him."'],['Margaret','"£45 a week we can carry."'],['Joe Ward','"I will give him minutes if he earns them."']],
-  opts:[['Offer the contract',()=>{st.grads++;st.net-=45;return 'Tattersall signs. Graduate 2 of 3 on the pathway. The Gazette calls him "the first of many".';}],['Let him go',()=>'Kingsnorth sign him a week later.']]},
- sponsor:{who:'meg',tags:[['money','Money']],ask:'Harrow Motors want to sponsor the new terrace: £3,000 a season, their name on it.',
-  views:[['Nicola Shaw','"Fans will hate "Harrow Motors End". Call it after a club legend."'],['Margaret','"£3,000 is £3,000."']],
-  opts:[['Take the money',()=>{st.cash+=3000;st.fans-=3;return '+£3,000. The Trust grumbles.';}],['Name it after Bert Coles (1931 hero)',()=>{st.fans+=4;return 'The Bert Coles End. Nicola buys you a pint.';}]]}
-};
-function buildDesk(){
- const w=st.week,d=[];
- if(w===6){d.push('clarke','briggs','bank');}
- else{
-  const L=st.last;
-  if(L&&L.clarke&&st.joeMood<62&&!st.done.joeAngry)d.push('joeAngry');
-  if(L&&L.clarke&&L.res!=='L'&&!st.done.lars2)d.push('lars2');
-  if(st.bank==='talks'&&!st.done.boardVote)d.push('boardVote');
-  if(w===7&&!st.done.frank)d.push('frank');
-  if(st.facility==='open'&&!st.done.tattersall)d.push('tattersall');
-  if(w>=9&&!st.done.sponsor&&d.length<2)d.push('sponsor');
+/* ============ the club works: staff act on their own, every Monday ============ */
+function staffWeek(){
+ const L=[],w=st.week,m=mgr(),youthMgr=st.manager==='rita';
+ if(st.bank==='board'){st.bank='loan';st.facility='building';st.facilityWeeks=8;st.cash-=3000;st.net-=330;
+  if(st.cyrilTalked)L.push({who:'cyril',did:'Abstained in Wednesday\'s board vote. Your loan passed unanimously.',say:'"I said I would not stand in your way."',other:['meg','Building starts Monday: 8 weeks. £330 a week in repayments.'],tag:'amb'});
+  else{PEOPLE.cyril.rel-=10;L.push({who:'cyril',did:'Voted against your loan. It passed 85–15 on your shares.',say:'"I will say what I think in the Gazette."',other:['meg','Building starts Monday: 8 weeks. £330 a week in repayments.'],tag:'amb'});}}
+ // 1. team selection: the manager's call, shaped by belief and mandate
+ const mand=st.mandate.first;
+ st.clarkeStarts=youthMgr||mand==='Develop youth'||(mand==='Balance'&&Math.random()<.25);
+ if(st.clarkeStarts){
+  if(youthMgr)L.push({who:'rita',did:'Named Peter Clarke at centre-back again.',say:'"He learns by playing, not by watching."',tag:'amb'});
+  else if(mand==='Develop youth'){st.joeMood-=4;L.push({who:'joe',did:'Picked Peter Clarke, because the First Team mandate says Develop youth.',say:'"Your call, Chairman. If it goes wrong, it is my neck."',other:['lars','"Finally."'],tag:'amb',lever:['first','First Team mandate']});}
+  else L.push({who:'joe',did:'Gave Peter Clarke a start: Hargreaves has a tight hamstring.',say:'"Just this once, mind."',other:['lars','"Watch him. You will see."'],tag:'amb'});
+ }else{
+  L.push({who:st.manager,did:'Picked Ray Hargreaves over Peter Clarke at centre-back.',say:st.manager==='joe'?'"Redmire will put long balls in. I need experience."':'"Results first."',other:['lars','"Clarke has '+st.clarkeGames+' games. How does he ever become a graduate?"'],tag:'amb',lever:['first','First Team: mandate or manager']});
  }
- st.desk=d.slice(0,3);
+ // 2. the world bids; recruitment answers under its mandate
+ if(w===6&&st.briggs){
+  const plan={'Keep the core':'refuse it','Balanced':'ask £7,000','Sell for profit':'accept it'}[st.mandate.rec];
+  st.bid={from:'howard',fee:4000};
+  L.push({who:'howard',did:'Bid £4,000 for Tommy Briggs, our top scorer.',say:'"Generous, for a County League striker."',other:['joe','Handles it under your Recruitment mandate ('+st.mandate.rec+'): he will '+plan+' by Friday.'],tag:'money',lever:['rec','Recruitment mandate']});
+ }
+ // 3. academy and finance report what they are doing
+ if(st.facility==='none')L.push({who:'lars',did:'Found three good boys at Harrow Grammar, but cannot register them.',say:'"No youth facility, no registrations. My hands are tied."',tag:'amb',lever:['acad','Academy']});
+ else if(st.facility==='building')L.push({who:'lars',did:'Is planning the first intake while the facility goes up ('+st.facilityWeeks+' weeks).',say:'"Three boys are waiting."',tag:'amb'});
+ else if(!st.cleared.tatt){st.cleared.tatt=1;st.grads++;st.net-=45;L.push({who:'lars',did:'Signed Dragan Tattersall (17) on a first professional contract: £45/wk, within his budget.',say:'"Kingsnorth were sniffing round. Not any more."',other:['meg','"Fits the academy budget."'],tag:'amb'});}
+ if(st.bank==='asked')L.push({who:'meg',did:'Met the bank on Thursday, as you asked.',say:'"They will lend £15,000 at 8%. It is your decision, and then the board\'s."',tag:'money'});
+ else if(st.cash<5000)L.push({who:'meg',did:'Froze non-essential spending.',say:'"Cash is under £5,000. I am not signing cheques for paint."',tag:'money',lever:['fin','Finance']});
+ else L.push({who:'meg',did:'Closed the weekly books: '+money(st.net)+' a week.',say:st.net<0?'"We are losing money slowly. A cup run or a sponsor would help."':'"We are paying our way."',tag:'money'});
+ // 4. people react to the chairman's structure
+ if(st.manager==='joe'&&st.joeMood<55&&!st.cleared.joePress){st.cleared.joePress=1;L.push({who:'joe',did:'Told the Gazette: "Some people upstairs think they know football."',say:'',other:['ann','"He is undermining you in public."'],tag:'people',lever:['first','First Team']});}
+ if(st.manager==='joe'&&st.joeMood<44&&!st.cleared.joeQuit){st.cleared.joeQuit=1;st.manager='lars';L.push({who:'joe',did:'Resigned as manager. Lars Hill takes charge as caretaker.',say:'"I will not be a puppet."',other:['nicola','"What is going on at this club?"'],tag:'people',lever:['first','Appoint a manager']});st.fans-=5;}
+ if(w===7)L.push({who:'vic',did:'Has sold out the away end for Saturday\'s derby.',say:'"One club in Harrow. Always has been."',tag:'people'});
+ st.log=L;
+ // owner matters: only things that are genuinely the chairman's, started by the chairman or by the world approaching him
+ st.owner=[];
+ if(st.bank==='asked')st.owner.push('bank');
+ if(w===8&&!st.investor)st.owner.push('investor');
 }
+const OWNER={
+ bank:{who:'meg',title:'The bank\'s offer is on the table: £15,000 at 8%, about £330 a week for three years.',why:'You asked for it. Borrowing is the owner\'s call; then the board votes, because the articles say so.',opts:[['Put it to the board',()=>{st.bank='board';return 'Proposal sent. The board votes on Wednesday. Cyril is against; you could talk to him first.';}],['Turn it down',()=>{st.bank='none';return 'Declined. The facility needs another route: your own money, or a sponsor.';}]]},
+ investor:{who:'gordon',title:'Gordon Lyle, a local builder, offers £20,000 for 20% of the club.',why:'Shares are yours to sell, nobody else\'s. He wants a board seat; your stake would fall to 56%.',opts:[['Negotiate: 10% for £12,000',()=>{st.investor='yes';st.cash+=12000;PEOPLE.gordon.rel+=4;return 'Gordon takes 10% and a board seat. You keep 63%. Cyril eyes the newcomer warily.';}],['Accept 20% for £20,000',()=>{st.investor='yes';st.cash+=20000;st.board+=4;return 'Gordon joins the board with 20%. You are at 56%: still in control, for now.';}],['Not for sale',()=>{st.investor='no';PEOPLE.gordon.rel-=6;return 'Gordon shrugs. He will try Harrow Rovers next.';}]]}
+};
 
 /* ============ rendering helpers ============ */
 const $=s=>document.querySelector(s);
 const money=v=>(v<0?'-':'')+'£'+(Math.abs(v)>=1000?(Math.abs(v)/1000).toFixed(1)+'k':Math.abs(v));
 const stars=ab=>{const n=Math.max(1,Math.min(5,Math.round((ab-35)/5)));return `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(5-n)}</i></span>`;};
-function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600);}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800);}
 function nextFix(){return FIX.find(f=>f[0]>=st.week&&!f[3]);}
 const oppOf=f=>f[1]==='CUP'?{id:'CUP',name:'County Cup: Oakhurst',short:'OAK',col:['#7a5a2a','#fff'],pat:'plain'}:C[f[1]];
 
 function renderTop(){
- const unread=st.inbox.length;
- $('#top').innerHTML=`${badge(ME,28)}<div><div class="tb-n">${ME.name}</div><div class="tb-d">${['MON','','','','','SAT','SUN'][st.phase==='mon'?0:6]} · WK ${st.week}/46</div></div>
- <div class="tb-r"><span class="cash ${st.cash<0?'bad':''}">${money(st.cash)}</span><button class="ib" data-a="inbox" aria-label="Background news">${icon('mail',18)}${unread?`<i>${unread}</i>`:''}</button><button class="notes-btn" data-a="notes">Notes</button></div>`;
- const M=[[6,'Window shuts',0],[7,'Derby',1],[10,'Cup R1',1],[20,'Clarke due',0],[24,'Winter',0],[30,'Deadline day',1],[40,'Run-in',0],[46,'Final day · AGM',1]];
- const next=M.find(m=>m[0]>=st.week);
+ $('#top').innerHTML=`${badge(ME,28)}<div><div class="tb-n">${ME.name}</div><div class="tb-d">${st.phase==='mon'?'MON':'SUN'} · WK ${st.week}/46</div></div>
+ <div class="tb-r"><span class="cash ${st.cash<0?'bad':''}">${money(st.cash)}</span><button class="ib" data-a="inbox" aria-label="Background news">${icon('mail',18)}</button><button class="notes-btn" data-a="notes">Notes</button></div>`;
+ const M=[[6,'Window shuts',0],[7,'Derby',1],[10,'Cup R1',1],[24,'Winter',0],[30,'Deadline day',1],[40,'Run-in',0],[46,'Final day · AGM',1]];
+ const next=M.find(m=>m[0]>=st.week)||M[M.length-1];
  $('#strip').innerHTML=`<div class="st-l"><span>Season 1992/93 · <b>${ord(posOf('LHA'))}</b> in the County League</span><span>Next: <b>${next[1]}</b> wk ${next[0]}</span></div><div class="st-bar"><div class="st-fill" style="width:${st.week/46*100}%"></div>${M.map(m=>`<i class="st-m ${m[2]?'big':''}" style="left:${m[0]/46*100}%" title="${m[1]}"></i>`).join('')}<i class="st-now" style="left:${st.week/46*100}%"></i></div>`;
 }
 function renderNav(){
- const open=st.desk.filter(k=>!st.done[k]).length;
- const tabs=[['week','Week','house',open],['team','Team','ball',0],['club','Club','shirt',roomAlerts()],['town','Town','crown',0],['fam','Family','star',0]];
+ const tabs=[['week','Week','house',st.owner.length],['team','Team','ball',0],['club','Club','shirt',0],['town','Town','crown',0],['fam','Family','star',0]];
  $('#nav').innerHTML=tabs.map(([k,n,ic,b])=>`<button class="${st.tab===k?'on':''}" data-a="tab" data-x="${k}">${icon(ic,16)}<span>${n}</span>${b?`<i>${b}</i>`:''}</button>`).join('');
 }
 function renderBar(){
- const f=nextFix(),open=st.desk.filter(k=>!st.done[k]).length;
  if(st.phase==='sun'){$('#bar').innerHTML=`<div class="t"><b>Sunday</b>${st.last?st.last.line:''}</div><button class="go" data-a="nextweek">WEEK ${st.week+1} ▶</button>`;return;}
- const o=oppOf(f);const home=f[2]==='H';
- $('#bar').innerHTML=`${badge(o,22)}<div class="t"><b>Saturday: ${o.name}</b>${home?'Home':'Away'}${open?` · <span class="warn">${open} on your desk (staff decide if you don't)</span>`:' · desk clear'}</div><button class="go match" data-a="matchday">PLAY ▶</button>`;
+ const f=nextFix(),o=oppOf(f);
+ $('#bar').innerHTML=`${badge(o,22)}<div class="t"><b>Saturday: ${o.name}</b>${f[2]==='H'?'Home, Mill Lane':'Away'}${f[1]===RIVAL?' · <span class="bad">DERBY</span>':''}</div><button class="go match" data-a="matchday">PLAY ▶</button>`;
 }
 
-/* ============ WEEK (Monday desk) ============ */
+/* ============ WEEK ============ */
 function heroCard(){
- const f=nextFix(),o=oppOf(f),home=f[2]==='H';const derby=f[1]===RIVAL;
- const op=f[1]==='CUP'?null:posOf(f[1]);const mp=posOf('LHA');
+ const f=nextFix(),o=oppOf(f),home=f[2]==='H',derby=f[1]===RIVAL;
+ const op=f[1]==='CUP'?null:posOf(f[1]),mp=posOf('LHA');
  const stakes=[];
  if(derby)stakes.push(['d','DERBY · Vic Rowe will be there']);
- if(f[1]==='RED')stakes.push(['','Win → '+(mp<=4?'top two':'up the table')]);
+ if(f[1]==='RED')stakes.push(['','A win could lift us to 2nd']);
  if(f[1]==='RED')stakes.push(['','Howard Bright in the away box']);
  stakes.push(['','Crowd forecast '+(derby?'1,400':home?'640':'—')]);
- if(st.clarkeStart)stakes.push(['','Clarke starts ('+st.clarkeGames+'/5 games)']);
+ stakes.push(['',st.clarkeStarts?'Clarke starts ('+st.clarkeGames+'/5)':'Clarke on the bench']);
  if(!st.briggs)stakes.push(['','Without Briggs']);
+ if(st.manager!=='joe')stakes.push(['','Manager: '+mgr().n]);
  return `<div class="hero"><div class="hero-k"><span>SATURDAY 3PM</span><span>WEEK ${f[0]}</span></div>
  <div class="vs"><div>${badge(home?ME:o,48)}<b>${home?ME.name:o.name}</b><small class="dim">${home?ord(mp):op?ord(op):''}</small></div><div class="v">V</div><div>${badge(home?o:ME,48)}<b>${home?o.name:ME.name}</b><small class="dim">${home?(op?ord(op):''):ord(mp)}</small></div></div>
  <div class="stakes">${stakes.map(([c,t])=>`<span class="stake ${c}">${t}</span>`).join('')}</div></div>`;
 }
-function cardHTML(k){
- const c=CARDS[k],p=PEOPLE[c.who],done=st.done[k];
- return `<div class="card ${done?'done':''}"><div class="who">${face(p,40)}<div class="grow"><b>${p.n}</b><div class="dim small">${p.role}</div><div>${c.tags.map(([t,l])=>`<span class="tag ${t}">${l}</span>`).join('')}</div></div></div>
- <div class="ask">${c.ask}</div>${done?`<div class="res">✔ ${done}</div>`:`<ul class="views">${c.views.map(([n,v])=>`<li><b>${n}:</b> ${v}</li>`).join('')}</ul><div class="btns">${c.opts.map((o,i)=>`<button class="btn sm ${i===0?'pri':''}" data-a="opt" data-x="${k}" data-y="${i}">${o[0]}</button>`).join('')}</div>`}</div>`;
+function logHTML(e){
+ const p=PEOPLE[e.who];
+ return `<div class="log"><div class="who">${face(p,36)}<div class="grow"><b>${p.n}</b> <span class="dim small">${p.role}</span><div class="did">${e.did}</div>${e.say?`<div class="say">${e.say}</div>`:''}${e.other?`<div class="other"><b>${PEOPLE[e.other[0]].n.split(' ')[0]}:</b> ${e.other[1]}</div>`:''}${e.lever?`<button class="lnk" data-a="room" data-x="${e.lever[0]}">${e.lever[1]} ›</button>`:''}</div>${e.tag==='amb'?'<span class="tag amb">ambition</span>':''}</div></div>`;
+}
+function ownerHTML(k){
+ const o=OWNER[k],p=PEOPLE[o.who],done=st.cleared['o_'+k+st.week];
+ return `<div class="card"><div class="who">${face(p,40)}<div class="grow"><b>${p.n}</b><div class="dim small">${p.role}</div></div></div><div class="ask">${o.title}</div><div class="small dim">${o.why}</div>${done?`<div class="res">✔ ${done}</div>`:`<div class="btns">${o.opts.map((x,i)=>`<button class="btn sm ${i?'':'pri'}" data-a="own" data-x="${k}" data-y="${i}">${x[0]}</button>`).join('')}</div>`}</div>`;
 }
 function ambitionSteps(){
+ const fac=st.facility==='open'?'Youth facility open':st.facility==='building'?`Youth facility: building, ${st.facilityWeeks} wk left`:st.bank==='asked'?'Youth facility: the bank has made an offer':st.bank==='board'?'Youth facility: board votes Wednesday':'Youth facility (£18k): you need to find the money';
  return [
-  [true,'Academy department set up',''],
-  [true,'Head of Academy: Lars Hill',''],
-  [st.facility==='open',st.facility==='open'?'Youth facility open':st.facility==='building'?`Youth facility: building, ${st.facilityWeeks} wk left`:st.bank==='talks'?'Youth facility: board vote pending':'Youth facility (£18k): not affordable yet',st.facility==='none'&&st.bank==='none'?'block':''],
-  [st.clarkeGames>=5,`Peter Clarke: ${Math.min(5,st.clarkeGames)}/5 first-team games`,''],
-  [st.grads>=3,`Graduates with 5+ games: ${st.grads-1+(st.clarkeGames>=5?1:0)}/3`,'']
+  [true,'Academy department set up',null],
+  [true,'Head of Academy: Lars Hill',null],
+  [st.facility!=='none',fac,st.facility==='none'&&st.bank==='none'?['fin','Bank, own money or sponsor']:null],
+  [st.clarkeGames>=5,`Peter Clarke: ${Math.min(5,st.clarkeGames)}/5 first-team games`,st.clarkeGames<5&&!st.clarkeStarts?['first','Who picks the team, and to what end?']:null],
+  [st.grads-1+(st.clarkeGames>=5?1:0)>=3,`Graduates with 5+ games: ${st.grads-1+(st.clarkeGames>=5?1:0)}/3`,st.facility==='open'?null:['acad','Needs the facility']]
  ];
 }
 function ambitionCard(){
  const s=ambitionSteps(),n=s.filter(x=>x[0]).length;
  return `<div class="panel"><div class="row"><div class="grow"><b style="font-size:17px">Build an academy club</b><div class="dim small">Three-year plan · this season: three graduates become regulars</div></div><b class="warn">${n}/${s.length}</b></div><div class="bar"><b style="width:${n/s.length*100}%"></b></div>
- <ul class="path">${s.map(([ok,t,b])=>`<li><span class="chk ${ok?'on':b==='block'?'block':''}">${ok?'✔':''}</span><span class="grow">${t}${(b==='block')?` <button class="lnk" data-a="room" data-x="fin">what stands in the way ›</button>`:''}</span></li>`).join('')}</ul></div>`;
+ <ul class="path">${s.map(([ok,t,lv])=>`<li><span class="chk ${ok?'on':lv?'block':''}">${ok?'✔':''}</span><span class="grow">${t}${lv?`<br><button class="lnk" data-a="room" data-x="${lv[0]}">${lv[1]} ›</button>`:''}</span></li>`).join('')}</ul></div>`;
 }
-const ROOMS={
- first:{n:'First Team',where:'Training ground',head:'joe'},
- rec:{n:'Recruitment',where:'Offices',head:null},
- acad:{n:'Academy',where:'Academy hut',head:'lars'},
- med:{n:'Medical',where:'Training ground',head:null},
- com:{n:'Commercial',where:'Main stand',head:null},
- fin:{n:'Finance',where:'Clubhouse',head:'meg'},
- ops:{n:'Grounds & Ops',where:'Main stand',head:null},
- comm:{n:'Community',where:'Clubhouse',head:null},
- board:{n:'Boardroom',where:'Clubhouse',head:'cyril'}
-};
+function movesHTML(){
+ const m=[];
+ if(st.bank==='asked')m.push(['Loan for the youth facility','The bank has answered: see above.']);
+ if(st.bank==='board')m.push(['Loan for the youth facility','Board votes Wednesday.'+(st.cyrilTalked?' Cyril has heard you out.':' Cyril is against.')]);
+ if(st.facility==='building')m.push(['Youth facility',`Under construction: ${st.facilityWeeks} weeks left.`]);
+ if(st.frank==='trial')m.push(['Frank\'s trial','Lars is judging him like any other boy.']);
+ const ideas=[['fin','Fund the youth facility'],['first','Change what the first team is for'],['rec','Appoint a Director of Football'],['town','Make your case to the town']].filter(([k])=>!(k==='fin'&&st.facility!=='none'));
+ return `${m.length?`<div class="panel">${m.map(([a,b])=>`<div class="mv-row"><b>${a}</b><span class="dim small">${b}</span></div>`).join('')}</div>`:''}<div class="chips">${ideas.map(([k,l])=>`<button class="chip" data-a="${k==='town'?'tab':'room'}" data-x="${k}">${l} ›</button>`).join('')}</div>`;
+}
+const ROOMS={first:{n:'First Team',where:'Training ground'},rec:{n:'Recruitment',where:'Offices'},acad:{n:'Academy',where:'Academy hut',head:'lars'},med:{n:'Medical',where:'Training ground'},com:{n:'Commercial',where:'Main stand'},fin:{n:'Finance',where:'Clubhouse',head:'meg'},ops:{n:'Grounds & Ops',where:'Main stand'},comm:{n:'Community',where:'Clubhouse'},board:{n:'Boardroom',where:'Clubhouse',head:'cyril'}};
+const roomHead=k=>k==='first'?(st.manager==='lars'?null:st.manager):ROOMS[k].head;
 function roomStatus(k){
- if(k==='first')return st.joeMood<60?['r','Joe is unhappy']:st.briggs?['g','Preparing for Saturday']:['a','No striker: Kerr leads the line'];
- if(k==='acad')return st.facility==='open'?['g','Facility open: 3 boys registered']:st.facility==='building'?['g','Facility being built']:['a','Blocked: no youth facility'];
- if(k==='fin')return st.cash<3000?['r','Cash below £3k']:st.bank==='talks'?['a','Bank talks Thursday']:['g',money(st.net)+'/wk forecast'];
- if(k==='rec')return ['n','No director: Joe covers'];
+ if(k==='first')return st.manager==='lars'?['r','No manager: Lars is caretaker']:st.manager==='joe'&&st.joeMood<55?['r','Joe is unhappy']:st.briggs?['g','Preparing for Saturday']:['a','No striker: Kerr leads the line'];
+ if(k==='acad')return st.facility==='open'?['g','Facility open: boys registered']:st.facility==='building'?['g','Facility being built']:['a','Blocked: no youth facility'];
+ if(k==='fin')return st.cash<3000?['r','Cash below £3k']:['g',money(st.net)+'/wk'];
+ if(k==='rec')return ['n','No director: the manager covers'];
  if(k==='med')return ['n','Volunteer physio on Saturdays'];
- if(k==='com')return ['a','Shirt deal ends week 20'];
+ if(k==='com')return ['n','Margaret runs the shirt deal'];
  if(k==='ops')return st.facility==='building'?['g','Building the youth facility']:['g','Pitch 78% · 800 capacity'];
  if(k==='comm')return ['n','Not established'];
- if(k==='board')return st.bank==='talks'?['a','Vote on borrowing']:['g','Confidence '+st.board+'%'];
+ if(k==='board')return ['g','Confidence '+st.board+'%'];
 }
-const roomAlerts=()=>Object.keys(ROOMS).filter(k=>['a','r'].includes(roomStatus(k)[0])).length;
 function vWeek(){
  let h=heroCard();
- const open=st.desk.filter(k=>!st.done[k]).length;
- h+=`<h2>YOUR DESK <span>${st.desk.length?open?open+' to decide':'all decided':'nothing needs you'}</span></h2>`;
- h+=st.desk.length?st.desk.map(cardHTML).join(''):`<div class="panel dim">A quiet week. The club works on its own; you can still visit any room or call someone.</div>`;
+ if(st.owner.length)h+=`<h2>FOR YOU <span>only the owner can decide this</span></h2>`+st.owner.map(ownerHTML).join('');
+ h+=`<h2>THIS WEEK AT THE CLUB <span>what your people did</span></h2>`+st.log.map(logHTML).join('');
  h+=`<h2>YOUR AMBITION <span>1992–1995</span></h2>`+ambitionCard();
- h+=`<h2>THE CLUB THIS WEEK <span>tap a room</span></h2><div class="rooms">${['first','acad','fin','board','rec','com'].map(k=>{const [c,t]=roomStatus(k);return `<button class="room" data-a="room" data-x="${k}"><span class="dot ${c}"></span><span><b>${ROOMS[k].n}</b><small>${t}</small></span></button>`;}).join('')}</div>`;
- h+=`<h2>PEOPLE <span>${st.talks} conversations left</span></h2><div class="people">${['joe','lars','nicola','ann','howard','laura'].map(pCard).join('')}</div>`;
+ h+=`<h2>YOUR MOVES <span>you start these</span></h2>`+movesHTML();
+ h+=`<h2>PEOPLE</h2><div class="people">${[st.manager==='lars'?'ann':st.manager,'lars','meg','nicola','cyril','laura'].map(pCard).join('')}</div>`;
  h+=`<p class="proto">Prototype · sample data · tap Notes for the design reasoning</p>`;
  return h;
 }
@@ -418,13 +429,13 @@ function tableHTML(T,full=true,moves={}){
 function vTeam(){
  let h=subtabs('team',[['squad','Squad'],['table','Table'],['fix','Fixtures'],['trans','Transfers']]);
  const s=st.sub.team;
- if(s==='squad'){h+=`<div class="panel small dim">The manager picks the team. You shape the squad: money, people, priorities. Manager: <b class="good">${PEOPLE.joe.n}</b> · mandate <b>${st.mandate.first}</b></div>`;
-  h+=`<div class="panel"><table>${SQUAD.filter(p=>p.n!=='Tommy Briggs'||st.briggs).map(p=>`<tr><td><span class="pos">${p.pos}</span>${p.n}${p.f==='acad'?' <span class="tag amb">ACADEMY</span>':''}${p.f==='top'?' <span class="tag">4 goals</span>':''}</td><td class="n dim">${p.age}</td><td class="n">${stars(p.ab)}</td></tr>`).join('')}${st.grads>=2?`<tr><td><span class="pos">MF</span>Dragan Tattersall <span class="tag amb">ACADEMY</span></td><td class="n dim">17</td><td class="n">${stars(47)}</td></tr>`:''}</table></div>`;}
+ if(s==='squad'){h+=`<div class="panel small dim">The manager picks the team. You decide who the manager is and what the first team is for. Manager: <b class="good">${mgr().n}</b> · mandate <b>${st.mandate.first}</b></div>`;
+  h+=`<div class="panel"><table>${SQUAD.filter(p=>p.n!=='Tommy Briggs'||st.briggs).map(p=>`<tr><td><span class="pos">${p.pos}</span>${p.n}${p.f==='acad'?' <span class="tag amb">ACADEMY</span>':''}${p.f==='top'?' <span class="tag">top scorer</span>':''}</td><td class="n dim">${p.age}</td><td class="n">${stars(p.ab)}</td></tr>`).join('')}${st.grads>=2?`<tr><td><span class="pos">MF</span>Dragan Tattersall <span class="tag amb">ACADEMY</span></td><td class="n dim">17</td><td class="n">${stars(47)}</td></tr>`:''}</table></div>`;}
  if(s==='table')h+=`<div class="panel">${tableHTML(TAB)}</div><div class="dim small">Top two promoted · bottom two relegated to the District League</div>`;
  if(s==='fix')h+=`<div class="panel"><table>${FIX.map(f=>{const o=oppOf(f);return `<tr class="${f[1]===RIVAL?'rv':''}"><td class="dim">Wk ${f[0]}</td><td>${o.name}${f[1]===RIVAL?' · DERBY':''}</td><td>${f[2]}</td><td class="n"><b>${f[3]||(f[0]===st.week?'SAT':'')}</b></td></tr>`;}).join('')}</table></div>`;
- if(s==='trans')h+=`<div class="panel"><b>Transfer window</b> <span class="${st.week<=6?'warn':'dim'}">${st.week<=6?'closes Friday':'closed · reopens week 24'}</span><div class="dim small">No Director of Football: Joe Ward handles transfers part-time. Appoint one in Club › Recruitment to get a shortlist.</div></div>
- <h2>BIDS FOR OUR PLAYERS</h2>${st.done.briggs?`<div class="panel small">${st.done.briggs}</div>`:st.desk.includes('briggs')?cardHTML('briggs'):'<div class="panel dim">None.</div>'}
- <h2>JOE'S WISH LIST</h2><div class="panel small"><div class="row"><span class="pos">DF</span><span class="grow">Left-back, experienced</span><span class="dim">~£2k</span></div><div class="row" style="margin-top:6px"><span class="pos">FW</span><span class="grow">Striker ${st.briggs?'(cover)':'(urgent: Briggs gone)'}</span><span class="dim">~£5k</span></div></div>`;
+ if(s==='trans')h+=`<div class="panel"><b>Transfer window</b> <span class="${st.week<=6?'warn':'dim'}">${st.week<=6?'closes Friday':'closed · reopens week 24'}</span><div class="small dim">Transfers are staff work. With no Director of Football, the manager handles them part-time, under your Recruitment mandate: <b>${st.mandate.rec}</b>.</div><div class="btns"><button class="btn sm" data-a="room" data-x="rec">Recruitment ›</button></div></div>
+ <h2>ACTIVITY</h2><div class="panel small">${st.bid?`Redmire Villa bid £4,000 for Tommy Briggs. ${st.bid.res||'Being handled: answer due Friday.'}`:'No bids.'}</div>
+ <h2>THE MANAGER'S WISH LIST</h2><div class="panel small"><div class="row"><span class="pos">DF</span><span class="grow">Left-back, experienced</span><span class="dim">~£2k</span></div><div class="row" style="margin-top:6px"><span class="pos">FW</span><span class="grow">Striker ${st.briggs?'(cover)':'(urgent: Briggs gone)'}</span><span class="dim">~£5k</span></div><div class="dim" style="margin-top:6px">Without a director, nobody is searching. That is a structure problem, not a click.</div></div>`;
  return h;
 }
 
@@ -436,39 +447,47 @@ function mapSVG(){
  <rect width="360" height="290" fill="#244d30"/>${Array.from({length:12},(_,i)=>`<rect x="0" y="${i*24}" width="360" height="12" fill="#ffffff06"/>`).join('')}
  <rect x="104" y="86" width="152" height="150" fill="#2f7a3f" stroke="#e6f0d8" stroke-width="2"/><line x1="104" y1="161" x2="256" y2="161" stroke="#e6f0d8" stroke-width="2"/><circle cx="180" cy="161" r="20" fill="none" stroke="#e6f0d8" stroke-width="2"/><rect x="152" y="86" width="56" height="20" fill="none" stroke="#e6f0d8" stroke-width="2"/><rect x="152" y="216" width="56" height="20" fill="none" stroke="#e6f0d8" stroke-width="2"/>
  <rect x="268" y="90" width="88" height="94" fill="#2a6a38" stroke="#000" stroke-dasharray="4 3"/>
- ${R.map(([k,x,y,w,hh,l])=>{const [c,t]=roomStatus(k);const est=c!=='n';return `<g class="rm" data-a="room" data-x="${k}" tabindex="0"><rect class="b" x="${x}" y="${y}" width="${w}" height="${hh}" fill="${est?'#6b5a44':'#4a4f4c'}" stroke="#000" stroke-width="1.5"/><rect x="${x}" y="${y}" width="${w}" height="5" fill="${est?'#8f2f24':'#5d625f'}"/>${Array.from({length:Math.floor(w/16)},(_,i)=>`<rect x="${x+6+i*16}" y="${y+10}" width="7" height="6" fill="${est?'#f3d98a':'#2a2e2c'}"/>`).join('')}<circle cx="${x+w-8}" cy="${y+hh-8}" r="5" fill="${col[c]}" stroke="#000"/><text x="${x+5}" y="${y+hh-5}">${l}</text></g>`;}).join('')}
+ ${R.map(([k,x,y,w,hh,l])=>{const [c]=roomStatus(k);const est=c!=='n';return `<g class="rm" data-a="room" data-x="${k}" tabindex="0"><rect class="b" x="${x}" y="${y}" width="${w}" height="${hh}" fill="${est?'#6b5a44':'#4a4f4c'}" stroke="#000" stroke-width="1.5"/><rect x="${x}" y="${y}" width="${w}" height="5" fill="${est?'#8f2f24':'#5d625f'}"/>${Array.from({length:Math.floor(w/16)},(_,i)=>`<rect x="${x+6+i*16}" y="${y+10}" width="7" height="6" fill="${est?'#f3d98a':'#2a2e2c'}"/>`).join('')}<circle cx="${x+w-8}" cy="${y+hh-8}" r="5" fill="${col[c]}" stroke="#000"/><text x="${x+5}" y="${y+hh-5}">${l}</text></g>`;}).join('')}
  <text x="180" y="166" text-anchor="middle" style="font-size:11px;fill:#e6f0d8">Mill Lane · 800</text></svg>`;
 }
 function vClub(){
  if(st.room)return vRoom(st.room);
- let h=`<div class="map">${mapSVG()}</div><div class="dim small" style="margin:6px 0 10px">Lit windows: a department with staff. Grey: volunteers cover it. A coloured light means the room wants you.</div>`;
+ let h=`<div class="map">${mapSVG()}</div><div class="dim small" style="margin:6px 0 10px">Lit windows: a department with staff. Grey: volunteers cover it. Amber or red: something in its structure needs the chairman.</div>`;
  h+=`<div class="rooms">${Object.keys(ROOMS).map(k=>{const [c,t]=roomStatus(k);return `<button class="room" data-a="room" data-x="${k}"><span class="dot ${c}"></span><span><b>${ROOMS[k].n}</b><small>${t}</small></span></button>`;}).join('')}</div>`;
  h+=`<h2>CLUB AT A GLANCE</h2><div class="panel kv"><span>Cash</span><b>${money(st.cash)}</b><span>Weekly forecast</span><b class="${st.net<0?'bad':'good'}">${money(st.net)}/wk</b><span>Staff (non-playing)</span><b>3 + volunteers</b><span>Stature</span><b>Village club</b><span>Identity</span><b>Youth · Community</b></div>`;
  return h;
 }
 const ROOMDATA={
- first:()=>({now:'Set pieces for Saturday. Long balls expected from Redmire.',next:st.briggs?'Wants a left-back before Friday.':'Wants a striker. Urgently.',act:[['Ask for a report on the squad','Joe: "Solid at the back, thin up front, Clarke is better than I admit."'],['Call a team meeting','Meeting set for Thursday: Joe, Lars and Margaret at the planning table.']],mand:['Win now','Balance','Develop youth'],mk:'first',budget:[['Player wages','£380 / £420 per week'],['Staff','Joe + volunteer coach']],commit:st.clarkeStart==='always'?['Give Peter Clarke a real chance · due wk 20']:[]}),
- acad:()=>({now:st.facility==='open'?'Coaching 3 registered boys; Tattersall closest.':'Watching local schools. 3 prospects identified.',next:st.facility==='none'?'Cannot register anyone without a youth facility.':st.facility==='building'?'Registration opens when the facility does.':'Wants an under-16 coach (£30/wk).',block:st.facility==='none'?'The youth facility (£18k) is missing. Finance › Ask the bank, or fund it yourself.':null,act:[['Ask: who is closest to the first team?','Lars: "Clarke now. Tattersall (17) in a year, if we can register him."'],['Watch local schools','Lars will report in about 6 weeks.']],mand:['Fast-track','Local roots','Sell on'],mk:'acad',budget:[['Budget','£40 / £60 per week'],['Facility',st.facility==='open'?'Level 1':'None']],commit:['Season objective: 3 graduates with 5+ games']}),
- fin:()=>({now:'Weekly books. Gate receipts average £410.',next:st.bank==='talks'?'Bank meeting Thursday: £15k at 8%.':'Wants a budget review at week 18.',act:[['Ask the bank for a loan',()=>{if(st.bank!=='none')return 'Already in hand.';st.bank='talks';buildDesk();return 'Margaret books the bank for Thursday. The board will vote: it will be on your desk.';}],['Forecast the season','Margaret: "We lose about £100 a week. Cup run or sponsor needed by Christmas."']],mand:['Prudent','Balanced','Ambitious'],mk:'fin',budget:[['Cash',money(st.cash)],['Weekly',money(st.net)],['Loans',st.bank==='loan'?'£15k · £330/wk':'None'],['Your wealth',money(st.wealth)+' (separate)']],spark:true,commit:['Profitable seasons: 0/2 (three-year plan)']}),
- board:()=>({now:'Confidence '+st.board+'%. Cyril worried about debt, Ann about ambition.',next:st.bank==='talks'?'Vote on borrowing next week.':'Quarterly review week 18.',act:[['Call a board meeting','Board meets Wednesday. Agenda: the youth facility.']],budget:[['You','70%'],['Cyril Dunn','15%'],['Ann Booth','15%']],commit:['AGM week 46: plan and objectives reviewed']}),
- rec:()=>({vac:'Director of Football',cands:[['Bill Cotter','"Proven pros, quick results"',7,'£70/wk'],['Sandra Leigh','"Young players with sell-on value"',6,'£60/wk']],now:'Joe scouts part-time. No shortlist.',next:'Window closes Friday.'}),
- med:()=>({vac:'Head of Medical',vol:'A volunteer physio comes on Saturdays. Injuries take longer to heal.',cost:'£60/wk to establish',now:'—',next:'—'}),
- com:()=>({vac:'Commercial Director',vol:'Margaret handles the shirt deal herself.',cost:'£50/wk to establish',now:'Harrow Motors shirt deal: £2,500/season, ends week 20.',next:'Renewal talks from week 16.'}),
- ops:()=>({vac:'Operations Manager',vol:'Groundsman Alf (volunteer) keeps the pitch.',cost:'£45/wk to establish',now:st.facility==='building'?`Building the youth facility: ${st.facilityWeeks} weeks left.`:'Pitch 78%, capacity 800.',next:'Covered terrace wanted by the Trust.',build:true}),
- comm:()=>({vac:'Community Officer',vol:'Nobody. Schools visits stopped.',cost:'£35/wk to establish',now:'—',next:'—'})
+ first:()=>({now:st.clarkeStarts?'Clarke in the side; set pieces for Saturday.':'Hargreaves at the back; set pieces for Saturday.',next:st.briggs?'Wants a left-back.':'Wants a striker, urgently.',
+  mand:['Win now','Balance','Develop youth'],mk:'first',mdesc:{'Win now':'The manager picks his strongest side every week.','Balance':'Results first, youth when it fits.','Develop youth':'Academy players get minutes, even at a cost in results.'},
+  budget:[['Player wages','£380 / £420 per week'],['Manager',mgr().n+(st.manager==='joe'?' · belief: experience':st.manager==='rita'?' · belief: youth':' · caretaker')]],
+  cands:st.manager==='rita'?null:[['rita','Rita Blake','Young players deserve a chance.',6,'£85/wk'],['bob','Bob Kettle','Results first, always.',8,'£110/wk']],vac:st.manager==='lars'?'Manager':null,replace:st.manager==='joe'}),
+ acad:()=>({now:st.facility==='open'?'Coaching the first registered boys.':'Watching local schools. 3 prospects identified.',next:st.facility==='none'?'Cannot register anyone without a youth facility.':st.facility==='building'?'Registration opens with the facility.':'Wants an under-16 coach (£30/wk).',block:st.facility==='none'?'The youth facility (£18k) is missing. The money is the chairman\'s problem: Finance has the options.':null,
+  mand:['Fast-track','Local roots','Sell on'],mk:'acad',mdesc:{'Fast-track':'Push the best boys to the first team early.','Local roots':'Only Harrow boys; slower, loved by the town.','Sell on':'Develop and sell for profit.'},budget:[['Budget','£40 / £60 per week'],['Facility',st.facility==='open'?'Level 1':'None']],commit:['Season objective: 3 graduates with 5+ games']}),
+ fin:()=>({now:'Weekly books. Gate receipts average £410.',next:'Budget review at week 18.',
+  moves:st.facility==='none'?[['Ask the bank for a loan',st.bank!=='none'?'In hand.':'Margaret meets the bank; the offer comes to you next week.','bank'],['Put in £6,500 of my own money','Personal money, not the club\'s. Construction could start Monday.','own'],['Ask Margaret to find a sponsor','Slow without a Commercial department: a few weeks, no promises.','spon']]:null,
+  mand:['Prudent','Balanced','Ambitious'],mk:'fin',mdesc:{'Prudent':'Margaret refuses spending that risks cash.','Balanced':'Spends when the case is sound.','Ambitious':'Will run a deficit for growth.'},
+  budget:[['Cash',money(st.cash)],['Weekly',money(st.net)],['Loans',st.bank==='loan'?'£15k · £330/wk':'None'],['Your own wealth',money(st.wealth)+' (separate)']],spark:true,commit:['Profitable seasons: 0/2 (three-year plan)']}),
+ board:()=>({now:'Confidence '+st.board+'%. Cyril fears debt; Ann wants promotion.',next:st.bank==='board'?'Votes on your loan Wednesday.':'Quarterly review week 18.',budget:[['You',st.investor==='yes'?'56–63%':'70%'],['Cyril Dunn','15%'],['Ann Booth','15%']],commit:['AGM week 46: plan and objectives reviewed']}),
+ rec:()=>({vac:'Director of Football',cands:[['bill','Bill Cotter','Proven pros, quick results.',7,'£70/wk'],['sandra','Sandra Leigh','Young players with sell-on value.',6,'£60/wk']],now:'The manager scouts part-time. No shortlist.',next:st.week<=6?'Window closes Friday.':'Window reopens week 24.',
+  mand:['Keep the core','Balanced','Sell for profit'],mk:'rec',mdesc:{'Keep the core':'Refuse bids for key players.','Balanced':'Sell only at a good price.','Sell for profit':'Accept fair offers; money first.'}}),
+ med:()=>({vac:'Head of Medical',vol:'A volunteer physio comes on Saturdays. Injuries take longer to heal.',cost:'£60/wk',now:'—',next:'—'}),
+ com:()=>({vac:'Commercial Director',vol:'Margaret handles the shirt deal herself. Nobody looks for new sponsors.',cost:'£50/wk',now:'Harrow Motors shirt deal: £2,500/season, ends week 20.',next:'Renewal from week 16.'}),
+ ops:()=>({vac:'Operations Manager',vol:'Groundsman Alf (volunteer) keeps the pitch.',cost:'£45/wk',now:st.facility==='building'?`Building the youth facility: ${st.facilityWeeks} weeks left.`:'Pitch 78%, capacity 800.',next:'The Trust wants a covered terrace.',build:true}),
+ comm:()=>({vac:'Community Officer',vol:'Nobody. School visits stopped.',cost:'£35/wk',now:'—',next:'—'})
 };
 function vRoom(k){
- const R=ROOMS[k],D=ROOMDATA[k](),p=R.head&&PEOPLE[R.head];const [c,t]=roomStatus(k);
+ const R=ROOMS[k],D=ROOMDATA[k](),hid=roomHead(k),p=hid&&PEOPLE[hid];const [c]=roomStatus(k);
  let h=`<button class="back" data-a="room" data-x="">‹ The ground</button><div class="panel"><div class="rhead">${p?face(p,56):`<div style="width:56px;height:65px;background:#2a302e;border:1px dashed var(--line);display:grid;place-items:center" class="dim">?</div>`}<div class="grow"><div class="dim small">${R.where}</div><h1>${R.n}</h1>${p?`<div><b>${p.n}</b> · ${p.role}</div><div class="belief">"${p.belief}"</div>`:`<div class="warn">No ${D.vac} yet</div>`}</div><span class="dot ${c}"></span></div></div>`;
- if(D.block)h+=`<div class="panel" style="border-color:var(--bad)"><b class="bad">Blocked.</b> ${D.block} <div class="btns"><button class="btn sm pri" data-a="room" data-x="fin">Finance</button><button class="btn sm" data-a="room" data-x="ops">Grounds & Ops</button></div></div>`;
+ if(D.block)h+=`<div class="panel" style="border-color:var(--bad)"><b class="bad">Blocked.</b> ${D.block} <div class="btns"><button class="btn sm pri" data-a="room" data-x="fin">Finance</button></div></div>`;
  h+=`<div class="panel nn"><b>NOW</b><span>${D.now}</span><b>NEXT</b><span>${D.next}</span></div>`;
- if(D.vol)h+=`<div class="panel"><div class="small">${D.vol}</div><div class="btns"><button class="btn sm pri" data-a="toast" data-x="Volunteers organised. ${R.n} will start small: ${D.cost.split(' ')[0]} a week, a plan in ~4 weeks.">Establish (${D.cost})</button></div></div>`;
- if(D.cands)h+=`<h2>APPOINT A ${D.vac.toUpperCase()}</h2>${D.cands.map(([n,b,sk,w])=>`<div class="panel row">${face({id:n,age:45,f:n==='Sandra Leigh'},40)}<div class="grow"><b>${n}</b> · skill ${sk} · ${w}<div class="belief">${b}</div></div><button class="btn sm" data-a="toast" data-x="${n} appointed. First shortlist in 2 weeks.">Appoint</button></div>`).join('')}`;
- if(D.act)h+=`<h2>ASK OR ORDER</h2><div class="panel">${D.act.map(([a,r],i)=>`<button class="btn sm" style="width:100%;text-align:left;margin-bottom:6px" data-a="roomact" data-x="${k}" data-y="${i}">${a}</button>`).join('')}<div id="ra" class="small good"></div></div>`;
- if(D.mand)h+=`<h2>MANDATE <span>what this room is for</span></h2><div class="chips">${D.mand.map(m=>`<button class="chip ${st.mandate[D.mk]===m?'on':''}" data-a="mand" data-x="${D.mk}" data-y="${m}">${m}</button>`).join('')}</div>`;
+ if(D.moves)h+=`<h2>FUND THE YOUTH FACILITY <span>your move</span></h2>${D.moves.map(([a,d,x])=>`<div class="panel row"><div class="grow"><b>${a}</b><div class="small dim">${d}</div></div>${x==='bank'&&st.bank!=='none'?'<span class="good small">in hand</span>':`<button class="btn sm" data-a="fund" data-x="${x}">Do it</button>`}</div>`).join('')}`;
+ if(D.mand)h+=`<h2>MANDATE <span>what this room is for</span></h2><div class="chips">${D.mand.map(m=>`<button class="chip ${st.mandate[D.mk]===m?'on':''}" data-a="mand" data-x="${D.mk}" data-y="${m}">${m}</button>`).join('')}</div><div class="small dim" style="margin:6px 0 4px">${D.mdesc[st.mandate[D.mk]]} Staff work to it from now on, and react to it.</div>`;
+ if(D.vol)h+=`<div class="panel" style="margin-top:10px"><div class="small">${D.vol}</div><div class="btns"><button class="btn sm pri" data-a="toast" data-x="Volunteers organised. ${R.n} starts small at ${D.cost}; first plan in about 4 weeks.">Establish (${D.cost})</button></div></div>`;
+ if(D.cands)h+=`<h2>${D.replace?'REPLACE THE MANAGER':'APPOINT A '+D.vac.toUpperCase()}</h2>${D.replace?'<div class="small dim" style="margin-bottom:6px">Sacking Joe costs £1,500 compensation. The players like him.</div>':''}${D.cands.map(([id,n,b,sk,w])=>`<div class="panel row">${face(PEOPLE[id]||{id:n,age:45,f:n==='Sandra Leigh'},40)}<div class="grow"><b>${n}</b> · skill ${sk} · ${w}<div class="belief">"${b}"</div></div><button class="btn sm" data-a="appoint" data-x="${k}" data-y="${id}">Appoint</button></div>`).join('')}`;
  if(D.budget)h+=`<h2>RESOURCES</h2><div class="panel kv">${D.budget.map(([a,b])=>`<span>${a}</span><b>${b}</b>`).join('')}</div>`;
  if(D.spark)h+=`<div class="panel"><div class="small dim">Weekly result, last 10 weeks</div><div class="spark">${[120,-80,-140,60,-200,310,-90,-60,180,-102].map(v=>`<i class="${v<0?'neg':''}" style="height:${Math.abs(v)/310*100}%"></i>`).join('')}</div></div>`;
- if(D.build)h+=`<h2>BUILD</h2>${[['Youth facility','£18,000','Lets the Academy register boys. Needed for your ambition.',st.facility],['Training ground','£9,000','Players improve faster.'],['Covered terrace','£30,000','Capacity +600, fans happier.']].map(([n,c,d,s])=>`<div class="panel row"><div class="grow"><b>${n}</b> · ${c}<div class="small dim">${d}</div></div>${s==='building'?'<span class="good small">building</span>':s==='open'?'<span class="good small">open</span>':`<button class="btn sm" data-a="room" data-x="fin">Fund it</button>`}</div>`).join('')}`;
+ if(D.build)h+=`<h2>BUILD</h2>${[['Youth facility','£18,000','Lets the Academy register boys.',st.facility],['Training ground','£9,000','Players improve faster.'],['Covered terrace','£30,000','Capacity +600, fans happier.']].map(([n,c,d,s])=>`<div class="panel row"><div class="grow"><b>${n}</b> · ${c}<div class="small dim">${d}</div></div>${s==='building'?'<span class="good small">building</span>':s==='open'?'<span class="good small">open</span>':`<button class="btn sm" data-a="room" data-x="fin">Fund it</button>`}</div>`).join('')}`;
  if(D.commit&&D.commit.length)h+=`<h2>COMMITMENTS</h2><div class="panel small">${D.commit.map(x=>`<div>• ${x}</div>`).join('')}</div>`;
  return h;
 }
@@ -477,32 +496,40 @@ function vRoom(k){
 function vTown(){
  let h=subtabs('town',[['board','Board'],['fans','Supporters'],['council','Council'],['rivals','Rivals'],['league','League'],['press','Press']]);
  const s=st.sub.town;
- const block=(ids,meter,text,acts)=>`${meter?`<div class="panel"><div class="row"><b class="grow">${meter[0]}</b><b>${meter[1]}%</b></div><div class="bar"><b style="width:${meter[1]}%"></b></div><div class="small dim" style="margin-top:6px">${text}</div></div>`:''}<div class="people">${ids.map(pCard).join('')}</div>${acts?`<div class="btns">${acts.map(([l,t])=>`<button class="btn sm" data-a="toast" data-x="${t}">${l}</button>`).join('')}</div>`:''}`;
- if(s==='board')h+=block(['cyril','ann','you'],['Board confidence',st.board],'Cyril fears debt. Ann wants promotion within three seasons. You hold 70%: you can outvote them, but they remember.',[['Call a board meeting','Board meets Wednesday.'],['Offer Ann a seat on the strategy group','Ann accepts. Cyril feels left out.']]);
- if(s==='fans')h+=block(['nicola'],['Supporters',st.fans],'Average gate 610. The Trust wants local players and a covered terrace. They love a derby win.',[['Meet the Trust','Thursday at the Crown: Nicola brings 40 members.'],['Cut ticket prices 10%','Gates +8%, income −2%.']]);
- if(s==='council')h+=block(['george'],['Council goodwill',48],'The council owns the land behind Mill Lane. Planning permission is needed for any new stand. Election in May.',[['Ask about the land behind the ground','George: "Help me before May and I will help you after."']]);
- if(s==='rivals')h+=`<div class="people">${['vic','howard'].map(pCard).join('')}</div><div class="panel small" style="margin-top:8px"><b class="bad">Harrow Rovers</b> · 3rd · derby next week. Vic Rowe has called you "a hobby club". <br><b>Redmire Villa</b> · 16th · Howard Bright wants Briggs.</div>`;
- if(s==='league')h+=`<div class="panel"><b>League assembly · week 12</b><div class="small dim">Vote: Sunday kick-offs allowed? Bigger clubs for, church-going towns against.</div><div class="btns"><button class="btn sm" data-a="toast" data-x="You will vote FOR. Ashby and Millbrook are grateful.">Vote for</button><button class="btn sm" data-a="toast" data-x="You will vote AGAINST. Cyril approves.">Vote against</button><button class="btn sm" data-a="toast" data-x="You will abstain.">Abstain</button></div></div>`;
- if(s==='press')h+=`<div class="people">${pCard('jimmy')}</div><div class="panel small" style="margin-top:8px">Jimmy Cole wants an interview before the derby. What you say will be on Saturday's front page.<div class="btns"><button class="btn sm" data-a="toast" data-x="Headline Saturday: 'MARSH: HARROW IS GREEN'. Vic Rowe is furious, fans love it.">Talk up the derby</button><button class="btn sm" data-a="toast" data-x="Headline: 'CHAIRMAN PRAISES ACADEMY'. Lars is pleased.">Talk about the academy</button><button class="btn sm" data-a="toast" data-x="Jimmy writes it anyway: 'CHAIRMAN DUCKS QUESTIONS'.">Decline</button></div></div>`;
+ const block=(ids,meter,text)=>`${meter?`<div class="panel"><div class="row"><b class="grow">${meter[0]}</b><b>${meter[1]}%</b></div><div class="bar"><b style="width:${meter[1]}%"></b></div><div class="small dim" style="margin-top:6px">${text}</div></div>`:''}<div class="people">${ids.map(pCard).join('')}</div>`;
+ if(s==='board')h+=block(['cyril','ann','you'].concat(st.investor==='yes'?['gordon']:[]),['Board confidence',st.board],'Cyril fears debt. Ann wants promotion within three seasons. You can outvote them, but they remember how.');
+ if(s==='fans')h+=block(['nicola'],['Supporters',st.fans],'Average gate 610. The Trust wants local players and a covered terrace. They love a derby win.');
+ if(s==='council')h+=block(['george'],['Council goodwill',48],'The council owns the land behind Mill Lane. Any new stand needs planning permission. Election in May.');
+ if(s==='rivals')h+=`<div class="people">${['vic','howard'].map(pCard).join('')}</div><div class="panel small" style="margin-top:8px"><b class="bad">Harrow Rovers</b> · Vic Rowe calls you "a hobby club". <br><b>Redmire Villa</b> · Howard Bright wanted Briggs.</div>`;
+ if(s==='league')h+=`<div class="panel"><b>League assembly · week 12</b><div class="small dim">Vote: allow Sunday kick-offs? Every chairman votes; it is yours to cast.</div><div class="btns"><button class="btn sm" data-a="toast" data-x="You will vote FOR. Ashby and Millbrook are grateful.">For</button><button class="btn sm" data-a="toast" data-x="You will vote AGAINST. Cyril approves.">Against</button><button class="btn sm" data-a="toast" data-x="You will abstain.">Abstain</button></div></div>`;
+ if(s==='press')h+=`<div class="people">${pCard('jimmy')}</div><div class="panel small" style="margin-top:8px">You can give Jimmy Cole an interview whenever you like. What you say lands on the front page.<div class="btns"><button class="btn sm" data-a="toast" data-x="Saturday's headline: 'MARSH: HARROW IS GREEN'. Vic is furious, fans love it.">Talk up the derby</button><button class="btn sm" data-a="toast" data-x="Headline: 'CHAIRMAN BACKS THE ACADEMY'. Lars is pleased.">Talk about the academy</button></div></div>`;
  return h;
 }
 /* ============ FAMILY ============ */
 function vFam(){
  let h=subtabs('fam',[['family','Family'],['wealth','Wealth'],['legacy','Legacy']]);
  const s=st.sub.fam;
- if(s==='family')h+=`<div class="people">${['you','laura','frank','joanne'].map(pCard).join('')}</div><div class="panel small" style="margin-top:8px"><b>Frank (12)</b> wants a trial with the under-13s. <b>Laura</b> wants Sundays without football. <b>Joanne</b> wants a pony. They live their own lives; what you do as chairman lands at the kitchen table too.</div>`;
- if(s==='wealth')h+=`<div class="panel kv"><span>Personal wealth</span><b>${money(st.wealth)}</b><span>Marsh Haulage (3 lorries)</span><b>+£380/wk</b><span>Shares in the club</span><b>70%</b><span>Home</span><b>Elm Road, owned</b></div><div class="small dim">Your money is not the club's money. Putting it in is a gift or a loan: your choice, your risk.</div>`;
- if(s==='legacy')h+=`<div class="panel"><b>What will they remember you for?</b><div class="chips" style="margin-top:8px">${['The academy club','A league title','The new stadium','A family dynasty'].map(l=>`<button class="chip ${st.legacy===l?'on':''}" data-a="legacy" data-x="${l}">${l}</button>`).join('')}</div><div class="small dim" style="margin-top:8px">Your legacy outlives your seasons: it guides what your successor inherits.</div></div><div class="panel small"><b>Succession</b> · no heir named. Frank is 12.</div>`;
+ if(s==='family')h+=`<div class="people">${['you','laura','frank','joanne'].map(pCard).join('')}</div><div class="panel small" style="margin-top:8px"><b>Frank (12)</b> wants a trial with the club's under-13s. <b>Laura</b> wants Sundays without football. <b>Joanne</b> wants a pony.${st.frank?'':`<div class="btns"><button class="btn sm" data-a="frank" data-x="trial">Ask Lars to judge Frank fairly</button><button class="btn sm" data-a="frank" data-x="no">Not while I am chairman</button></div>`}${st.frank==='trial'?'<div class="res">Frank trains on Tuesdays. Lars: "Raw, but he listens."</div>':st.frank==='no'?'<div class="res">Frank sulks. Laura thinks you are right.</div>':''}</div>`;
+ if(s==='wealth')h+=`<div class="panel kv"><span>Personal wealth</span><b>${money(st.wealth)}</b><span>Marsh Haulage (3 lorries)</span><b>+£380/wk</b><span>Shares in the club</span><b>${st.investor==='yes'?'56–63%':'70%'}</b><span>Home</span><b>Elm Road, owned</b></div><div class="small dim">Your money is not the club's money. Putting it in is your choice and your risk.</div>`;
+ if(s==='legacy')h+=`<div class="panel"><b>What will they remember you for?</b><div class="chips" style="margin-top:8px">${['The academy club','A league title','The new stadium','A family dynasty'].map(l=>`<button class="chip ${st.legacy===l?'on':''}" data-a="legacy" data-x="${l}">${l}</button>`).join('')}</div></div><div class="panel small"><b>Succession</b> · no heir named. Frank is 12.</div>`;
  return h;
 }
 
 /* ============ MATCHDAY ============ */
+function resolveBid(){
+ if(!st.bid||st.bid.res)return;
+ const r=st.mandate.rec;let t;
+ if(r==='Keep the core')t='Refused, under your Keep the core mandate. Howard: "Your loss."';
+ else if(r==='Balanced'){if(Math.random()<.55){st.briggs=false;st.cash+=7000;t='The manager asked £7,000 and Howard paid. Briggs has gone.';}else t='The manager asked £7,000. Howard walked away.';}
+ else{st.briggs=false;st.cash+=4000;t='Accepted, under your Sell for profit mandate. +£4,000. The dressing room is stunned.';}
+ st.bid.res=t;st.because.push(['Your Recruitment mandate: '+r,t]);
+}
 function matchday(){
- for(const k of st.desk)if(!st.done[k]){const c=CARDS[k];st.done[k]='You left it to the staff: '+c.opts[c.def||0][1]();}
+ resolveBid();
+ if(st.manager==='rita'||st.mandate.first==='Develop youth')st.clarkeStarts=true;else if(st.mandate.first==='Win now'||st.manager==='bob')st.clarkeStarts=false;
  const f=nextFix(),o=oppOf(f),home=f[2]==='H';
  st.match={f,o,home,min:0,us:0,them:0,crowd:home?55:35,ev:[],choice:null,ht:false,done:false};
- const xi=SQUAD.filter(p=>p.pos!=='GK'||p.n==='Alan Fry').filter(p=>!(p.n==='Tommy Briggs'&&!st.briggs)).filter(p=>p.n!==(st.clarkeStart?'Ray Hargreaves':'Peter Clarke')).slice(0,11);
- st.match.xi=xi;
+ st.match.xi=SQUAD.filter(p=>p.pos!=='GK'||p.n==='Alan Fry').filter(p=>!(p.n==='Tommy Briggs'&&!st.briggs)).filter(p=>p.n!==(st.clarkeStarts?'Ray Hargreaves':'Peter Clarke')).slice(0,11);
  $('#mscreen').innerHTML=`<div class="mscreen"><div class="mwrap" id="mw"></div></div>`;
  preMatch();
 }
@@ -511,24 +538,24 @@ function preMatch(){
  $('#mw').innerHTML=`<div class="hero-k" style="color:var(--hi)"><span>${m.home?'MILL LANE':'AWAY'} · 2:15PM</span><span>WEEK ${m.f[0]}</span></div>
  <div class="board" style="margin-top:8px"><div class="tn">${badge(m.home?ME:o,40)}<br>${m.home?ME.short:o.short}</div><div class="sc">–:–</div><div class="tn">${badge(m.home?o:ME,40)}<br>${m.home?o.short:ME.short}</div></div>
  <div class="stands" style="margin-top:8px"></div>
- <div class="panel" style="margin-top:10px"><b>Joe's team</b><div class="small dim">${m.xi.map(p=>p.ln).join(' · ')}</div>${st.clarkeStart?'<div class="small good">Peter Clarke starts: your call.</div>':''}${!st.briggs?'<div class="small warn">No Briggs. Kerr up front.</div>':''}</div>
+ <div class="panel" style="margin-top:10px"><b>${mgr().n}'s team</b><div class="small dim">${m.xi.map(p=>p.ln).join(' · ')}</div>${st.bid&&st.bid.res?`<div class="small warn">Briggs: ${st.bid.res}</div>`:''}</div>
  <div class="panel"><b>Forty minutes to kick-off. Where are you?</b><div class="btns" style="flex-direction:column">
- <button class="btn" data-a="pre" data-x="box">${m.o.id==='RED'?'Host Howard Bright in the boardroom':m.o.id===RIVAL?'Sit with Vic Rowe in the Rovers boardroom':'Join the chairmen in the boardroom'}</button>
+ <button class="btn" data-a="pre" data-x="box">${o.id==='RED'?'Host Howard Bright in the boardroom':o.id===RIVAL?'Sit with Vic Rowe in the Rovers boardroom':'Join the chairmen in the boardroom'}</button>
  <button class="btn" data-a="pre" data-x="fans">${m.home?'Walk round the terrace with the fans':'Stand with the travelling fans'}</button>
- <button class="btn" data-a="pre" data-x="speech">A word in the dressing room <span class="dim small">(Joe may not like it)</span></button></div></div>`;
+ <button class="btn" data-a="pre" data-x="frank">Bring Frank to the game</button></div></div>`;
 }
 function rpois(l){let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random();}while(p>L);return k-1;}
 function kickoff(choice){
  const m=st.match;m.choice=choice;
- let lu=1.45+(m.home?.25:-.1)-(st.briggs?0:.35)+(choice==='speech'?.12:0),lt=1.05+(m.o.id===RIVAL?.25:0)+(st.clarkeStart?.08:0);
- const g=[];for(let i=0;i<rpois(lu);i++)g.push({m:1+Math.floor(Math.random()*90),s:'us'});for(let i=0;i<rpois(lt);i++)g.push({m:1+Math.floor(Math.random()*90),s:'them'});
- const oppXI=m.o.id===RIVAL?HRV_XI:RED_XI;const fw=m.xi.filter(p=>p.pos!=='GK'&&p.pos!=='DF');
+ const lu=1.45+(m.home?.25:-.1)-(st.briggs?0:.35)-(st.manager==='lars'?.15:0),lt=1.05+(m.o.id===RIVAL?.25:0)+(st.clarkeStarts?.08:0);
+ const g=[];for(let i=0,n=rpois(lu);i<n;i++)g.push({m:1+Math.floor(Math.random()*90),s:'us'});for(let i=0,n=rpois(lt);i<n;i++)g.push({m:1+Math.floor(Math.random()*90),s:'them'});
+ const oppXI=m.o.id===RIVAL?HRV_XI:RED_XI;const fw=m.xi.filter(p=>p.pos==='MF'||p.pos==='FW');
  const evs=g.map(x=>({m:x.m,t:'goal',s:x.s,p:x.s==='us'?fw[Math.floor(Math.random()*fw.length)].ln:oppXI[6+Math.floor(Math.random()*5)]}));
  const misc=['%P shoots just wide.','Great save from the keeper!','%P goes into the book.','Corner. Cleared.','%P hits the bar!','A long ball, nobody there.','The crowd want a penalty. Nothing given.'];
  for(let i=0;i<8;i++){const us=Math.random()<.55;evs.push({m:2+Math.floor(Math.random()*87),t:'misc',s:us?'us':'them',txt:misc[Math.floor(Math.random()*misc.length)].replace('%P',us?m.xi[1+Math.floor(Math.random()*10)].ln:oppXI[Math.floor(Math.random()*11)])});}
- if(st.clarkeStart)evs.push({m:30+Math.floor(Math.random()*50),t:'key',txt:'Clarke! A goal-line clearance from the nineteen-year-old. Mill Lane is on its feet.'});
+ if(st.clarkeStarts)evs.push({m:30+Math.floor(Math.random()*50),t:'key',txt:'Clarke! A goal-line clearance from the nineteen-year-old. The ground is on its feet.'});
  evs.sort((a,b)=>a.m-b.m);m.evs=evs;
- m.elsewhere=[['ASH','MIL'],['HRV','KNT'],['STW','BRC']].map(([h,a])=>({h,a,hg:rpois(1.4),ag:rpois(1.1)})).map(x=>({...x,gm:[...Array(x.hg).fill('h'),...Array(x.ag).fill('a')].map(s=>({s,m:1+Math.floor(Math.random()*90)}))}));
+ m.elsewhere=[['ASH','MIL'],['HRV','KNT'],['STW','BRC']].filter(([h,a])=>h!==m.o.id&&a!==m.o.id).concat(m.o.id===RIVAL?[['FEN','WEL']]:[]).map(([h,a])=>({h,a,hg:rpois(1.4),ag:rpois(1.1)})).map(x=>({...x,gm:[...Array(x.hg).fill('h'),...Array(x.ag).fill('a')].map(s=>({s,m:1+Math.floor(Math.random()*90)}))}));
  drawLive();m.timer=setInterval(tick,140);
 }
 function drawLive(){
@@ -536,7 +563,7 @@ function drawLive(){
  const eh=m.elsewhere.map(x=>{const hg=x.gm.filter(g=>g.s==='h'&&g.m<=m.min).length,ag=x.gm.filter(g=>g.s==='a'&&g.m<=m.min).length;return `<span>${C[x.h].name}</span><span>${hg}–${ag}</span><span>${C[x.a].name}</span>`;}).join('');
  $('#mw').innerHTML=`<div class="board"><div class="tn">${badge(H,36)}<br>${H.short}</div><div><div class="sc">${hs}–${as}</div><div class="clk">${m.min>=90?'FT':m.ht&&m.min===45?'HT':m.min+"'"}</div></div><div class="tn">${badge(A,36)}<br>${A.short}</div></div>
  <div class="stands" id="stands"></div>
- <div class="crowd"><span>Crowd</span><span class="m"><b style="width:${m.crowd}%"></b></span><span>${m.home?(m.o.id===RIVAL?'1,412':'648'):'travelling: 120'}</span></div>
+ <div class="crowd"><span>Crowd</span><span class="m"><b style="width:${m.crowd}%"></b></span><span>${m.home?'648':m.o.id===RIVAL?'1,412':'—'}</span></div>
  ${m.over||''}
  <div class="feed">${m.ev.slice().reverse().join('')||'<div class="ev dim">Kick-off.</div>'}</div>
  <h2>ELSEWHERE</h2><div class="panel else">${eh}</div>
@@ -555,21 +582,23 @@ function tick(){
  if(m.roar){const s=$('#stands');if(s)s.classList.add('roar');m.roar=false;}
 }
 function halftime(){
- const m=st.match;const c=m.choice;
- const T={box:m.o.id===RIVAL?['Vic Rowe pours you a small sherry: "Enjoy the view. This is the closest you will get to a proper club."',[['Smile and say nothing','Vic is disappointed you did not bite.'],['"See you in the league above, Vic."','Vic laughs, loudly. The Gazette will love it.']]]:['Howard Bright leans over the biscuits: "Lovely little ground. I would still take Briggs off your hands, you know."',[['Laugh it off','Howard grins. You get on. (+relation)'],['"Not for sale. Not to you."','Howard stiffens. He will tell the Gazette you are difficult.']]],
+ const m=st.match,c=m.choice;
+ const T={box:m.o.id===RIVAL?['Vic Rowe pours you a small sherry: "Enjoy the view. This is the closest you will get to a proper club."',[['Smile and say nothing','Vic is disappointed you did not bite.'],['"See you in the league above, Vic."','Vic laughs, loudly. The Gazette will love it.']]]:['Howard Bright leans over the biscuits: "Lovely little ground. Shame about the facilities."',[['Laugh it off','Howard grins. You get on.'],['"Come back in five years."','Howard raises an eyebrow. "I might."']]],
   fans:['On the terrace a man in a 1970s scarf grabs your arm: "Are we ever getting a proper youth team, Mr Marsh?"',[['"Yes. This season."','A cheer goes round the terrace. You have made a public promise.'],['"When we can afford it."','He nods. Honest, if not exciting.']]],
-  speech:['Joe Ward meets you in the corridor: "With respect, Chairman, the dressing room is mine."',[['Apologise','Joe relaxes. You stay upstairs in the second half.'],['"It is my club, Joe."','Joe goes white. The players heard every word.']]]}[c];
+  frank:['Frank tugs your sleeve: "Dad, can I be a ball boy next week? Please?"',[['"Ask Lars, not me."','Frank runs off to find Lars. He respects that you did not pull rank.'],['"Of course."','Frank beams. Two of the regular ball boys\' parents notice.']]]}[c];
  m.over=`<div class="overlay"><b>HALF-TIME</b><p style="margin:6px 0">${T[0]}</p><div class="btns">${T[1].map((o,i)=>`<button class="btn sm ${i?'':'pri'}" data-a="ht" data-x="${i}">${o[0]}</button>`).join('')}</div></div>`;m.htT=T;drawLive();
 }
 function htChoice(i){
- const m=st.match;const r=m.htT[1][i][1];m.htRes=r;
- if(m.choice==='box'){if(m.o.id===RIVAL)PEOPLE.vic.rel+=i?-4:2;else PEOPLE.howard.rel+=i?-8:6;}if(m.choice==='fans'){st.fans+=i?1:4;}if(m.choice==='speech')st.joeMood+=i?-10:3;
+ const m=st.match,r=m.htT[1][i][1];m.htRes=r;
+ if(m.choice==='box'){if(m.o.id===RIVAL)PEOPLE.vic.rel+=i?-4:2;else PEOPLE.howard.rel+=i?2:5;}
+ if(m.choice==='fans')st.fans+=i?1:4;
+ if(m.choice==='frank')PEOPLE.frank.rel+=i?6:3;
  m.over='';m.ev.push(`<div class="ev key"><b>HT</b>${r}</div>`);m.paused=false;drawLive();
 }
 function fullTime(){
  const m=st.match;m.min=90;const res=m.us>m.them?'W':m.us<m.them?'L':'D';m.res=res;
- const att=m.home?(m.o.id===RIVAL?1412:648):0;const gate=Math.round(att*1.1);
- m.end=`<div class="big-res ${res==='W'?'good':res==='L'?'bad':''}">${res==='W'?'VICTORY':res==='L'?'DEFEAT':'DRAW'}</div><div class="panel kv"><span>Attendance</span><b>${att?att.toLocaleString():'away'}</b><span>Gate receipts</span><b>${gate?money(gate):'—'}</b></div><button class="go" style="width:100%" data-a="sunday">READ SUNDAY'S GAZETTE ▶</button>`;
+ const gate=m.home?Math.round(648*1.1):0;
+ m.end=`<div class="big-res ${res==='W'?'good':res==='L'?'bad':''}">${res==='W'?'VICTORY':res==='L'?'DEFEAT':'DRAW'}</div><div class="panel kv"><span>Attendance</span><b>${m.home?'648':m.o.id===RIVAL?'1,412':'—'}</b><span>Gate receipts</span><b>${gate?money(gate):'away'}</b></div><button class="go" style="width:100%" data-a="sunday">READ SUNDAY'S GAZETTE ▶</button>`;
  drawLive();
 }
 function settle(){
@@ -580,98 +609,107 @@ function settle(){
  const others=TAB.map(t=>t.id).filter(id=>!['LHA',m.o.id].includes(id)&&!m.elsewhere.some(x=>x.h===id||x.a===id));
  for(let i=0;i+1<others.length;i+=2){const a=rpois(1.3),b=rpois(1.1);apply(others[i],a,b);apply(others[i+1],b,a);}
  const moves={};sortTab(TAB).forEach((t,i)=>{const d=before[t.id]-(i+1);if(d)moves[t.id]=d;});
- f[3]=(m.home?m.us+'–'+m.them:m.them+'–'+m.us);
- if(m.home)st.cash+=Math.round((m.o.id===RIVAL?1412:648)*1.1);
+ f[3]=m.home?m.us+'–'+m.them:m.them+'–'+m.us;
+ if(m.home)st.cash+=Math.round(648*1.1);
  st.cash+=st.net;
- const clarke=!!st.clarkeStart;if(clarke)st.clarkeGames++;
+ const clarke=st.clarkeStarts;if(clarke)st.clarkeGames++;
+ if(clarke){const why=st.manager==='rita'?'You appointed Rita Blake':st.mandate.first==='Develop youth'?'Your First Team mandate: Develop youth':'Joe\'s own call';st.because.push([why,'Clarke played 90 minutes'+(m.res!=='L'?', and his clearance mattered':'')+'. Pathway: '+st.clarkeGames+'/5 games.']);}
+ else st.because.push([mgr().n+' picked Hargreaves','Clarke stays on '+st.clarkeGames+'/5. If you want youth to play, that is a question of mandate or manager.']);
+ if(m.htRes)st.because.push(['Half-time',m.htRes]);
  st.fans=Math.max(5,Math.min(100,st.fans+(m.res==='W'?4:m.res==='L'?-4:0)+(m.o.id===RIVAL?(m.res==='W'?6:m.res==='L'?-6:0):0)));
  st.board+=m.res==='W'?2:m.res==='L'?-2:0;
- if(st.facility==='building'){st.facilityWeeks--;if(st.facilityWeeks<=0)st.facility='open';}
+ if(st.facility==='building'){st.facilityWeeks--;if(st.facilityWeeks<=0){st.facility='open';st.because.push(['Your funding','The youth facility is open. Lars can register boys.']);}}
  st.last={res:m.res,us:m.us,them:m.them,o:m.o,home:m.home,clarke,moves,ht:m.htRes,choice:m.choice,line:`${m.res==='W'?'Won':m.res==='L'?'Lost':'Drew'} ${m.us}–${m.them} vs ${m.o.name} · now ${ord(posOf('LHA'))}`};
- st.moves=moves;
 }
 function vSunday(){
- const L=st.last,o=L.o;const pos=posOf('LHA');
+ const L=st.last,o=L.o,pos=posOf('LHA');
  const head=L.res==='W'?(o.id===RIVAL?'HARROW IS GREEN!':(L.clarke?'CLARKE THE ROCK AS TOWN WIN':'TOWN SEE OFF '+o.name.toUpperCase())):L.res==='L'?(o.id===RIVAL?'DERBY MISERY FOR MARSH':'TOWN FALL TO '+o.name.toUpperCase()):(o.id===RIVAL?'HONOURS EVEN IN HARROW':'STALEMATE AT MILL LANE');
  const story=`${L.res==='W'?'A':L.res==='L'?'A painful':'A hard-fought'} ${L.us}–${L.them} ${L.res==='W'?'win':L.res==='L'?'defeat':'draw'} ${L.home?'at Mill Lane':'away'} leaves Little Harrow ${ord(pos)} in the County League.`;
  const side=[];
- if(L.clarke)side.push(['ACADEMY BOY IMPRESSES','Peter Clarke (19) played 90 minutes. "He will be a regular," says Lars Hill. Clarke: '+st.clarkeGames+'/5 games.']);
- if(!st.briggs)side.push(['WHERE ARE THE GOALS?','Fans questioned the sale of Tommy Briggs. "We will find a striker," the chairman promises.']);
- if(L.choice==='box'&&o.id===RIVAL)side.push(['ROWE V MARSH',L.ht&&L.ht.includes('laughs')?'"See you in the league above," Marsh told Rovers chairman Vic Rowe.':'A frosty afternoon in the Rovers boardroom.']);else if(L.choice==='box')side.push(['BRIGHT ON MARSH',PEOPLE.howard.rel>42?'"A gentleman," says the Redmire chairman.':'"Difficult man," says Howard Bright.']);
- if(L.choice==='fans')side.push(['CHAIRMAN ON THE TERRACE','Edward Marsh spent the first half with supporters. '+(L.ht&&L.ht.includes('promise')?'"A youth team this season," he told them.':'')]);
- if(L.choice==='speech')side.push(['DRESSING ROOM TENSION?','Sources say chairman and manager exchanged words at half-time.']);
- if(st.facility==='building')side.push(['DIGGERS AT MILL LANE','Work on the youth facility continues: '+st.facilityWeeks+' weeks to go.']);
- if(side.length<2)side.push(['ELSEWHERE','Ashby Colliery stay top. Pelham Sports in money trouble.']);
- const because=[];
- if(L.clarke)because.push(`<b>You backed Clarke.</b> 90 minutes${L.res!=='L'?', and his clearance mattered':''}. Ambition: ${st.clarkeGames}/5 games. Joe's trust in you: ${st.joeMood<60?'<span class="bad">strained</span>':'holding'}.`);
- else if(st.done.clarke)because.push(`<b>Hargreaves started.</b> Clarke stays on ${st.clarkeGames}/5 games. The pathway did not move this week.`);
- if(!st.briggs&&st.done.briggs)because.push(`<b>You sold Briggs.</b> ${L.us===0?'No goals today.':L.us+' goals without him.'} Cash: ${money(st.cash)}.`);
- if(st.bank==='talks')because.push(`<b>You opened bank talks.</b> The board votes on Monday. The facility is one vote away.`);
- if(st.facility==='building')because.push(`<b>The facility is going up.</b> ${st.facilityWeeks} weeks until Lars can register boys.`);
- if(st.facility==='open')because.push(`<b>The youth facility is open.</b> Lars has registered three boys. Watch the Academy room.`);
- if(L.ht)because.push(`<b>Half-time:</b> ${L.ht}`);
- const re=[['joe',L.res==='W'?'"Good lads. Now Rovers."':L.res==='L'?'"We need a striker, simple as."':'"A point is a point."'],['nicola',L.res==='W'?'"Best atmosphere in years."':'"Fans want to see effort and local lads."'],['cyril',st.bank==='loan'?'"I still say this debt is a mistake."':'"Steady. That is how we like it."']];
- return `<div class="paper"><div class="mast"><b>The Northmarch Gazette</b><span>SUNDAY · WEEK ${st.week}</span></div><h1>${head}</h1><p>${story}</p><div class="cols">${side.slice(0,2).map(([h,t])=>`<div><h4>${h}</h4><p style="font-size:14px">${t}</p></div>`).join('')}</div></div>
- <h2>BECAUSE OF YOU</h2>${because.map(b=>`<div class="because">${b}</div>`).join('')||'<div class="panel dim">A week of delegation: the staff decided everything.</div>'}
+ if(L.clarke)side.push(['ACADEMY BOY IMPRESSES','Peter Clarke (19) played 90 minutes. "He will be a regular," says Lars Hill.']);
+ else side.push(['CLARKE BENCHED AGAIN','Supporters ask why the club\'s brightest prospect is not playing.']);
+ if(!st.briggs)side.push(['WHERE ARE THE GOALS?','Fans question the sale of Tommy Briggs.']);
+ if(L.choice==='box'&&o.id===RIVAL)side.push(['ROWE V MARSH',L.ht&&L.ht.includes('laughs')?'"See you in the league above," Marsh told Vic Rowe.':'A frosty afternoon in the Rovers boardroom.']);
+ else if(L.choice==='box')side.push(['BRIGHT ON MARSH','"A gentleman," says the Redmire chairman.']);
+ if(L.choice==='fans')side.push(['CHAIRMAN ON THE TERRACE','Edward Marsh watched the first half with supporters.'+(L.ht&&L.ht.includes('promise')?' "A youth team this season," he told them.':'')]);
+ if(L.choice==='frank')side.push(['FAMILY DAY','The chairman brought his son Frank (12) to the match.']);
+ if(st.facility==='building')side.push(['DIGGERS AT MILL LANE','Work on the youth facility: '+st.facilityWeeks+' weeks to go.']);
+ const re=[[st.manager==='lars'?'lars':st.manager,L.res==='W'?'Good lads. Now the next one.':L.res==='L'?'We need a striker, simple as.':'A point is a point.'],['nicola',L.res==='W'?'Best atmosphere in years.':'Fans want effort and local lads.'],['cyril',st.bank==='loan'?'I still say this debt is a mistake.':'Steady. That is how we like it.']];
+ const b=st.because;
+ return `<div class="paper"><div class="mast"><b>The Northmarch Gazette</b><span>SUNDAY · WK ${st.week}</span></div><h1>${head}</h1><p>${story}</p><div class="cols">${side.slice(0,2).map(([h,t])=>`<div><h4>${h}</h4><p style="font-size:14px">${t}</p></div>`).join('')}</div></div>
+ <h2>BECAUSE OF YOU</h2>${b.map(([c,e])=>`<div class="because"><b>${c}.</b> ${e}</div>`).join('')}
  <h2>THE TABLE <span>${L.moves.LHA?(L.moves.LHA>0?'up '+L.moves.LHA:'down '+(-L.moves.LHA)):'no change'}</span></h2><div class="panel">${tableHTML(TAB,false,L.moves)}</div>
- <h2>REACTIONS</h2><div class="panel">${re.map(([id,q])=>`<div class="react">${face(PEOPLE[id],34)}<div><b>${PEOPLE[id].n}</b> <span class="dim small">${PEOPLE[id].role}</span><br><q>${q.replace(/"/g,'')}</q></div></div>`).join('')}</div>
+ <h2>REACTIONS</h2><div class="panel">${re.map(([id,q])=>`<div class="react">${face(PEOPLE[id],34)}<div><b>${PEOPLE[id].n}</b> <span class="dim small">${PEOPLE[id].role}</span><br><q>${q}</q></div></div>`).join('')}</div>
  <div class="panel kv"><span>Supporters</span><b>${st.fans}%</b><span>Board confidence</span><b>${st.board}%</b><span>Cash</span><b>${money(st.cash)}</b></div>`;
 }
 
 /* ============ notes (Dutch design reasoning) ============ */
 const NOTES={
- week:[['Waarom','Home is nu de <b>spelronde</b>, geen dashboard. Drie vragen, in volgorde: waar gaat deze week om (de wedstrijd), wat vraagt mij (bureau), hoe staat mijn ambitie.'],['Bureau','Maximaal drie beslissingen, altijd gebracht door een <b>persoon met een gezicht</b> en met wie het oneens is. Elke kaart laat zien welke ambitie hij raakt. Laat je ze liggen, dan beslist de staf bij de aftrap (constitutie: delegeren is ook leiden).'],['Engine','Kaarten = bestaande inbox/proposals/meetings/Work. Ambitiepad = season plan + cwUpgradeCase/facilityInvestmentCheck, die al weten wat er ontbreekt. Seizoensbalk = SCHED/inWindow/cup.'],['Verdwenen van Home','Strategisch plan, persoonlijke legacy, agenda, intervene, pursue, stories, gazette-teaser: ze bestaan nog, maar op hun plek (Club, Stad, Familie) of als kaart wanneer ze ertoe doen.']],
- match:[['Waarom','De zaterdag is de hartslag. De voorzitter coacht niet, maar <b>beleeft</b> de wedstrijd: voorbereiding, een eigen keuze (bestuurskamer, tribune of kleedkamer), live met publiek en uitslagen elders, een rustmoment met een persoon.'],['Engine','simMatch levert al events, opstelling, xG, toeschouwers en recette. De rustmomenten komen uit bestaande relaties (rivaal-voorzitter, Trust, manager-trots: boxSelect/dressing bestaan al).']],
- sun:[['Waarom','Uitkomst eerst <b>voelen</b> (krant, stand die verschuift, reacties), dan <b>begrijpen</b>: "Because of you" koppelt resultaat aan jouw keuzes van maandag.'],['Engine','makeNewspaper + recap + sourceRef-attributie (gameplay-loop §8.9). De krant schrijft over wat jij deed.']],
- team:[['Waarom','Alles wat over het elftal en de competitie gaat op één plek: selectie, stand, programma, transfers. De manager kiest het team; jij vormt de selectie.']],
- club:[['Waarom','Afdelingen waren onvindbaar. Nu is de club een <b>plek</b>: een plattegrond van het terrein met ruimtes. Een ruimte met een probleem licht op; je hoeft niet te zoeken.'],['Vast sjabloon','Elke ruimte: hoofd + overtuiging, NOW/NEXT, vragen of opdragen, mandaat, middelen, toezeggingen. Niet opgericht: wie het nu doet (vrijwilligers) en wat oprichten kost en oplevert.'],['Engine','Organisation/Establish, Staff/Appoint, Work, Grounds/Build, Money: allemaal bestaand, nu samengebracht per ruimte.']],
- town:[['Waarom','Power heette abstract. Stad = de mensen en machten buiten de club: bestuur, supporters, gemeente, rivalen, competitie, pers. Allemaal met gezichten.']],
- fam:[['Waarom','Dynastie blijft, als Familie: je gezin leeft zijn eigen leven en raakt de club (Frank wil een proefles). Vermogen is gescheiden van clubgeld.']]
+ week:[['Geen goedkeuringen','De maandag vraagt je niets goed te keuren. <b>Wat de club deed</b> laat zien wat je mensen zelf besloten binnen hun mandaat en overtuiging (Joe kiest het team, transfers lopen via het Recruitment-mandaat), en wie het er niet mee eens is.'],['Jouw zetten','Wil je dat iets anders gaat, dan verander je de <b>structuur</b>: mandaat, persoon, budget, faciliteit. De link onder een melding brengt je naar de plek waar dat kan. Je eigen projecten (bank, bouw) zie je vorderen.'],['Voor jou','Alleen zaken die echt van de eigenaar zijn: een lening die jij aanvroeg, aandelen, een investeerder die jou benadert. Meestal is dit blok leeg.'],['Engine','Staf-autonomie, Work-streams, mandates, dofWork en het bestaande proposal-model voeren uit; Home toont het resultaat. Seizoensbalk = SCHED/inWindow/cup.']],
+ match:[['Waarom','De zaterdag is de hartslag. De voorzitter coacht niet, maar <b>beleeft</b> de wedstrijd en kiest waar hij zelf is: bestuurskamer, tribune, of met zijn zoon. In de rust een moment met een persoon.'],['Engine','simMatch levert events, opstelling, xG, toeschouwers en recette.']],
+ sun:[['Waarom','Uitkomst eerst voelen (krant, stand, reacties), dan begrijpen: "Because of you" koppelt uitslagen aan jouw <b>structurele</b> keuzes (mandaat, aanstelling, financiering), niet aan losse goedkeuringen.'],['Engine','makeNewspaper + recap + sourceRef-attributie.']],
+ team:[['Waarom','Elftal en competitie op één plek. De manager kiest het team, de transfers zijn stafwerk onder jouw mandaat.']],
+ club:[['Waarom','De club is een plek: een plattegrond met ruimtes. Elke ruimte: hoofd + overtuiging, NOW/NEXT, mandaat, middelen, aanstellen. Een lampje betekent een structureel probleem (vacature, blokkade), geen taak om af te vinken.']],
+ town:[['Waarom','De mensen en machten buiten de club, met gezichten. Geen limiet op gesprekken: relaties groeien door wat je doet, niet door wekelijks klikken.']],
+ fam:[['Waarom','Je gezin leeft zijn eigen leven en raakt de club. Vermogen is gescheiden van clubgeld.']]
 };
 function showNotes(){
- const key=$('#mscreen').innerHTML?(st.match&&st.match.done?'sun':'match'):st.phase==='sun'?'sun':st.tab;
- sheet(`<h3>Ontwerpnotities</h3><div class="dim small" style="margin-bottom:8px">Voor de eigenaar: waarom dit scherm zo is, en welke bestaande engine erachter zit. Geen onderdeel van het spel.</div>${(NOTES[key]||NOTES.week).map(([t,b])=>`<div class="note"><b>${t}.</b> ${b}</div>`).join('')}<button class="btn" data-a="close">Sluiten</button>`);
+ const key=$('#mscreen').innerHTML?'match':st.phase==='sun'&&st.tab==='week'?'sun':st.tab;
+ sheet(`<h3>Ontwerpnotities</h3><div class="dim small" style="margin-bottom:8px">Voor de eigenaar: waarom dit scherm zo is. Geen onderdeel van het spel.</div>${(NOTES[key]||NOTES.week).map(([t,b])=>`<div class="note"><b>${t}.</b> ${b}</div>`).join('')}<button class="btn" data-a="close">Sluiten</button>`);
 }
 function sheet(h){$('#sheet').innerHTML=`<div class="sh">${h}</div>`;$('#sheet').classList.add('on');}
 function personSheet(id){
  const p=PEOPLE[id];
- const talk=[['Ask what they want',`${p.n.split(' ')[0]}: "${p.wants}"`],['Ask about the club','"'+(id==='joe'?'We are thin up front.':id==='lars'?'Give me a facility and I will give you players.':id==='howard'?'Nice little club. Pity about the ground.':id==='vic'?'Enjoy the County League while it lasts.':'People are talking about the academy.')+'"'],['Do them a favour','They will remember it. (+relation)']];
+ const talk=[['Ask what they want',`"${p.wants}"`]];
+ if(id==='cyril'&&st.bank==='board'&&!st.cyrilTalked)talk.push(['Make your case for the loan','cyril']);
+ if(id==='joe'&&st.manager==='joe'&&st.joeMood<60&&!st.cleared.joeTalk)talk.push(['Clear the air over lunch','joe']);
  sheet(`<div class="rhead">${face(p,64)}<div><h3>${p.n}</h3><div class="dim">${p.role}${p.age?' · '+p.age:''}</div><div class="belief">"${p.belief}"</div></div></div>
  <div class="panel kv" style="margin-top:10px"><span>Relationship</span><b>${p.rel}/100</b><span>Wants</span><b style="white-space:normal;text-align:right">${p.wants||'—'}</b></div>
- ${id!=='you'?`<h2>TALK <span>${st.talks} conversations left this week</span></h2>${talk.map(([a,r],i)=>`<button class="btn sm" style="width:100%;text-align:left;margin-bottom:6px" data-a="talk" data-x="${id}" data-y="${i}">${a}</button>`).join('')}<div id="tk" class="small good"></div>`:''}<button class="btn" data-a="close" style="margin-top:8px">Close</button>`);
+ ${id!=='you'?`<h2>TALK</h2>${talk.map(([a],i)=>`<button class="btn sm" style="width:100%;text-align:left;margin-bottom:6px" data-a="talk" data-x="${id}" data-y="${i}">${a}</button>`).join('')}<div id="tk" class="small good"></div>`:''}<button class="btn" data-a="close" style="margin-top:8px">Close</button>`);
  sheet.talk=talk;
 }
 
 /* ============ router ============ */
 function render(){
  BN=0;renderTop();renderNav();renderBar();
- const v=st.phase==='sun'&&st.tab==='week'?vSunday():{week:vWeek,team:vTeam,club:vClub,town:vTown,fam:vFam}[st.tab]();
- $('#main').innerHTML=v;
+ $('#main').innerHTML=st.phase==='sun'&&st.tab==='week'?vSunday():{week:vWeek,team:vTeam,club:vClub,town:vTown,fam:vFam}[st.tab]();
 }
 const ACT={
  tab:d=>{st.tab=d.x;if(d.x!=='club')st.room=null;window.scrollTo(0,0);},
  sub:d=>{st.sub[d.x]=d.y;},
  room:d=>{st.tab='club';st.room=d.x||null;window.scrollTo(0,0);},
- opt:d=>{const c=CARDS[d.x];st.done[d.x]=c.opts[+d.y][1]();},
+ own:d=>{const o=OWNER[d.x];st.cleared['o_'+d.x+st.week]=o.opts[+d.y][1]();},
+ fund:d=>{
+  if(d.x==='bank'){st.bank='asked';toast('Margaret will see the bank on Thursday. Their offer comes to you next week.');}
+  if(d.x==='own'){if(st.wealth<6500){toast('You do not have that much.');return;}st.wealth-=6500;st.cash-=11500;st.facility='building';st.facilityWeeks=8;st.because.push(['You put in £6,500 of your own money','Construction starts Monday: 8 weeks. Laura raises an eyebrow.']);toast('Personal cheque written. Construction starts Monday.');}
+  if(d.x==='spon')toast('Margaret will try. Without a Commercial department, expect weeks, not days.');
+ },
+ mand:d=>{st.mandate[d.x]=d.y;if(d.x==='first'&&d.y==='Develop youth'&&st.manager==='joe')st.joeMood-=3;toast('Mandate: '+d.y+'. Staff work to it from now on.');},
+ appoint:d=>{
+  if(d.x==='first'){const wasJoe=st.manager==='joe';st.manager=d.y;PEOPLE[d.y].role='Manager';if(wasJoe){st.cash-=1500;st.fans-=3;st.because.push(['You sacked Joe Ward',PEOPLE[d.y].n+' takes over. £1,500 compensation; some players are upset.']);}toast(PEOPLE[d.y].n+' is the new manager. They pick the team from Saturday.');}
+  else toast('Appointed. First shortlist in about 2 weeks.');
+ },
  matchday:()=>{matchday();return 'nr';},
  pre:d=>{kickoff(d.x);return 'nr';},
  speed:d=>{const m=st.match;clearInterval(m.timer);m.timer=setInterval(tick,+d.x);return 'nr';},
- skip:()=>{const m=st.match;clearInterval(m.timer);m.paused=false;while(m.min<89){tick();if(m.paused){return 'nr';}}tick();return 'nr';},
+ skip:()=>{const m=st.match;clearInterval(m.timer);while(m.min<89){tick();if(m.paused)return 'nr';}tick();return 'nr';},
  ht:d=>{htChoice(+d.x);return 'nr';},
  sunday:()=>{settle();st.match.done=true;$('#mscreen').innerHTML='';st.phase='sun';st.tab='week';window.scrollTo(0,0);},
- nextweek:()=>{st.week++;if(st.clarkeStart!=='always')st.clarkeStart=null;st.phase='mon';st.talks=3;st.inbox.unshift({t:'Weekly round-up: '+st.last.line,w:st.week-1});buildDesk();window.scrollTo(0,0);},
- mand:d=>{st.mandate[d.x]=d.y;toast('Mandate set: '+d.y+'. The room will work to it.');},
- roomact:d=>{const D=ROOMDATA[d.x]();let r=D.act[+d.y][1];if(typeof r==='function')r=r();render();const e=$('#ra');if(e)e.textContent=r;return 'nr';},
- legacy:d=>{st.legacy=d.x;toast('Legacy chosen: '+d.x);},
+ nextweek:()=>{st.week++;st.phase='mon';st.because=[];st.bid=st.bid&&st.week<=6?st.bid:null;st.inbox.unshift({t:'Weekly round-up: '+st.last.line,w:st.week-1});staffWeek();window.scrollTo(0,0);},
+ frank:d=>{st.frank=d.x;if(d.x==='trial')PEOPLE.frank.rel+=6;else{PEOPLE.frank.rel-=10;PEOPLE.laura.rel+=3;}},
+ legacy:d=>{st.legacy=d.x;toast('Legacy: '+d.x);},
  toast:d=>{toast(d.x);return 'nr';},
- inbox:()=>{sheet(`<h3>Background news</h3><div class="dim small" style="margin-bottom:8px">Things that touch none of your ambitions or people. They happen; they don't need you.</div>${st.inbox.map(i=>`<div class="panel small"><span class="dim">Wk ${i.w}</span> · ${i.t}</div>`).join('')}<button class="btn" data-a="close">Close</button>`);return 'nr';},
+ inbox:()=>{sheet(`<h3>Background news</h3><div class="dim small" style="margin-bottom:8px">Things that happen in the world. They don't need you.</div>${st.inbox.map(i=>`<div class="panel small"><span class="dim">Wk ${i.w}</span> · ${i.t}</div>`).join('')}<button class="btn" data-a="close">Close</button>`);return 'nr';},
  notes:()=>{showNotes();return 'nr';},
  person:d=>{personSheet(d.x);return 'nr';},
- talk:d=>{const e=$('#tk');if(st.talks<=0){e.textContent='No conversations left this week.';return 'nr';}st.talks--;const[,r]=sheet.talk[+d.y];if(+d.y===2)PEOPLE[d.x].rel=Math.min(100,PEOPLE[d.x].rel+5);e.textContent=r;return 'nr';},
+ talk:d=>{const e=$('#tk'),[,r]=sheet.talk[+d.y];
+  if(r==='cyril'){st.cyrilTalked=true;PEOPLE.cyril.rel+=4;e.textContent='Cyril: "I still do not like debt. But I will not stand in your way."';}
+  else if(r==='joe'){st.cleared.joeTalk=1;st.joeMood+=8;e.textContent='A long lunch at the Crown. Joe feels heard, for now.';}
+  else e.textContent=r;return 'nr';},
  close:()=>{$('#sheet').classList.remove('on');}
 };
-document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;if(el.id==='sheet')return;const fn=ACT[el.dataset.a];if(!fn)return;const r=fn(el.dataset);if(r!=='nr')render();});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const fn=ACT[el.dataset.a];if(!fn)return;const r=fn(el.dataset);if(r!=='nr')render();});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on');});
-buildDesk();render();
+staffWeek();render();
 }
 </script>

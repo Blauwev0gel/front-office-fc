@@ -17,6 +17,8 @@ Pure tooling, test-harness or typo fixes need tier 1 only; say so in the PR.
 - Every changed system needs a trigger, actor, decision/authority, actual execution, consequences, visible feedback and relevant continuity. No artificial event or click quotas.
 - Every PR updates affected matrix rows and records actual tests, baseline/candidate, seeds, outcomes, unresolved blockers and browser/live verification if performed. Do not claim success on function calls or unit tests alone.
 
+Current assignment: [Playable Game Brief](docs/NORTHMARCH_PLAYABLE_GAME_BRIEF.md) — turn the engines into one understandable game loop (Ambition → Plan → Act → The club works → Outcome → New ambition). This is about loop, architecture and player engagement, not balance.
+
 Current implementation priority: external market/bids, facility and academy founding cases, then finance/governance and strategic plans/initiatives using the existing proposal model. Follow the owner-approved scope of the task. No automatic borrowing, dilution or irreversible investment without valid consent.
 
 See the constitution for conflict resolution; newer explicit owner instructions supersede these documents. Historical reports remain evidence, not competing design mandates.

@@ -7,6 +7,8 @@ Read in this order; stop when you have what the task needs, but never skip tier 
 2. **Any gameplay, balance or system change:** [Validation Contract](docs/NORTHMARCH_VALIDATION.md) (lifecycle trace, scenarios, PR exit checklist).
 3. **When touching those systems:** the relevant sections of [Gameplay Loop](docs/NORTHMARCH_GAMEPLAY_LOOP.md), [Silent Systems Audit](docs/NORTHMARCH_SILENT_SYSTEMS.md) and other existing design documents, plus the actual source (`playtest/chatgpt.html`) including later wrappers that reassign the function.
 
+For changes to ambitions, strategic direction, annual objectives, AGM, governance or personal legacy, also read the owner-approved [Three-year strategic plan & annual objectives](docs/NORTHMARCH_THREE_YEAR_STRATEGIC_PLAN.md). This refines the PR 1–5 design; it is a future design reference, not an implemented feature or permission to begin work without owner instruction.
+
 Pure tooling, test-harness or typo fixes need tier 1 only; say so in the PR.
 
 ## Non-negotiable

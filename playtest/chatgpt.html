@@ -1226,7 +1226,7 @@ function advance(){
   weeklyFinance();
   if(w%4===0) develop();
   weeklyPlayers();
-  if(inWindow(w)){ aiTransfers(); dofWork(); } else my.winDeals=0;
+  if(inWindow(w)){ aiTransfers(); aiBidsForMine(); dofWork(); } else my.winDeals=0;
   staffWeekly(); worldWeekly(); agendaTick(); projectsTick(); oppsTick(); familyWeekly(); politicsWeekly(); deepWeekly(); orgWeekly(); loopWeekly(); eventsTick();
   inboxExpire(); stakeholderDrift(); financeHealth();
   my.dressing=false; my.dressingFx=0;
@@ -1477,7 +1477,6 @@ function sellableWage(c,pos){ const ps=squadPlayers(c).filter(p=>p.pos===pos).so
 function dofWork(){
   const my=S.my, c=myClub(), dof=staff('dof'); if(!dof) return;
   my.winDeals=my.winDeals||0;
-  aiBidsForMine();
   if(my.wantsOut){ const p=S.PL[my.wantsOut]; my.wantsOut=null; if(p&&p.club===c.id) queueEvent('transferRequest',{pid:p.id}); }
   // trim surplus
   if(squadPlayers(c).length>25){ const w=squadPlayers(c).filter(p=>p.flag!=='keep'&&squadPlayers(c).filter(q=>q.pos===p.pos).length>FORMS[(S.P[c.mgr]&&S.P[c.mgr].form)||'4-4-2'][p.pos]+(p.pos==='GK'?1:2)).sort((a,b)=>(a.ab-age(a)*0.2)-(b.ab-age(b)*0.2))[0]; if(w){ const fee=Math.round(valueFor(w)*0.7);const buyers=Object.values(S.C).filter(x=>x.div>=c.div&&affordableAIBuyer(x,w,fee));if(buyers.length){const buyer=pick(buyers);transferPlayer(w,c,buyer,fee);slog('dof','Sold surplus '+w.pos+' '+w.fn+' '+w.ln+' to '+buyer.name+' for '+money(fee)+'.');} } }
@@ -1516,22 +1515,74 @@ function attemptSign(t){
   if(hasDoc('academy')&&t.fee>Math.max(20000,my.budget.transfer*0.4)){ fans(-2); slog('dof','The academy faithful grumble about the fee for '+p.ln+'.'); }
   return true;
 }
+/* PR62 block 1: external demand belongs to the market, not the receiving department. */
+function marketBuyerNeeds(b,p){
+  const f=FORMS[(S.P[b.mgr]&&S.P[b.mgr].form)||'4-4-2'];
+  const ps=squadPlayers(b).filter(q=>q.pos===p.pos&&!q.loan).sort((a,z)=>z.ab-a.ab);
+  const starters=ps.slice(0,f[p.pos]);
+  const weak=starters.length?starters[starters.length-1].ab:0;
+  return ps.length<f[p.pos]+(p.pos==='GK'?1:2)||p.ab>=weak+3;
+}
+function marketSaleAdvice(p,offer){
+  const c=myClub(),v=valueFor(p),starter=xiList(pickXI(c)).some(q=>q.id===p.id);
+  const pol=staff('dof')?(S.my.man.dof?.sell||'balance'):'balance';
+  const f=FORMS[(S.P[c.mgr]&&S.P[c.mgr].form)||'4-4-2'];
+  const depth=squadPlayers(c).filter(q=>q.id!==p.id&&q.pos===p.pos&&!q.loan).length;
+  const protectedPlayer=p.flag==='keep'||starter||depth<f[p.pos]+1||c.sq.length<=18||(p.ca||0)>=100;
+  let accept=pol==='sell'?offer>=v*.9:pol==='balance'?(!starter&&offer>=v*.9)||offer>=v*1.35:(!starter&&offer>=v*1.2)||offer>=v*1.8;
+  if(p.flag==='list')accept=offer>=v*.7;
+  if(protectedPlayer)accept=false;
+  return {starter,protectedPlayer,rec:accept?0:1};
+}
 function aiBidsForMine(){
-  const my=S.my,c=myClub(); if(!chance(0.3)) return;
-  const xi=new Set(xiList(pickXI(c)).map(p=>p.id));
-  const buyers=Object.values(S.C).filter(x=>!x.mine&&(x.rep>c.rep+5||x.div<c.div));
-  if(!buyers.length) return;
-  const buyer=pick(buyers);
-  const cands=squadPlayers(c).filter(p=>p.ab>=clubTarget(buyer)-4&&p.flag!=='keep');
-  if(!cands.length) return;
-  const p=pick(cands); const v=valueFor(p); const offer=Math.round(v*rf(0.85,1.5)/1000)*1000;
-  if(!affordableAIBuyer(buyer,p,offer))return;
-  const pol=my.man.dof.sell; const starter=xi.has(p.id);
-  let accept= pol==='sell'?offer>=v*0.9 : pol==='balance'?(!starter&&offer>=v*0.9)||offer>=v*1.35 : (!starter&&offer>=v*1.2)||offer>=v*1.8;
-  if(p.flag==='list') accept=offer>=v*0.7;
-  if(my.auto.dof==='consult'&&starter){ if(!my.inbox.some(m=>m.tpl==='bid'&&!m.done)) queueEvent('bid',{pid:p.id,buyer:buyer.id,offer,rec:accept?0:1}); return; }
-  if(accept){ transferPlayer(p,c,buyer,offer); slog('dof','Accepted '+money(offer)+' from '+buyer.name+' for '+p.fn+' '+p.ln+'.'); wire(2,p.ln+' sold to '+buyer.name,money(offer)+' deal.','transfer'); if(starter){ my.sh.fans=clamp(my.sh.fans-2,0,100); S.my.friction=clamp((S.my.friction||0)-5,-100,100); slog('manager',staff('manager')?staff('manager').ln+' is furious to lose a starter mid-window.':''); } }
-  else { slog('dof','Rejected '+money(offer)+' from '+buyer.name+' for '+p.ln+'.'); if(p.pers==='Ambitious'){ p.mor-=15; } }
+  const my=S.my,c=myClub();
+  // A bid must leave a playable decision week before the window shuts.
+  if(!inWindow(S.week)||!inWindow(S.week+1)||!chance(.30))return;
+  if(my.inbox.some(m=>!m.done&&m.tpl==='bid'&&m.ctx?.market==='regular'))return;
+  const pending=new Set(my.inbox.filter(m=>!m.done&&['bid','wonderkidBid'].includes(m.tpl)).map(m=>m.ctx?.pid));
+  const players=squadPlayers(c).filter(p=>!p.loan&&!p.acad&&!pending.has(p.id));
+  const pairs=[];
+  for(const b of Object.values(S.C)){
+    if(b.mine||!(b.rep>c.rep+5||b.div<c.div)||b.sq.length>=28)continue;
+    for(const p of players){
+      if(p.ab<clubTarget(b)-4||p.ab>clubTarget(b)+12||!marketBuyerNeeds(b,p))continue;
+      const low=Math.max(1000,Math.round(valueFor(p)*.85/1000)*1000);
+      if(affordableAIBuyer(b,p,low))pairs.push({b,p,low});
+    }
+  }
+  if(!pairs.length)return;
+  const {b,p,low}=pick(pairs),v=valueFor(p);
+  let offer=Math.max(low,Math.round(v*rf(.85,1.5)/1000)*1000);
+  if(!affordableAIBuyer(b,p,offer))offer=low;
+  if(!affordableAIBuyer(b,p,offer))return;
+  const advice=marketSaleAdvice(p,offer),last=SUMMER_WIN.includes(S.week)?SUMMER_WIN.at(-1):WINTER_WIN.at(-1);
+  const ctx={market:'regular',pid:p.id,buyer:b.id,offer,rec:advice.rec,validUntil:S.t+Math.min(3,last-S.week+1),starter:advice.starter};
+  const m=queueEvent('bid',ctx);
+  if(!m)return;
+  // Only explicitly delegated, non-reserved sales may proceed automatically. All
+  // other offers belong to the chairman; their timeout is a rejection, never a sale.
+  if(staff('dof')&&my.auto.dof==='free'&&!advice.protectedPlayer){
+    ctx.delegated=true;resolveMsg(m.id,advice.rec);m.auto=true;
+    // An automatic decision is still a visible result, not a silent log entry.
+    m.read=false;
+  }
+}
+function regularBidResolve(i,ctx){
+  const c=myClub(),p=S.PL[ctx.pid],b=S.C[ctx.buyer];
+  if(!p||p.club!==c.id||!c.sq.includes(p.id))return 'The player is no longer at the club.';
+  if(i===1){if(p.pers==='Ambitious')p.mor-=15;return 'Bid rejected; the player remains at the club.';}
+  if(i!==0)return 'Invalid decision.';
+  if(!inWindow(S.week)||S.t>=ctx.validUntil)return 'The offer has expired or the transfer window has closed.';
+  if(!b||b.mine||p.loan||!Number.isFinite(ctx.offer)||ctx.offer<=0||!affordableAIBuyer(b,p,ctx.offer))return 'The buyer can no longer complete the deal.';
+  const advice=marketSaleAdvice(p,ctx.offer);
+  if(ctx.delegated&&(!staff('dof')||S.my.auto.dof!=='free'||advice.protectedPlayer))return 'The sale requires the chairman’s approval.';
+  transferPlayer(p,c,b,ctx.offer);
+  slog(staff('dof')?'dof':'manager','Accepted '+money(ctx.offer)+' from '+b.name+' for '+pname(p)+'.');
+  if(advice.starter){fans(-2);S.my.friction=clamp((S.my.friction||0)-5,-100,100);const m=staff('manager');if(m)addMem(m,-6,'Sold my player');}
+  wire(2,p.ln+' sold to '+b.name,money(ctx.offer)+' deal.','transfer');
+  const f=FORMS[(S.P[c.mgr]&&S.P[c.mgr].form)||'4-4-2'],depth=squadPlayers(c).filter(q=>q.pos===p.pos&&!q.loan).length;
+  if(depth<f[p.pos]+(p.pos==='GK'?1:2))inform('manager','Selection review after '+p.ln+' sale','We now have '+depth+' '+POSN[p.pos].toLowerCase()+'s. The manager and recruitment staff will review cover against the existing squad plan.',2);
+  return 'Sold for '+money(ctx.offer)+'.';
 }
 function aiTransfers(){
   const clubs=Object.values(S.C).filter(c=>!c.mine);
@@ -2179,8 +2230,10 @@ const EV={
   fx:(i,c)=>{ const p=S.PL[c.pid]; if(!p||p.club!==S.my.club) return 'He has already gone.'; if(i===0){ p.flag='list'; return 'Transfer-listed.'; } if(i===1){ if(chaCheck(0.45)){ p.mor=70; p.flag=null; return pname(p)+' is staying, and seems to mean it.'; } p.flag='list'; return 'He wouldn\'t be swayed. Transfer-listed.'; } p.flag=null; p.mor=Math.max(5,p.mor-10); const m=staff('manager'); if(m) addMem(m,-3,'Kept a disruptive player'); return 'He stays — sulking.'; }},
  dofSign:{make:c=>{ const p=S.PL[c.pid]; const d=staff('dof'); if(!p||!d) return null; const from=p.club?S.C[p.club].name:'free agency'; return {from:d.id,dept:'dof',title:'Transfer proposal: '+pname(p),body:'"I want to sign '+POSN[p.pos].toLowerCase()+' '+pname(p)+' ('+age(p)+') from '+from+'. My scouts rate him ~'+c.est+' (our weakest starter there is lower). Fee '+money(c.fee)+', wage '+money(c.wage)+'/wk. Budget left: '+money(S.my.budget.transfer-S.my.spentT)+'." If you don\'t reply within two weeks I will proceed.',choices:[{t:'Go ahead',tip:'DoF attempts the deal'},{t:'No — find something cheaper',tip:'DoF disappointed'}],def:0}; },
   fx:(i,c)=>{ const d=staff('dof'); if(i===0){ const ok=attemptSign({pid:c.pid,fee:c.fee,wage:c.wage,est:c.est}); if(d) addMem(d,2,'Chairman trusts my judgement',true); return ok?'Deal done.':'The deal collapsed in the final stages.'; } if(d) addMem(d,-4,'Chairman blocked my signing'); return 'Deal blocked.'; }},
- bid:{make:c=>{ const p=S.PL[c.pid], b=S.C[c.buyer]; if(!p||!b) return null; return {from:S.my.staff.dof,dept:'dof',title:b.name+' bid '+money(c.offer)+' for '+p.ln,body:b.name+' have bid '+money(c.offer)+' for first-teamer '+pname(p)+' (value ~'+money(valueFor(p))+'). '+(c.rec===0?'The DoF recommends accepting.':'The DoF recommends rejecting.')+' The manager wants to keep him.',choices:[{t:'Accept',tip:'Cash in; manager and fans unhappy'},{t:'Reject',tip:'Keep him; he may sulk if ambitious'}],def:c.rec}; },
-  fx:(i,c)=>{ const p=S.PL[c.pid], b=S.C[c.buyer]; if(!p||p.club!==S.my.club) return 'Moot.'; if(i===0){ if(!affordableAIBuyer(b,p,c.offer))return 'The buyer can no longer finance the deal.';transferPlayer(p,myClub(),b,c.offer); fans(-2); const m=staff('manager'); if(m) addMem(m,-6,'Sold my player'); wire(2,p.ln+' sold to '+b.name,money(c.offer)+'.','transfer'); return 'Sold for '+money(c.offer)+'.'; } if(p.pers==='Ambitious') p.mor-=15; return 'Bid rejected.'; }},
+ bid:{make:c=>{ const p=S.PL[c.pid], b=S.C[c.buyer]; if(!p||!b) return null;
+  if(c.market==='regular'){const d=staff('dof'),mg=staff('manager'),ad=marketSaleAdvice(p,c.offer);return {from:(d||mg)?.id||null,dept:d?'dof':'manager',title:b.name+' bid '+money(c.offer)+' for '+p.ln,body:b.name+' have made an offer for '+pname(p)+' ('+POSN[p.pos].toLowerCase()+', '+age(p)+'). '+(ad.starter?'He is in our starting XI. ':'')+(d?pname(d):mg?pname(mg):'Our club')+' recommends '+(c.rec===0?'accepting':'keeping the player')+'. '+(!d?'There is no Director of Football: the decision is yours. ':'')+'No answer means no sale.',choices:[{t:'Accept',tip:'Transfer fee received; player leaves'},{t:'Reject',tip:'Player stays; ambitious players may be unhappy'}],def:1,exp:Math.max(1,c.validUntil-S.t),pri:3};}
+  return {from:S.my.staff.dof,dept:'dof',title:b.name+' bid '+money(c.offer)+' for '+p.ln,body:b.name+' have bid '+money(c.offer)+' for first-teamer '+pname(p)+' (value ~'+money(valueFor(p))+'). '+(c.rec===0?'The DoF recommends accepting.':'The DoF recommends rejecting.')+' The manager wants to keep him.',choices:[{t:'Accept',tip:'Cash in; manager and fans unhappy'},{t:'Reject',tip:'Keep him; he may sulk if ambitious'}],def:c.rec}; },
+  fx:(i,c)=>{ if(c.market==='regular')return regularBidResolve(i,c); const p=S.PL[c.pid], b=S.C[c.buyer]; if(!p||p.club!==S.my.club) return 'Moot.'; if(i===0){ if(!affordableAIBuyer(b,p,c.offer))return 'The buyer can no longer finance the deal.';transferPlayer(p,myClub(),b,c.offer); fans(-2); const m=staff('manager'); if(m) addMem(m,-6,'Sold my player'); wire(2,p.ln+' sold to '+b.name,money(c.offer)+'.','transfer'); return 'Sold for '+money(c.offer)+'.'; } if(p.pers==='Ambitious') p.mor-=15; return 'Bid rejected.'; }},
  legend:{make:c=>({from:S.my.staff.manager,title:'A legend retires: '+c.n,body:c.n+' retires after '+c.apps+' appearances for the club. The supporters want to give him a proper send-off.',choices:[{t:'Testimonial match',tip:'Gate money to the player, fans love it'},{t:'Offer a coaching role',tip:'Academy and identity boost, wages'},{t:'A handshake and a watch',tip:'Cheap; fans grumble'}],def:0}),
   fx:(i,c)=>{ if(i===0){ fans(6); prestige(2); addTimeline('Testimonial for club legend '+c.n+'.'); return 'A packed, emotional night.'; } if(i===1){ S.my.mods.youthQ+=1; idnAdd('youth',5); book('Staff wages',-15000); addTimeline(c.n+' joined the academy coaching staff.'); return c.n+' will coach the youngsters.'; } fans(-4); return 'A low-key farewell. Some felt he deserved more.'; }},
  plan:{make:c=>{ const P=PLANS[c.dept].find(x=>x.k===c.k); const s=staff(c.dept); if(!P||!s) return null; return {from:s.id,dept:c.dept,title:'Proposal: '+P.n,body:'"'+P.d+'" Cost '+money(c.cost)+', '+P.wk+' weeks.'+(c.fdObj?' The Finance Director objects: "We cannot afford this right now."':'')+' Projects budget left: '+money(projLeft())+'.'+' Without a reply in two weeks the department will go ahead'+(c.fdObj?' only if you agree':'')+'.',choices:[{t:'Approve',tip:'Department starts work'},{t:'Not now',tip:'Head of department disappointed'}],def:c.fdObj?1:0}; },
@@ -4840,7 +4893,6 @@ PROMISE_OK.books=pr=>S.my.spentT<=S.my.budget.transfer;
   const _dw=demandWage; demandWage=function(p,c){ return Math.round(_dw(p,c)*(c.mine?1+Math.min(0.12,idv('ambition')/800):1)/10)*10; };
   const _ws=willingStaff; willingStaff=function(p){ if(p.job&&PHIL_ID[p.job]&&p.phil){ const f=idFit(p.job,p.phil); if(f>=30) return true; if(f<=-25&&p.skill>=12&&!(p.role==='emp')) return false; } return _ws(p); };
   const _he=hireEmp; hireEmp=function(k,spec,quiet){ const p=_he(k,spec,quiet); const align={youth:'youth',community:'community',commercial:'commerce',finance:'prudence',dof:'ambition',manager:'youth'}[k]; if(align&&idv(align)>=45&&p.skill<ORGCAP[OD(k).lvl]&&chance(0.5)){ p.skill++; } return p; };
-  const _ab=aiBidsForMine; aiBidsForMine=function(){ _ab(); };
   const _ds=deepSeasonEnd; deepSeasonEnd=function(s){ _ds(s); identitySeason(); };
   const _succ=succession; succession=function(how){ _succ(how); const o=owner(); const t=topIdentity()[0]; if(t&&(o.traits.includes('Visionary')||o.traits.includes('Reckless')||(t==='community'&&o.traits.includes('Greedy'))||(t==='prudence'&&o.traits.includes('Ambitious'))||chance(0.3))) queueEvent('newDirection',{}); };
   const _ow=orgWeekly; orgWeekly=function(){ _ow(); if(S.my.org){ identityWeekly(); tensionsWeekly(); } };

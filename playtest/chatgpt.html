@@ -10099,6 +10099,21 @@ function cwAllocate(){ const w=cw(), units=cwUnits(), act=w.streams.filter(s=>s.
       const q=(u.p.skill||8)-((u.role==='Chairman'||(u.role==='Manager'&&s.dept!=='manager'))?4:0)+(match(s)?1:0);
       r.pow+=eff; if(share>0.04){ if(q>r.q){ r.q=q; r.lead=u.id; } r.people.push(u.id); } if(u.role==='Chairman') r.chair+=share; } }
   w.load=load; return res; }
+/* Preview the existing allocator without leaving a changed load or mandate behind. */
+function cwPriorityImpact(s){
+ if(!s||s.st!=='active'||!CW[s.k]||CW[s.k].passive)return null;
+ const w=cw(),oldLoad=w.load,old=s.urgent,had=Object.prototype.hasOwnProperty.call(s,'urgent');let before,after;
+ try{before=cwAllocate();s.urgent=!old;after=cwAllocate();}finally{if(had)s.urgent=old;else delete s.urgent;w.load=oldLoad;}
+ const a=before[s.id]?.pow||0,b=after[s.id]?.pow||0;
+ const others=w.streams.filter(x=>x.id!==s.id&&x.st==='active'&&Math.abs((before[x.id]?.pow||0)-(after[x.id]?.pow||0))>0.005).map(x=>({title:x.title,from:before[x.id]?.pow||0,to:after[x.id]?.pow||0}));
+ return {from:a,to:b,others,meaningful:Math.abs(a-b)>0.005&&others.length>0};
+}
+function cwPriorityHTML(s){
+ const x=cwPriorityImpact(s);if(!x||(!x.meaningful&&!s.urgent))return '';
+ const n=v=>v.toFixed(2);
+ const affected=x.others.map(o=>esc(o.title)+' '+n(o.from)+' → '+n(o.to)).join('; ');
+ return '<div class="small dim">'+(x.meaningful?'Next-week work capacity: '+n(x.from)+' → '+n(x.to)+'. '+(affected?'Other work: '+affected+'.':''):'No competing work currently. Priority can be removed.')+' Not a guaranteed finish date.</div><button class="btn sm '+(s.urgent?'ghost':'')+'" data-a="cwTaskPriority" data-x="'+esc(s.id)+'" data-y="'+(s.urgent?'normal':'priority')+'">'+(s.urgent?'Return to normal priority':'Give this task priority')+'</button>';
+}
 function cwUnitBusy(u){ const w=cw(); return w.streams.filter(s=>s.st==='active'&&!CW[s.k].passive&&u.depts.includes(s.dept)).length; }
 /* a department starts new routine work only when someone covering it has time left */
 function cwUnitSlots(u){ const f=Math.floor(u.cap*(1-u.routine)/0.28); return u.spec?f:Math.max(1,f); }
@@ -10575,6 +10590,7 @@ Object.assign(ACT,{
   cwReq:d=>{ const r=cw().req.find(x=>x.id===d.x); if(!r||!r.opts.some(o=>o[1]===d.y)) return; cwResolve(d.x,d.y); render(); },
   cwCall:()=>{ const w=cw(); if(w.meet&&w.meet.open){ toast('A meeting is already open.'); return; } if(S.t-w.lastMeet<4){ toast('The staff met '+(S.t-w.lastMeet)+' week(s) ago. Give them time to work.'); return; } cwOpenMeeting('called'); if(!w.meet.open) toast('Nothing needs a decision — everyone went back to work.'); render(); },
   cwPri:d=>{ cw().pri[d.x]=+d.y; render(); },
+  cwTaskPriority:d=>{const s=cw().streams.find(x=>x.id===d.x);if(!s||s.st!=='active'||!CW[s.k]||CW[s.k].passive||!['normal','priority'].includes(d.y))return;const next=d.y==='priority';if(!!s.urgent===next)return;const impact=cwPriorityImpact(s);if(next&&!impact?.meaningful){toast('No competing capacity to redirect.');return;}s.urgent=next;cwLog(s,next?'Chairman prioritised this assignment over competing work.':'Chairman restored normal priority.');render();autosave();},
   cwStart:d=>{ let ctx={}; try{ ctx=d.y?JSON.parse(d.y):{}; }catch(e){ return; } if(!CW[d.x]||CW[d.x].passive) return; if(cwHas(d.x,s=>JSON.stringify(s.ctx)===JSON.stringify(ctx))){ toast('That is already being worked on.'); return; }
     const k=CW[d.x].dept; const busy=!cwCanStart(k); cwNew(d.x,ctx,'chairman'); toast(busy?'Started — but '+CW_DEPT[k]+' is already stretched, so other work will slow down.':'Started.'); closeModal(); render(); },
   cwGive:()=>cwGiveModal(),
@@ -10602,7 +10618,7 @@ function cwStreamCard(s){ const p=S.P[s.by]; const stTxt={active:'In progress',r
   else if(s.k==='search'&&s.st==='active'&&s.watch) body=`<div class="small dim">Stage: ${s.stage==='focus'?'second looks at '+(s.focus||[]).length+' players':'broad search'} · ${new Set(s.watch).size} watched${s.adapted?' · switched to grassroots terms':''}</div>`;
   const log=s.log.slice(0,s.st==='active'?2:1).map(l=>`<div class="cw-log"><span>W${l.w}</span> ${esc(l.txt)}</div>`).join('');
   return `<div class="cw-card st-${s.st}"><div class="cw-head">${p?face(p,26):'<span class="ph sm"></span>'}<div class="grow"><b>${esc(s.title)}</b><div class="small dim">${esc(CW_DEPT[s.dept]||s.dept)} · ${esc(s.who)}${s.src==='chairman'?' · your request':s.src==='meeting'?' · agreed at a meeting':''}${s.urgent?' · <b>priority</b>':''}</div></div><span class="cw-st">${stTxt}</span></div>
-  ${s.st==='active'?`<div class="cw-prog">${cwBar2(s)}<span class="small">${cwPace(s)}</span><span class="cw-ppl">${cwPeople(s)}</span></div>`:''}${log}${body}${s.st==='active'&&!CW[s.k].passive?`<button class="cw-x" data-a="cwStop" data-x="${s.id}" title="Stop">✕</button>`:''}</div>`; }
+  ${s.st==='active'?`<div class="cw-prog">${cwBar2(s)}<span class="small">${cwPace(s)}</span><span class="cw-ppl">${cwPeople(s)}</span></div>`:''}${log}${body}${s.st==='active'&&!CW[s.k].passive?cwPriorityHTML(s):''}${s.st==='active'&&!CW[s.k].passive?`<button class="cw-x" data-a="cwStop" data-x="${s.id}" title="Stop">✕</button>`:''}</div>`; }
 function cwReqHTML(id){ const w=cw(),list=id?w.req.filter(r=>r.id===id):w.req; if(!list.length) return '';
   return list.map(r=>{ const p=S.P[r.by]; return `<div class="cw-req"><div class="cw-head">${p?face(p,26):'<span class="ph sm"></span>'}<div class="grow"><b>${esc(r.title)}</b><div class="small dim">${esc(CW_DEPT[r.dept]||'Club')} · ${Math.max(0,r.exp-S.t)} wk to decide, otherwise: ${esc((r.opts.find(o=>o[1]===r.def)||[''])[0].toLowerCase())}</div></div></div><div class="small">${esc(r.body)}</div><div class="cw-acts">${r.opts.map(o=>`<button class="btn sm" data-a="cwReq" data-x="${r.id}" data-y="${o[1]}">${esc(o[0])}</button>`).join('')}</div></div>`; }).join(''); }
 function cwCommitsHTML(){ const w=cw(); const L=w.commits.filter(c=>c.st==='open'||S.t-(c.closed||S.t)<30).slice(0,6); if(!L.length) return '';
@@ -11473,7 +11489,7 @@ function tsProgress(w,inn,out){
  const c=myClub(),f=FORMS[staff('manager')?.form||'4-4-2'],ns=squadNeeds(c),p=recruitmentPolicy(),risk=financeRisk(),s=S.my.strategy,goal=ambHeadItem(),target=divLevel(c.div)+(S.my.man.manager.obj==='promotion'?4:S.my.man.manager.obj==='survive'?-2:S.my.man.manager.obj==='youth'?-1:1);
  const metric=(n,v,b)=>'<div class="ro-metric"><small>'+esc(n)+'</small><strong class="'+(b?'bad':'')+'">'+esc(v)+'</strong></div>';
  let top='<div class="ro-office"><div class="small">'+esc(s?STRATEGY_NAMES[s.k]+' · year '+Math.max(1,S.year-s.from+1)+' of 3':'Strategy pending')+' — '+esc(ambHeadName())+(goal?' · '+esc(planProgress(goal).txt):'')+'</div><div class="ro-pitch"><div class="ro-pitch-caption">SQUAD DEPTH · '+esc(staff('manager')?.form||'4-4-2')+'</div>';
- for(const pos of ['FW','MF','DF','GK']){const ps=squadPlayers(c).filter(x=>x.pos===pos).sort((a,b)=>b.ab-a.ab),n=ns.find(x=>x.pos===pos),want=f[pos]+(pos==='GK'?1:2),alt=tsAlt(n);top+='<div class="ro-unit '+(n?'needs':'covered')+'"><div class="ro-unit-label"><b>'+esc(POSN[pos])+'</b><span>'+ps.length+'/'+want+'</span></div><div class="ro-slots">'+Array.from({length:Math.max(want,ps.length)},(_,i)=>'<i class="'+(i<ps.length?'filled':'empty')+'"></i>').join('')+'</div><div class="ro-unit-note">'+esc((ps.length>=f[pos]?Math.round(ps[f[pos]-1].ab):'—')+' / '+target+' required · '+(n?deskNeedText(n):'Covered')+(alt?' · Prospect: '+pname(alt):''))+'</div></div>';}
+ for(const pos of ['FW','MF','DF','GK']){const ps=squadPlayers(c).filter(x=>x.pos===pos).sort((a,b)=>b.ab-a.ab),n=ns.find(x=>x.pos===pos),want=f[pos]+(pos==='GK'?1:2),alt=tsAlt(n);top+='<div class="ro-unit '+(n?'needs':'covered')+'"><div class="ro-unit-label"><b>'+esc(POSN[pos])+'</b><span>'+ps.length+'/'+want+'</span></div><div class="ro-slots">'+Array.from({length:Math.max(want,ps.length)},(_,i)=>'<i class="'+(i<ps.length?'filled':'empty')+'"></i>').join('')+'</div><div class="ro-unit-note">'+esc((ps.length>=f[pos]?Math.round(ps[f[pos]-1].ab):'—')+' / '+Math.round(target)+' required · '+(n?deskNeedText(n):'Covered')+(alt?' · Prospect: '+pname(alt):''))+'</div></div>';}
  top+='</div><div class="ro-grid">'+metric('Transfer funds',money(Math.max(0,S.my.budget.transfer-(S.my.spentT||0))),false)+metric('Wage budget room',money(S.my.budget.wage-playerWages(c))+'/wk',S.my.budget.wage<playerWages(c))+metric('Weekly forecast',money(risk.net),risk.net<0)+metric('Finance clears',money(p.room)+'/wk',p.room<=0)+'</div>';
  const prev=desk().previousWindow;if(prev&&S.my.hist.seasons.length)top+='<div class="ro-brief">Last window: '+prev.inn+' in, '+prev.out+' out. '+esc(prev.verdict||'No manager verdict.')+'</div>';
  const pref=desk().priority?.pos;const n=ns.find(x=>x.pos===pref)||ns[0];

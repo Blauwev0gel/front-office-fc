@@ -34,6 +34,19 @@ function run(html){
  check('no duplicate pending regular bid',()=>{eligible();force(()=>aiBidsForMine());force(()=>aiBidsForMine());assert(S.my.inbox.filter(x=>!x.done&&x.ctx?.market==='regular').length===1,'duplicate or missing offer');});
  check('window closed: no offer',()=>{eligible();S.week=10;force(()=>aiBidsForMine());assert(!regular(),'out-of-window regular offer');});
  check('consult DoF: explicit decision',()=>{const {p}=eligible();appointStaff('dof',hireCandidates('dof')[0]);S.my.auto.dof='consult';force(()=>aiBidsForMine());assert(regular()&&p.club===S.my.club,'consult bypassed');});
+
+ const surplus=()=>{const {c,p,b}=eligible(),f=FORMS[(S.P[c.mgr]&&S.P[c.mgr].form)||'4-4-2'];p.flag='list';p.ca=0;
+  const others=squadPlayers(c).filter(q=>q.id!==p.id&&q.pos===p.pos);
+  for(const q of others){q.ab=p.ab+24;q.inj=0;q.loan=null;q.form=0;q.mor=80;}
+  while(squadPlayers(c).filter(q=>q.id!==p.id&&q.pos===p.pos).length<f[p.pos]+1){const q=genPlayer(p.ab+24,p.pos,{age:24});q.ab=p.ab+24;q.inj=0;q.wage=10;addToClub(q,c);}
+  while(c.sq.length<20){const q=genPlayer(5,'DF',{age:24});q.ab=5;addToClub(q,c);}
+  assert(!marketSaleAdvice(p,valueFor(p)).protectedPlayer,'surplus fixture not surplus');return {c,p,b};
+ };
+ check('free DoF: safe surplus sale may execute exactly once',()=>{const {p,b}=surplus();appointStaff('dof',hireCandidates('dof')[0]);S.my.auto.dof='free';const cash=S.my.cash,bc=b.eco.cash;force(()=>aiBidsForMine());const m=S.my.inbox.find(x=>x.ctx?.market==='regular');assert(m&&m.done&&m.ctx.delegated&&m.chosen===0,'no delegated acceptance');assert(p.club===b.id&&S.my.cash===cash+m.ctx.offer&&b.eco.cash===bc-m.ctx.offer,'delegated settlement failed');});
+ check('no DoF: even listed surplus needs consent',()=>{const {p}=surplus();force(()=>aiBidsForMine());assert(regular()&&p.club===S.my.club,'surplus sale bypassed owner');});
+ check('free DoF: protected listed player still needs consent',()=>{const {p}=eligible();p.flag='list';p.ca=120;appointStaff('dof',hireCandidates('dof')[0]);S.my.auto.dof='free';force(()=>aiBidsForMine());assert(regular()&&p.club===S.my.club,'protected player sold');});
+ check('late manual acceptance cannot settle',()=>{const {p,b}=eligible();force(()=>aiBidsForMine());const m=regular();assert(m,'no offer');const cash=S.my.cash,bc=b.eco.cash;S.t=m.ctx.validUntil;resolveMsg(m.id,0);assert(p.club===S.my.club&&S.my.cash===cash&&b.eco.cash===bc,'expired offer sold');});
+ check('closed window acceptance cannot settle',()=>{const {p}=eligible();force(()=>aiBidsForMine());const m=regular();assert(m,'no offer');S.week=10;resolveMsg(m.id,0);assert(p.club===S.my.club,'out-of-window sale');});
  return results;
  `;
  return new Function('document','window','localStorage','Math','Date','console',js+'\n'+body)(doc,{addEventListener(){},__NM_TEST:1,NM_STRICT:1},{setItem(){},getItem(){return null},removeItem(){}},math,FixedDate,console);

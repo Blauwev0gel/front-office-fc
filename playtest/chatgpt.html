@@ -5353,7 +5353,7 @@ function movesCard(){
   const act=my.agenda.map(a=>{ const A=AGENDA[a.k]; return `<div class="mv">${icon('person',11)}<span ${a.k==='initiative'?'class="click" data-a="initiativeView" data-x="'+esc(a.id)+'"':''}>${esc(a.title||A.n)}${a.k==='initiative'?' · '+initiativePhase(a):''}</span><i class="mbar"><i style="width:${Math.round((a.tot-a.left)/a.tot*100)}%"></i></i><em data-a="dropAgenda" data-x="${a.id}">✕</em></div>`; })
    .concat((my.orders||[]).map(o=>{ const tot=Math.max(o.left,1)+0; return `<div class="mv">${icon('clip',11)}<span>${esc(ORDERS[o.k].n)}</span><em class="wk">${o.left}w</em></div>`; }));
   const opps=my.opps.map(o=>`<div class="mv opp click" data-a="opp" data-x="${o.id}">${icon('star',11,'var(--hi)')}<span>${esc(o.title)}</span>${oppFit(o)?'<b class="fit">PLAN</b>':''}<em class="wk">${o.exp-S.t}w</em></div>`);
-  return `<section class="panel mcard2"><div class="mv-btns"><button class="bigb" data-a="agendaPick">${icon('person',20)}<b>Pursue</b><span>${free} of ${slots} free</span></button><button class="bigb" data-a="commission">${icon('clip',20)}<b>Commission</b><span class="${projLeft()<0?'neg':''}">${money(Math.max(0,projLeft()))} budget left</span></button></div>${act.join('')}${opps.join('')}</section>`;
+  return `<section class="panel mcard2"><div class="mv-btns"><button class="bigb" data-a="agendaPick">${icon('person',20)}<b>Strategic agenda</b><span>${free} of ${slots} free</span></button><button class="bigb" data-a="commission">${icon('clip',20)}<b>Intervene</b><span class="${projLeft()<0?'neg':''}">${money(Math.max(0,projLeft()))} budget left</span></button></div>${act.join('')}${opps.join('')}</section>`;
 }
 function footerCard(){
   const n=S.news[0]; const th=S.my.threads.filter(t=>t.open).length;
@@ -5879,8 +5879,8 @@ let projectAvailable,projectReserved;
 const btn=(a,x,y,label,sub,value,cls='')=>`<button class="ux-stat" data-a="${a}" data-x="${x}" data-y="${y}"><span>${label}</span><b class="${cls}">${value}</b><small>${sub}</small></button>`;
 function ledger(){const c=myClub(),m=S.my,pos=leaguePos(c.id),net=projectedWeekly();const form=c.form.slice(-5).map(f=>`<i class="f${f}" style="display:inline-block;padding:0 4px;margin-right:2px;color:#17221b;font:16px var(--retro)">${f}</i>`).join('');return `<div class="ux-ledger">${btn('sub','football','table','League position','Division '+(c.div+1),pos+ord(pos))}${btn('sub','club','fin','Club cash',(net>=0?'+':'')+money(net)+'/wk estimate',money(m.cash),m.cash<0?'bad':'')}${btn('sub','power','stake','Supporters','Approval',Math.round(m.sh.fans)+'%',m.sh.fans<35?'bad':'')}${btn('sub','football','fix','Recent form','Last five matches',form||'—')}</div>`;}
 function match(){const c=myClub(),my=S.my,nm=nextMatch();if(!nm)return '<section class="ux-match"><div class="ux-match-head">FIXTURE</div><div class="ux-empty">No scheduled fixture. Review the season in the AGM.</div></section>';const home=nm.h===c.id,opp=S.C[home?nm.a:nm.h],now=nm.w===S.week,derby=c.rival===opp.id||opp.rival===c.id;const s=stakesFor(nm).filter(x=>!/watches from your box|expected, gate/.test(x.t)).slice(0,2);const team=(t,side)=>`<div class="ux-team">${badge(t,50)}<b>${esc(t.name)}</b><small>${side}</small></div>`;const g=my.boxGuest&&my.boxGuest!=='spon'&&S.P[my.boxGuest];return `<section class="ux-match"><div class="ux-match-head"><span>${nm.comp==='C'?'NORTHMARCH CUP':esc(DIVN[c.div]).toUpperCase()}${derby?' / DERBY':''}</span><span>${now?'THIS WEEK':'WEEK '+nm.w}</span></div><div class="ux-fixture">${team(home?c:opp,'Home')}<div class="ux-versus">V</div>${team(home?opp:c,'Away')}</div><div class="ux-match-note"><div><b>${home?'Home fixture':'Away fixture'}</b> · ${nm.comp==='C'?esc(DIVN[opp.div]):esc(opp.name)+' · '+leaguePos(opp.id)+ord(leaguePos(opp.id))+' in league'}</div>${s.map(x=>'<div>'+esc(x.t)+'</div>').join('')}</div><div class="mc-a"><button class="ib2" data-a="sub" data-x="football" data-y="fix">Fixtures ›</button>${home&&my.unl.box?`<button class="ib2" data-a="boxPick">${g?esc(g.ln):'Box guest'}</button>`:''}${now?`<button class="ib2 ${my.dressing?'on':''}" data-a="dressing" ${my.dressing?'disabled':''}>${my.dressing?'Speech ready':'Team talk'}</button>`:''}</div></section>`;}
-function desk(){const my=S.my,pend=pendingDecisions().slice().sort((a,b)=>a.exp-b.exp||(b.pri||0)-(a.pri||0)),latest=my.inbox.filter(m=>m.done).slice(0,3);const row=(m,dec)=>{const p=m.from&&S.P[m.from];return `<button class="ux-mail ${dec?'dec':''}" data-a="msg" data-x="${esc(m.id)}">${p?face(p,30):icon(dec?'alert':'mail',22)}<span><b>${esc(m.title)}</b><small>${p?esc(pname(p)):'Club office'} · ${dec?'Decision required':'Week '+m.w}</small></span><span class="${dec?'ux-due':'ux-arrow'}">${dec?(m.exp-S.t<=0?'DUE':m.exp-S.t+' WK'):'›'}</span></button>`;};return `<section class="ux-inbox"><h3>CHAIRMAN'S DESK <button data-a="inbox">All messages ›</button></h3>${pend.slice(0,4).map(m=>row(m,true)).join('')}${pend.length>4?`<button class="ux-mail" data-a="inbox"><span></span><b>${pend.length-4} more decisions</b><span>›</span></button>`:''}${latest.map(m=>row(m,false)).join('')||(!pend.length?'<div class="ux-empty">No messages requiring your attention.</div>':'')}</section>`;}
-function areas(){const c=myClub(),m=S.my,net=projectedWeekly();const area=(ic,x,y,name,sub)=>`<button class="ux-area" data-a="sub" data-x="${x}" data-y="${y}">${icon(ic,20)}<span><b>${name}</b><small>${sub}</small></span><span>›</span></button>`;return `<div class="ux-section-label">Club departments</div><div class="ux-areas">${area('shirt','club','staff','Organisation',staff('manager')?esc(pname(staff('manager'))):'Manager vacant')}${area('coins','club','fin','Finances',money(m.cash))}${area('house','club','fac','Grounds',m.projects.length+' construction projects')}${area('ball','football','squad','First team',c.sq.length+' players')}</div>`;}
+function desk(){return officeDeskHTML();}
+function areas(){return officeDepartmentsHTML();}
 function gazette(){const n=S.news[0];return `<button class="ux-gazette" data-a="paper" data-x="0"><div class="ux-paper-name">The Northmarch Gazette <small>WEEKLY</small></div><b>${n?esc(n.head.h):'The season begins'}</b><span>Read the latest edition ›</span></button>`;}
 vHome=function(){const c=myClub(),m=S.my,pend=pendingDecisions(),due=pend.filter(x=>x.exp<=S.t+1).length;return `<div class="ux-mast"><div><div class="ux-kicker">NORTHMARCH / CLUB OFFICE</div><h1>Chairman's office</h1></div><div class="ux-ed">${seasonLabel(S.year)}<br>WEEK ${S.week} / 46</div></div>${ledger()}${due?`<div class="ux-urgent"><div><b>${due} decision${due===1?'':'s'} due this week</b><small>Review before advancing, or staff will apply the default.</small></div><button class="btn sm" data-a="inbox">Review ›</button></div>`:''}<div class="ux-grid"><div><div class="ux-section-label">On the pitch <b>${esc(DIVN[c.div])}</b></div>${match()}${desk()}${gazette()}</div><div>${areas()}${seasonCard()}<div class="ux-section-label">Chairman's agenda</div>${movesCard()}${footerCard().replace(/<button class="fbtn paperb"[\s\S]*?<\/button>/,'')}</div></div>`;};
 const oldTop=renderTop;renderTop=function(){oldTop();const b=document.querySelector('#top .tb-l');if(b&&b.setAttribute){b.setAttribute('role','button');b.setAttribute('tabindex','0');b.setAttribute('aria-label','Open club profile');}};
@@ -8765,6 +8765,7 @@ function ibReader(m){
  let h='<div class="ibrd-bar"><button class="ibh-back" data-a="inbox">‹ Inbox</button><span class="ibrd-pos">'+(i>=0?(i+1)+' of '+ids.length:'')+'</span><button class="ibnav"'+(prev?' data-a="msg" data-x="'+esc(prev)+'"':' disabled')+' aria-label="Newer message">▲</button><button class="ibnav"'+(next?' data-a="msg" data-x="'+esc(next)+'"':' disabled')+' aria-label="Older message">▼</button></div>';
  h+='<article class="ibrd ib-k-'+k+(v.alert?' alert':'')+'"><header class="ibrd-h"><span class="ibrd-g">'+(p?face(p,44):v.mt?.opp?badge(v.mt.opp,34):icon(v.ico,24))+'</span><div class="grow"><div class="ibrd-type">'+esc(v.pending?'Reply needed · '+(v.due<=0?'today':'within '+v.due+' wk'):v.type)+'</div><div class="ibrd-from">'+esc(s.name)+'</div><div class="ibrd-role">'+esc(s.role||'')+(s.role?' · ':'')+(m.w>SEASON_WEEKS?'Season end':'Week '+m.w)+', '+esc(seasonLabel(m.y))+'</div></div>'+((cases.length||opts.length||links||m.recall)?'<button class="ib-file" data-a="ibCase" data-x="'+esc(m.id)+'">Case file ›</button>':'')+'</header><h2 class="ibrd-s">'+esc(head)+'</h2>'+(head!==orig.replace(/^Follow-up: /,'')?'<div class="ibrd-orig">Original subject: '+esc(orig)+'</div>':'');
  h+=ibBody(m,k);
+ h+=officeWorkLink(m);
  if(m.recall) h+='<div class="recall ib-rec">'+esc(m.recall)+'</div>';
  h+=!m.done&&m.choices?.length?ibDecide(m,k):ibOutcome(m);
  h+='</article>';return h;
@@ -9940,7 +9941,7 @@ function cw(){ const m=S.my; if(!m.work) m.work={}; const w=m.work;
   return w; }
 const cwOn=()=>!!(S.my&&S.my.work);
 function cwLog(s,txt){ s.log.unshift({t:S.t,w:S.week,y:S.year,txt}); if(s.log.length>14) s.log.length=14; }
-function cwNotify(dept,title,body,pri,from){ pushInbox({id:uid('m'),kind:'info',from:from||null,dept,title,body:body+'\n\nDetails: Club → Work.',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:pri||1,cwork:1}); }
+function cwNotify(dept,title,body,pri,from,link){ pushInbox({id:uid('m'),kind:'info',from:from||null,dept,title,body,t:S.t,y:S.year,w:S.week,read:false,done:true,pri:pri||1,cwork:1,cwLink:link||null}); }
 function cwSpend(k,amt,cat){ book(cat||'Organisation',-amt); const l=S.my.deptFunds; if(l&&l.year===S.year){ l.spent=l.spent||{}; l.spent[k]=(l.spent[k]||0)+amt; } }
 function cwFree(k){ return S.my.auto&&S.my.auto[k]==='free'&&!!staff(k); }
 function cwKnown(key,weeks){ const k=cw().known[key]; return k&&S.t-k.t<weeks?k:null; }
@@ -10227,8 +10228,8 @@ function cwRelTick(){ const w=cw(), m=S.my, c=myClub();
 /* ---------- escalations: decisions beyond a department's authority ---------- */
 function cwRequest(dept,k,ctx,title,body,opts,def,urgent){ const w=cw(); if(w.req.some(r=>r.k===k&&JSON.stringify(r.ctx)===JSON.stringify(ctx))) return;
   const h=cwCover(dept); const r={id:uid('rq'),dept,k,ctx,title,body,opts,def,t:S.t,exp:S.t+6,by:h.p?h.p.id:null,urgent:!!urgent}; w.req.unshift(r);
-  cwNotify(dept,'Needs your decision: '+title,body,2,h.p&&h.p.id!==S.my.owner?h.p.id:null); return r; }
-function cwResolve(id,code,auto){ const w=cw(), r=w.req.find(x=>x.id===id); if(!r) return; w.req=w.req.filter(x=>x!==r); const s=r.ctx.s?w.streams.find(x=>x.id===r.ctx.s):null; const by=S.P[r.by];
+  cwNotify(dept,'Needs your decision: '+title,body,2,h.p&&h.p.id!==S.my.owner?h.p.id:null,{request:r.id}); return r; }
+function cwResolve(id,code,auto){ const w=cw(), r=w.req.find(x=>x.id===id); if(!r) return; if(!r.opts.some(o=>o[1]===code)) return; w.req=w.req.filter(x=>x!==r); if(w.meet?.open)w.meet.agenda.forEach((it,i)=>{if(it.k==='req'&&it.rid===id)w.meet.decided[i]=code;}); const s=r.ctx.s?w.streams.find(x=>x.id===r.ctx.s):null; const by=S.P[r.by];
   const fin=(st,txt)=>{ if(s&&s.st==='ready') cwFinish(s,st,txt); else if(txt) w.brief.unshift({t:S.t,y:S.year,w:S.week,txt}); };
   let msg='';
   if(r.k==='sign'){ if(code==='yes'&&s){ const res=cwApproach(s,r.ctx.pid); msg=res.ok?pname(S.PL[r.ctx.pid])+' signs.':res.why; fin(res.ok?'done':'failed',res.ok?'Signed '+pname(S.PL[r.ctx.pid])+'.':'Approach failed: '+res.why); }
@@ -10319,9 +10320,9 @@ function cwOpenMeeting(why){ const w=cw(); const items=cwAgendaV2(); const name=
   const since=w.commits.filter(cm=>cm.closed&&cm.closed>w.lastMeet).map(cm=>cm.id).concat(w.commits.filter(cm=>cm.st==='open').map(cm=>cm.id));
   w.meet={t:S.t,name,agenda:items,since,open:true,decided:{}}; w.lastMeet=S.t;
   if(!items.length){ w.meet.open=false; w.brief.unshift({t:S.t,y:S.year,w:S.week,txt:name+': a short meeting. '+(w.commits.filter(c=>c.st==='open').length?'Commitments on track; ':'')+'nothing needed your decision.'}); return; }
-  cwNotify(null,name+': '+items.length+' matter'+(items.length>1?'s':'')+' need'+(items.length>1?'':'s')+' you',items.map(i=>'• '+i.title).join('\n')+'\nThe table stays open for four weeks; routine work carries on without you.',2); }
+  cwNotify(null,name+': '+items.length+' matter'+(items.length>1?'s':'')+' need'+(items.length>1?'':'s')+' you',items.map(i=>'• '+i.title).join('\n')+'\nThe table stays open for four weeks; routine work carries on without you.',2,null,{meeting:w.meet.t}); }
 function cwCommit(o){ const w=cw(); const cm=Object.assign({id:uid('cm'),start:S.t,st:'open',meet:w.meet?w.meet.name:'',y:S.year,w:S.week},o); w.commits.unshift(cm); if(w.commits.length>30) w.commits.length=30; return cm; }
-function cwDecideItem(i,code){ const w=cw(), m=w.meet; if(!m||!m.open||m.decided[i]) return; const it=m.agenda[i]; if(!it) return; m.decided[i]=code;
+function cwDecideItem(i,code){ const w=cw(), m=w.meet; if(!m||!m.open||m.decided[i]) return; const it=m.agenda[i]; if(!it||!it.opts.some(o=>o[1]===code)||(it.k==='req'&&!w.req.some(r=>r.id===it.rid))) return; m.decided[i]=code;
   const c=myClub();
   if(it.k==='gap'){ const pos=it.pos, alt=S.PL[it.alt];
     if(code==='buy'||code==='both'){ for(const s of w.streams) if(s.k==='search'&&s.ctx.pos===pos&&s.st==='active') s.urgent=true; if(!cwHas('search',s=>s.ctx.pos===pos)) cwNew('search',{pos,mode:cwKnown('mkt:'+pos,26)||recruitmentPolicy().room<=0?'alt':'market'},'meeting',{urgent:true}); delete w.known['pos:'+pos];
@@ -10458,8 +10459,8 @@ function cwStreamCard(s){ const p=S.P[s.by]; const stTxt={active:'In progress',r
   const log=s.log.slice(0,s.st==='active'?2:1).map(l=>`<div class="cw-log"><span>W${l.w}</span> ${esc(l.txt)}</div>`).join('');
   return `<div class="cw-card st-${s.st}"><div class="cw-head">${p?face(p,26):'<span class="ph sm"></span>'}<div class="grow"><b>${esc(s.title)}</b><div class="small dim">${esc(CW_DEPT[s.dept]||s.dept)} · ${esc(s.who)}${s.src==='chairman'?' · your request':s.src==='meeting'?' · agreed at a meeting':''}${s.urgent?' · <b>priority</b>':''}</div></div><span class="cw-st">${stTxt}</span></div>
   ${s.st==='active'?`<div class="cw-prog">${cwBar2(s)}<span class="small">${cwPace(s)}</span><span class="cw-ppl">${cwPeople(s)}</span></div>`:''}${log}${body}${s.st==='active'&&!CW[s.k].passive?`<button class="cw-x" data-a="cwStop" data-x="${s.id}" title="Stop">✕</button>`:''}</div>`; }
-function cwReqHTML(){ const w=cw(); if(!w.req.length) return '';
-  return w.req.map(r=>{ const p=S.P[r.by]; return `<div class="cw-req"><div class="cw-head">${p?face(p,26):'<span class="ph sm"></span>'}<div class="grow"><b>${esc(r.title)}</b><div class="small dim">${esc(CW_DEPT[r.dept]||'Club')} · ${Math.max(0,r.exp-S.t)} wk to decide, otherwise: ${esc((r.opts.find(o=>o[1]===r.def)||[''])[0].toLowerCase())}</div></div></div><div class="small">${esc(r.body)}</div><div class="cw-acts">${r.opts.map(o=>`<button class="btn sm" data-a="cwReq" data-x="${r.id}" data-y="${o[1]}">${esc(o[0])}</button>`).join('')}</div></div>`; }).join(''); }
+function cwReqHTML(id){ const w=cw(),list=id?w.req.filter(r=>r.id===id):w.req; if(!list.length) return '';
+  return list.map(r=>{ const p=S.P[r.by]; return `<div class="cw-req"><div class="cw-head">${p?face(p,26):'<span class="ph sm"></span>'}<div class="grow"><b>${esc(r.title)}</b><div class="small dim">${esc(CW_DEPT[r.dept]||'Club')} · ${Math.max(0,r.exp-S.t)} wk to decide, otherwise: ${esc((r.opts.find(o=>o[1]===r.def)||[''])[0].toLowerCase())}</div></div></div><div class="small">${esc(r.body)}</div><div class="cw-acts">${r.opts.map(o=>`<button class="btn sm" data-a="cwReq" data-x="${r.id}" data-y="${o[1]}">${esc(o[0])}</button>`).join('')}</div></div>`; }).join(''); }
 function cwCommitsHTML(){ const w=cw(); const L=w.commits.filter(c=>c.st==='open'||S.t-(c.closed||S.t)<30).slice(0,6); if(!L.length) return '';
   return `<div class="cw-k">Commitments</div>`+L.map(c=>{ const p=S.P[c.owner]; const pct=c.st==='open'?Math.min(100,Math.round((S.t-c.start)/Math.max(1,c.due-c.start)*100)):100;
     return `<div class="cw-cm ${c.st}"><span class="cw-cmst">${c.st==='open'?'◷':c.st==='delivered'?'✔':'✘'}</span><div class="grow"><b>${esc(c.txt)}</b><div class="small dim">${esc(p?pname(p):'The club')} · agreed week ${c.w} ${c.y}${c.st==='open'?' · due in '+Math.max(0,c.due-S.t)+' wk':' · '+esc(c.res||'')}</div>${c.st==='open'?`<i class="cw-bar thin"><i style="width:${pct}%"></i></i>`:''}</div></div>`; }).join(''); }
@@ -10528,7 +10529,7 @@ function cwTile(k){ const w=cw(), cv=cwCover(k); const act=w.streams.filter(s=>s
 function vWork(){ const w=cw(); let h='';
   const rq=cwReqHTML(); if(rq) h+=sec('NEEDS YOUR DECISION',rq,w.req.length+' open');
   h+=sec('THE PLANNING TABLE',cwMeetingHTML());
-  h+=sec('THE ORGANISATION AT WORK',`<div class="cw-tiles">${CW_DEPTS.map(cwTile).join('')}</div><div class="small dim">Bars: each person's time — dark for routine duties, light for assignments. Departments start routine work themselves; tap one to set its authority and priority.</div><button class="btn sm" data-a="cwGive">Give someone a task</button>`);
+  h+=sec('THE ORGANISATION AT WORK',`<div class="cw-tiles">${CW_DEPTS.map(cwTile).join('')}</div><div class="small dim">Bars: each person's time — dark for routine duties, light for assignments. Departments start routine work themselves; tap one to set its authority and priority.</div><button class="btn sm" data-a="cwGive">Optional: prioritise a task</button>`);
   const done=w.hist.slice(0,8); if(done.length) h+=sec('FINISHED WORK',done.map(x=>`<div class="small">· <span class="dim">${x.y}</span> ${x.st==='failed'?'<b class="bad">✘</b>':x.st==='closed'?'–':'✔'} <b>${esc(x.title)}</b> — ${esc(x.res||'')}</div>`).join(''));
   return h; }
 function cwGiveModal(){ const c=myClub(); const opts=[]; const who=k=>cwCover(k).who+(cwCanStart(k)?'':' — already stretched');
@@ -10547,6 +10548,39 @@ vClub=function(){
   return h; };
 (function(){ const _dp=departmentPageHTML; departmentPageHTML=function(k){ const h=_dp(k); if(!S.my||!S.my.work||!CW_DEPTS.includes(k)||dpTab(k)!=='overview') return h;
   const x=sec('THE DEPARTMENT AT WORK',cwDeptPanel(k)); const i=h.indexOf('<section'); return i>=0?h.slice(0,i)+x+h.slice(i):h+x; }; })();
+
+
+/* Gameplay orchestration I: projections of the existing canonical state. No new simulation loop. */
+function officeItems(){
+ const w=cw(),rows=pendingDecisions().map(m=>({kind:'msg',id:m.id,title:m.title,by:m.from,dept:m.dept,due:m.exp,pri:m.pri||0}));
+ for(const r of w.req)rows.push({kind:'cwOfficeRequest',id:r.id,title:r.title,by:r.by,dept:r.dept,due:r.exp,pri:r.urgent?4:2});
+ const m=w.meet;
+ if(m?.open){const count=m.agenda.filter((it,i)=>!m.decided[i]&&it.k!=='req').length;if(count)rows.push({kind:'cwOfficeMeeting',id:String(m.t),title:m.name+' · '+count+' matters',due:m.t+4,pri:2});}
+ return rows.sort((a,b)=>a.due-b.due||b.pri-a.pri||a.id.localeCompare(b.id));
+}
+function officeDeskHTML(){
+ const all=officeItems(),row=x=>{const p=S.P[x.by];return '<button class="ux-mail dec" data-a="'+x.kind+'" data-x="'+esc(x.id)+'">'+(p?face(p,30):icon('alert',22))+'<span><b>'+esc(x.title)+'</b><small>'+esc(p?pname(p):CW_DEPT[x.dept]||'Club office')+' · Decision required</small></span><span class="ux-due">'+(x.due<=S.t?'DUE':x.due-S.t+' WK')+'</span></button>';};
+ const latest=S.my.inbox.filter(m=>m.done&&!m.cwLink).slice(0,2);
+ return '<section class="ux-inbox"><h3>CHAIRMAN’S DESK <button data-a="inbox">All messages ›</button></h3>'+all.slice(0,4).map(row).join('')+(all.length>4?'<button class="ux-mail" data-a="officeAll"><span></span><b>'+ (all.length-4)+' more decisions</b><span>›</span></button>':'')+(!all.length?'<div class="ux-empty">No decisions due. The club carries on working.</div>':'')+latest.map(m=>'<button class="ux-mail" data-a="msg" data-x="'+esc(m.id)+'">'+icon('mail',22)+'<span><b>'+esc(m.title)+'</b><small>Week '+m.w+'</small></span><span>›</span></button>').join('')+'</section>';
+}
+function officeDepartmentsHTML(){
+ const w=cw(),keys=CW_DEPTS.slice(),active=k=>w.streams.filter(s=>s.dept===k&&s.st==='active');
+ const row=k=>{const cv=cwCover(k),a=active(k),rq=w.req.filter(r=>r.dept===k).length,last=w.streams.find(s=>s.dept===k&&['done','failed'].includes(s.st))||w.hist.find(s=>s.dept===k);const status=rq?rq+' awaiting your decision':a.length?a[0].title+(a.length>1?' +'+(a.length-1):''):last?'Last: '+last.title:cv.kind==='head'?'Routine duties':cv.who;return '<button class="ux-area" data-a="dept" data-x="'+esc(k)+'">'+(cv.p?face(cv.p,26):icon('clip',20))+'<span><b>'+esc(CW_DEPT[k])+'</b><small>'+esc(status)+'</small></span><span>›</span></button>';};
+ const order=keys.sort((a,b)=>Number(w.req.some(r=>r.dept===b))-Number(w.req.some(r=>r.dept===a))||active(b).length-active(a).length);
+ return '<div class="ux-section-label">Around the club <b>'+w.streams.filter(s=>s.st==='active').length+' active</b></div><div class="ux-areas">'+order.slice(0,3).map(row).join('')+'</div><details class="panel fold"><summary>All departments &amp; responsibilities</summary><div class="ux-areas">'+order.slice(3).map(row).join('')+'</div><button class="btn sm" data-a="sub" data-x="club" data-y="staff">Organisation &amp; appointments ›</button> <button class="btn sm" data-a="sub" data-x="club" data-y="work">Work, reports &amp; planning ›</button></details>';
+}
+function officeWorkLink(m){
+ const l=m.cwLink;if(!l)return '';
+ if(l.request){const r=cw().req.find(x=>x.id===l.request);return r?'<button class="btn" data-a="cwOfficeRequest" data-x="'+esc(r.id)+'">Review decision ›</button>':'<div class="small dim">This request is closed.</div>';}
+ if(l.meeting!=null){const q=cw().meet;return q?.open&&q.t===l.meeting?'<button class="btn" data-a="cwOfficeMeeting" data-x="'+q.t+'">Open meeting ›</button>':'<div class="small dim">This meeting is closed.</div>';}
+ return '';
+}
+Object.assign(ACT,{
+ cwOfficeRequest:d=>{const r=cw().req.find(x=>x.id===d.x);if(!r){toast('This request is closed.');return;}openModal(mhead('DECISION',CW_DEPT[r.dept]||'Club')+'<div class="mbody">'+cwReqHTML(r.id).replaceAll('data-a="cwReq"','data-a="cwOfficeResolve"')+'</div>');},
+ cwOfficeResolve:d=>{const r=cw().req.find(x=>x.id===d.x);if(!r||!r.opts.some(o=>o[1]===d.y))return;cwResolve(d.x,d.y);closeModal();render();autosave();},
+ cwOfficeMeeting:d=>{const m=cw().meet;if(!m?.open||String(m.t)!==String(d.x)){toast('This meeting is closed.');return;}closeModal();ACT.sub({x:'club',y:'work'});},
+ officeAll:()=>openModal(mhead('CHAIRMAN’S DESK','All open decisions')+'<div class="mbody">'+officeItems().map(x=>'<button class="choice" data-a="'+x.kind+'" data-x="'+esc(x.id)+'"><b>'+esc(x.title)+'</b><span>Due in '+Math.max(0,x.due-S.t)+' wk</span></button>').join('')+'</div>')
+});
 
 </script>
 </body>

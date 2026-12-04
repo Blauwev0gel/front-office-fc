@@ -66,7 +66,7 @@ All ended with stadium level 1, all other facilities level 0, no academy players
 |---|---|---|
 | 0 P0 | Leadership benchmark: identical seed/policy replay; natural expiration; four fair policies via actual handlers; record inputs, outcomes, counts, failures; five seeds/profile x three seasons then 10–20 season samples; compare delegated/active/passive/poor without hidden bonuses. | PARTIAL — 0a + 0b multi-seed baseline measured; focused acceptance gaps open |
 | 1 P0 | Independent external market + settlement: naturally eligible and negative cases with/without DoF, no reserved silence, buyer/seller ledger, player effects and replacement. | PARTIAL — regular bid trigger/settlement passed; remaining T3/T4/T5 and general AI market open |
-| 2 P0 | Academy founding and facilities: level-0 proposals, affordability, approvals, delivery, ongoing costs and measured effect. | OPEN |
+| 2 P0 | Academy founding and facilities: level-0 proposals, affordability, approvals, delivery, ongoing costs and measured effect. | PARTIAL — implemented, T1/T2 and partial T3; owner playtest pending |
 | 3 P0 | Financial/capacity integrity: founding budget, reserve, actual staffing, shared commitments, financing constraints and exactly-once. | OPEN |
 | 4 P1 | Department work and impact: scouting, training, recruitment, medical, commercial, community, meaningful meetings and delegation. | OPEN |
 | 5 P1 | AGM/strategy/initiatives: staff proposal, carry-forward, midseason review, context-driven objectives; preserve A–E migration order. | OPEN |
@@ -133,3 +133,6 @@ Next implementation scope: targeted P0 tests of independent regular bids and set
 
 ## Block 1 — regular market implementation (4 December 2026)
 [Detailed implementation and evidence](NORTHMARCH_MARKET_INTEGRITY_BLOCK1.md). Game commit 98c3db8, blob 4ffed6f1. Regular market trigger now called independently of DoF, candidate pairs based on buyer needs and affordability, existing inbox resolver/settlement reused; no DoF/consult/protected sale requires explicit choice, safe delegated surplus only, rejection default. Focused contract 17/17; five seeds x four profiles x 138 advances plus exact replays for seed 321 (3,312 advances). 42 actual regular offers, 16 without DoF, 7 completed paid sales, 11 passive expiries without sale. No errors or unexplained club cash delta. Legacy bids unchanged. Real UI, mature/long-run, general AI transfer economics, save fixtures and actual replacement delivery open. No deployment. Next targeted development: normal academy founding and level-0 facilities; maintain council gifts; squad viability P0 remains.
+
+## Block 2 — facility founding
+[Evidence and remaining gates](NORTHMARCH_FACILITY_INTEGRITY_BLOCK2.md). Commit c0660a0: 10/10 focused checks; 17/17 market regression; 3312 advances including four replays. 20 actual proposals, 18 starts, seven academy end states (one alternate route); no runtime errors or unexplained cash delta. Owner requested live human playtest, not final T4/T5 certification.

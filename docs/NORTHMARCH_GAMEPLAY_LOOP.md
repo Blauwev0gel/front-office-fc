@@ -1,7 +1,7 @@
 # NORTHMARCH — Core Gameplay Loop & Institutional Orchestration
 **Design review and implementation report | 3 December 2026**
 
-**Status:** Round I implemented on main; full gameplay consolidation not yet accepted. Baseline: 9e3e6bd. Code: 173a29d, 71f0b29. Regression suite: 02a2a71.
+**Status:** Round I implemented on main; owner review rejects presentation-only consolidation as the endpoint. Section 8 supersedes the original roadmap; subtraction-first implementation is pending. Baseline: 9e3e6bd. Code: 173a29d, 71f0b29. Regression suite: 02a2a71.
 
 ## 1. Executive finding
 
@@ -126,42 +126,70 @@ Headless JavaScript execution with mocked DOM/localStorage, using the repository
 
 Static path comparison: Home -> review request (one opening action) -> choose (one action), versus prior Home -> Club -> Work -> find/choose. Exact old click count and time-to-decision not measured. No invented before/after click telemetry, subjective satisfaction ratings or mobile screenshots.
 
-## 8. Remaining work — highest priority first
+## 8. Revised design decision — subtraction before integration (owner review)
 
-### Round II: real decision ownership and cross-engine consolidation
+**This section supersedes earlier recommendations about retaining manual actions until equivalent functionality exists.** Round I was routing repair, not a completed simplification. Do not add another screen, decision model or gameplay system before removing the maintenance loop. The following deletion decisions are now the implementation contract; exact numerical balance targets are provisional.
 
-1. Inventory every legacy ORDERS action and CW stream pair. Classify as routine, strategic, or genuinely unique. For duplicates use one executor and shared capacity. Keep specialised legacy operations until equivalence is established.
-2. Unify decision visibility in Inbox Replies, Home, action bar and meetings. Currently CW notices are still informational (done=true); Reply filter remains inbox-only. Avoid a shadow inbox decision object: adapter/filter should project canonical status. Extend links to historic notices only if unambiguous.
-3. Provide direct meeting focus without making the player navigate a long combined Work page; route to the meeting itself or open a concise meeting view, using existing handlers. Show outcome or explicit default after closing. Preserve no-decision weeks.
-4. Link completed work and commitments to concrete outcomes, with material changes in Gazette and details in department records. Suppress duplicate legacy reports only after auditing content and source ownership.
-5. Audit cash requests/forecasts, stale candidates, expired meetings and failed repairs: a rejected action must not masquerade as a completed outcome. Track actual consequences, not just actions clicked.
+### 8.1 Missed root cause: The Circle
 
-### Round III: chairman agenda and relationship incentives
+Source audit (actual embedded JS, baseline blob de2826dd): ERAS grants 3/2/2/1 conversations weekly by institutional era; cirTalks adds one for charisma >=14; cirTalksLeft and cirUseTalk reset/consume the weekly allowance. cirCard inserts a portrait grid and remaining conversation chips on Home. cirAsk spends a conversation and adds +2 memory to reveal a wish. cirChat spends a conversation, adds +3 memory, and may generate a new wish with 35% chance. cirNewWish creates hidden wishes with a fuse. cirWeekly only sometimes hints at a hidden wish; cirExpire applies ignore consequences even when the player never discovered it. This creates a rational incentive to exhaust conversations, hunt for hidden problems and accumulate goodwill. It is a structural problem, not an affordability problem. The older personAct is a separate overlapping path.
 
-- Present relevant strategic opportunities directly, without displaying every possible pursuit by default. Use existing initiativeOptions and state; highlight active goals, next milestone and blockers. Keep legacy personal options under explicit personal intervention.
-- Audit personAct eligibility at execution boundary, not only UI disabling; enforce existing cooldown and affordability where intended. Praise, criticism, gifts and dinner should have contextual effects, diminishing repetition or real cost. Do not blindly add a universal relationship penalty.
-- Drive relationships primarily from allocations, authority, fulfilled promises, public backing, conflict, shared history and character ambitions. Existing narrCase/commitment/characterProfile mechanisms are foundations; use them rather than add parallel opinions.
-- Test that a chairman who never clicks social actions can keep good relationships by honouring commitments and acting fairly, while poor management genuinely damages them.
-- Preserve player agency: can manually override priorities when warranted; intervention consumes existing attention/capacity. No new daily checklist.
+**Decision:** remove the conversation allowance, its display and the generic repeatable relationship reward. Retain characters, wishes, favours, histories, eras, founders and actual consequences. A character with a material request approaches the chairman with the request itself. A hint may foreshadow a future request, but must never be the only means of discovering a consequential choice. A hidden desire may shape autonomous behaviour; it cannot incur a penalty explicitly framed as ignoring a request that was never communicated. Persist the original wish identity and apply exactly one resolution. Old wishes are surfaced safely with a fresh reasonable response window, not silently failed.
 
-### Round IV: full gameplay validation and release gate
+### 8.2 Hard deletion and merger list (before new code)
 
-Use paired baseline/final saves, deterministic seeds and actual mobile browser sessions at 360/390/430 px, plus desktop. Instrument user actions only in test harness; do not introduce production telemetry without approval.
+| Remove from player-facing gameplay | Destination / retained depth |
+|---|---|
+| Weekly Circle conversation count and chips | Delete; no replacement points, energy or weekly social currency |
+| Ask what is on their mind / Spend an evening together as repeatable upkeep | Delete cirAsk/cirChat reward and manual wish-discovery paths; contextual character-initiated requests use existing WISH and resolver |
+| Permanent Your People grid on Home | Remove as an action panel; people and relationships remain discoverable in existing organisation, dynasty and power pages |
+| Generic Praise / Dinner / Gift as repeatable opinion boosts | Remove generic farming paths; retain specific contextual backing, gifts or family support only when a real situation justifies it; no hidden generic action menu |
+| Pursue / Strategic agenda action catalogue as weekly activity | Remove from Home; active strategic commitments and relevant opportunities use the existing agenda/initiative state; start only through a meaningful goal/context |
+| Commission / Intervene as separate general action catalogue | Remove from Home and generic menus; normal orders become autonomous department work under priorities |
+| Give someone a task / Optional: prioritise a task | Delete manual task picker and equivalent per-department start buttons; a standing departmental priority is the only ordinary operational lever |
+| Parallel legacy order and CW task initiation for equivalent work | One authoritative executor for new work; adopt CW where it supports the purpose; finish already-running legacy orders once, then retire the entry point |
+| Club → Work as weekly action destination | Retain as read-only execution, results and commitment ledger; meeting decisions accessible from Home; no duplicate task menu |
+| Repeated decision copies across inbox, meeting, Home | One identity and resolver; projections may show the same status, never require a second response |
+| Routine information mixed with urgent attention | Routine reports in department records or weekly recap; important changes surface once, with a direct choice if required |
 
-Scenarios:
-- first four weeks from actual grassroots founding;
-- full season of modest club, passive/delegating and interventionist strategies;
-- mature institution with staffed departments;
-- cash distress and reserve warning;
-- promotion/relegation with changed priorities;
-- institutional conflict, rejected proposal, expired request;
-- long initiative with checkpoint and outcome;
-- family event and succession with inherited commitments.
+Exceptions: contract renewal, dismissal, appointments, capital allocations, votes, succession and specific favours/leverage remain meaningful actions in their existing context. Do not delete mechanics necessary for ownership or private life. Favour use should relate to a concrete objective, not a new farming loop. Existing commitments and in-flight work finish/migrate; do not erase history or duplicate effects. Missing parity is not a reason to preserve an entire general-purpose action menu: uniquely useful work becomes a staff capability or a contextual exception with one owner.
 
-Measure mandatory decisions/week, screens and clicks to find/resolve them, stale links, duplicate requests, routine approvals, optional intervention success, visible outcomes, save compatibility, decision latency and week-to-week diversity. Suggested goals (hypotheses): zero hidden live CW decisions, no duplicated execution, no requirement to visit each department weekly, material decisions available within two actions from Home, no compulsory social upkeep. Compare with baseline; do not optimize click count at cost of meaningful choices. Human playtest decides whether it actually feels like a game.
+### 8.3 Actual player verbs and budgets
+
+Normal week: **Play/Continue + 0–3 meaningful decisions from Home; no mandatory visits to another screen.** Preview, match and recap are a single existing time-progression flow, not three management chores. Optional exploration does not count as compulsory work. The player can read more, change a standing priority, hire, invest or pursue an offered strategic objective when they choose. Primary chairman verbs: decide (including delegate/decline), set direction (including mandate/priority), invest/appoint, undertake a major commitment. Continue is the core temporal verb. Do not introduce new synonyms as independent systems.
+
+The 0–3 target counts all actionable sources, not only inbox events: Circle wishes, CW requests, meeting matters, governance, initiative checkpoints, and normal decisions. No hiding an essential deadline to meet a quota. Crisis/AGM/major transition can exceed it with explicit rationale. Aim for at least 90% of non-crisis, non-AGM weeks within 0–3 in validation; this is a proposed acceptance threshold, not measured performance. Count individual meeting matters, not just the meeting card. Routine and social upkeep target exactly zero. The desk must be able to resolve the whole normal-week set without a required department visit.
+
+Major discretionary chairman initiatives: initial design target 2–4 launches per 46-week season, typically 1–2 simultaneous major commitments, with actual opportunity costs and milestones. Not a replenishing token budget or artificial annual allowance. Balance through relevance, cooldowns, commitment duration and existing agenda capacity; do not constrain emergency governance, health or family needs by the strategic target. Personal promises occupy real time, not arbitrary mandatory clicks.
+
+### 8.4 Research must change a design choice
+
+Treat the earlier source survey as exploratory, not proof of player experience. Its useful consequences must be falsifiable:
+- FM delegation: eliminate the generic manual department-order entry points; authority and standing priorities replace task lists.
+- CK character schemes and stories: remove weekly social farming; actors initiate concrete requests with memory and consequences.
+- Old World attention economy: preserve scarcity in major commitments, not a weekly conversation counter.
+- Football Chairman pacing: normal weeks require only time progression and a small number of consequential decisions; avoid forcing users into a workflow for every role.
+- John Company office authority: a department owns operational execution, and board consent is reserved for real reserved matters.
+- Hometown FC/Gazette: consequences return via the football week and public story, not a separate dashboard of every engine.
+
+These are design decisions informed by the earlier survey, not claimed mechanics measured in hands-on benchmark sessions. A later research pass should compare actual week-to-week flows and interaction counts in reference titles where access permits; no additional layers merely because another game has them.
+
+### 8.5 Replacement roadmap (order is mandatory)
+
+**A — Remove maintenance (first playable block).** Delete the Circle weekly conversation mechanic and Home grid, cirAsk/cirChat routes and generic social farming entry points. Surface real wishes through the current decision route; use canonical wish identity, visible deadline, same effects and default. Preserve founders, memories, favour balances and succession. Validate visible requests, no hidden-ignore penalty, no replay, old saves and a no-social-click career. Audit overlapping wishes such as staff course versus development programme, family recruitment versus ordinary recruitment gates; route to authoritative executor or remove duplicate. Do not add a new relationship engine.
+
+**B — Delete manual work menus.** Remove Commission/Intervene and Give someone a task entry points. Map ORDERS to autonomous work/standing priorities with concrete mappings: scouting -> recruitment search/followup, opposition analysis -> first-team routine, individual development -> training programme, cash review -> finance forecast/wage review, commercial pitch -> prospect pipeline, inspection -> operations, local trials -> academy/recruitment. Specialised functions with no CW counterpart remain autonomous or contextual, never a universal picker. One capacity/finance gate for equivalent work. Finish existing orders safely. Work becomes a ledger. Reuse existing department priority, authority and mandate controls; no parallel settings.
+
+**C — Major commitments only.** Remove the standalone pursuit catalogue. Offer context-driven initiatives via existing situations, opportunities and planning. Keep ongoing goals visible with meaningful milestones and outcomes; no weekly re-selection. Drop low-value generic pursuits or absorb their outcomes into existing autonomous relationships and operations. Preserve meaningful manual strategic intervention, not passive autoplay.
+
+**D — Simplify information delivery after subtraction.** Keep the useful Round I canonical links and request synchronisation; eliminate redundant panels, messages and routes. officeItems may remain a small read-only projection, not an additional engine or an additional player-facing verb. Use actual direct decision routes, meeting focus, closed outcomes and department reporting. Reply filter and action bar must agree about live obligations. Do not add new surfaces.
+
+**E — Acceptance validation.** Paired baseline/final careers: actual grassroots opening, modest full season, mature staffed club, financial crisis, promotion/relegation, conflict, major initiative and succession. Test mobile 360/390/430 px and desktop; measure total decision count across all sources, action paths, mandatory screens, hidden penalties, social farming, duplicate actions, outcome visibility and seasonal initiative starts. Record p50/p90 and exceptions, not just averages. Require zero generic conversation/task starts, zero compulsory maintenance visits, no duplicated effects, existing saves and strategic agency. Test whether a chairman who never farms relationships can prosper through fair decisions and commitments. Test different philosophies and an active versus delegating chairman. Human playtesting remains a release gate; passing unit tests alone is not sufficient.
+
+No new simulation features until A–C have removed the offending player-facing actions. The player must feel the reduction, not merely find the same work faster.
 
 ## 9. Release and honest limitations
 
 Implemented first-pass integration commits are on main: [173a29d](https://github.com/Blauwev0gel/front-office-fc/commit/173a29daf9730e48a2ba0604e838dfd2461ca71b), [71f0b29](https://github.com/Blauwev0gel/front-office-fc/commit/71f0b29ea095f4d9f65a4c8f1a81794fa7bcd19c), [02a2a71](https://github.com/Blauwev0gel/front-office-fc/commit/02a2a71433d0953a436ff0627285c716ce7c8d33). [Existing playable route](https://blauwev0gel.github.io/front-office-fc/chatgpt/?v=02a2a71). Deployment not independently verified.
 
-The larger assignment is not complete: relationship balance and legacy order/initiative consolidation remain open; no actual mobile browser/human playtest, no new full-season scenarios or measured click telemetry. The first block is intentionally a narrow architectural integration, not a claim of a solved gameplay loop. Continue from this state, do not rebuild the engine or add more disconnected features.
+The larger assignment is not complete: the weekly Circle conversation budget, generic personal actions, manual order menus and pursuit catalogue are still present in code. Section 8 mandates their removal or merger before more presentation work; no actual mobile browser/human playtest, no new full-season scenarios or measured click telemetry. The first block is intentionally a narrow architectural integration, not a claim of a solved gameplay loop. Continue from this state, do not rebuild the engine or add more disconnected features.

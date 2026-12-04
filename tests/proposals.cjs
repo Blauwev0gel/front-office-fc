@@ -9,7 +9,7 @@ const doc={addEventListener(){},getElementById(){return null},querySelector(){re
 const body=`
 openModal=()=>{};closeModal=()=>{};render=()=>{};showPaper=()=>{};autosave=()=>{};toast=()=>{};
 const out=[];const ok=(n,c,i)=>out.push({n,pass:!!c,info:c?undefined:i});
-Math.random=(()=>{let x=777;return()=>((x=(x*16807)%2147483647)/2147483647);})();
+Date.now=()=>4242;Math.random=(()=>{let x=777;return()=>((x=(x*16807)%2147483647)/2147483647);})();
 startWizard();wizardAct({x:'quick'});
 let m=S.my, c=myClub();
 const week=()=>{ m=S.my; if(m.pending.includes('agm')){const b=agmBudgetSuggestion();finishAGM({t:b.t,w:b.w,obj:'survive',div:0});} for(const x of m.inbox) if(x.kind==='dec'&&!x.done) resolveMsg(x.id,x.def); advance(); };

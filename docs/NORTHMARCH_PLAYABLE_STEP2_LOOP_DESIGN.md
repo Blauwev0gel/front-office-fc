@@ -1,6 +1,6 @@
 # NORTHMARCH — Step 2: the game loop on the existing game
 
-Brief: [Playable Game Brief](NORTHMARCH_PLAYABLE_GAME_BRIEF.md), step 2. Built on: [Step 1 playtest](NORTHMARCH_PLAYABLE_STEP1_PLAYTEST.md). Status: **design for owner approval; no code yet.**
+Brief: [Playable Game Brief](NORTHMARCH_PLAYABLE_GAME_BRIEF.md), step 2. Built on: [Step 1 playtest](NORTHMARCH_PLAYABLE_STEP1_PLAYTEST.md). Status: **approved by the owner (1 OK, 2 yes, 3 yes, 4 "Academy", 5 yes). PR 1 built; see §11.**
 
 ## 1. The idea in one paragraph
 The season plan already *is* the game's ambition system. Each plan item has a goal, an owner, a progress measure, AGM accountability, and quiet influence on the engines: `planHas('pathway')` already biases selection, academy places and recruitment. What it lacks is the thread from **"I want this"** to **"this is what stands in the way, and this is what I can do about it"**, and back from **"this happened"** to **"this is what it did for my goal"**. We add that thread. No new engine: one player-facing layer over existing state. Its centrepiece is a **path** for every ambition, derived live from the club's state. Every step of the path links to the route that already exists.
@@ -105,3 +105,11 @@ Existing tests stay green after every PR; new tests cover path derivation (state
 3. **Life ambition**: keep it as a separate personal *legacy* above the ambitions (proposed), or fold it into the ambitions entirely?
 4. **Naming**: "Academy building" for the facility. Is that acceptable, or do you prefer another name?
 5. **Scope of PR 1**: all plan goals get a path at once (proposed), or start with pathway, promotion, ground and town and add the rest in PR 2?
+
+## 11. Build log
+**PR 1 (path model, Home, naming): built.**
+- `ambSteps(it)` derives the path for every `PLAN_GOALS` item from live state; `ambitionsCard()` puts *What you're building* at the top of Home; `showAmbition(id)` shows the full path. Moves are existing actions only (`deptLvl`, `hire`, `build`, `planning`, `inject`, `askLoan`, `cwStart`, `order:fasttrack`, `dept`, `sub`).
+- Founding question: the plan the game fills in for a new club (or an old save) is marked provisional, and Home asks *What do you want this club to become?* until the chairman chooses. The planner opens in a *found* mode; confirming opens the chosen path.
+- Naming (owner answer 4): the facility is called **Academy**; "we have no academy" now reads "we have no academy building yet", and the monthly youth letter says players can only come in once there is a building. The department is also still called Academy; the path keeps them apart as *Academy department* and *Academy*. If that is still confusing in play, the owner decides on a different label.
+- Life ambition shown as *Your legacy* above the ambitions (light touch; PR 5 does the rest).
+- Played in the browser (390×844), one career: see the matrix row *Season plan / AGM → Ambitions*.

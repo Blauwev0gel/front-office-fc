@@ -11434,7 +11434,7 @@ function strategyReviewPage(){const s=strategyEnsure(),A=S.my.agm,a=s.annual.at(
   }
   ACT.clAdvanced=()=>{readClassic();W.clAdvanced=true;W.step=1;showWizard();};
   ACT.clFound=()=>{if(!W)return;readClassic();W.strategy='sustainable';W.amb='tophalf';W.step=4;wizardAct({x:'found'});if(S?.my&&!W){S.opt.quick=true;autosave();closeModal();render();}};
-  ACT.clWatch=()=>original.advance();
+  ACT.clWatch=()=>{S.opt.quick=false;return original.advance();};
   postAdvance=function(){if(S.my.gameOver||S.my.pending.includes('agm'))return original.post();};
   ACT.clFast=()=>{
     if(!S?.my)return;

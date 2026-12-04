@@ -15,6 +15,7 @@ function run(html,{seed=321,weeks=46,profile='passive'}={}){
  openModal=()=>{};closeModal=()=>{};render=()=>{};showPaper=()=>{};autosave=()=>{};toast=()=>{};
  const profile=CFG.profile, decisions=[], snapshots=[], results=[], seen=new Set();
  let ticks=0, failure=null, startSeed=null, startState=null, lastPlanYear=null;
+ const expiredLegacy=new Set();
  const record=(kind,data)=>decisions.push({t:S.t,y:S.year,w:S.week,kind,...data});
  const count={}; const bump=k=>count[k]=(count[k]||0)+1;
  // Observers only: never create offers or change outcomes.
@@ -58,6 +59,7 @@ function run(html,{seed=321,weeks=46,profile='passive'}={}){
   for(const r of cw().req.slice()){if(!cw().req.some(x=>x.id===r.id))continue;
    const code=choice(r);if(!r.opts.some(o=>o[1]===code))continue;
    // Reserved proposals are explicit decisions, never delegated en masse.
+   if(profile==='delegated'&&['amateur','acad','minutes'].includes(r.k)&&r.def===code)continue;
    const result=cwResolve(r.id,code);record('proposal',{id:r.id,k:r.k,code,rec:r.rec,result:result??null,closed:!cw().req.some(x=>x.id===r.id)});
   }
   const m=cw().meet;if(!m?.open)return;
@@ -67,6 +69,20 @@ function run(html,{seed=321,weeks=46,profile='passive'}={}){
    if(profile==='poor')code=it.k==='invest'?'build':it.k==='gap'?'buy':code;
    if(!has(code))continue;cwDecideItem(i,code);record('meeting',{id:m.t,index:i,k:it.k,code,executed:m.decided[i]===code});
   }
+ }
+ function proactive(){
+  if(profile!=='active')return;
+  if(S.week===18&&financeRisk().net<0&&S.my.plan&&!S.my.plan.items.some(i=>i.k==='books'&&i.st==='open')){
+   revisePlan({head:'tophalf',extra:['books','partners']});record('revisePlan',{reason:'Negative published forecast'});
+  }
+  if(S.week%8!==2)return;
+  const dept=financeRisk().net<0?'finance':S.week%16===2?'commercial':'dof';
+  if(!cwCanStart(dept))return;
+  const options=cwAsks(dept),o=options[0];if(!o)return;
+  const before=new Set(cw().streams.map(s=>s.id));
+  ACT.cwStart({x:o[0],y:JSON.stringify(o[1])});
+  const created=cw().streams.find(s=>!before.has(s.id));
+  record('targetedOrder',{dept,order:o[0],label:o[2],created:created?.id??null});
  }
  function legacy(){if(profile==='passive')return;
   // Incomplete legacy policy: explicit decisions only for known, visible crisis/bid choices;
@@ -81,10 +97,10 @@ function run(html,{seed=321,weeks=46,profile='passive'}={}){
  if(profile!=='passive'){setup();if(!S.my.pending.includes('agm')){const head=profile==='poor'?'promotion':'tophalf',extra=profile==='active'?['books','partners']:['books'];setPlan({head,extra});lastPlanYear=S.year;record('plan',{head,extra});}}
  for(let i=0;i<CFG.weeks&&!S.my.gameOver;i++){try{
    if(S.my.pending.includes('agm'))annual();
-   hireVacant();proposals();legacy();
+   hireVacant();proposals();legacy();proactive();
    for(const x of S.my.inbox)if(x.kind==='dec'&&!seen.has(x.id)){seen.add(x.id);bump('legacyDecision:'+x.tpl);}
    const before=S.t;advance();if(S.t!==before+1)throw Error('Advance did not move exactly one week');ticks++;
-   const m=S.my,c=myClub();if(!Number.isFinite(m.cash)||!Number.isFinite(m.wealth))throw Error('Non-finite finance');
+   const m=S.my,c=myClub();for(const x of m.inbox){if(x.kind==='dec'&&x.done&&x.auto&&!expiredLegacy.has(x.id)){expiredLegacy.add(x.id);bump('naturalLegacyExpiry:'+x.tpl);}}if(!Number.isFinite(m.cash)||!Number.isFinite(m.wealth))throw Error('Non-finite finance');
    results.push({t:S.t,cash:m.cash,division:c.div+1,rank:leaguePos(c.id),risk:financeRisk().level,squad:squadPlayers(c).length,fac:{...c.fac},activeProjects:m.projects.length});
    if(S.week===1)snapshots.push(snap());
   }catch(e){failure={t:S.t,message:String(e.stack||e)};break;}}

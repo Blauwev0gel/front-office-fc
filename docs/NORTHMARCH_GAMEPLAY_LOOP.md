@@ -350,4 +350,6 @@ Owner direction after review III: keep the complex systems, operate them through
 
 **Tests:** `tests/proposals.cjs` (37 checks): format, recommendation first, delegation once, Free hand vs Ask me first, no duplicate proposals, commitment honoured in selection, money gates and reserve, no replay, terms waiting and resolving once, surplus never delegated, pulse/asks/scope/Home rows, meeting delegation, expiry to default, save/load, forty weeks without input across several departments. `tests/work.cjs` 52/52, `tests/gameplay-loop.cjs` 12/12 (harness newline bug fixed), circle, ux13, narrative, narrative-scenarios, town-council, traditions and headless pass; ux12 keeps its one pre-existing failure (also on main).
 
+**Mandates and defaults (follow-up):** without a head the manager covers recruitment/academy/medical under his own authority; unanswered low-risk proposals follow the staff's advice; money, structure beyond volunteers and irreversible choices keep the cautious default. See docs/NORTHMARCH_SILENT_SYSTEMS.md.
+
 **Not done in this round:** removal of the Circle weekly conversation budget, the pursuit catalogue and Commission/Intervene (§8.10 blocks A and C); weekly policy-linked recap lines (§8.5); the integrated AGM proposal (§8.6); empirical density measurement (§8.8); human playtest.

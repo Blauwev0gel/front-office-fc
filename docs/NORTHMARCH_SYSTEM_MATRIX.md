@@ -1,0 +1,84 @@
+# NORTHMARCH — System matrix
+Evidence snapshot: 4 December 2026 | PR #61 merge f2b2e489 | playtest/chatgpt.html blob 5dc793f0
+Governing documents: [Constitution](NORTHMARCH_GAME_CONSTITUTION.md) · [Validation](NORTHMARCH_VALIDATION.md) · [Gameplay loop](NORTHMARCH_GAMEPLAY_LOOP.md) · [Silent systems audit](NORTHMARCH_SILENT_SYSTEMS.md).
+
+## Reading the matrix
+
+A living system is more than a function. For each row distinguish source implementation, autonomous activation, interaction, execution/consequences, visible feedback, cross-system continuity and validation. A = observed activation in the cited audit; S = silent in that specific scenario; P = partial or constrained by a prerequisite; U = unverified; M = intentionally player-initiated. None of these is a universal rating of correctness. A zero execution count does not prove a missing proposal, and a function call does not prove successful execution. Verify conditionally eligible scenarios, not forced activity.
+
+## Baseline evidence
+
+Independent review of PR #61 on main: proposal suite 44/44, three quick-start runs of 138 advance calls each (seeds 321, 4242, 999), mocked DOM, no runtime exceptions reported by harness. Same source baseline; no human/browser/live hash verification. Harness resolves legacy inbox decisions immediately to default (not actual expiration), AGM takes suggested budgets with no plan; CW requests expire naturally. Not a rigorous paired leadership comparison; random sources are not yet certified deterministic.
+
+| Metric | 321 | 4242 | 999 |
+|---|---:|---:|---:|
+| Weeks advanced | 138 | 138 | 138 |
+| End division index (0=highest) | 7 | 6 | 7 |
+| Cash (£) | 40111 | 29948 | 13555 |
+| Average squad size | 19.8 | 20.9 | 19.0 |
+| Departments established (incl. manager) | 8 | 8 | 8 |
+| cwApproach calls (not completed signings) | 6 | 7 | 9 |
+| cwYouthFound calls | 10 | 9 | 13 |
+| CW requests created | 37 | 34 | 34 |
+| CW resolutions called | 36 | 31 | 32 |
+| Meetings opened (incl. empty reviews) | 10 | 9 | 10 |
+| aiTransfers calls | 24 | 24 | 24 |
+| aiBidsForMine calls | 0 | 0 | 0 |
+| startProject / recruitKid / takeLoan / boardVote / initiativeStart calls | 0 each | 0 each | 0 each |
+
+All three ended with stadium 1, other facility levels 0, no academy players, no active projects or agenda. Prior PR reports broader five/ten seed runs; those are not independently reproduced here. Other suites reported by PR (work 52/52, gameplay-loop, circle, ux13, narrative, narrative-scenarios, town-council, traditions, headless); ux12 one pre-existing failure. Treat as reported, not independently rerun in this audit.
+
+## Football and world
+
+| System | Existing source / trigger | Activation | Player interaction and effect | Feedback / integration gap | Next evidence / priority |
+|---|---|---|---|---|---|
+| Matches, leagues, cups | advance, playLeagueRound, playCupRound, seasonEnd | A: season progression | Appoint, set direction, develop squad; results and division change | Match/Gazette; long-run competitive balance not certified | P1 paired 10–20 seasons, promotions/relegations, AI sustainability |
+| Player progression/contracts | develop, weeklyPlayers, pickXI | A/P: weekly engine and CW development | Staff, facilities, contracts, development commitments | Measure actual selection/ability/retention, not just training | P1 outcomes and differentiated leadership |
+| AI club recruitment/economy | aiTransfers, affordableAIBuyer, worldWeekly | A: transfer tick 24/run | Indirect via market competition | AI transfers not all integrated with persistent finances; audit actual cash/squad deltas | P0 market integrity scenarios |
+| Incoming bids on our players | aiBidsForMine, dofWork, EV.bid, transferPlayer | S: 0 calls in 414 weeks | Accept/refuse or delegate under existing sale authority | Original caller guarded by staff('dof'); also inspect effective wrappers, candidate pairing and affordability | P0 independent world trigger, actual eligible offers incl. no DoF; exactly-once settlement |
+| Player agents, requests, loans | EV.transferRequest, loanWindow, player morale/contracts | P/U | Negotiation, retention, youth loans | Verify who initiates and whether player agency exists; no forced events | P1 market scenarios |
+| Foreign leagues/Europe | Existing world/Europe architecture, actual current effective handlers to inventory | U | Sporting progression and world competition | No new audit evidence; avoid claiming completeness | P2 source trace + mature club tests |
+
+## Institution and club development
+
+| System | Existing source / trigger | Activation | Player interaction and effect | Feedback / integration gap | Next evidence / priority |
+|---|---|---|---|---|---|
+| Recruitment | cwPlan, cwAssess, cwApproach, search/followup | A: approaches 6/7/9 | Mandate, reports, targeted scout, proposals, sign | Count successful signings, fees/wages and selection effect; no fake success | P0 maintain PR #61 fallback; P1 evaluate fit and ROI |
+| First Team | cwPlan develop, minutes proposal, pickXI, cwCommitTick | P: proposal tests pass; real delivery unmeasured | Manager objectives, youth game-time, staff performance | Form boost is not guaranteed minutes; commitment may fail, report reasons | P1 actual fulfilled/missed promises |
+| Youth scouting | cwPlan local, cwYouthFound, cwAmateurJoin | A: discoveries 10/9/13 | Local links, academy/amateur decisions | Lost opportunities should feed academy founding case | P0 bridge discovery to feasible academy proposal |
+| Academy establishment/development | cwAcademyOpen, cwUpgradeCase, recruitKid, acadDevelop, promoteYouth | S/P: no facility or academy players; existing youth trigger active | Found academy, staff/coaches, development, promotion | Circular eligibility risk: upgrade case requires existing players; no level-0 founding case | P0 separate founding from expansion; viable youth pathway |
+| Facilities/maintenance | cwPlan facility, cwFacilityDone, cwUpgradeCase, startProject, applyPlanning, projectsTick | S/P: no projects or restoreCondition calls; actual alternative repairs unmeasured | Inspect, maintain, invest, planning/governance | Inspections target existing facilities; meeting cost gate; prove results and running costs | P0 state-driven level-0 and expansion proposals, project delivery and ROI |
+| Finance | financeRisk, forecast/wages/surplus, cwWeekly | P: proposals and forecast routes, density/actual effect unmeasured | Budget, trade-offs, forecasts, allocation | Reserve, affordability, stale proposals, actual cash effects | P0 correctness; P1 funding integration |
+| Commercial | commercialWeekly, cwpTick terms, CWP_RESOLVE | A: end deals 3/4/3 | Terms, pipeline, renewal, targeted prospects | Renewal behavior and actual revenue attributable to choices not independently measured | P1 real renewals, negotiation outcomes |
+| Medical | medrev, prevent, specialist | P: tests, department establishment | Investment, prevention, targeted review | Actual injury risk and cost comparison needed | P1 controlled benefit/affordability |
+| Community | cwPlan schools/junior/volunteers, commday | P: requests observed | Partnerships, events, local ties | Verify ties drive youth, attendance and political consequences | P1 real follow-through |
+| Organisation and staffing | setDeptLevel, hireEmp, cwShortTick, establish | A: 8 departments, 7 level increases/run | Appoint, delegate, expand or defer | Volunteer vs professional capability; passive growth must not equal leadership success | P0 staffing constraints; P1 differentiated trajectory |
+| Work / meetings | cwOpenMeeting, cwAgendaV2, cwDecideItem, cwCommitTick | A: 9–10 opens/run; contents/outcomes unmeasured | Joint proposals, conflict, targeted orders, call meetings | Preserve substantive gameplay; bulk delegation/default actual outcome; no empty compulsory agenda | P1 trace genuine proposals, outcomes and proactive access |
+
+## Ownership, strategy and people
+
+| System | Existing source / trigger | Activation | Player interaction and effect | Feedback / integration gap | Next evidence / priority |
+|---|---|---|---|---|---|
+| Season plan / AGM | showAGM, showPlanner, finishAGM, setPlan, revisePlan | P/S: AGM budget route ran, plan setters zero | Staff-led plan / carry-forward / amend; mid-season changes | Staff proposal not integrated; passive test bypasses UI plan step | P1 light AGM, actual plan execution |
+| Initiatives / growth projects | initiativeStart, initiativeTick, startAgenda, growthProposal | S/M: no starts in passive test | Player-initiated and actor-proposed goals, milestones | Some owner goals intentionally manual; missing institutional proposals not acceptable | P1 contextual route, existing capacity, actual progress |
+| Loans | OPP.loan, takeLoan, weeklyFinance | S execution; opportunity generation unmeasured | Explicit consent, cost/debt service | Not all clubs need debt; forecast funding gap and realistic credit eligibility | P1 qualified finance cases; no automatic loans |
+| Investors/shares | OPP.investor, investorOffer, issueShares, openVote | S execution; OPP path exists, generation unmeasured | Negotiation, equity, control, consent | Not all investors enter via investorOffer; count actual external approaches and decisions | P1 credible investor case, no dilution without consent |
+| Governance | boardVote, needsBoard, openVote, agmConfidence | S in grassroots test | Consent, coalitions, reserved matters, control | A sole owner with small projects may not need a vote; test divided ownership and large decisions | P1 real votes, reject/approve/control loss |
+| Circle & character interests | cirWeekly, WISH, cirAsk/cirChat, personAct | P: departmentWish 0–1; other wishes unmeasured | Contextual conversations, wishes, favours, leverage | Weekly budget/reward farming and hidden ignore remain; preserve proactive agency | P1 remove compulsory upkeep, test actor agendas and consequences |
+| Dynasty and succession | familyWeekly, dynastyMembers, succession, heir | U: source known, long-term behavior unmeasured here | Family, education, inheritance, succession | Verify family careers, births/deaths, control and long-term save integrity | P1 multi-generation scenarios |
+| Local politics and traditions | politicsWeekly, town projects, traditions | U/P: existing routes, no independent current suite | Council, supporters, traditions and identity | Real world decisions feed club development; don't force every system every season | P2 scenario-specific |
+| Personal business/wealth | addBusiness, OPP.business, wealth | M: deliberately player-initiated purchase; external offers possible | Private investment and consequences | Keep private and club money separate | P2 invariants |
+
+## Experience and technical foundation
+
+| System | Existing source | Status | Acceptance gap |
+|---|---|---|---|
+| Proposal model | cwRequest, cwPropose, cwResolve, cwDelegate, CWP_RESOLVE, cwpLowRisk | A/P: 44 checks pass | Advice reflects actual character/mandate, revalidate, distinguish choice from outcome; no artificial spam |
+| Home / inbox / department routes | officeItems, officeDepartmentsHTML, cwPulse, cwReqHTML, ibReader | P | Real mobile navigation, substantive meetings, canonical identity and no stale links |
+| Weekly recap / Gazette | makeNewspaper, showPaper, S.wire | P | Causal metadata + visible feedback; missed coverage diagnosed; private detail stays private |
+| Save/migration | migrate, autosave, existing serialization | U/P | Existing fixture tests reported; active legacy orders/wishes and multi-generation saves require explicit regression evidence |
+| Difficulty and leadership | financial/sporting systems combined | U | Paired passive, well-led delegated, active, poor strategies, no hidden click bonus; sustained outcomes differ |
+
+## Update protocol
+
+Update only affected rows in each implementation PR; include source commit/blob, exact scenario/seed, actual observed trigger/decision/execution/result/feedback and test evidence. Add missing engines found in source rather than duplicate them. Treat unverified rows as open; do not promote a row to complete on code presence alone. Track status for proposal generation and execution separately. Retain historical evidence and explain changed assumptions. Priority order P0 external bids + facility/academy activation and integrity, P1 finance/governance/strategy/character agency and feedback, P2 conditional breadth/long-run audit; validation accompanies every block. This is a working inventory, not a claim that every wrapper or system has been exhaustively audited.

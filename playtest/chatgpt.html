@@ -4486,7 +4486,7 @@ function reckonPlan(season){
     if(kept) prestige(it.head?6:3);
     res.push({it,kept});
   }
-  my.planResult={y:season.y,res:res.map(r=>{ const o=S.P[r.it.ownerId]||ownerOf(r.it); return {id:r.it.id,k:r.it.k,kept:r.kept,owner:o?pname(o):'nobody',block:ambBlockSnapshot(r.it)}; })};
+  my.planResult={y:season.y,res:res.map(r=>{ const o=S.P[r.it.ownerId]||ownerOf(r.it); return {id:r.it.id,k:r.it.k,kept:r.kept,owner:o?pname(o):'nobody',block:r.it.ambBlock||null}; })};
   closeThread('plan'+P.y,res.map(r=>PLAN_GOALS[r.it.k].n+': '+(r.kept==null?'continues':r.kept?'delivered':'missed')).join(' · '));
   addTimeline('Season plan: '+res.map(r=>PLAN_GOALS[r.it.k].n+(r.kept==null?' (continues)':r.kept?' ✔':' ✘')).join(', ')+'.');
 }
@@ -5734,6 +5734,8 @@ seasonEnd=function seasonEnd(){
   const scorers=squadPlayers(c).sort((a,b)=>b.sGls-a.sGls);
   const cupR=S.cup.winner===c.id?'Winners':(()=>{ let r=0; S.cup.log.forEach((lg,i)=>{ if(lg&&lg.some(m=>m.h===c.id||m.a===c.id)) r=i; }); return CUP_ROUNDS[r]; })();
   const season={y,div,pos,pts:tab.pts,w:tab.w,d:tab.d,l:tab.l,gf:tab.gf,ga:tab.ga,cup:cupR,top:scorers[0]?scorers[0].fn+' '+scorers[0].ln+' ('+scorers[0].sGls+')':'-',mgr:staff('manager')?staff('manager').fn+' '+staff('manager').ln:'-',chair:owner().fn+' '+owner().ln,att:Math.round(avg(my.attHist||[0])),profit:Math.round(sum(Object.values(my.fin)))};
+  // Snapshot the ambition path while the old league table is still intact.
+  ambTrackBlocks();
   // promotions
   const moves=[];
   for(let d=0;d<S.L.length;d++){ const t=sortedTable(d); if(d>0) for(const id of t.slice(0,3)) moves.push([id,d-1]); if(d<S.L.length-1) for(const id of t.slice(-3)) moves.push([id,d+1]);

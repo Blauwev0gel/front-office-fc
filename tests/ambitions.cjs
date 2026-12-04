@@ -190,6 +190,21 @@ check('PR5: real AGM fixture retains headline when older caller supplies obj wit
 check('PR5: visual report uses a recorded ambition, never a separate target metric',()=>{
  const html=ibBriefing({reportData:{type:'manager',pos:8,target:4,headline:'pathway',progress:'1/3 graduates',form:[],injured:0},body:'Report',lines:[]});
  assert(/Season plan: Give the academy a pathway/.test(html)&&/1\/3 graduates/.test(html)&&!/>Target</.test(html),'report shows independent target');});
+
+check('Strategy: migration preserves annual plan and legacy; direction is relative',()=>{
+ const it=item('pathway');S.my.growthDirection='academy';delete S.my.strategy;S.my.amb={k:'mayor',y:S.year,by:S.my.owner};migrate();const s=S.my.strategy;
+ assert(s.k==='academy'&&!s.auto&&s.to===s.from+2&&s.targets.every(t=>t.goal>t.base),'bad term or targets');assert(ambHeadItem().id===it.id&&S.my.amb.k==='mayor','migration altered goals');assert(S.my.man.manager.obj==='youth','annual direction drift');});
+check('Strategy: ordinary annual revision does not reset the strategy',()=>{
+ item('pathway');S.my.strategy=strategyNew('academy');strategySync();const s=S.my.strategy;revisePlan({head:'tophalf',extra:[]});assert(S.my.strategy===s&&S.my.growthDirection==='academy'&&S.my.man.manager.obj==='tophalf','annual revision reset strategy');});
+check('Strategy: early change needs actual vote, survives JSON reload and is applied once',()=>{
+ item('pathway');S.my.strategy=strategyNew('academy');strategySync();strategyPropose('replace','sustainable');const v=S.my.strategy.pending;
+ assert(S.my.growthDirection==='academy','proposal executed without vote');S=JSON.parse(JSON.stringify(S));migrate();assert(strategyMotionValid(v.ctx),'motion lost on reload');
+ S.my.shares={[S.my.owner]:100};assert(execVote(v)&&S.my.strategy.k==='sustainable','vote failed');assert(!execVote(v)&&S.my.strategy.history.length===1,'replay applied twice');});
+check('Strategy: third AGM review and explicit renewal archive the old term',()=>{
+ item('pathway');S.my.strategy=strategyNew('academy');strategySync();const s=S.my.strategy;S.year=s.to+1;S.my.agm={step:2,season:{y:s.to},choices:{},draft:null};S.my.pending=['agm'];s.annual.push({y:s.to,values:strategyValues(s),blockers:[]});assert(strategyDue(),'missing review');
+ ACT.strategyReviewChoose({x:'academy',y:'renew'});S=JSON.parse(JSON.stringify(S));migrate();assert(S.my.agm.strategyChoice.mode==='renew','review lost');
+ const b=agmBudgetSuggestion();finishAGM({t:b.t,w:b.w,div:0,plan:{head:'pathway',extra:[]}});assert(S.my.strategy.from===S.year&&S.my.strategy.history.length===1&&!S.my.agm,'renewal failed');});
+
 return out;`;
 const r=new Function('document','window','localStorage','Math','Date',js+'\n'+body)(doc,{addEventListener(){},scrollTo(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}},math,FixedDate);
 for(const c of r)console.log((c.ok?'PASS ':'FAIL ')+c.n+(c.ok?'':' — '+c.e));

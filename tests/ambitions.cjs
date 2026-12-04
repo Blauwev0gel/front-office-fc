@@ -13,7 +13,7 @@ const doc={addEventListener(){},getElementById(){return null},querySelector(s){r
 const math=Object.create(Math);math.random=()=>0;
 class FixedDate extends Date{static now(){return 321;}}
 const body=String.raw`
-let MODAL='';openModal=h=>{MODAL=h;};closeModal=()=>{MODAL='';};render=()=>{};showPaper=()=>{};autosave=()=>{};let TOAST='';toast=t=>{TOAST=t;};
+let MODAL='';const MEL=document.querySelector('#modal');openModal=h=>{MODAL=h;MEL.className='open';};closeModal=()=>{MODAL='';MEL.className='';};render=()=>{};showPaper=()=>{};autosave=()=>{};let TOAST='';toast=t=>{TOAST=t;};
 startWizard();wizardAct({x:'quick'});const base=JSON.stringify(S),out=[];
 const check=(n,f)=>{S=JSON.parse(base);MODAL='';TOAST='';UI._ambRank=null;try{f();out.push({n,ok:true});}catch(e){out.push({n,ok:false,e:String(e.stack||e).split('\n').slice(0,2).join(' ')});}};
 const assert=(v,m)=>{if(!v)throw Error(m);};
@@ -70,7 +70,24 @@ check('the AGM plan is not provisional',()=>{ setPlan({head:'tophalf',extra:[]})
 check('naming: the facility is the Academy; without one the youth report says what is missing',()=>{
  assert(FAC.academy.n==='Academy','facility name'); myClub().fac.academy=0; const t=deskLetter(staff('manager')||owner(),'youth',{count:0,played:0});
  assert(/academy building/.test(t),'youth letter still says only "no academy players": '+t); });
+check('PR2: a direct move from the path comes back to the path with the changed step marked',()=>{
+ const it=item('pathway'); S.my.org.d.youth.lvl=0; S.my.staff.youth=null; showAmbition(it.id);
+ ACT.ambDo({x:it.id,y:JSON.stringify(ambMv('Establish','deptLvl','youth',1))});
+ assert(OD('youth').lvl===1,'not executed'); assert(/The path/.test(MODAL)&&/class="amb-chg/.test(MODAL)&&/Academy department<\/b>: Volunteers/.test(MODAL),'no return/highlight'); });
+check('PR2: a move that opens its own screen returns to the path when that screen closes',()=>{
+ const it=item('pathway'); S.my.org.d.youth.lvl=1; S.my.staff.youth=null;
+ ACT.ambDo({x:it.id,y:JSON.stringify(ambMv('Appoint','hire','youth'))}); assert(/HIRE: HEAD OF ACADEMY/.test(MODAL)&&UI.ambRet&&UI.ambRet.id===it.id,'hire screen / return not armed');
+ assert(!ambReturn(),'returned while the hire screen is open');
+ const cand=hireCandidates('youth').find(id=>willingStaff(S.P[id])); assert(cand,'no willing candidate'); ACT.hireDo({x:cand,y:'youth'}); if(MODAL&&!/The path/.test(MODAL)) closeModal();
+ assert(ambReturn()||/The path/.test(MODAL),'did not return'); assert(staff('youth'),'not appointed'); assert(/Head of Academy<\/b>: /.test(MODAL),'change not marked'); });
+check('PR2: navigation moves do not drag the chairman back',()=>{ const it=item('pathway'); ACT.ambDo({x:it.id,y:JSON.stringify(ambMv('Squad','sub','football','squad'))}); assert(!UI.ambRet&&UI.tab==='football','navigation armed a return'); });
+check('PR2: more moves per ambition are existing actions; dead ends offer the fix',()=>{
+ for(const k of Object.keys(PLAN_GOALS)){ if(!PLAN_GOALS[k].av()) continue; const it=item(k); for(const sc of ambMoreMoves(it)) for(const r of sc.rows){ assert(r.t&&Array.isArray(r.mv),k+': malformed row '+JSON.stringify(r)); for(const m of r.mv) assert(typeof ACT[m.a]==='function',k+': '+m.a+' is not an action'); } }
+ const pw=ambMoreMoves(item('pathway')).flatMap(x=>x.rows); assert(pw.some(r=>r.t===ORDERS.trials.n),'trials not offered for the pathway');
+ S.my.org.d.community.lvl=0; const tw=ambMoreMoves(item('town')).flatMap(x=>x.rows).find(r=>r.t===ORDERS.openday.n); assert(tw&&tw.mv.some(m=>m.a==='deptLvl'&&m.x==='community'),'open day dead end has no fix'); });
+check('PR2: Intervene marks what serves an ambition and fixes "nobody to do it"',()=>{
+ item('town'); S.my.staff.commercial=null; showCommission(); assert(/FOR: WIN THE TOWN OVER/.test(MODAL),'no ambition tag'); assert(/data-a="(hire|deptLvl)" data-x="commercial"/.test(MODAL),'no fix for missing Commercial head'); });
 return out;`;
-const r=new Function('document','window','localStorage','Math','Date',js+'\n'+body)(doc,{addEventListener(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}},math,FixedDate);
+const r=new Function('document','window','localStorage','Math','Date',js+'\n'+body)(doc,{addEventListener(){},scrollTo(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}},math,FixedDate);
 for(const c of r)console.log((c.ok?'PASS ':'FAIL ')+c.n+(c.ok?'':' — '+c.e));
 console.log(r.filter(c=>c.ok).length+'/'+r.length+' checks passed');if(r.some(c=>!c.ok))process.exitCode=1;

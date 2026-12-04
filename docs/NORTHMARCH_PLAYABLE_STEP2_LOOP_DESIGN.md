@@ -1,6 +1,6 @@
 # NORTHMARCH — Step 2: the game loop on the existing game
 
-Brief: [Playable Game Brief](NORTHMARCH_PLAYABLE_GAME_BRIEF.md), step 2. Built on: [Step 1 playtest](NORTHMARCH_PLAYABLE_STEP1_PLAYTEST.md). Status: **approved by the owner (1 OK, 2 yes, 3 yes, 4 "Academy", 5 yes). PR 1 built; see §11.**
+Brief: [Playable Game Brief](NORTHMARCH_PLAYABLE_GAME_BRIEF.md), step 2. Built on: [Step 1 playtest](NORTHMARCH_PLAYABLE_STEP1_PLAYTEST.md). Status: **approved by the owner (1 OK, 2 yes, 3 yes, 4 "Academy", 5 yes). PR 1 and PR 2 built; see §11.**
 
 ## 1. The idea in one paragraph
 The season plan already *is* the game's ambition system. Each plan item has a goal, an owner, a progress measure, AGM accountability, and quiet influence on the engines: `planHas('pathway')` already biases selection, academy places and recruitment. What it lacks is the thread from **"I want this"** to **"this is what stands in the way, and this is what I can do about it"**, and back from **"this happened"** to **"this is what it did for my goal"**. We add that thread. No new engine: one player-facing layer over existing state. Its centrepiece is a **path** for every ambition, derived live from the club's state. Every step of the path links to the route that already exists.
@@ -113,3 +113,10 @@ Existing tests stay green after every PR; new tests cover path derivation (state
 - Naming (owner answer 4): the facility is called **Academy**; "we have no academy" now reads "we have no academy building yet", and the monthly youth letter says players can only come in once there is a building. The department is also still called Academy; the path keeps them apart as *Academy department* and *Academy*. If that is still confusing in play, the owner decides on a different label.
 - Life ambition shown as *Your legacy* above the ambitions (light touch; PR 5 does the rest).
 - Played in the browser (390×844), one career: see the matrix row *Season plan / AGM → Ambitions*.
+
+**PR 2 (moves): built.**
+- Every move, on Home or in the path, goes through `ACT.ambDo`, which calls the existing action. A move that finishes at once (establish, ask a department, apply for planning, commission an order) reopens the path; a move that opens its own screen (appoint, build, invest, borrow, an opportunity, an initiative) reopens the path when that screen closes. Changed steps are outlined and listed at the top ("✓ Head of Academy: Julie Burns"). Navigation moves (squad, department page) do not drag the chairman back.
+- The path ends with *More moves for this ambition*: fitting opportunities (`OPP_FIT`), department orders (`ORDERS`, with the reason it helps), initiatives (`initiativeOptions`, matched by scope/department) and personal pursuits (`AGENDA`). A move nobody can carry out shows the fix (Establish / Appoint) instead of "Nobody to do it".
+- The catalogues remain as *Other moves* (Strategic agenda, Intervene) and tag items that serve an open ambition: "FOR: WIN THE TOWN OVER". Intervene departments with nobody in charge offer Establish/Appoint.
+- Not in PR 2: department projects (`PLANS`) still reach the chairman only as head proposals; PR 3 tags those with their ambition.
+- Known: founding question still appears on Home after founding, not as the last founding screen (owner approved the latter; open).

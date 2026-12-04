@@ -810,6 +810,7 @@ body.nm-md-open #app{visibility:hidden}
 .amb-st{display:inline-block;width:14px;text-align:center;font-weight:700}.amb-st.st-done{color:var(--good)}.amb-st.st-now,.amb-st.st-goal{color:var(--hi)}.amb-st.st-block{color:var(--bad)}.amb-st.st-work{color:var(--warn)}.amb-st.st-wait{color:var(--dim)}
 .amb-path{border:1px solid var(--line)}.amb-step{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;padding:8px;border-bottom:1px solid var(--line)}.amb-step:last-child{border-bottom:0}.amb-step.nx{background:var(--panel2)}.amb-step .amb-mv{margin-left:0}.amb-step .mbar{margin-left:6px}
 .amb-leg{font-size:13px;color:var(--dim);margin-bottom:4px;padding-bottom:6px;border-bottom:1px solid var(--line)}.amb-leg b{color:var(--txt)}.amb-q{font-size:20px;margin:4px 0;color:var(--hi)}.amb-ask .choice{width:100%;box-sizing:border-box;margin-left:0;margin-right:0}
+.amb-step.chg{outline:2px solid var(--good);outline-offset:-2px}.amb-chg{border:1px solid var(--good);background:#12301c;padding:6px 8px;margin:8px 0}.amb-sec{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);margin:10px 0 4px}
 </style>
 </head>
 <body>
@@ -10981,8 +10982,8 @@ function ambSteps(it){ const k=it.k, c=myClub(), my=S.my; let s=[];
   return s; }
 function ambNext(steps){ return steps.find(x=>!x.goal&&x.st!=='done'&&x.st!=='wait')||steps.find(x=>!x.goal&&x.st!=='done')||steps[steps.length-1]; }
 const AMB_ICON={done:'✓',work:'…',now:'▸',block:'✕',wait:'·',goal:'★'};
-function ambMvHtml(m,inModal,it){ const cls='btn sm'+(m.a==='build'&&m.l==='See the sums'||m.a==='sub'||m.a==='dept'?' ghost':'');
-  return inModal?`<button class="${cls}" data-a="ambDo" data-x="${esc(it.id)}" data-y="${esc(JSON.stringify(m))}">${esc(m.l)} ›</button>`:`<button class="${cls}" data-a="${esc(m.a)}" data-x="${esc(m.x)}" data-y="${esc(m.y)}">${esc(m.l)} ›</button>`; }
+function ambMvHtml(m,inModal,it){ const cls='btn sm'+(m.l==='See the sums'||m.a==='sub'||m.a==='dept'?' ghost':'');
+  return `<button class="${cls}" data-a="ambDo" data-x="${esc(it.id)}" data-y="${esc(JSON.stringify(m))}">${esc(m.l)} ›</button>`; }
 function ambBar(p){ return `<i class="mbar"><i style="width:${Math.round(clamp(p,0,1)*100)}%" class="${p>=0.66?'g':p<0.33?'r':''}"></i></i>`; }
 function ambLegacy(){ const a=S.my.amb&&AMBS[S.my.amb.k]; return a?`<div class="amb-leg" title="${esc(a.d)}">${icon('star',11)} Your legacy: <b>${esc(a.n)}</b> <span class="dim">${esc(a.d)}</span></div>`:''; }
 function ambitionsCard(){ const my=S.my, P=my.plan, its=P?P.items.filter(i=>i.st==='open'):[];
@@ -10998,15 +10999,70 @@ function ambitionsCard(){ const my=S.my, P=my.plan, its=P?P.items.filter(i=>i.st
       (nx.goal?`<div class="amb-next small"><span class="amb-st st-goal">★</span> Path complete (${done}/${tot}). Now it is up to the club: ${esc(AMB_TARGET[it.k]||'')}.</div>`:
       `<div class="amb-next small"><span class="amb-st st-${nx.st}">${AMB_ICON[nx.st]}</span> <span class="dim">Next (${done}/${tot}):</span> <b>${esc(nx.t)}</b> — ${esc(nx.why)}${alt?` <span class="dim">Meanwhile:</span> <b>${esc(alt.t)}</b>.`:''}</div>${mv?`<div class="amb-mv">${mv}</div>`:''}`)+`</div>`; }).join('');
   return `<div class="ux-section-label">What you're building <span class="lnk" data-a="planner">change ›</span></div><section class="panel amb-box">${ambLegacy()}${rows}</section>`; }
-function showAmbition(id){ const it=planItems().find(i=>i.id===id); if(!it) return; const G=PLAN_GOALS[it.k], st=ambSteps(it), g=st[st.length-1], o=ownerOf(it), nx=ambNext(st);
-  const steps=st.map(x=>`<div class="amb-step st-${x.st} ${x===nx?'nx':''}"><span class="amb-st st-${x.st}">${AMB_ICON[x.st]}</span><div><b>${esc(x.t)}</b>${x.goal?' '+ambBar(x.pct):''}<div class="small ${x.st==='done'?'dim':''}">${esc(x.why)}</div>${(x.st==='now'||x.st==='block')&&x.mv&&x.mv.length?`<div class="amb-mv">${x.mv.map(m=>ambMvHtml(m,true,it)).join(' ')}</div>`:''}</div></div>`).join('');
-  openModal(mhead((it.head?'★ ':'')+esc(G.n),esc(G.d))+`<div class="mbody"><div class="small">${o?face(o,20)+' Owned by <b>'+esc(pname(o))+'</b>, '+esc(ROLEN[it.owner]||DD(it.owner).head)+'.':'Owner: nobody yet ('+esc(DD(it.owner).head)+').'} Goal: ${esc(AMB_TARGET[it.k]||'')} — now ${esc(g.why)}.</div><h4>The path</h4><div class="amb-path">${steps}</div><p class="dim small">The path reads the club as it is today. When something changes it, such as a grant, a resignation or a sale, the path changes with it.</p></div><div class="mfoot"><button class="btn ghost" data-a="close">Close</button><button class="btn ghost" data-a="planner">Change the plan</button></div>`); }
-const AMB_STAY=new Set(['deptLvl','cwStart','planning','order']);
+function showAmbition(id,snap){ const it=planItems().find(i=>i.id===id); if(!it) return; UI.ambRet=null; const G=PLAN_GOALS[it.k], st=ambSteps(it), g=st[st.length-1], o=ownerOf(it), nx=ambNext(st);
+  const seen=snap?new Set(snap):null, chg=seen?st.filter(x=>!seen.has(x.t+'|'+x.st)):[];
+  const steps=st.map(x=>`<div class="amb-step st-${x.st} ${x===nx?'nx':''} ${chg.includes(x)?'chg':''}"><span class="amb-st st-${x.st}">${AMB_ICON[x.st]}</span><div><b>${esc(x.t)}</b>${x.goal?' '+ambBar(x.pct):''}<div class="small ${x.st==='done'?'dim':''}">${esc(x.why)}</div>${(x.st==='now'||x.st==='block')&&x.mv&&x.mv.length?`<div class="amb-mv">${x.mv.map(m=>ambMvHtml(m,true,it)).join(' ')}</div>`:''}</div></div>`).join('');
+  openModal(mhead((it.head?'★ ':'')+esc(G.n),esc(G.d))+`<div class="mbody"><div class="small">${o?face(o,20)+' Owned by <b>'+esc(pname(o))+'</b>, '+esc(ROLEN[it.owner]||DD(it.owner).head)+'.':'Owner: nobody yet ('+esc(DD(it.owner).head)+').'} Goal: ${esc(AMB_TARGET[it.k]||'')} — now ${esc(g.why)}.</div>${chg.length?`<div class="amb-chg small">${chg.map(x=>`<div><span class="amb-st st-${x.st}">${AMB_ICON[x.st]}</span> <b>${esc(x.t)}</b>: ${esc(x.why)}</div>`).join('')}</div>`:''}<h4>The path</h4><div class="amb-path">${steps}</div>${ambMoreHtml(it)}<p class="dim small">The path reads the club as it is today. When something changes it, such as a grant, a resignation or a sale, the path changes with it. Everything else the club and you can do is under <span class="lnk" data-a="agendaPick">Strategic agenda</span> and <span class="lnk" data-a="commission">Intervene</span>.</p></div><div class="mfoot"><button class="btn ghost" data-a="close">Close</button><button class="btn ghost" data-a="planner">Change the plan</button></div>`); }
+/* ---- PR 2: one way of acting. Every move starts from an ambition and comes back to it. ---- */
+const AMB_LEAGUE=['title','promotion','tophalf','survive'];
+const AMB_DEPTS={title:['manager','dof','medical'],promotion:['manager','dof','medical'],tophalf:['manager','dof','medical'],survive:['manager','dof','medical'],cup:['manager','medical'],pathway:['youth'],crowds:['commercial','community'],ground:['ops'],books:['finance'],partners:['commercial'],town:['community']};
+const AMB_ORDERS={trials:['pathway'],campaign:['crowds','town'],pitch:['partners','books'],openday:['town','crowds'],review:['books'],refurb:['ground','crowds'],dossier:AMB_LEAGUE.concat('cup'),medscreen:AMB_LEAGUE.concat('cup'),region:AMB_LEAGUE};
+const AMB_ORDER_WHY={trials:'more children try out for the academy',campaign:'crowds and membership grow',pitch:'the best sponsor lead gets everything',openday:'families and supporters come closer',review:'Finance looks for waste',refurb:'the worst facility is put right',dossier:'a small edge in the next match',medscreen:'fewer injuries',region:'scouts find players for the squad'};
+const AMB_AGENDA={sponsor:['partners','books'],council:['ground'],community:['town','crowds'],investor:['ground','promotion','title','books'],headhunt:AMB_LEAGUE};
+const AMB_SCOPE={pathway:['pathway'],results:AMB_LEAGUE.concat('cup'),recruitment:AMB_LEAGUE,availability:AMB_LEAGUE.concat('cup'),supporters:['town','crowds']};
+function ambOpenGoals(list){ return planItems().filter(i=>i.st==='open'&&list.includes(i.k)); }
+function ambInitFits(o,k){ return (AMB_SCOPE[o.scope]||AMB_SCOPE[o.kind]||[]).includes(k)||(!!o.dept&&(AMB_DEPTS[k]||[]).includes(o.dept)); }
+function ambOrderMoves(k){ const out=[];
+  for(const [ok,goals] of Object.entries(AMB_ORDERS)){ if(!goals.includes(k)) continue; const O=ORDERS[ok]; if(!O||O.tgt) continue; const d=O.dept, why=canOrder(d,ok), cost=O.cost();
+    const row={t:O.n,tag:(cost?money(cost):'free')+' · '+O.wk+' wk',d:'Helps because '+AMB_ORDER_WHY[ok]+'. '+DD(d).n+' does it.',mv:[]};
+    if(why&&!staff(d)&&!(d==='dof'&&emps('dof','Scout').length)){ const od=OD(d); row.off='Nobody to do it yet.'; row.mv=[od&&od.lvl<1?ambMv('Establish '+DEPTS[d].n,'deptLvl',d,1):ambMv('Appoint a '+(ROLEN[d]||DD(d).head),'hire',d)]; }
+    else if(why) row.off=why;
+    else row.mv=O.opts?O.opts.map(r=>ambMv(REGN[r],'order',ok,r)):[ambMv('Commission','order',ok)];
+    out.push(row); }
+  return out; }
+function ambMoreMoves(it){ const k=it.k, m=S.my, sec=[];
+  const opps=(m.opps||[]).filter(o=>(OPP_FIT[o.k]||[]).includes(k)).map(o=>({t:o.title,tag:Math.max(0,o.exp-S.t)+' wk left',d:'An opportunity that fits this ambition.',mv:[ambMv('Look at it','opp',o.id)]}));
+  if(opps.length) sec.push({h:'Opportunities now',rows:opps});
+  const ord=ambOrderMoves(k); if(ord.length) sec.push({h:'Ask a department (Intervene)',rows:ord});
+  const free=agendaSlots()-m.agenda.length;
+  let ini=[]; try{ ini=initiativeOptions().filter(o=>ambInitFits(o,k)); }catch(e){}
+  const per=Object.entries(AMB_AGENDA).filter(([ak,g])=>g.includes(k)&&legacyPursuitEligible(ak,null));
+  const rows=ini.map(o=>({t:o.title,tag:'initiative',d:o.why,mv:free>0?[ambMv('Take it on','initiativeSelect',o.key)]:[],off:free>0?'':'Your time is full: '+agendaSlots()+' pursuits running.'}))
+    .concat(per.map(([ak])=>AGENDA[ak]&&({t:AGENDA[ak].n,tag:AGENDA[ak].wk+' wk of your time',d:AGENDA[ak].d,mv:free>0?[ambMv('Do it yourself','agendaGo',ak)]:[],off:free>0?'':'Your time is full: '+agendaSlots()+' pursuits running.'})).filter(Boolean));
+  if(rows.length) sec.push({h:'Your own time (Strategic agenda)',rows});
+  return sec; }
+function ambMoreHtml(it){ const sec=ambMoreMoves(it); if(!sec.length) return '';
+  return '<h4>More moves for this ambition</h4>'+sec.map(x=>`<div class="amb-sec">${esc(x.h)}</div><div class="amb-path">${x.rows.map(r=>`<div class="amb-step"><span class="amb-st st-${r.off?'block':'now'}">${r.off?'✕':'▸'}</span><div><b>${esc(r.t)}</b> <span class="ctag">${esc(r.tag)}</span><div class="small">${esc(r.d)}</div>${r.off?`<div class="small warn">${esc(r.off)}</div>`:''}${r.mv.length?`<div class="amb-mv">${r.mv.map(m=>ambMvHtml(m,true,it)).join(' ')}</div>`:''}</div></div>`).join('')}</div>`).join(''); }
+function ambModalOpen(){ const m=$('#modal'); return !!m&&String(m.className).includes('open'); }
+const AMB_NAV=new Set(['sub','dept']);
 Object.assign(ACT,{
  ambView:d=>showAmbition(d.x),
- ambDo:d=>{ let m; try{ m=JSON.parse(d.y); }catch(e){ return; } const f=ACT[m.a]; if(!f) return; closeModal(); f({a:m.a,x:m.x,y:m.y}); if(AMB_STAY.has(m.a)&&!$('#modal').className.includes('open')) showAmbition(d.x); },
+ ambDo:d=>{ let m; try{ m=JSON.parse(d.y); }catch(e){ return; } const f=ACT[m.a]; if(!f) return; const it=planItems().find(i=>i.id===d.x);
+   const snap=it?ambSteps(it).map(x=>x.t+'|'+x.st):null; closeModal(); UI.ambRet=null;
+   f({a:m.a,x:m.x,y:m.y});
+   if(AMB_NAV.has(m.a)||!it) return;
+   if(ambModalOpen()) UI.ambRet={id:it.id,snap,t:S.t}; else showAmbition(it.id,snap); },
  ambPick:d=>{ UI.pl={mode:'found',head:d.x,extra:[]}; showPlanner('found'); }
 });
+/* a move that opened its own screen (appoint, build, borrow, an opportunity) returns to the path when that screen closes */
+function ambReturn(){ const r=UI.ambRet; if(!r) return false; if(r.t!==S.t){ UI.ambRet=null; return false; } if(ambModalOpen()) return false; UI.ambRet=null; if(!planItems().some(i=>i.id===r.id&&i.st==='open')) return false; showAmbition(r.id,r.snap); return true; }
+document.addEventListener('click',()=>{ if(UI.ambRet) setTimeout(ambReturn,0); });
+/* the generic catalogues stay ("Other moves") but say which ambition an item serves */
+function ambFitTag(goals){ return goals.length?` <span class="tag t-heir">FOR: ${esc(goals.map(i=>PLAN_GOALS[i.k].n).join(', ').toUpperCase())}</span>`:''; }
+function ambFilterModal(fn,filter){ const om=openModal; openModal=function(h,c){ try{ h=filter(h); }catch(e){ console.error(e); } return om(h,c); }; try{ return fn(); } finally{ openModal=om; } }
+(function(){
+  const _sc=showCommission; showCommission=function(){ return ambFilterModal(()=>_sc(),h=>{
+    for(const [ok,O] of Object.entries(ORDERS)){ if(O.tgt) continue; const g=ambOpenGoals(AMB_ORDERS[ok]||[]); if(g.length) h=h.split('<b>'+esc(O.n)+'</b>').join('<b>'+esc(O.n)+'</b>'+ambFitTag(g)); }
+    for(const d of Object.keys(DEPTS)){ if(staff(d)||!Object.values(ORDERS).some(O=>O.dept===d&&!O.tgt)||d==='dof'&&emps('dof','Scout').length) continue; const od=OD(d), key='<h4>'+esc(DD(d).n)+' <span class="dim small">';
+      const fix=od&&od.lvl<1?`<button class="btn xs" data-a="deptLvl" data-x="${d}" data-y="1">Establish ${esc(DEPTS[d].n)} ›</button>`:`<button class="btn xs" data-a="hire" data-x="${d}">Appoint a ${esc(ROLEN[d]||DD(d).head)} ›</button>`;
+      const i=h.indexOf(key); if(i<0) continue; const j=h.indexOf('</h4>',i)+5; h=h.slice(0,j)+`<div class="small warn">Nobody runs this yet. ${fix}</div>`+h.slice(j); }
+    return h; }); };
+  const _ap=agendaPicker; agendaPicker=function(){ return ambFilterModal(()=>_ap(),h=>{
+    for(const [ak,g0] of Object.entries(AMB_AGENDA)){ const g=ambOpenGoals(g0); if(!g.length) continue; const n=AGENDA[ak].n, ne=esc(n); h=h.split('<b>'+n+'</b>').join('<b>'+n+'</b>'+ambFitTag(g)); if(ne!==n) h=h.split('<b>'+ne+'</b>').join('<b>'+ne+'</b>'+ambFitTag(g)); }
+    let ini=[]; try{ ini=initiativeOptions(); }catch(e){}
+    for(const o of ini){ const g=planItems().filter(i=>i.st==='open'&&ambInitFits(o,i.k)); if(g.length) h=h.split('<b>'+esc(o.title)+'</b>').join('<b>'+esc(o.title)+'</b>'+ambFitTag(g)); }
+    return h; }); };
+})();
 (function(){
   const _pl=showPlanner; showPlanner=function(mode){ _pl(mode); if(mode!=='found') return; const t=$('#modal .mt'), sub=$('#modal .mhead .dim'), b=$('#modal [data-a="plDone"]');
     if(t) t.textContent='WHAT DO YOU WANT THIS CLUB TO BECOME?'; if(sub) sub.textContent='One headline ambition, up to two supporting ones. You can change course later, at a cost.'; if(b) b.textContent='This is our ambition'; };

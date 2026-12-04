@@ -64,7 +64,7 @@ All ended with stadium level 1, all other facilities level 0, no academy players
 ## Execution tracker (audit priorities, not a replacement of A–E gates)
 | Block | Scope and exit gate | Status |
 |---|---|---|
-| 0 P0 | Leadership benchmark: identical seed/policy replay; natural expiration; four fair policies via actual handlers; record inputs, outcomes, counts, failures; five seeds/profile x three seasons then 10–20 season samples; compare delegated/active/passive/poor without hidden bonuses. | PARTIAL — 0a smoke/replay passed; 0b policy/coverage open |
+| 0 P0 | Leadership benchmark: identical seed/policy replay; natural expiration; four fair policies via actual handlers; record inputs, outcomes, counts, failures; five seeds/profile x three seasons then 10–20 season samples; compare delegated/active/passive/poor without hidden bonuses. | PARTIAL — 0a + 0b multi-seed baseline measured; focused acceptance gaps open |
 | 1 P0 | Independent external market + settlement: naturally eligible and negative cases with/without DoF, no reserved silence, buyer/seller ledger, player effects and replacement. | OPEN |
 | 2 P0 | Academy founding and facilities: level-0 proposals, affordability, approvals, delivery, ongoing costs and measured effect. | OPEN |
 | 3 P0 | Financial/capacity integrity: founding budget, reserve, actual staffing, shared commitments, financing constraints and exactly-once. | OPEN |
@@ -121,3 +121,12 @@ Interpretation: single-seed results are not causal evidence of difficulty or lea
 - [ ] Update System Matrix and Validation Contract as evidence matures. Do not claim T5 or gameplay release yet.
 
 Next: finish 0b before making balance claims; then address P0 market/academy activation following existing A–E constraints.
+
+## Block 0b — measured baseline and remaining acceptance
+Full evidence saved separately in [NORTHMARCH_LEADERSHIP_BENCHMARK_0B.md](NORTHMARCH_LEADERSHIP_BENCHMARK_0B.md). Tested benchmark b97fcf5, unchanged game blob 5dc793f0.
+- [x] Refined exploratory policies and instrumented actual season finish, cash ledger, transfer changes, CW outcomes and commitments.
+- [x] Five seeds x four profiles x three seasons completed, plus seed 321 exact replay for all four, and ten-season samples for all four. Main sample 5,152 advances, no runtime failures, equal start per seed, club cash reconciled. Additional academy diagnostic 920 advances.
+- [x] New evidence corrects overbroad assumptions: normal bid route silent without DoF but legacy bids do occur; academy can emerge through alternate council-grant path; four poor profiles started training projects in three seasons. Normal academy founding proposal circularity remains.
+- [ ] Full T1–T5 acceptance remains open: Node checkout and browser/human unavailable, incomplete policy choices and activation/visibility metrics, valid reserved authority and stale/save fixtures, AI-side finance, mature club/failure/succession, 20-year multi-seed and meaningful causal result validation. No T5 or release claim.
+- [ ] P0 squad viability regression: trace and test passive vs poor retention/release, minimum eligible XI, warning and fallback; observed poor squad minimum 7. A small squad can be a legitimate consequence but match/selection and recovery rules must be explicit and tested.
+Next implementation scope: targeted P0 tests of independent regular bids and settlement, followed by the narrow trigger/authority fix; complete the relevant 0b gaps before any balance claim. Existing gameplay A–E gates remain binding. No production changes in 0b.

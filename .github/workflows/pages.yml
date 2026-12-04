@@ -50,6 +50,7 @@ jobs:
           cp playtest-source/playtest/index.html site/playtest/index.html
           mkdir -p site/chatgpt
           cp playtest-source/playtest/chatgpt.html site/chatgpt/index.html
+          if [ -f playtest-source/playtest/prototype/week.html ]; then mkdir -p site/prototype && cp playtest-source/playtest/prototype/week.html site/prototype/index.html; fi
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

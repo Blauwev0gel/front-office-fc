@@ -84,6 +84,12 @@ T('season',()=>{ m=S.my; for(const k of Object.keys(m.auto)) m.auto[k]='consult'
   ok('forty weeks without input run cleanly',errs===0,errs);
   ok('proposals come from several departments',depts.size>=3,[...depts].join(','));
   ok('unanswered proposals do not pile up',cw().req.length<=8,cw().req.length); });
+// 10. structure: a missing department is proposed when the club needs it
+T('establish',()=>{ const k=CW_DEPTS.find(k=>k!=='manager'&&OD(k)&&OD(k).lvl===0); if(!k){ ok('no unestablished department left to test',true); return; } cw().req=[]; cw().known={}; S.week=Math.max(S.week,8);
+  const need={dof:()=>{},youth:()=>{},medical:()=>{ cw().medHist.push({n:3}); },finance:()=>{ m.cash=0; },commercial:()=>{ m.deals=[]; },ops:()=>{ for(const f in m.org.cond) m.org.cond[f]=50; },community:()=>{ m.sh.fans=20; }}[k]; need&&need();
+  for(const j of CW_DEPTS) if(j!==k&&j!=='manager') cwRemember('est:'+j,'skip'); cwpTick(); const r=cw().req.find(x=>x.k==='establish');
+  ok('a department that does not exist is proposed with a reason',!!r&&r.ctx.dept===k&&r.ev.length>=2,k);
+  if(r){ cwResolve(r.id,'yes'); ok('accepting establishes it with volunteers, once',OD(k).lvl===1); cwResolve(r.id,'yes'); ok('no replay',OD(k).lvl===1); } });
 return out;`;
 const res=new Function('document','window','localStorage',js+'\n'+body)(doc,{addEventListener(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}});
 const fail=res.filter(x=>!x.pass); for(const x of res) console.log((x.pass?"PASS ":"FAIL ")+x.n+(x.pass?"":" :: "+JSON.stringify(x.info)));

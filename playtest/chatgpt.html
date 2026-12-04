@@ -10486,12 +10486,12 @@ function cwCloseMeeting(){ const w=cw(), m=w.meet; if(!m||!m.open) return; m.ope
 function cwCommitTick(){ const w=cw(), c=myClub();
   for(const cm of w.commits.filter(x=>x.st==='open')){ let done=false;
     if(cm.kind==='transferDirection') done=tsCommitMet(cm);
-     if(cm.kind==='buy') done=Object.entries(w.newSign).some(([id,x])=>x.t>=cm.start&&x.pos===cm.pos);
+     if(cm.kind==='buy') done=cm.window!=null?tsBuyEvidence(cm).length>0:Object.entries(w.newSign).some(([id,x])=>x.t>=cm.start&&x.pos===cm.pos);
     if(cm.kind==='promote'){ const p=S.PL[cm.pid]; done=!!p&&((p.sApps||0)-(cm.apps0||0)>=4); if(p&&!cwOurs(p)){ cm.st='missed'; cm.closed=S.t; cm.res='The player left.'; continue; } }
     if(cm.kind==='build') done=(c.fac[cm.fac]||0)>=cm.lvl;
     if(cm.kind==='maintain') done=S.t-cm.start>=8&&facilityCondition(c,cm.fac)>=0.8;
     const p=S.P[cm.owner];
-    if(done){ cm.st='delivered'; cm.closed=S.t; cm.res='Delivered in week '+S.week+'.'; if(p&&p.id!==S.my.owner){ addMem(p,3,'Delivered what was agreed',true); phist(p,'Delivered: '+cm.txt.toLowerCase()); } }
+    if(done){ cm.st='delivered'; cm.closed=S.t; cm.res=cm.kind==='buy'&&cm.window!=null?'Signed '+tsBuyEvidence(cm).map(x=>x.name).join(', ')+'.':'Delivered in week '+S.week+'.'; if(p&&p.id!==S.my.owner){ addMem(p,3,'Delivered what was agreed',true); phist(p,'Delivered: '+cm.txt.toLowerCase()); } }
     else if(S.t>=cm.due){ cm.st='missed'; cm.closed=S.t; cm.res='Not delivered by the deadline.'; if(p&&p.id!==S.my.owner) addMem(p,-2,'Missed a deadline the club agreed',true); } } }
 
 /* ---------- monthly measurement (inside develop) and weekly tracking ---------- */
@@ -11361,8 +11361,8 @@ function tsAlt(n){return n&&acadPlayers().concat(squadPlayers(myClub())).filter(
 function tsVoice(p,role,stance,txt){return {pid:p?.id||null,by:p?pname(p):'Chairman',role,stance,txt};}
 function tsViews(n){
  const d=staff('dof'),m=staff('manager'),f=staff('finance'),y=staff('youth'),a=tsAlt(n),p=recruitmentPolicy(),r=financeRisk(),b=n?deskBlock(n):null,vs=[];
- if(d||m){const focus=dofFocus(),recommend=p.room===0?'wait':focus==='potential'&&a?'promote':'buy';vs.push(tsVoice(d||m,d?'Director of Football':'Manager · recruitment',n?recommend:'neutral',(n?deskNeedText(n)+'. '+b.text:'No urgent squad gap.')+' Approach: '+MANDATES.dof.focus.opts[focus]+'. '+(p.room===0?'Keep the search within our actual means.':focus==='potential'?'Look for younger players with potential.':focus==='bargain'?'Seek value rather than reputation.':'Seek first-team quality.')));}
- if(m&&d)vs.push(tsVoice(m,'Manager',n?'buy':'neutral','Season objective: '+ambHeadName()+'. '+(n?'Address '+POSN[n.pos].toLowerCase()+' first.':'Maintain the squad.')+' Philosophy: '+(m.phil||'current approach')+'.'));
+ if(d||m){const focus=tsSuggestedFocus(),recommend=p.room===0?'wait':focus==='potential'&&a?'promote':'buy';vs.push(tsVoice(d||m,d?'Director of Football':'Manager · recruitment',n?recommend:'neutral',(n?deskNeedText(n)+'. '+b.text:'No urgent squad gap.')+' Approach: '+MANDATES.dof.focus.opts[focus]+'. '+(p.room===0?'Keep the search within our actual means.':focus==='potential'?'Look for younger players with potential.':focus==='bargain'?'Seek value rather than reputation.':'Seek first-team quality.')));}
+ if(m&&d){const a0=ux12Positions().find(x=>x.role==='manager');vs.push(tsVoice(m,'Manager',n?'buy':'neutral','Season objective: '+ambHeadName()+'. '+(a0?a0.claim+' ':'')+(n?'Address '+POSN[n.pos].toLowerCase()+' first.':'Maintain the squad.')+(n&&p.room===0?' Finance cannot fund recurring wages; '+(a?'consider the prospect.':'retain our current players until we have room.'):'')+(a0?.want==='proven'&&tsSuggestedFocus()==='potential'?' I prefer experience to the proposed youth policy.':'')));}
  if(a&&(y||m))vs.push(tsVoice(y||m,y?'Head of Youth':'Manager · youth cover','promote',pname(a)+' · '+age(a)+' years old, estimated '+Math.round(scoutEst(a))+'. Consider first-team development.'));
  vs.push(tsVoice(f,f?'Finance':'Chairman · books',p.room>0?'neutral':'wait','Weekly forecast '+money(r.net)+'; clears '+money(p.room)+'/wk in new wages; cash above reserve '+money(p.feeRoom)+'.'+(b&&(b.A||b.B)?' Funding clearance required.':'')));
  const med=staff('medical'),inj=squadPlayers(myClub()).filter(x=>x.inj>0);
@@ -11370,12 +11370,13 @@ function tsViews(n){
  if(a&&tradOn('academy'))vs.push({by:'Supporters',role:'Club tradition',stance:'promote',txt:'This club brings its own through.'});
  return vs;
 }
+function tsSuggestedFocus(){const p=recruitmentPolicy(),s=S.my.strategy,k=s&&!s.auto?s.k:S.my.growthDirection,a=ux12Positions().find(x=>x.role==='dof');if(p.room===0||k==='sustainable')return 'bargain';if(k==='academy'||k==='trading')return 'potential';if(k==='promotion')return 'proven';return ['proven','potential','bargain'].includes(a?.want)?a.want:S.my.man.dof.focus;}
 function tsAgenda(preferred){
  const needs=squadNeeds(myClub()),n=needs.find(x=>x.pos===preferred)||needs[0],a=tsAlt(n),actor=tsActor(),m=S.my,items=[];
  const add=(type,title,opts,rec,ctx={})=>items.push({k:'transfer',type,title,opts:[...opts,['Leave it to the staff','staff']],rec,ctx,views:[]});
  if(!actor)return items;
  if(n)add('priority','Which position comes first?',needs.slice(0,4).map(x=>[deskNeedText(x),'pos:'+x.pos]),'pos:'+n.pos);
- if(!boardLocked('dof','focus'))add('focus','How should we recruit?',[['Proven quality','focus:proven'],['Young potential','focus:potential'],['Bargains','focus:bargain']],'focus:'+m.man.dof.focus);
+ if(!boardLocked('dof','focus'))add('focus','How should we recruit?',[['Proven quality · immediate quality','focus:proven'],['Young potential · development and resale','focus:potential'],['Bargains · protect resources','focus:bargain']],'focus:'+tsSuggestedFocus());
  if(n){
  const b=deskBlock(n);
  if(b.mk.fit&&(b.A||b.B)){const opts=[];if(staff('dof')&&b.A&&!b.B&&!(cw().freeze>S.t))opts.push(['Raise wage budget '+money(b.A)+'/wk · Finance clears','budget']);if(!boardLocked('dof','sell'))opts.push(['Sell before buying · no guaranteed sale','sell']);opts.push(['Keep financial limits','none']);add('unblock','Resolve the funding constraint',opts,'none',{pos:n.pos});}
@@ -11388,11 +11389,12 @@ function tsOpen(){
  const d=desk(),b=deskWindowBounds(),c=myClub(),m=S.my;
  if(d.win?.y===S.year&&d.win.start===b.start||S.week!==b.start||cw().meet?.open)return false;
  const n=squadNeeds(c)[0];
- d.win={start:b.start,end:b.end,y:S.year,squad:c.sq.slice(),fees:m.fin['Transfer fees']||0,spent:m.spentT||0,need:n?{pos:n.pos,gap:n.gap,boost:false}:null,seen:c.sq.slice(),closed:false,transferMeeting:true};
+ d.win={start:b.start,end:b.end,y:S.year,squad:c.sq.slice(),fees:m.fin['Transfer fees']||0,spent:m.spentT||0,need:n?{pos:n.pos,gap:n.gap,boost:false}:null,seen:c.sq.slice(),closed:false,transferMeeting:true,moves:[]};
  d.briefed[S.year]=S.t||1;
  if(!SUMMER_WIN.includes(S.week)&&!n){deskMsg(staff('manager')?'manager':null,'Winter window open',['No urgent squad needs; staff continue under their mandate.']);return true;}
  cwOpenMeeting('transfer');return true;
 }
+function tsBuyEvidence(cm){const w=desk().win;if(!w||w.y!==cm.y||w.start!==cm.window)return [];return (w.moves||[]).filter(x=>x.type==='in'&&x.pos===cm.pos&&x.t>=cm.start);}
 function tsCommitMet(cm){
  if(cm.effect==='priority')return desk().priority?.pos===cm.value&&desk().priority.y===S.year;
  if(cm.effect==='focus')return S.my.man.dof.focus===cm.value;
@@ -11406,13 +11408,16 @@ function tsProgress(w,inn,out){
  if(pos){const active=cw().streams.filter(s=>s.k==='search'&&s.ctx.pos===pos&&s.st==='active').length,watched=cw().follow.filter(id=>S.PL[id]?.pos===pos).length;lines.push('Priority '+POSN[pos]+': '+watched+' followed, '+active+' active searches.');}
  for(const id of inn){const p=S.PL[id];if(p)lines.push('IN: '+pname(p)+' · '+POSN[p.pos]+' · '+money(p.wage)+'/wk');}
  for(const id of out){const p=S.PL[id];lines.push('OUT: '+(p?pname(p):'Player')+'.');}
- for(const cm of cms)lines.push((cm.actor==='you'?'Chairman: ':'Staff: ')+cm.txt+' — '+cm.st+'.');
+ for(const cm of cms)lines.push((cm.actor==='you'?'Chairman: ':'Staff: ')+cm.txt+' — '+(cm.kind==='transferDirection'&&cm.st==='delivered'?'mandate applied':cm.st)+(cm.kind==='buy'&&cm.res?' · '+cm.res:'')+'.');const moves=w.moves||[];if(moves.length)lines.push('Window to date: '+moves.filter(x=>x.type==='in').length+' signings, '+moves.filter(x=>x.type==='out').length+' departures.'+(pos?' '+moves.filter(x=>x.type==='in'&&x.pos===pos).length+' signings at the priority position.':''));
  if(!cms.length)lines.push('No specific chairman commitments; staff work under their existing mandate.');
  lines.push('Transfer funds remaining '+money(Math.max(0,S.my.budget.transfer-(S.my.spentT||0)))+'.');return lines;
 }
 (function(){
+ const tsTr=transferPlayer;transferPlayer=function(p,from,to,fee){const w=S.my&&desk().win,was=p.club,r=tsTr.apply(this,arguments);if(w?.transferMeeting&&!w.closed&&w.y===S.year&&inWindow(S.week)&&was!==p.club&&(from?.mine||to?.mine))(w.moves||(w.moves=[])).push({type:to?.mine?'in':'out',pid:p.id,pos:p.pos,name:pname(p),fee:Number(fee)||0,t:S.t});return r;};
+ const tsAm=cwAmateurJoin;cwAmateurJoin=function(p){const was=p.club,r=tsAm.apply(this,arguments),w=desk().win;if(w?.transferMeeting&&!w.closed&&inWindow(S.week)&&was!==p.club&&p.club===S.my.club&&!(w.moves||[]).some(x=>x.pid===p.id&&x.t===S.t&&x.type==='in'))(w.moves||(w.moves=[])).push({type:'in',pid:p.id,pos:p.pos,name:pname(p),fee:0,t:S.t});return r;};
  const briefing=deskSeasonBriefing;deskSeasonBriefing=function(){if(S.my&&SUMMER_WIN.includes(S.week))return;return briefing();};
  const wa=wizardAct;wizardAct=function(d){const r=wa(d);if(!W&&S?.my&&tsOpen()){render();autosave();}return r;};ACT.fd=d=>wizardAct(d);
+ const tsMig=migrate;migrate=function(){const r=tsMig.apply(this,arguments);if(S.my&&S.week===1&&!S.my.pending?.includes('agm'))tsOpen();return r;};
  const fin=finishAGM;finishAGM=function(){const r=fin.apply(this,arguments);if(tsOpen())autosave();return r;};
  const adv=advance;advance=function(){tsOpen();const r=adv.apply(this,arguments);if(S.my&&!S.my.pending?.includes('agm')){const m=cw().meet;if(m?.open&&m.transfer&&(m.year!==S.year||S.week>m.end))cwCloseMeeting();tsOpen();autosave();}return r;};
  const ag=cwAgendaV2;cwAgendaV2=function(){const a=ag.apply(this,arguments);return S.week<=6&&desk().win?.y===S.year&&desk().win?.transferMeeting?a.filter(x=>x.k!=='gap'):a;};

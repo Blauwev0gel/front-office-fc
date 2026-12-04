@@ -1,6 +1,10 @@
 # NORTHMARCH — Game Constitution
 Version 1.0 | Owner-approved direction, 4 December 2026
 
+> **Core rule.** The world lives without the chairman, the club functions without constant intervention, but the chairman's leadership determines what the club can ultimately become.
+>
+> Every section below elaborates this sentence. When a rule seems ambiguous, choose the reading that keeps all three halves true.
+
 ## 1. Identity and authority
 
 Northmarch is a football club ownership, chairman and dynasty game. Start at the foundation of a grassroots club; build an institution through people, resources, decisions and relationships, across seasons and generations. The football world continues independently of the player.

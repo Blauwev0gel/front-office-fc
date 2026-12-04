@@ -1,10 +1,13 @@
 # Northmarch — repository instructions
 
-Before any development, review or implementation:
-1. Read [Game Constitution](docs/NORTHMARCH_GAME_CONSTITUTION.md): owner-approved binding game identity and constraints.
-2. Read [System Matrix](docs/NORTHMARCH_SYSTEM_MATRIX.md): current evidence, known silent systems and priorities.
-3. Read [Validation Contract](docs/NORTHMARCH_VALIDATION.md): required lifecycle trace, scenarios and PR exit checklist.
-4. Read [Gameplay Loop](docs/NORTHMARCH_GAMEPLAY_LOOP.md), [Silent Systems Audit](docs/NORTHMARCH_SILENT_SYSTEMS.md) and relevant existing documents/source before changing anything.
+> **Core rule:** the world lives without the chairman, the club functions without constant intervention, but the chairman's leadership determines what the club can ultimately become.
+
+Read in this order; stop when you have what the task needs, but never skip tier 1.
+1. **Always:** [Game Constitution](docs/NORTHMARCH_GAME_CONSTITUTION.md) (binding identity and constraints) and the rows of the [System Matrix](docs/NORTHMARCH_SYSTEM_MATRIX.md) your change touches (current evidence and priorities).
+2. **Any gameplay, balance or system change:** [Validation Contract](docs/NORTHMARCH_VALIDATION.md) (lifecycle trace, scenarios, PR exit checklist).
+3. **When touching those systems:** the relevant sections of [Gameplay Loop](docs/NORTHMARCH_GAMEPLAY_LOOP.md), [Silent Systems Audit](docs/NORTHMARCH_SILENT_SYSTEMS.md) and other existing design documents, plus the actual source (`playtest/chatgpt.html`) including later wrappers that reassign the function.
+
+Pure tooling, test-harness or typo fixes need tier 1 only; say so in the PR.
 
 ## Non-negotiable
 - Build a game, not an idle simulator: routine autonomy and organic baseline growth are allowed, sustained success depends materially on leadership, including good delegation. Characters have independent interests; real failure is possible.

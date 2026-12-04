@@ -96,8 +96,8 @@ const bl=S.my.inbox[0];ok('low-priority notes are bundled',bl&&bl.lines&&bl.line
 
 // 9. Message view shows recall
 let shown='';const om=openModal,rr=render;render=()=>{};openModal=h=>{shown=h;};
-if(r2){r2.read=false;showMsg(r2.id);}openModal=om;render=rr;
-ok('recall is rendered in the message view',/class="recall"/.test(shown));
+if(r2){r2.read=false;shown=ibReader(r2);}openModal=om;render=rr;
+ok('recall is rendered in the message view',/class="recall ib-rec"/.test(shown)&&shown.includes(esc(r2.recall)));
 
 // 10. Save round-trip and legacy migration
 S=JSON.parse(JSON.stringify(S));for(let i=0;i<3;i++)advance();

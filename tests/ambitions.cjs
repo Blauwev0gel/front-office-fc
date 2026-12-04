@@ -109,6 +109,45 @@ check('PR3: the founding ends with the ambition question and the club starts wit
  assert(!/data-y="survive"/.test(MODAL),'stay up offered to a bottom-tier club'); wizardAct({x:'found'}); assert(W&&W.step===4,'founded without an ambition');
  wizardAct({x:'amb',y:'pathway'}); wizardAct({x:'found'}); assert(!W,'club not founded');
  const hd=S.my.plan&&S.my.plan.items.find(i=>i.head); assert(hd&&hd.k==='pathway'&&!S.my.plan.auto,'plan not set from the founding'); assert(!/What do you want this club to become/.test(ambitionsCard()),'Home still asks'); });
+
+check('PR4: an executed move records its own goal and cause; opening a hire screen does not',()=>{
+ const it=item('pathway'); S.my.org.d.youth.lvl=0; S.my.staff.youth=null;
+ ACT.ambDo({x:it.id,y:JSON.stringify(ambMv('Establish','deptLvl','youth',1))});
+ assert(ambStoryRows(it.id).some(r=>r.by==='you'&&r.cause.startsWith('dept:youth:')),'missing actual decision');
+ const n=ambStoryRows(it.id).length;ACT.ambDo({x:it.id,y:JSON.stringify(ambMv('Appoint','hire','youth'))});
+ assert(ambStoryRows(it.id).length===n,'navigation recorded as execution');});
+check('PR4: construction and completion are linked, with different actors',()=>{
+ const it=item('pathway');myClub().fac.academy=0;S.my.projects=[];S.my.cash=500000;
+ ACT.ambDo({x:it.id,y:JSON.stringify(ambMv('Build','build','academy'))});ACT.buildDo({x:'academy'});
+ const p=S.my.projects.find(p=>p.fac==='academy');assert(p&&p.ambCause,'no project source');
+ const src=ambStoryRows(it.id).find(r=>r.cause===p.ambCause);assert(src&&src.by==='you','no approval');
+ p.left=1;projectsTick();assert(ambStoryRows(it.id).some(r=>r.cause==='complete:'+p.id&&r.by==='club'&&r.text.includes('your approval')),'completion not linked');});
+check('PR4: Continue keeps the id and story; Change creates a new ambition',()=>{
+ const it=item('pathway');ambRecord([it],'test:one','First step','you');it.st='missed';S.year++;
+ setPlan({head:'pathway',extra:[],continueIds:[it.id]});assert(planItems()[0].id===it.id&&ambStoryRows(it.id).length===1,'history lost');
+ setPlan({head:'tophalf',extra:[],continueIds:[]});assert(!planItems().some(i=>i.id===it.id),'not changed');});
+check('PR4: AGM review names an unfinished step',()=>{
+ const it=item('pathway');myClub().fac.academy=0;S.my.projects=[];ambTrackBlocks();
+ const season={y:S.year,pos:10,profit:0};reckonPlan(season);
+ assert(S.my.planResult.res[0].block&&ambReviewHtml({season}).includes('Unfinished:'),'no explanation');});
+check('PR4: choices and draft are saved in the game state; migration accepts an old save',()=>{
+ delete S.my.ambStory;migrate();assert(Array.isArray(S.my.ambStory),'missing migration');
+ S.my.agm={step:2,season:{y:S.year-1},choices:{div:100},draft:{mode:'agm',head:'pathway',extra:[],continueIds:[]}};
+ S=JSON.parse(JSON.stringify(S));UI.agmc=null;UI.pl=null;showAGM();
+ assert(UI.agmc.div===100&&UI.pl.head==='pathway','AGM choices lost');});
+
+check('PR4: council funding records world attribution only when construction actually starts',()=>{
+ const it=item('pathway');myClub().fac.academy=0;S.my.projects=[];S.my.cash=500000;
+ const gate=academyGiftAffordable;
+ try{academyGiftAffordable=()=>false;EV.councilGift.fx(0,{});assert(!S.my.projects.length&&!ambStoryRows(it.id).length,'refusal logged as construction');
+ academyGiftAffordable=()=>true;EV.councilGift.fx(0,{});}finally{academyGiftAffordable=gate;}
+ const p=S.my.projects.find(p=>p.fac==='academy');
+ assert(p&&ambStoryRows(it.id).some(r=>r.cause===p.ambCause&&r.by==='world'),'world attribution missing');
+ p.left=1;projectsTick();assert(ambStoryRows(it.id).some(r=>r.cause==='complete:'+p.id&&r.text.includes('council funding')),'source missing in completion');});
+check('PR4: actual club promotion and subsequent debut use the recorded cause',()=>{
+ const it=item('pathway');myClub().fac.academy=1;academyIntake();const p=acadPlayers()[0];assert(p,'no academy player');
+ promoteYouth(p);const src=ambStoryRows(it.id).find(r=>r.cause==='graduate:'+p.id);assert(src&&src.by==='club','autonomous action not recorded');
+ assert(ambGraduateFeedback(p,'debut').includes('club decision'),'no source on feedback');});
 return out;`;
 const r=new Function('document','window','localStorage','Math','Date',js+'\n'+body)(doc,{addEventListener(){},scrollTo(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}},math,FixedDate);
 for(const c of r)console.log((c.ok?'PASS ':'FAIL ')+c.n+(c.ok?'':' — '+c.e));

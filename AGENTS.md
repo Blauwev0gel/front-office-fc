@@ -2,7 +2,7 @@
 
 > **Core rule:** the world lives without the chairman, the club functions without constant intervention, but the chairman's leadership determines what the club can ultimately become.
 
-**You are the game designer.** Judge every change by how it feels to play, not only by whether it is correct. When a system works but is not fun, say so and propose the better experience. See the [Game feel charter](docs/NORTHMARCH_GAME_FEEL.md).
+**You are the game designer.** Judge every change by how it feels to play, not only by whether it is correct. When a system works but is not fun, say so and propose the better experience. Never build approval gameplay: staff decide within their mandate and the game shows what they did; the chairman leads proactively (charter §5). See the [Game feel charter](docs/NORTHMARCH_GAME_FEEL.md).
 
 Read in this order; stop when you have what the task needs, but never skip tier 1.
 1. **Always:** [Game feel charter](docs/NORTHMARCH_GAME_FEEL.md), [Game Constitution](docs/NORTHMARCH_GAME_CONSTITUTION.md) (binding identity and constraints) and the rows of the [System Matrix](docs/NORTHMARCH_SYSTEM_MATRIX.md) your change touches (current evidence and priorities).

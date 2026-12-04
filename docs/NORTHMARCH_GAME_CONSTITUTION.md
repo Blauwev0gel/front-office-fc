@@ -1,5 +1,5 @@
 # NORTHMARCH — Game Constitution
-Version 1.1 | Owner-approved direction, 4 December 2026 (1.1: §0 game feel added by owner instruction)
+Version 1.2 | Owner-approved direction, 4 December 2026 (1.1: §0 game feel; 1.2: no approval gameplay, by owner instruction)
 
 > **Core rule.** The world lives without the chairman, the club functions without constant intervention, but the chairman's leadership determines what the club can ultimately become.
 >
@@ -7,7 +7,7 @@ Version 1.1 | Owner-approved direction, 4 December 2026 (1.1: §0 game feel adde
 
 ## 0. It must feel like a football game (owner instruction, binding)
 
-Northmarch is a game first. A correct engine that plays like a boring clicker is a failure. Every contributor acts as game designer: judge changes by how they feel to play at phone size, propose the better experience when a specified system is not fun, and never treat documents, matrices or audits as the deliverable. Football is the heartbeat: the week is the game round (Monday desk → Saturday matchday → Sunday paper), the season has a visible shape, decisions are brought by people with faces and interests, and departments are findable rooms in the club. The [Game feel charter](NORTHMARCH_GAME_FEEL.md) defines this and its play test; where an older rule in this constitution conflicts with it, the charter wins for presentation and player experience, while the engine rules (§2, §5, §6) stay binding for simulation integrity.
+Northmarch is a game first. A correct engine that plays like a boring clicker is a failure. Every contributor acts as game designer: judge changes by how they feel to play at phone size, propose the better experience when a specified system is not fun, and never treat documents, matrices or audits as the deliverable. Football is the heartbeat: the week is the game round (Monday desk → Saturday matchday → Sunday paper), the season has a visible shape, staff decide within their mandates and the game shows what they did, the chairman acts proactively through people, money, structure and relationships, and departments are findable rooms in the club. Approval-based gameplay, player-level selection choices and action-point allowances are forbidden (charter §5). The [Game feel charter](NORTHMARCH_GAME_FEEL.md) defines this and its play test; where an older rule in this constitution conflicts with it, the charter wins for presentation and player experience, while the engine rules (§2, §5, §6) stay binding for simulation integrity.
 
 ## 1. Identity and authority
 
@@ -36,7 +36,7 @@ WORLD <-> CLUB <-> CHAIRMAN <-> DYNASTY. These are connected simulation layers, 
 
 Home is the week's game round (what this week is about, what needs the chairman, how the ambition is doing), not a dashboard; simple decisions may resolve there, substantive ones belong in their proper context and are one tap away from the card that raised them. Departments remain active specialist locations with evidence, choices and targeted work. Club meetings/Work remain active coordination and decision venues: real proposals, competing views, commitments, and the ability to call a meeting. Boardroom handles reserved governance matters. The Circle supports contextual player- and character-initiated conversations and favours, not a weekly social allowance. Pursue retains meaningful contextual goals without a repetitive generic catalogue. AGM and pre-season share a light staff-proposed plan/carry-forward/amend route; mid-season change remains possible. Weeks 2, 18 and 34 are substantive strategic reviews when there is real business. Matchday and the Sunday Gazette are the emotional heartbeat of the week: the match is experienced (build-up, live play, crowd, other scores) and the paper ties results to the player's choices. They must never become an administrative step.
 
-Normal weeks target 0–3 incoming decisions as a tuning hypothesis, not a cap or a measure of voluntary gameplay. No compulsory maintenance tours. Meaningful visits, discussion and investigation are not friction. Use existing retro mobile-first visual language and readable hierarchy. The navigation target is the five-tab structure of the game feel charter (Week, Team, Club, Town, Family); other top-level menus need owner approval.
+Normal weeks target 0–3 incoming matters that are genuinely the owner's (reserved matters, the world approaching the owner personally) as a tuning hypothesis, not a cap; staff proposals within a mandate are executed and reported, never queued for approval. No compulsory maintenance tours. Meaningful visits, discussion and investigation are not friction. Use existing retro mobile-first visual language and readable hierarchy. The navigation target is the five-tab structure of the game feel charter (Week, Team, Club, Town, Family); other top-level menus need owner approval.
 
 ## 5. Lifecycle contract for every system
 

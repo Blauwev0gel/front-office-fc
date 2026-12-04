@@ -6,8 +6,8 @@
 
 | | Start | After 3 seasons (3 seeds) |
 |---|---|---|
-| Squad | 18 | 15 / 14 / **10** |
-| Manager | appointed | **vacant** in 2 of 3 careers |
+| Squad (during the season) | 18 | average 17.5–18.2, minimum 15 (the amateur floor keeps 13 fit; the end-of-season figure of 10–15 was measured right after contracts expired) |
+| Manager | appointed | vacant 0–3 weeks at most; the board appoints an interim after three weeks |
 | Departments | only First Team | still only First Team |
 | Facilities | stadium 1, rest 0 | unchanged |
 | Academy | none | none, no youngsters |
@@ -15,7 +15,7 @@
 | Cash | £11.5k | £41k / £6k / £7k (one career hoards money it never uses) |
 | Division | 7 | 7 |
 
-The world does not collapse, but the club slowly withers: the squad shrinks to an unplayable size, a manager who leaves is not replaced, and money that piles up is never put to work.
+Correction after re-measurement: the squad floor and the board's interim appointments keep the club playable. The real problem is stagnation: no organisation, no signings, no facilities, no academy, and money that piles up is never put to work.
 
 ## Never called in any of the three careers
 
@@ -56,3 +56,29 @@ Called in at least one career, but rarely: `appointStaff`/`hireCandidates` (mana
    - Commercial → renewals.
 4. **The world approaches the club:** bids for our players, investors, sponsors.
 5. **Re-run this audit** after each block. Target: no function in the table above stays at zero in a passive three-season career unless it is a deliberate, personal player choice.
+
+## Round 1 fixes (implemented)
+
+- **Recruitment mandate without a director.** Without a recruitment head the manager covers recruitment, the academy and medical under his own authority (Free hand by default). The director's mandate was never removed: with a director on Free hand he signs within half the transfer budget and the wage room Finance clears (at grassroots that room is close to zero, so mostly amateurs and free agents).
+- **Default = staff advice for low-risk matters.** These go the way the staff advised when unanswered:
+  - academy and amateur places;
+  - volunteer departments, when Finance can carry the expenses;
+  - game-time commitments;
+  - partnership terms, except "push";
+  - repairs, specialist help or a community day, only within department funds;
+  - signings within the mandate.
+
+  Cash, hiring beyond volunteers, releases and surpluses keep the cautious default.
+- **Establishment proposals weigh the expenses** against the weekly result and the reserve.
+- **Commercial terms use the engine's own final-stage odds.**
+- **Automatic resolutions no longer show pop-ups.**
+
+**Re-measured (5 seeds, passive, 3 seasons):**
+- 5–8 departments established;
+- signings happen;
+- squad average 19–21;
+- cash after three seasons −£7.5k to £33k.
+
+Over ten seeds the passive end cash rose on average (before: −£8k to £54k; after: −£0.2k to £78k). Sponsorship income rose by about a quarter on average, mainly because a Commercial department now exists.
+
+**Still silent:** facilities (`startProject`, `applyPlanning`), the academy (`recruitKid`, `promoteYouth`), initiatives and plans, finance instruments, board votes, the outside world bidding for our players. These are the next blocks (3–4).

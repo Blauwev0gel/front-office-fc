@@ -10637,7 +10637,7 @@ const CWP_RESOLVE={
     return ''; },
   terms:(r,code)=>{ const org=S.my.org, it=(org.pipe||[]).find(x=>x.id===r.ctx.lead); if(!it) return 'The lead has gone cold.'; org.pipe=org.pipe.filter(x=>x!==it); const c=myClub();
     if(code==='no'){ dlog('commercial','We walked away from '+it.n+'.'); return 'We walked away.'; }
-    const base=0.45+S.my.sh.sponsors/300+c.rep/400; const v={two:[it.val,92,base+0.1],one:[Math.round(it.val*1.15/10)*10,46,base],push:[Math.round(it.val*1.3/10)*10,92,base-0.25]}[code]; if(!v) return '';
+    const base=0.3+S.my.sh.sponsors/300+c.rep/400; /* the engine's own final-stage odds */ const v={two:[it.val,92,base],one:[Math.round(it.val*1.15/10)*10,46,base-0.05],push:[Math.round(it.val*1.3/10)*10,92,base-0.2]}[code]; if(!v) return '';
     if(rnd()>=clamp(v[2],0.05,0.95)){ dlog('commercial',it.n+' walked away at the final stage.'); r.out='walked'; return it.n+' walked away.'; }
     S.my.deals=S.my.deals||[]; S.my.deals.push({wk:v[0],until:S.t+v[1],n:it.n,local:it.local}); org.kpi.deals=(org.kpi.deals||0)+1;
     dlog('commercial','Signed '+it.n+': '+money(v[0])+'/wk for '+(v[1]>46?'two seasons':'one season')+'.'); slog('commercial','New partner: '+it.n+' ('+money(v[0])+'/wk).'); if(it.local) idnAdd('community',1); r.out='signed'; return it.n+' signs: '+money(v[0])+'/wk.'; },
@@ -10647,7 +10647,7 @@ const CWP_RESOLVE={
   surplus:(r,code)=>{ const x=r.ctx; if(code==='wages'){ S.my.budget.wage+=x.wk; return 'Wage budget raised by '+money(x.wk)+'/wk.'; } if(code==='fac'){ S.my.budget.projects=(S.my.budget.projects||0)+x.extra; return money(x.extra)+' earmarked for facilities.'; } return 'Kept in reserve.'; }
 };
 (function(){ const _rs=cwResolve; cwResolve=function(id,code,auto){ const w=cw(), r=w.req.find(x=>x.id===id); if(!r||!r.opts.some(o=>o[1]===code)) return _rs.apply(this,arguments);
-  if(!CWP_RESOLVE[r.k]){ const msg=_rs.apply(this,arguments); cwpRecord(r,code,auto); return msg; }
+  if(!CWP_RESOLVE[r.k]){ const t0=toast; if(auto) toast=()=>{}; let msg; try{ msg=_rs.apply(this,arguments); } finally{ toast=t0; } cwpRecord(r,code,auto); return msg; }
   w.req=w.req.filter(x=>x!==r); if(w.meet?.open) w.meet.agenda.forEach((it,i)=>{ if(it.k==='req'&&it.rid===id) w.meet.decided[i]=code; });
   const msg=CWP_RESOLVE[r.k](r,code)||''; const by=S.P[r.by];
   if(by&&by.id!==S.my.owner&&!auto){ if(code===r.rec) addMem(by,2,'Chairman backed my recommendation',true); else addMem(by,-1,'Recommendation turned down',true); }
@@ -10676,10 +10676,10 @@ function cwpTick(){ const w=cw(), c=myClub(), m=S.my; if(!m||!m.org||m.gameOver)
       ops:()=>Object.keys(m.org.cond||{}).some(f=>c.fac[f]>0&&m.org.cond[f]<75)?'The ground is slipping: '+Object.keys(m.org.cond).filter(f=>c.fac[f]>0&&m.org.cond[f]<75).map(f=>FAC[f].n.toLowerCase()+' '+Math.round(m.org.cond[f])+'%').join(', ')+'.':null,
       community:()=>m.sh.fans<50||m.org.links.sup<35?'People in town do not feel this is their club yet.':null};
     const cand=CW_DEPTS.filter(k=>k!=='manager'&&OD(k)&&OD(k).lvl===0&&!cwKnown('est:'+k,20)&&why[k]).map(k=>({k,t:why[k]()})).filter(x=>x.t)[0];
-    if(cand){ const k=cand.k, cv=cwCover(k); cwRemember('estany',1); cwRemember('est:'+k,'asked'); const voice=cv.kind==='manager'?pname(cv.p)+' (manager): "':'A volunteer from '+S.towns[c.town].n+': "';
+    if(cand){ const k=cand.k, cv=cwCover(k); const wk=empWage(10,1)*ORGMAX[1]; const afford=rk.net-wk>=0||m.cash-wk*26>=rk.reserve*1.5; cwRemember('estany',1); cwRemember('est:'+k,'asked'); const voice=cv.kind==='manager'?pname(cv.p)+' (manager): "':'A volunteer from '+S.towns[c.town].n+': "';
       const offer=cv.kind==='manager'?' I cannot coach the side and do this as well. There are people in town who would help for nothing."':' I could get two or three people together to run it, unpaid."';
       cwRequest(k,'establish',{dept:k},'Set up '+DEPTS[k].n+'?',voice+cand.t+offer,[['Establish with volunteers','yes'],['Not now','no']],'no',false,
-        {rec:'yes',ev:[cand.t,'Volunteers: no setup cost, small expenses; '+ORGMAX[1]+' people','Today '+(cv.kind==='manager'?'the manager covers this in spare hours':cv.kind==='chairman'?'you cover this in your evenings':'nobody covers this')+(busy?' — and your office is already near its limit':'')],notes:{yes:'The department starts its own routine work and brings you proposals',no:'Asked again in about twenty weeks if the need is still there'}}); } }
+        {rec:afford?'yes':'no',ev:[cand.t,'Volunteers: no setup cost; expenses about '+money(wk)+'/wk for '+ORGMAX[1]+' people','Weekly result '+(rk.net>=0?'+':'')+money(rk.net)+(afford?'':' — Finance: we cannot carry the expenses'),'Today '+(cv.kind==='manager'?'the manager covers this in spare hours':cv.kind==='chairman'?'you cover this in your evenings':'nobody covers this')+(busy?' — and your office is already near its limit':'')],notes:{yes:'The department starts its own routine work and brings you proposals',no:'Asked again in about twenty weeks if the need is still there'}}); } }
   /* Commercial: a lead reaches the proposal stage — which terms? */
   for(const it of (m.org.pipe||[])){ if(it.st!==2||it.renew||it.cwAsk||it.prog<50) continue; it.cwAsk=1; it.hold=it.prog; it.prog=-1e9; const v1=Math.round(it.val*1.15/10)*10, v2=Math.round(it.val*1.3/10)*10, rk=financeRisk();
     cwPropose('commercial','terms',{lead:it.id},'Terms with '+it.n,(staff('commercial')?pname(staff('commercial'))+': "':'"')+it.n+' are ready to sign. How hard do we push?"',[['Two seasons at '+money(it.val)+'/wk','two'],['One season at '+money(v1)+'/wk','one'],['Push for '+money(v2)+'/wk','push'],['Walk away','no']],'two',
@@ -10704,6 +10704,21 @@ function cwpTick(){ const w=cw(), c=myClub(), m=S.my; if(!m||!m.org||m.gameOver)
 /* the manager honours game-time commitments when picking the side */
 (function(){ const _x=pickXI; pickXI=function(c){ if(!c||!c.mine||!S.my||!S.my.work) return _x.apply(this,arguments); const ids=(S.my.work.commits||[]).filter(cm=>cm.st==='open'&&cm.kind==='promote').map(cm=>cm.pid); const ps=ids.map(id=>S.PL[id]).filter(p=>p&&p.club===c.id);
   for(const p of ps) p.form+=4; try{ return _x.apply(this,arguments); } finally{ for(const p of ps) p.form-=4; } }; })();
+
+
+/* ---------- mandates and defaults: the institution acts when the chairman does not ---------- */
+/* without a head, the manager who covers recruitment / the academy / medical works under the manager's own authority */
+(function(){ const _f=cwFree; cwFree=function(k){ if(staff(k)||k==='manager') return _f(k); const cv=cwCover(k); return cv.kind==='manager'&&!!staff('manager')&&!!S.my.auto&&S.my.auto.manager==='free'; }; })();
+/* an unanswered low-risk proposal goes the way the staff advised; money beyond department funds, structure beyond
+   volunteers and anything irreversible keeps the cautious default */
+function cwpLowRisk(r){ const k=r.k, rec=r.rec;
+  if(k==='acad'||k==='amateur'||k==='minutes') return true; if(k==='establish') return rec==='yes';
+  if(k==='terms') return rec!=='push';
+  if(k==='fac'){ const s=cw().streams.find(x=>x.id===r.ctx.s); return rec==='repair'&&!!s&&!!s.out&&s.out.fix<=governanceAllowance('ops'); }
+  if(k==='sign'){ if(rec!=='yes') return false; const s=cw().streams.find(x=>x.id===r.ctx.s), x=s&&s.out&&s.out.short?s.out.short.find(y=>y.pid===r.ctx.pid):null; if(!x) return false; const tb=Math.max(0,S.my.budget.transfer-S.my.spentT); return x.fee<=tb*0.5&&x.wage<=Math.max(0,recruitmentPolicy().room); }
+  if(k==='specialist'||k==='commday') return rec==='yes'&&(r.ctx.cost||0)<=governanceAllowance(r.dept);
+  return false; }
+(function(){ const _rq=cwRequest; cwRequest=function(){ const r=_rq.apply(this,arguments); if(r&&cwpLowRisk(r)){ r.def=r.rec; r.lowRisk=true; } return r; }; })();
 
 /* ---------- the department's pulse: what it is doing, what it found, what comes next ---------- */
 function cwPulse(k){ const w=cw(), act=w.streams.filter(s=>s.dept===k&&s.st==='active'&&!CW[s.k].passive), rq=w.req.filter(r=>r.dept===k); const strip=x=>String(x).replace(/<[^>]+>/g,'');

@@ -90,6 +90,12 @@ T('establish',()=>{ const k=CW_DEPTS.find(k=>k!=='manager'&&OD(k)&&OD(k).lvl===0
   for(const j of CW_DEPTS) if(j!==k&&j!=='manager') cwRemember('est:'+j,'skip'); cwpTick(); const r=cw().req.find(x=>x.k==='establish');
   ok('a department that does not exist is proposed with a reason',!!r&&r.ctx.dept===k&&r.ev.length>=2,k);
   if(r){ cwResolve(r.id,'yes'); ok('accepting establishes it with volunteers, once',OD(k).lvl===1); cwResolve(r.id,'yes'); ok('no replay',OD(k).lvl===1); } });
+// 11. mandates and defaults
+T('mandate',()=>{ if(staff('dof')) sackStaff('dof'); m.auto.manager='free'; ok('without a recruitment head the manager works under his own authority',cwCover('dof').kind!=='manager'||cwFree('dof'));
+  m.auto.manager='consult'; ok('with the manager on Ask me first, recruitment asks too',cwCover('dof').kind!=='manager'||!cwFree('dof')); m.auto.manager='free';
+  cw().req=[]; const p=genPlayer(20,'MF',{age:17,loc:true}); p.club=null; p._lo=50; p._hi=60; const r=cwRequest('youth','amateur',{pid:p.id},'Amateur test','Test',[['Bring him in','yes'],['Keep in touch','watch']],'watch');
+  ok('an unanswered low-risk proposal follows the staff advice',r.lowRisk&&r.def===r.rec,[r.def,r.rec]);
+  const c2=cwRequest('finance','cash',{},'Cash default','Test',[['Freeze','freeze'],['Accept','accept']],'accept',true); ok('money keeps its cautious default',c2.def==='accept'&&!c2.lowRisk); cw().req=[]; });
 return out;`;
 const res=new Function('document','window','localStorage',js+'\n'+body)(doc,{addEventListener(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}});
 const fail=res.filter(x=>!x.pass); for(const x of res) console.log((x.pass?"PASS ":"FAIL ")+x.n+(x.pass?"":" :: "+JSON.stringify(x.info)));

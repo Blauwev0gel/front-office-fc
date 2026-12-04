@@ -8764,6 +8764,7 @@ function ibReader(m){
  let h='<div class="ibrd-bar"><button class="ibh-back" data-a="inbox">‹ Inbox</button><span class="ibrd-pos">'+(i>=0?(i+1)+' of '+ids.length:'')+'</span><button class="ibnav"'+(prev?' data-a="msg" data-x="'+esc(prev)+'"':' disabled')+' aria-label="Newer message">▲</button><button class="ibnav"'+(next?' data-a="msg" data-x="'+esc(next)+'"':' disabled')+' aria-label="Older message">▼</button></div>';
  h+='<article class="ibrd ib-k-'+k+(v.alert?' alert':'')+'"><header class="ibrd-h"><span class="ibrd-g">'+(p?face(p,44):v.mt?.opp?badge(v.mt.opp,34):icon(v.ico,24))+'</span><div class="grow"><div class="ibrd-type">'+esc(v.pending?'Reply needed · '+(v.due<=0?'today':'within '+v.due+' wk'):v.type)+'</div><div class="ibrd-from">'+esc(s.name)+'</div><div class="ibrd-role">'+esc(s.role||'')+(s.role?' · ':'')+(m.w>SEASON_WEEKS?'Season end':'Week '+m.w)+', '+esc(seasonLabel(m.y))+'</div></div>'+((cases.length||opts.length||links||m.recall)?'<button class="ib-file" data-a="ibCase" data-x="'+esc(m.id)+'">Case file ›</button>':'')+'</header><h2 class="ibrd-s">'+esc(head)+'</h2>'+(head!==orig.replace(/^Follow-up: /,'')?'<div class="ibrd-orig">Original subject: '+esc(orig)+'</div>':'');
  h+=ibBody(m,k);
+ if(m.recall) h+='<div class="recall ib-rec">'+esc(m.recall)+'</div>';
  h+=!m.done&&m.choices?.length?ibDecide(m,k):ibOutcome(m);
  h+='</article>';return h;
 }

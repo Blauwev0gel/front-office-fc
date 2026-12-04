@@ -18,6 +18,6 @@ S=JSON.parse(JSON.stringify(S));migrate();checks.roundtrip=officeItems().some(x=
 delete S.my.work;migrate();checks.oldSave=typeof vHome()==='string'&&Array.isArray(officeItems());
 return checks;`;
 const doc={addEventListener(){},getElementById(){return null},querySelector(){return null},querySelectorAll(){return[]},body:{}};
-const checks=new Function('document','window','localStorage',js+'\\n'+body)(doc,{addEventListener(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}});
+const checks=new Function('document','window','localStorage',js+'\n'+body)(doc,{addEventListener(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}});
 for(const [k,v] of Object.entries(checks))console.log((v?'PASS ':'FAIL ')+k);
 process.exit(Object.values(checks).every(Boolean)?0:1);

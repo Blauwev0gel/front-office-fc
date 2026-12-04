@@ -33,6 +33,8 @@ Use the same starting world/save and comparable random streams where possible. F
 | Active strategic | Same resource constraints; context-driven targeted orders, recruitment/academy/commercial or infrastructure strategy, proactive meetings and mid-season adaptation |
 | Poor leadership | Plausible inconsistent mandates, imprudent allocation or poor appointments, missed commitments; no deliberate rule bypass, unlimited spending or artificial self-sabotage |
 
+**Prerequisite not yet met:** the repository has only a passive harness (`tests/tools/passive-audit.cjs`). Scripted well-led, active and poor policies do not exist yet. Building them is the first tooling task before any balance claim; until then report leadership comparison as "not performed" rather than approximating it.
+
 A successful delegated strategy is valid and must not be punished for low interaction count. Passive baseline may have organic growth, sometimes promotion, but sustained success should not be reliably obtained without quality leadership. Poor decisions must create real failure risk; no forced relegation, fixed promotion quota or hidden activity bonus. Compare strategies across seeds and stages; seek meaningful differences in club outcomes, not a guarantee that every active run beats every passive run. Include academy-first, commercial-first and prudent sporting/infrastructure variants as relevant. Do not make the benchmark AI omniscient or exploit hidden state; decision rules use player-accessible facts and actual handlers.
 
 ## 4. Scenario matrix and duration

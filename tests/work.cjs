@@ -101,6 +101,29 @@ T('save',()=>{ cwNew('search',{pos:'FW',mode:'alt'},'chairman'); const snap=JSON
 // 16. interface
 T('ui',()=>{ let h=''; UI.sub.club='work'; h=vClub(); ok('Club → Work renders',/PLANNING TABLE/.test(h)&&/ORGANISATION AT WORK/.test(h));
   const bad=CW_DEPTS.filter(k=>{ try{ UI.departmentTab='overview'; return !/DEPARTMENT AT WORK/.test(departmentPageHTML(k)); }catch(e){ return true; } }); ok('every department page shows its work',!bad.length,bad.join(',')); });
+// 17. Round II integrity regressions (isolated from previous state)
+T('integrity',()=>{
+  const snap=JSON.stringify(S);
+  try {
+    c.fac.academy=0; OD('youth').lvl=1; ok('a staffed youth department is not a physical academy',!cwAcademyOpen());
+    const rival=Object.values(S.PL).find(p=>p.club&&p.club!==c.id&&age(p)>=16);
+    ok('rival player exists for amateur safety test',!!rival);
+    if(rival){const old=rival.club; ok('amateur route cannot poach a contracted player',!cwAmateurJoin(rival)&&rival.club===old);}
+    cw().freeze=S.t+12;
+    ok('central recruitment clearance rejects new paid wages during freeze',!recruitmentAllows(1,0,{room:100,feeRoom:100,reserve:-1e9}));
+    cw().freeze=0;
+    const p=squadPlayers(c)[0]; ok('a player exists for training and commitment tests',!!p);
+    if(p){p.inj=4;const d=cwNew('develop',{pid:p.id},'chairman');const initial=d.prog;CW.develop.week(d,{pow:1,lead:null});
+      ok('injured player programme does not progress',d.prog===initial&&d.lastPow===0);
+      const cm=cwCommit({kind:'promote',pid:p.id,ab0:p.ab-3,apps0:p.sApps||0,due:S.t+10});cwCommitTick();
+      ok('ability growth alone cannot fulfil a playing time commitment',cm.st==='open');}
+    const w=cw();w.warn={by:m.owner,min:m.cash,res:m.cash-100,until:S.t,resp:'freeze'};
+    const prev=(w.cred[m.owner]||{}).right||0;cwWarnTick();
+    ok('unproven prevention is not a correct forecast',(w.cred[m.owner].right||0)===prev&&w.cred[m.owner].uncertain>0);
+    w.streams=[]; const follow=cwNew('followup',{pid:rival?rival.id:p.id},'dept');const alloc=cwAllocate();
+    ok('follow-up scouting participates in shared allocation',!!alloc[follow.id]&&!CW.followup.passive);
+  } finally {S=JSON.parse(snap);m=S.my;c=myClub();}
+});
 console.log(JSON.stringify(out.filter(x=>!x.pass),null,1));const fl=out.filter(x=>!x.pass);console.log(out.length+' checks, '+(fl.length?fl.length+' failed':'all passed'));if(fl.length)process.exitCode=1;
 `;
 new Function('document','window','localStorage',js+'\n'+body)(doc,{addEventListener(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}});

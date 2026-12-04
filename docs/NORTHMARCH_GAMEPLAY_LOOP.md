@@ -331,3 +331,23 @@ No new simulation engines or unrelated features during this consolidation. The p
 Implemented first-pass integration commits are on main: [173a29d](https://github.com/Blauwev0gel/front-office-fc/commit/173a29daf9730e48a2ba0604e838dfd2461ca71b), [71f0b29](https://github.com/Blauwev0gel/front-office-fc/commit/71f0b29ea095f4d9f65a4c8f1a81794fa7bcd19c), [02a2a71](https://github.com/Blauwev0gel/front-office-fc/commit/02a2a71433d0953a436ff0627285c716ce7c8d33). [Existing playable route](https://blauwev0gel.github.io/front-office-fc/chatgpt/?v=02a2a71). Deployment not independently verified.
 
 The larger assignment is not complete: the weekly Circle conversation budget, generic personal actions, manual order menus and pursuit catalogue are still present in code. Section 8 mandates their removal or merger before more presentation work; no actual mobile browser/human playtest, no new full-season scenarios or measured click telemetry. The first block is intentionally a narrow architectural integration, not a claim of a solved gameplay loop. Continue from this state, do not rebuild the engine or add more disconnected features.
+
+## 10. Proposal model — the department advises, the chairman decides (implemented)
+
+Owner direction after review III: keep the complex systems, operate them through one recurring game form, and prevent departments from going silent. FM-style: the staff do the work and bring evidence; the chairman decides in departments and meetings.
+
+**One form for every system: advice → decision → execution → result.** CW streams keep running autonomously. At a real fork a department brings a *proposal*: issue, evidence, two to four options with their consequences, and a recommendation. The recommended option leads; "backed my recommendation" now means exactly that.
+
+| Element | Implementation (playtest/chatgpt.html, block `PROPOSALS`) |
+|---|---|
+| Proposal format | `cwRequest` wrapper adds `rec`, `ev` (evidence) and `notes` (consequence per option) for sign, acad, amateur, release, cash, fac, hire; `cwReqHTML` renders them |
+| Leave it to the staff | `cwDelegate` resolves with the recommendation once (+1 trust memory, recorded as a staff decision); meetings get "Leave the remaining matters to the staff" (`cwMeetStaff`) and a staff option on investment items |
+| Authority = density | `cwPropose`: under Free hand routine kinds (minutes, terms, specialist, community day within department funds) are decided by the department and reported; under Ask me first they come to the chairman. Cash, hiring, releases and surplus always come up. The department head shows what Free hand covers (`CWP_SCOPE`) |
+| Departments that were silent | First Team: game time for an improving young player → a commitment the manager honours in `pickXI`. Commercial: terms at the proposal stage (two seasons / one season higher / push / walk away; real walk-away risk; the lead waits instead of signing itself). Medical: outside specialist when injuries keep coming (money vs availability). Community: community day (money vs goodwill). Finance: surplus — wage budget, facilities or reserve |
+| Pulse | `cwPulse`: Now / Next (expected proposal) / Last, on the department page and in the Home department rows |
+| Proactive play | "Ask the department" on each department page starts the existing contextual work; the universal "prioritise a task" button is removed from Work (`cwGiveModal` stays for old references) |
+| Accountability | `w.dec` decision record (who decided, with or against advice, defaults) shown per department |
+
+**Tests:** `tests/proposals.cjs` (37 checks): format, recommendation first, delegation once, Free hand vs Ask me first, no duplicate proposals, commitment honoured in selection, money gates and reserve, no replay, terms waiting and resolving once, surplus never delegated, pulse/asks/scope/Home rows, meeting delegation, expiry to default, save/load, forty weeks without input across several departments. `tests/work.cjs` 52/52, `tests/gameplay-loop.cjs` 12/12 (harness newline bug fixed), circle, ux13, narrative, narrative-scenarios, town-council, traditions and headless pass; ux12 keeps its one pre-existing failure (also on main).
+
+**Not done in this round:** removal of the Circle weekly conversation budget, the pursuit catalogue and Commission/Intervene (§8.10 blocks A and C); weekly policy-linked recap lines (§8.5); the integrated AGM proposal (§8.6); empirical density measurement (§8.8); human playtest.

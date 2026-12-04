@@ -794,6 +794,14 @@ body.nm-md-open #app{visibility:hidden}
 .cw-tile{display:block;text-align:left;font:inherit;color:inherit;background:rgba(0,0,0,.14);border:1px solid rgba(127,127,127,.3);border-left:4px solid #6b7a5a;padding:8px;cursor:pointer}.cw-tile:hover{border-color:#c08a1e}
 .cw-mini{display:flex;gap:3px;margin:5px 0;flex-wrap:wrap}.cw-mini .cw-load{width:36px}.cw-badge{background:#c08a1e;color:#111;font-size:11px;padding:0 5px;font-weight:bold}.cw-last{margin-top:3px}
 
+/* PROPOSALS */
+.cwp-ev{margin:6px 0 4px 18px;padding:0;font-size:13px;color:var(--dim)}.cwp-ev li{margin:1px 0}
+.cwp-opts{display:grid;gap:6px;margin:8px 0 4px}.cwp-opt{display:block;width:100%;text-align:left;background:rgba(0,0,0,.18);color:var(--txt);border:1px solid var(--line);padding:7px 10px;cursor:pointer;font:inherit}
+.cwp-opt b{display:block;font-size:14px}.cwp-opt span{display:block;font-size:12px;color:var(--dim);margin-top:2px}.cwp-opt:hover{border-color:var(--hi)}.cwp-opt.rec{border-left:4px solid var(--hi)}
+.cwp-del{margin-top:2px}.btn.rec{outline:1px solid var(--hi)}
+.cwp-pulse{display:grid;gap:3px;border:1px solid var(--line);padding:7px 10px;margin:0 0 8px;font-size:13px}.cwp-pulse div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px}.cwp-pulse span{color:var(--dim);text-transform:uppercase;font-size:11px;letter-spacing:.06em;padding-top:2px}
+.cwp-asks{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.cwp-scope{margin:4px 0}
+.cwp-dot{font-style:normal;display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;background:var(--hi);color:#111;font-size:12px;text-align:center;border-radius:9px;vertical-align:2px}
 </style>
 </head>
 <body>
@@ -10581,6 +10589,172 @@ Object.assign(ACT,{
  cwOfficeMeeting:d=>{const m=cw().meet;if(!m?.open||String(m.t)!==String(d.x)){toast('This meeting is closed.');return;}closeModal();ACT.sub({x:'club',y:'work'});},
  officeAll:()=>openModal(mhead('CHAIRMAN’S DESK','All open decisions')+'<div class="mbody">'+officeItems().map(x=>'<button class="choice" data-a="'+x.kind+'" data-x="'+esc(x.id)+'"><b>'+esc(x.title)+'</b><span>Due in '+Math.max(0,x.due-S.t)+' wk</span></button>').join('')+'</div>')
 });
+
+/* ================= PROPOSALS — the department advises, the chairman decides =================
+   Design: docs/NORTHMARCH_GAMEPLAY_LOOP.md §10. The complex systems keep running in the departments; the player
+   operates them through one recurring form: ADVICE → DECISION → EXECUTION → RESULT. A department works on its own
+   (CW streams); at a real fork it brings a proposal (issue, evidence, options with consequences, a recommendation).
+   Small proposals land on the department page with a Home link; cross-department matters go to the meeting table.
+   The chairman decides, or leaves it to the staff (their recommendation). The existing authority switch is the
+   density control: under "Free hand" routine proposals are decided by the department itself and reported; under
+   "Ask me first" they come to the chairman. Money and structure (cash, hiring, releases, budget) always come up.
+   No new engine: CW streams, cwRequest/cwResolve, meetings, commitments, the commercial pipeline, boosts, budgets. */
+const CWP_ROUTINE={minutes:1,terms:1,specialist:1,commday:1};
+const CWP_YIELD={search:'a signing recommendation',local:'an academy proposal',facility:'a maintenance proposal',wages:'a wage-bill proposal',forecast:'a cash forecast',develop:'a progress verdict',prevent:'a prevention verdict',prospect:'new commercial leads'};
+const CWP_SCOPE={manager:['game-time commitments for young players','squad and contract matters'],dof:['signings within half the transfer budget and the wage room','bigger signings and borderline candidates'],youth:['academy places','amateur places without an academy'],medical:['specialist help within department funds','anything beyond department funds'],finance:['nothing — money decisions always come to you','forecasts, wage reviews, surplus and shortfall'],commercial:['the terms of new partnerships','renewals in a cash crisis'],ops:['repairs within department funds','upgrades and anything beyond its funds'],community:['community days within department funds','new partnerships it cannot staff']};
+function cwpDec(){ const w=cw(); if(!w.dec) w.dec=[]; return w.dec; }
+function cwpLabel(r,code){ return ((r.opts.find(o=>o[1]===code)||[''])[0])||''; }
+function cwpRecord(r,code,auto){ const d=cwpDec(); d.unshift({t:S.t,y:S.year,w:S.week,dept:r.dept,k:r.k,title:r.title,choice:cwpLabel(r,code),by:auto==='staff'?'staff':auto==='authority'?'authority':auto?'default':'chairman',rec:code===(r.rec||r.opts[0][1])}); if(d.length>40) d.length=40; }
+function cwpMoneyOk(cost,mult){ return S.my.cash-cost>=financeRisk().reserve*(mult||1); }
+
+/* ---------- every request becomes a proposal: evidence, consequences, a recommendation ---------- */
+const CWP_ENRICH={
+  sign:r=>{ const w=cw(), s=w.streams.find(x=>x.id===r.ctx.s), x=s&&s.out&&s.out.short?s.out.short.find(y=>y.pid===r.ctx.pid):null, fr=recruitmentPolicy(), tb=Math.max(0,S.my.budget.transfer-S.my.spentT); const ev=[];
+    if(x){ ev.push('Rated '+x.lo+'–'+x.hi+' against ≈'+x.bar+' for our weakest '+POSN[s.ctx.pos].toLowerCase()); ev.push('Terms '+(x.fee?money(x.fee)+' + ':'')+money(x.wage)+'/wk · transfer budget left '+money(tb)+' · wage room '+money(Math.max(0,fr.room))+'/wk'); if(x.dis) ev.push('The scouts disagree: '+x.dis); }
+    if(s&&s.out&&s.out.funnel) ev.push('Search: '+s.out.funnel.watched+' watched, '+s.out.funnel.good+' good enough, '+s.out.funnel.real+' realistic');
+    const sure=!!x&&(x.hi-x.lo)<=8&&!x.dis; return {rec:sure?'yes':'follow',ev,notes:{yes:x?'Costs '+(x.fee?money(x.fee)+' now and ':'')+money(x.wage)+'/wk':'',follow:'Another look in about eight weeks — he may move elsewhere',no:'The search for this position rests for a while'}}; },
+  acad:r=>{ const p=S.PL[r.ctx.pid], mid=p?((p._lo||0)+(p._hi||0))/2:0, n=acadPlayers().length; return {rec:mid>=45?'yes':'no',ev:p?['Potential estimate '+(p._lo??'?')+'–'+(p._hi??'?')+' (an estimate, not a promise)','The academy has '+n+' player'+(n===1?'':'s')]:[],notes:{yes:'Takes an academy place and coaching time',no:'Another club may pick him up'}}; },
+  amateur:r=>{ const n=squadPlayers(myClub()).length; return {rec:n<24?'yes':'watch',ev:['Squad size '+n+' of 26'],notes:{yes:'Unpaid, but takes a squad place',watch:'We stay in touch until there is room'}}; },
+  release:r=>{ const p=S.PL[r.ctx.pid], comp=r.ctx.comp||0, wk=p&&p.wage?Math.ceil(comp/p.wage):0; const ok=!!p&&wk<=16&&cwpMoneyOk(comp);
+    return {rec:ok?'yes':'no',ev:p?['Wage '+money(p.wage)+'/wk · '+(p.sApps||0)+' games this season','Compensation '+money(comp)+' — earned back in about '+wk+' weeks','Cash after paying: '+money(S.my.cash-comp)+' (reserve '+money(financeRisk().reserve)+')']:[],notes:{yes:'One-off cost now, lower wage bill after',no:'The wage keeps running'}}; },
+  cash:r=>{ const f=cw().fcast, rk=financeRisk(); const ev=f?['Weekly result '+(f.net>=0?'+':'')+money(f.net),'Operating reserve '+money(rk.reserve),f.breach?'Reserve breached in about '+f.breach+' weeks':'']:[]; const sp=!!staff('commercial')&&(S.my.org.pipe||[]).length<2;
+    return {rec:sp?'sponsor':'freeze',ev:ev.filter(Boolean),notes:{freeze:'Paid signings on hold for twelve weeks',sponsor:'Commercial puts its time into one urgent lead',wages:'Finance looks for a player to release (compensation)',accept:'Nothing changes; the reserve may be breached'}}; },
+  fac:r=>{ const s=cw().streams.find(x=>x.id===r.ctx.s), o=s&&s.out; if(!o) return {}; const rec=o.next&&o.why&&cwpMoneyOk(o.next,1.5)?'upgrade':o.cond<65&&cwpMoneyOk(o.fix)?'repair':o.cond<65?'volunteer':'delay';
+    return {rec,ev:['Condition '+o.cond+'% at level '+o.lvl,'Repair '+money(o.fix)+(o.next?' · upgrade '+money(o.next):''),o.why?o.why:'No measurable case for an upgrade','Cash '+money(S.my.cash)+' (reserve '+money(financeRisk().reserve)+')'],notes:{repair:'About +25% condition',volunteer:'Free, about +10% condition; takes three weeks of your time',upgrade:'Planning and construction; the board decides on large sums',delay:'Condition keeps slipping'}}; },
+  hire:r=>{ const k=r.ctx.dept, d=OD(k), lvl=d?d.lvl+1:1, cost=ORGSETUP[lvl]||0; return {rec:cwpMoneyOk(cost,1.3)?'yes':'no',ev:['Setup '+money(cost)+' plus wages for '+((ORGMAX[lvl]||0)-(ORGMAX[lvl-1]||0))+' more staff','Cash '+money(S.my.cash)+' (reserve '+money(financeRisk().reserve)+')'],notes:{yes:'More capacity: work finishes faster and better',no:'Work keeps crawling'}}; }
+};
+(function(){ const _rq=cwRequest; cwRequest=function(dept,k,ctx,title,body,opts,def,urgent,extra){ const r=_rq.call(this,dept,k,ctx,title,body,opts,def,urgent); if(!r) return r;
+  let e={}; try{ e=extra||(CWP_ENRICH[k]?CWP_ENRICH[k](r):{})||{}; }catch(err){ e={}; }
+  r.rec=e.rec&&r.opts.some(o=>o[1]===e.rec)?e.rec:r.opts[0][1]; r.ev=e.ev||[]; r.notes=e.notes||{};
+  /* the recommendation leads, so "backed my recommendation" in cwResolve means exactly that */
+  r.opts=r.opts.filter(o=>o[1]===r.rec).concat(r.opts.filter(o=>o[1]!==r.rec)); return r; }; })();
+
+/* ---------- new proposal kinds: departments that used to work silently now bring forks ---------- */
+const CWP_RESOLVE={
+  minutes:(r,code)=>{ const p=S.PL[r.ctx.pid], mg=staff('manager'); if(!p||!cwOurs(p)) return 'He is no longer ours.'; cwRemember('min:'+p.id,code);
+    if(code==='yes'){ cwCommit({kind:'promote',pos:p.pos,pid:p.id,ab0:p.ab,apps0:p.sApps||0,dept:'manager',owner:mg?mg.id:null,due:S.t+12,txt:'Give '+pname(p)+' real first-team games'}); return pname(p)+' will get his games.'; }
+    if(code==='later'){ if(!cwHas('develop',s=>s.ctx.pid===p.id)) cwNew('develop',{pid:p.id},'chairman'); return 'An individual programme first.'; }
+    return ''; },
+  terms:(r,code)=>{ const org=S.my.org, it=(org.pipe||[]).find(x=>x.id===r.ctx.lead); if(!it) return 'The lead has gone cold.'; org.pipe=org.pipe.filter(x=>x!==it); const c=myClub();
+    if(code==='no'){ dlog('commercial','We walked away from '+it.n+'.'); return 'We walked away.'; }
+    const base=0.45+S.my.sh.sponsors/300+c.rep/400; const v={two:[it.val,92,base+0.1],one:[Math.round(it.val*1.15/10)*10,46,base],push:[Math.round(it.val*1.3/10)*10,92,base-0.25]}[code]; if(!v) return '';
+    if(rnd()>=clamp(v[2],0.05,0.95)){ dlog('commercial',it.n+' walked away at the final stage.'); r.out='walked'; return it.n+' walked away.'; }
+    S.my.deals=S.my.deals||[]; S.my.deals.push({wk:v[0],until:S.t+v[1],n:it.n,local:it.local}); org.kpi.deals=(org.kpi.deals||0)+1;
+    dlog('commercial','Signed '+it.n+': '+money(v[0])+'/wk for '+(v[1]>46?'two seasons':'one season')+'.'); slog('commercial','New partner: '+it.n+' ('+money(v[0])+'/wk).'); if(it.local) idnAdd('community',1); r.out='signed'; return it.n+' signs: '+money(v[0])+'/wk.'; },
+  specialist:(r,code)=>{ if(code!=='yes') return ''; const cost=r.ctx.cost; if(!cwpMoneyOk(cost)) return 'Finance: it would breach the operating reserve.'; cwSpend('medical',cost); addBoost('inj',0.85,16,'cwspec'); cw().brief.unshift({t:S.t,y:S.year,w:S.week,txt:'Medical: a specialist joins for sixteen weeks ('+money(cost)+').'}); return 'Specialist booked.'; },
+  commday:(r,code)=>{ if(code!=='yes') return ''; const cost=r.ctx.cost; if(!cwpMoneyOk(cost)) return 'Finance: it would breach the operating reserve.'; cwSpend('community',cost); const o=S.my.org.links; o.sup=clamp(o.sup+6,0,100); o.schools=clamp(o.schools+3,0,100); S.my.sh.fans=clamp(S.my.sh.fans+2,0,100); return 'Community day on Saturday.'; },
+  surplus:(r,code)=>{ const x=r.ctx; if(code==='wages'){ S.my.budget.wage+=x.wk; return 'Wage budget raised by '+money(x.wk)+'/wk.'; } if(code==='fac'){ S.my.budget.projects=(S.my.budget.projects||0)+x.extra; return money(x.extra)+' earmarked for facilities.'; } return 'Kept in reserve.'; }
+};
+(function(){ const _rs=cwResolve; cwResolve=function(id,code,auto){ const w=cw(), r=w.req.find(x=>x.id===id); if(!r||!r.opts.some(o=>o[1]===code)) return _rs.apply(this,arguments);
+  if(!CWP_RESOLVE[r.k]){ const msg=_rs.apply(this,arguments); cwpRecord(r,code,auto); return msg; }
+  w.req=w.req.filter(x=>x!==r); if(w.meet?.open) w.meet.agenda.forEach((it,i)=>{ if(it.k==='req'&&it.rid===id) w.meet.decided[i]=code; });
+  const msg=CWP_RESOLVE[r.k](r,code)||''; const by=S.P[r.by];
+  if(by&&by.id!==S.my.owner&&!auto){ if(code===r.rec) addMem(by,2,'Chairman backed my recommendation',true); else addMem(by,-1,'Recommendation turned down',true); }
+  cwpRecord(r,code,auto); if(msg) w.brief.unshift({t:S.t,y:S.year,w:S.week,txt:r.title+': '+msg}); if(msg&&!auto) toast(msg); return msg; }; })();
+/* one route for new proposals: decided by the department under Free hand (routine kinds), otherwise brought to the chairman */
+function cwPropose(dept,k,ctx,title,body,opts,def,e,urgent){ const w=cw(); if(w.req.some(r=>r.k===k&&JSON.stringify(r.ctx)===JSON.stringify(ctx))) return null;
+  if(CWP_ROUTINE[k]&&cwFree(dept)&&(!e.limit||e.limit<=governanceAllowance(dept))){ const h=cwCover(dept); const r={id:uid('rq'),dept,k,ctx,title,body,opts,def,t:S.t,exp:S.t,by:h.p?h.p.id:null,rec:e.rec,ev:e.ev||[],notes:e.notes||{}};
+    const msg=CWP_RESOLVE[k](r,e.rec)||''; cwpRecord(r,e.rec,'authority'); const txt=(h.p?pname(h.p):CW_DEPT[dept])+' decided within their authority: '+cwpLabel(r,e.rec)+'. '+msg;
+    w.brief.unshift({t:S.t,y:S.year,w:S.week,txt:title+' — '+txt}); cwNotify(dept,title,txt+'\n'+(e.ev||[]).map(x=>'· '+x).join('\n'),1,h.p&&h.p.id!==S.my.owner?h.p.id:null); return r; }
+  return cwRequest(dept,k,ctx,title,body,opts,def,urgent,e); }
+
+function cwpTick(){ const w=cw(), c=myClub(), m=S.my; if(!m||!m.org||m.gameOver) return;
+  /* First Team: a young player improving in training but hardly playing */
+  const mg=staff('manager'), rep=w.reports[0];
+  if(mg&&rep&&S.week%4===0&&!w.req.some(r=>r.k==='minutes')){ const x=(rep.rows||[]).map(x=>({x,p:S.PL[x.pid]})).find(({x,p})=>p&&p.club===c.id&&age(p)<=21&&p.inj<=0&&(x.cls==='ahead of expectations'||p.pot-p.ab>=10)&&(p.sApps||0)<Math.max(2,S.week/3)&&!cwKnown('min:'+p.id,30)&&!w.commits.some(cm=>cm.st==='open'&&cm.pid===p.id));
+    if(x){ const p=x.p, bar=cwBar(p.pos), h=w.abHist[p.id]||[]; const close=p.ab>=bar-6; cwRemember('min:'+p.id,'asked');
+      cwPropose('manager','minutes',{pid:p.id},'Game time for '+pname(p)+'?',pname(mg)+': "'+pname(p)+' is '+x.x.cls+' in training but has played '+(p.sApps||0)+' games. Do we commit to giving him real minutes?"',[['Commit to twelve weeks of real games','yes'],['An individual programme first','later'],['Not now','no']],'no',
+        {rec:close?'yes':'later',ev:['Ability ≈'+Math.round(p.ab)+(h.length>1?' (was '+Math.round(h[0])+')':'')+' · our weakest '+POSN[p.pos].toLowerCase()+' ≈'+bar,'Age '+age(p)+' · '+(p.sApps||0)+' games this season'],notes:{yes:'A commitment: about four games within twelve weeks; the manager plays him',later:'Twelve weeks of extra coaching, no promise of games',no:'He waits his turn'}}); } }
+  /* Commercial: a lead reaches the proposal stage — which terms? */
+  for(const it of (m.org.pipe||[])){ if(it.st!==2||it.renew||it.cwAsk||it.prog<50) continue; it.cwAsk=1; it.hold=it.prog; it.prog=-1e9; const v1=Math.round(it.val*1.15/10)*10, v2=Math.round(it.val*1.3/10)*10, rk=financeRisk();
+    cwPropose('commercial','terms',{lead:it.id},'Terms with '+it.n,(staff('commercial')?pname(staff('commercial'))+': "':'"')+it.n+' are ready to sign. How hard do we push?"',[['Two seasons at '+money(it.val)+'/wk','two'],['One season at '+money(v1)+'/wk','one'],['Push for '+money(v2)+'/wk','push'],['Walk away','no']],'two',
+      {rec:rk.net<0?'one':'two',ev:[(it.local?'A local business':'A national company')+' · our sponsor standing '+Math.round(m.sh.sponsors),'Weekly result '+(rk.net>=0?'+':'')+money(rk.net)],notes:{two:'Most likely to sign; security for two seasons',one:'More per week, renegotiate sooner; a little riskier',push:'Highest value; they may walk away',no:'The lead is lost'}}); break; }
+  for(const it of (m.org.pipe||[])) if(it.cwAsk&&it.prog<0&&!w.req.some(r=>r.k==='terms'&&r.ctx.lead===it.id)){ it.prog=it.hold||0; }
+  /* Medical: injuries keep coming despite the department's own prevention work */
+  const mh=w.medHist.slice(-4); const prevOn=(m.boosts||[]).some(b=>b.k==='inj'&&String(b.src).startsWith('cwprev')&&b.until>S.t), specOn=(m.boosts||[]).some(b=>b.k==='inj'&&b.src==='cwspec'&&b.until>S.t);
+  if(mh.length>=2&&!specOn&&!cwKnown('spec',30)&&(mh[mh.length-1].n>=3||prevOn&&mh[mh.length-1].n>=2)){ const cost=Math.round((600+(c.fac.medical||0)*400)*(DIVMULT[c.div]||1)/50)*50; cwRemember('spec',1);
+    cwPropose('medical','specialist',{cost},'Bring in an injury specialist?',(staff('medical')?pname(staff('medical'))+': "':'"')+mh[mh.length-1].n+' new injuries last month'+(prevOn?' even with our own prevention work running':'')+'. An outside specialist would help."',[['Book a specialist ('+money(cost)+')','yes'],['Keep it in-house','no']],'no',
+      {rec:cwpMoneyOk(cost,1.3)?'yes':'no',limit:cost,ev:['Injuries per month: '+mh.map(x=>x.n).join(' → '),'Cash '+money(m.cash)+' (reserve '+money(financeRisk().reserve)+')'],notes:{yes:'About 15% lower injury risk for sixteen weeks',no:'The treatment room stays busy'}}); }
+  /* Community: a community day — goodwill against money */
+  if(S.week%10===5&&!cwKnown('commday',20)&&m.org.links&&m.org.links.sup<70){ const cost=Math.round((250+c.rep*6)*(DIVMULT[c.div]||1)/50)*50; cwRemember('commday',1);
+    cwPropose('community','commday',{cost},'Hold a community day?',(staff('community')?pname(staff('community'))+': "':'"')+'An open day at the ground: training with the players, the schools invited, a barbecue. It costs money, but people remember it."',[['Hold it ('+money(cost)+')','yes'],['Not this time','no']],'no',
+      {rec:cwpMoneyOk(cost,1.5)?'yes':'no',limit:cost,ev:['Supporter ties '+Math.round(m.org.links.sup)+' · schools '+Math.round(m.org.links.schools),'Cash '+money(m.cash)+' (reserve '+money(financeRisk().reserve)+')'],notes:{yes:'Stronger ties with supporters and schools',no:'No cost'}}); }
+  /* Finance: a real surplus — where should it go? (always the chairman's call) */
+  if(S.week%8===4&&!cwKnown('surplus',23)){ const rk=financeRisk(); if(m.cash>rk.reserve*3&&rk.net>0){ const extra=Math.round((m.cash-rk.reserve*2)/100)*100, wk=Math.max(10,Math.round(extra/46/10)*10); cwRemember('surplus',1);
+    const need=squadNeeds(c).some(n=>n.why==='quality'), facCase=['training','medical','stadium','academy'].some(k=>c.fac[k]!=null&&cwUpgradeCase(k));
+    cwRequest('finance','surplus',{extra,wk},'We have money to spare',(staff('finance')?pname(staff('finance'))+': "':'Your books: "')+'We are '+money(m.cash-rk.reserve)+' above the safe reserve and still making money. Where should it work for us?"',[['Raise the wage budget by '+money(wk)+'/wk','wages'],['Earmark '+money(extra)+' for facilities','fac'],['Keep it in reserve','keep']],'keep',false,
+      {rec:need?'wages':facCase?'fac':'keep',ev:['Cash '+money(m.cash)+' · reserve '+money(rk.reserve)+' · weekly result +'+money(rk.net),need?'The squad has a quality gap':'No pressing squad gap',facCase?'A facility has a measurable case for an upgrade':'No facility case'],notes:{wages:'Recruitment can afford better players this season',fac:'More room for construction within department funds',keep:'Safety against a bad run'}}); } }
+}
+(function(){ const _w=cwWeekly; cwWeekly=function(){ const r=_w.apply(this,arguments); try{ if(S.my&&S.my.work) cwpTick(); }catch(e){ console.error(e); } return r; }; })();
+/* the manager honours game-time commitments when picking the side */
+(function(){ const _x=pickXI; pickXI=function(c){ if(!c||!c.mine||!S.my||!S.my.work) return _x.apply(this,arguments); const ids=(S.my.work.commits||[]).filter(cm=>cm.st==='open'&&cm.kind==='promote').map(cm=>cm.pid); const ps=ids.map(id=>S.PL[id]).filter(p=>p&&p.club===c.id);
+  for(const p of ps) p.form+=4; try{ return _x.apply(this,arguments); } finally{ for(const p of ps) p.form-=4; } }; })();
+
+/* ---------- the department's pulse: what it is doing, what it found, what comes next ---------- */
+function cwPulse(k){ const w=cw(), act=w.streams.filter(s=>s.dept===k&&s.st==='active'&&!CW[s.k].passive), rq=w.req.filter(r=>r.dept===k); const strip=x=>String(x).replace(/<[^>]+>/g,'');
+  const now=rq.length?rq.length+' proposal'+(rq.length>1?'s':'')+' for you':act.length?act[0].title+(act.length>1?' +'+(act.length-1):''):'Routine monitoring';
+  const nx=act.filter(s=>CWP_YIELD[s.k]).map(s=>({s,wk:Math.max(0,Math.ceil((s.need-s.prog)/Math.max(0.05,s.k==='develop'||s.k==='local'?1:s.pw||0.05)))})).sort((a,b)=>a.wk-b.wk)[0];
+  const next=nx?CWP_YIELD[nx.s.k]+' '+(nx.wk<=1?'within a week':'in ~'+nx.wk+' wk'):null;
+  const d=cwpDec().find(x=>x.dept===k), h=w.hist.find(s=>s.dept===k); const last=d&&(!h||d.t>=h.end)?d.title+' → '+d.choice+(d.by==='chairman'?'':' ('+(d.by==='default'?'no answer':'staff')+')'):h?(h.st==='failed'?'✘ ':'✔ ')+strip(h.res||h.title):null;
+  return {now,next,last,rq:rq.length}; }
+function cwPulseHTML(k){ const p=cwPulse(k); return `<div class="cwp-pulse"><div><span>Now</span><b>${esc(p.now)}</b></div>${p.next?`<div><span>Next</span>${esc(p.next)}</div>`:''}${p.last?`<div><span>Last</span>${esc(p.last)}</div>`:''}</div>`; }
+
+/* ---------- proactive play: ask a department for work or advice, from its own page ---------- */
+function cwAsks(k){ const c=myClub(), w=cw(), o=[]; const add=(sk,ctx,l)=>{ if(CW[sk]&&!cwHas(sk,s=>JSON.stringify(s.ctx)===JSON.stringify(ctx))) o.push([sk,ctx,l]); };
+  if(k==='dof'){ const needs=squadNeeds(c).slice().sort((a,b)=>b.gap-a.gap).map(n=>n.pos); for(const pos of [...new Set(needs.concat(POS))].slice(0,3)) add('search',{pos,mode:recruitmentPolicy().room<=0||w.freeze>S.t?'alt':'market'},'Find a '+POSN[pos].toLowerCase()); const f=w.follow.find(id=>S.PL[id]); if(f) add('followup',{pid:f},'Second look at '+pname(S.PL[f])); }
+  if(k==='youth') add('local',{},'Watch local schools and junior football');
+  if(k==='manager') for(const p of squadPlayers(c).filter(p=>age(p)<=21).sort((a,b)=>(b.pot-b.ab)-(a.pot-a.ab)).slice(0,2)) add('develop',{pid:p.id},'Individual programme: '+pname(p));
+  if(k==='medical'){ if(squadPlayers(c).some(p=>p.inj>1)) add('medrev',{},'Review current injuries'); add('prevent',{},'Injury prevention programme'); }
+  if(k==='finance'){ add('forecast',{},'Cash-flow forecast'); if(squadPlayers(c).some(p=>p.wage>0)) add('wages',{},'Wage bill review'); }
+  if(k==='commercial') add('prospect',{},'Find a new commercial partner');
+  if(k==='ops') for(const f of ['training','medical','stadium','academy'].filter(f=>(c.fac[f]||0)>0)) add('facility',{fac:f},'Inspect the '+FAC[f].n.toLowerCase());
+  if(k==='community'){ if(!w.rel.some(r=>r.type==='volunteers')) add('volunteers',{},'Recruit matchday volunteers'); if(!w.rel.some(r=>r.type==='supporters'&&r.str>0)) add('supporters',{},'Supporters\' forum'); const n=CW_SCHOOLS.find(x=>!w.rel.some(r=>r.type==='school'&&r.n===x)); if(n) add('schools',{n},'School programme: '+n); }
+  return o; }
+function cwAsksHTML(k){ const o=cwAsks(k); if(!o.length) return ''; const busy=!cwCanStart(k);
+  return `<div class="cw-k">Ask the department</div><div class="cwp-asks">${o.map(x=>`<button class="btn sm" data-a="cwStart" data-x="${x[0]}" data-y='${esc(JSON.stringify(x[1]))}'>${esc(x[2])}</button>`).join('')}</div><div class="small dim">${busy?'They are stretched: anything you add slows the rest.':'They have room.'} Results come back as findings or proposals.</div>`; }
+function cwDecLogHTML(k){ const d=cwpDec().filter(x=>x.dept===k).slice(0,5); if(!d.length) return '';
+  return `<div class="cw-k">Recent decisions</div>`+d.map(x=>`<div class="small">· <span class="dim">W${x.w}</span> ${esc(x.title)} → <b>${esc(x.choice)}</b> <span class="dim">${x.by==='chairman'?(x.rec?'you, as advised':'you, against advice'):x.by==='default'?'no answer':'decided by the staff'}</span></div>`).join(''); }
+
+/* ---------- interface: proposals, department head, department panel, meetings, Home ---------- */
+cwReqHTML=function(id){ const w=cw(), list=id?w.req.filter(r=>r.id===id):w.req; if(!list.length) return '';
+  return list.map(r=>{ const p=S.P[r.by], h=p&&p.id!==S.my.owner?p:null, rec=r.rec||r.opts[0][1];
+    return `<div class="cw-req"><div class="cw-head">${p?face(p,26):'<span class="ph sm"></span>'}<div class="grow"><b>${esc(r.title)}</b><div class="small dim">${esc(CW_DEPT[r.dept]||'Club')}${h?' · '+esc(pname(h)):''} · ${Math.max(0,r.exp-S.t)} wk to decide, otherwise: ${esc(cwpLabel(r,r.def).toLowerCase())}</div></div></div>
+    <div class="small">${esc(r.body)}</div>${(r.ev||[]).length?`<ul class="cwp-ev">${r.ev.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}
+    <div class="cwp-opts">${r.opts.map(o=>`<button class="cwp-opt${o[1]===rec?' rec':''}" data-a="cwReq" data-x="${r.id}" data-y="${o[1]}"><b>${o[1]===rec?'★ ':''}${esc(o[0])}</b>${r.notes&&r.notes[o[1]]?`<span>${esc(r.notes[o[1]])}</span>`:''}</button>`).join('')}</div>
+    ${h?`<button class="btn sm cwp-del" data-a="cwDelegate" data-x="${r.id}">Leave it to ${esc(pname(h))} — ${esc(cwpLabel(r,rec).toLowerCase())}</button>`:''}</div>`; }).join(''); };
+(function(){ const _dh=cwDeptHead; cwDeptHead=function(k){ const sc=CWP_SCOPE[k]; const scope=k==='finance'&&staff(k)?`<div class="small dim cwp-scope">Finance never spends on its own: forecasts, wage reviews, shortfalls and surpluses always come to you.</div>`:sc&&staff(k)?`<div class="small dim cwp-scope">${S.my.auto[k]==='free'?'Free hand: decides '+esc(sc[0])+' itself and reports back; brings you '+esc(sc[1])+'.':'Ask me first: brings you '+esc(sc[0])+' as well as '+esc(sc[1])+'.'}</div>`:'';
+  return cwPulseHTML(k)+_dh(k).replace('<div class="cw-people">',scope+'<div class="cw-people">'); }; })();
+(function(){ const _dp=cwDeptPanel; cwDeptPanel=function(k){ const w=cw(), rq=w.req.filter(r=>r.dept===k); let h=_dp(k);
+  const pre=rq.length?`<div class="cw-k">Proposals for you</div>`+rq.map(r=>cwReqHTML(r.id)).join(''):'';
+  return pre+h+cwAsksHTML(k)+cwDecLogHTML(k); }; })();
+(function(){ const _v=vWork; vWork=function(){ return _v().replace('<button class="btn sm" data-a="cwGive">Optional: prioritise a task</button>','').replace('tap one to set its authority and priority.','tap one to set its authority and priority, or to ask it for work or advice.'); }; })();
+(function(){ const _a=cwAgendaV2; cwAgendaV2=function(){ const items=_a.apply(this,arguments), w=cw(), fin=cwVoice('finance');
+  for(const it of items){ if(it.k==='invest'&&!it.opts.some(o=>o[1]==='staff')) it.opts.push(['Leave it to the staff','staff']);
+    if(it.k==='req'){ const r=w.req.find(x=>x.id===it.rid); if(!r) continue; it.opts=r.opts; it.rec=r.rec; if((r.ev||[]).length) it.views[0].txt+=' — '+r.ev.join('; ');
+      if(['sign','release','fac','hire'].includes(r.k)&&r.dept!=='finance'){ const rk=financeRisk(); it.views.push({by:fin?fin.n:'You (the books)',role:fin?fin.role:'Chairman',stance:'neutral',txt:'Cash '+money(S.my.cash)+', reserve '+money(rk.reserve)+', weekly result '+(rk.net>=0?'+':'')+money(rk.net)+'.'}); } } }
+  return items; }; })();
+cwMeetingHTML=function(){ const w=cw(), m=w.meet; const nx=CW_MEET_WEEKS.find(x=>x>S.week); const call=`<button class="btn sm" data-a="cwCall" ${S.t-w.lastMeet<4||(m&&m.open)?'disabled':''}>Call a meeting</button>`; let h='';
+  if(m&&m.open){ const left=m.agenda.filter((it,i)=>!m.decided[i]).length;
+    h+=`<div class="cw-meet"><div class="cw-meeth"><b>${esc(m.name)}</b><span class="small dim">open until week ${Math.min(46,S.week+Math.max(0,4-(S.t-m.t)))} · undecided matters are left to the staff</span></div>`;
+    h+=m.agenda.map((it,i)=>{ const dec=m.decided[i], rec=it.rec; return `<div class="cw-item ${dec?'dec':''}"><div class="cw-pitch">${esc(it.title)}</div>${it.views.map(v=>`<div class="cw-com ${v.stance}"><b>${esc(v.by)}</b> <span class="dim small">${esc(v.role||'')}</span>: ${esc(v.txt)}</div>`).join('')}
+      ${dec?`<div class="small good">Decided: ${esc((it.opts.find(o=>o[1]===dec)||[dec])[0])}</div>`:`<div class="cw-acts">${it.opts.map(o=>`<button class="btn sm${o[1]===rec?' rec':''}" data-a="cwDecide" data-x="${i}" data-y="${o[1]}">${o[1]===rec?'★ ':''}${esc(o[0])}</button>`).join('')}</div>`}</div>`; }).join('');
+    if(left) h+=`<div class="cw-acts"><button class="btn sm" data-a="cwMeetStaff">Leave the remaining ${left} to the staff</button></div>`; h+='</div>'; }
+  else h+=`<div class="cw-next">Next scheduled meeting: week ${nx||CW_MEET_WEEKS[0]+' of next season'}. Departments carry on with routine work in between. ${call}</div>`;
+  h+=cwCommitsHTML(); const b=w.brief.slice(0,4); if(b.length) h+=`<div class="cw-k">Recently</div>`+b.map(x=>`<div class="small">· <span class="dim">W${x.w}</span> ${esc(x.txt)}</div>`).join('');
+  return h; };
+function cwDelegate(id){ const w=cw(), r=w.req.find(x=>x.id===id); if(!r) return null; const h=S.P[r.by], rec=r.rec||r.opts[0][1]; const msg=cwResolve(r.id,rec,'staff');
+  if(h&&h.id!==S.my.owner) addMem(h,1,'Chairman trusted my judgement',true); w.brief.unshift({t:S.t,y:S.year,w:S.week,txt:(h?pname(h):CW_DEPT[r.dept])+' decided "'+r.title+'": '+cwpLabel(r,rec)+'.'}); return msg; }
+Object.assign(ACT,{
+  cwDelegate:d=>{ if(!cw().req.some(r=>r.id===d.x)){ toast('This proposal is closed.'); return; } cwDelegate(d.x); closeModal(); render(); autosave(); },
+  cwMeetStaff:()=>{ const w=cw(), m=w.meet; if(!m||!m.open) return; m.agenda.forEach((it,i)=>{ if(m.decided[i]) return;
+      if(it.k==='req'){ if(w.req.some(r=>r.id===it.rid)) cwDelegate(it.rid); m.decided[i]=m.decided[i]||'staff'; }
+      else if(it.k==='gap') cwDecideItem(i,'none'); else if(it.k==='invest') cwDecideItem(i,'staff'); else m.decided[i]='staff'; });
+    toast('The staff take it from here.'); render(); autosave(); }
+});
+officeDepartmentsHTML=function(){ const w=cw(), keys=CW_DEPTS.slice(), active=k=>w.streams.filter(s=>s.dept===k&&s.st==='active');
+  const row=k=>{ const cv=cwCover(k), p=cwPulse(k); const status=p.rq?p.now:p.next?p.now+' · '+p.next:p.last&&p.now==='Routine monitoring'?'Last: '+p.last:p.now; return '<button class="ux-area" data-a="dept" data-x="'+esc(k)+'">'+(cv.p?face(cv.p,26):icon('clip',20))+'<span><b>'+esc(CW_DEPT[k])+(p.rq?' <i class="cwp-dot">'+p.rq+'</i>':'')+'</b><small>'+esc(status)+'</small></span><span>›</span></button>'; };
+  const order=keys.sort((a,b)=>Number(w.req.some(r=>r.dept===b))-Number(w.req.some(r=>r.dept===a))||active(b).length-active(a).length);
+  return '<div class="ux-section-label">Around the club <b>'+w.streams.filter(s=>s.st==='active').length+' active</b></div><div class="ux-areas">'+order.slice(0,4).map(row).join('')+'</div><details class="panel fold"><summary>All departments &amp; responsibilities</summary><div class="ux-areas">'+order.slice(4).map(row).join('')+'</div><button class="btn sm" data-a="sub" data-x="club" data-y="staff">Organisation &amp; appointments ›</button> <button class="btn sm" data-a="sub" data-x="club" data-y="work">Work, reports &amp; planning ›</button> <button class="btn sm" data-a="sub" data-x="club" data-y="fin">Money ›</button> <button class="btn sm" data-a="sub" data-x="club" data-y="fac">Grounds ›</button> <button class="btn sm" data-a="sub" data-x="football" data-y="squad">Squad ›</button></details>'; };
 
 </script>
 </body>

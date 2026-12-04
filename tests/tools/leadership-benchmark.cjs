@@ -11,7 +11,7 @@ function run(html,{seed=321,weeks=46,profile='passive'}={}){
  const math=Object.create(Math);let randomCalls=0; math.random=()=>{randomCalls++;return 0;};
  class FixedDate extends Date{constructor(...a){super(...(a.length?a:[seed]));}static now(){return seed;}}
  const errors=[];const logger={...console,error(...a){errors.push(a.map(String).join(' '));}};
- const body=`
+ const body=String.raw`
  openModal=()=>{};closeModal=()=>{};render=()=>{};showPaper=()=>{};autosave=()=>{};toast=()=>{};
  const profile=CFG.profile, decisions=[], snapshots=[], results=[], seen=new Set();
  let ticks=0, failure=null, startSeed=null, startState=null, lastPlanYear=null;

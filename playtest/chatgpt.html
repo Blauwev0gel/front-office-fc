@@ -1636,11 +1636,11 @@ function seasonEnd(){
   if(promoted){ addTimeline('Promoted from '+DIVN[div]+' ('+pos+(pos===1?'st, champions':'th')+').'); prestige(15); my.sh.fans=clamp(my.sh.fans+12,0,100); }
   if(relegated){ addTimeline('Relegated from '+DIVN[div]+'.'); prestige(-10); my.sh.fans=clamp(my.sh.fans-12,0,100); }
   // objective judgement
-  const obj=my.man.manager.obj; const met= obj==='promotion'?promoted||pos===1 : obj==='tophalf'?pos<=8||promoted : obj==='survive'?!relegated : true;
-  my.lastObj={obj,met,pos,div,promoted,relegated};
+  const obj=my.man.manager.obj; my.lastObj={obj,met:null,pos,div,promoted,relegated};
+  const head=planItems().find(i=>i.head&&i.st==='open'); const met=head?planKept(head,season):false; my.lastObj.met=met;
   deepSeasonEnd(season);
-  const mg=staff('manager'); if(mg) addMem(mg,met?10:-6,met?'Hit the season objective':'Missed the season objective');
-  for(const id of my.board){ const b=S.P[id]; if(!b) continue; if(b.amb==='glory') addMem(b,promoted?15:relegated?-20:met?4:-6,promoted?'Promotion!':relegated?'Relegation':'The season'); if(b.amb==='profit') addMem(b,season.profit>0?8:-10,season.profit>0?'A profitable season':'Losing money'); }
+  // Plan owners are assessed exactly once in reckonPlan.
+  for(const id of my.board){ const b=S.P[id]; if(!b) continue; if(b.amb==='glory'&&(promoted||relegated)) addMem(b,promoted?15:-20,promoted?'Promotion!':'Relegation'); if(b.amb==='profit') addMem(b,season.profit>0?8:-10,season.profit>0?'A profitable season':'Losing money'); }
   // identity from the season
   const ythMins=squadPlayers(c).filter(p=>p.yth&&p.sApps>10).length; idnAdd('youth',Math.min(6,ythMins*0.8)); if(season.profit>0) idnAdd('prudence',3); if(my.man.commercial.tix==='affordable') idnAdd('community',3);
   // players: contracts, retirements, youth
@@ -2410,7 +2410,7 @@ function agmConfidence(){
 function finishAGM(ch){
   const my=S.my;
   my.budget.transfer=ch.t; my.budget.wage=ch.w;
-  if(ch.obj){ const old=my.man.manager.obj; my.man.manager.obj=ch.obj; const m=staff('manager'); if(m&&ch.obj==='promotion'){ const r=teamRating(myClub()); const rank=S.L[myClub().div].clubs.map(id=>teamRating(S.C[id]).overall).filter(x=>x>r.overall).length; if(rank>6) addMem(m,-6,'Unrealistic expectations'); } }
+  if(ch.plan&&PLAN_GOALS[ch.plan.head]?.obj==='promotion'){ const m=staff('manager'); if(m){ const r=teamRating(myClub()); const rank=S.L[myClub().div].clubs.map(id=>teamRating(S.C[id]).overall).filter(x=>x>r.overall).length; if(rank>6) addMem(m,-6,'Unrealistic expectations'); } }
   if(ch.div>0) payDividend(ch.div);
   my.pending=my.pending.filter(x=>x!=='agm'); my.agm=null;
   // Start-of-season staff note
@@ -2603,7 +2603,7 @@ function vStaff(){
     else{
       const o=opinion(s); const ph=PHIL[r]; const mis=my.man[r][ph.key]!==s.phil;
       body=`<div class="staff-h click" data-a="person" data-x="${s.id}">${face(s,52)}<div class="grow"><b>${esc(pname(s))}</b> <span class="dim">${age(s)}</span><div>Skill ${bar(s.skill,20)} ${s.skill}</div><div class="small">${s.traits.map(t=>`<span class="trait">${t}</span>`).join(' ')} <span class="${opCls(o)}">${opWord(o)} (${sign(o)})</span></div>${r==='manager'?`<div class="small dim">${s.form} · ${s.style}</div>`:''}<div class="small ${mis?'warn':'dim'}">Believes in: ${MANDATES[r][ph.key].opts[s.phil]}${mis?' — at odds with your mandate':''}</div></div></div>`;
-      for(const k in MANDATES[r]){ const M=MANDATES[r][k]; const locked=r==='commercial'&&k==='tix'&&my.tixLock>S.t; body+=`<label class="sel"><span>${M.label}</span><select data-a="mandate" data-x="${r}" data-y="${k}" ${locked?'disabled':''}>${Object.entries(M.opts).map(([v,n])=>`<option value="${v}" ${my.man[r][k]===v?'selected':''}>${n}</option>`).join('')}</select></label>`; }
+      for(const k in MANDATES[r]){ if(r==='manager'&&k==='obj'){body+=ambPlanLink();continue;} const M=MANDATES[r][k]; const locked=r==='commercial'&&k==='tix'&&my.tixLock>S.t; body+=`<label class="sel"><span>${M.label}</span><select data-a="mandate" data-x="${r}" data-y="${k}" ${locked?'disabled':''}>${Object.entries(M.opts).map(([v,n])=>`<option value="${v}" ${my.man[r][k]===v?'selected':''}>${n}</option>`).join('')}</select></label>`; }
       body+=`<div class="ctl"><button class="btn sm ${my.auto[r]==='free'?'on':''}" data-a="auto" data-x="${r}" data-y="free">Free hand</button><button class="btn sm ${my.auto[r]==='consult'?'on':''}" data-a="auto" data-x="${r}" data-y="consult">Consult me</button></div>`;
       body+=`<div class="ctl"><span>Team size: <b>${['','Lean','Standard','Large'][my.hc[r]]}</b> <span class="dim small">(+${money(hcCost(r))}/wk)</span></span>${my.hc[r]<3?`<button class="btn xs" data-a="hc" data-x="${r}" data-y="1">Expand (+${money([0,0,600,1800][my.hc[r]+1]*(1+(3-myClub().div)*0.4)-hcCost(r))}/wk)</button>`:''}${my.hc[r]>1?`<button class="btn xs ghost" data-a="hc" data-x="${r}" data-y="-1">Shrink</button>`:''}</div>`;
       const pls=my.plans.filter(p=>p.dept===r);
@@ -2973,7 +2973,7 @@ function showAGM(){
   if(A.step===0){
     const conf=myShare()<=50?agmConfidence():null;
     h+=`<div class="agm-res big ${s.res==='Relegated'?'bad':s.res?'good':''}">${s.pos}${ord(s.pos)} in ${DIVN[s.div]}${s.res?' — '+s.res.toUpperCase():''}</div>
-    <div class="kv"><span>Record</span><b>W${s.w} D${s.d} L${s.l} · ${s.gf}–${s.ga}</b><span>Points</span><b>${s.pts}</b><span>${CUPNAME}</span><b>${s.cup}</b><span>Top scorer</span><b>${esc(s.top)}</b><span>Average gate</span><b>${s.att.toLocaleString()}</b><span>Season result</span><b class="${s.profit<0?'bad':'good'}">${money(s.profit)}</b><span>Objective</span><b class="${A.met?'good':'bad'}">${MANDATES.manager.obj.opts[my.lastObj.obj]} — ${A.met?'met':'missed'}</b></div>
+    <div class="kv"><span>Record</span><b>W${s.w} D${s.d} L${s.l} · ${s.gf}–${s.ga}</b><span>Points</span><b>${s.pts}</b><span>${CUPNAME}</span><b>${s.cup}</b><span>Top scorer</span><b>${esc(s.top)}</b><span>Average gate</span><b>${s.att.toLocaleString()}</b><span>Season result</span><b class="${s.profit<0?'bad':'good'}">${money(s.profit)}</b></div>
     <p>Board mood: <b>${boardScore()}</b>/100. Supporters: <b>${Math.round(my.sh.fans)}</b>/100.</p>`;
     if(conf){ h+=`<h4>Vote of confidence in the chairman</h4><p>Holding ${myShare().toFixed(1)}%, you need the support of other shareholders.</p>${conf.rows.map(r=>`<div>${esc(pname(S.P[r.id]))} (${r.sh.toFixed(1)}%): ${r.yes?'<b class="good">supports you</b>':'<b class="bad">against</b>'}</div>`).join('')}<div class="big ${conf.pass?'good':'bad'}">${conf.yes.toFixed(1)}% — ${conf.pass?'CONFIDENCE CONFIRMED':'NO CONFIDENCE'}</div>`; if(!conf.pass){ my.gameOver={why:'The shareholders voted you out as chairman at the AGM. The '+my.dynName+' era at '+myClub().name+' is over.'}; h+=`</div><div class="mfoot"><button class="btn" data-a="gameOver">Leave the boardroom</button></div>`; openModal(h); return; } }
     h+=`</div><div class="mfoot"><button class="btn" data-a="agmStep" data-x="1">Next: dividends</button></div>`;
@@ -3094,7 +3094,7 @@ const ACT={
  matchDone:()=>{ closeModal(); render(); postAdvance(); },
  agmStep:d=>{ S.my.agm.step=+d.x; showAGM(); },
  agmDiv:d=>{ S.my.agm.choices=UI.agmc={div:+d.x}; S.my.agm.step=2; showAGM(); },
- agmObj:d=>{ UI.agmc.obj=d.x; S.my.agm.step=3; showAGM(); },
+ agmObj:d=>{ showPlanner('agm'); },
  agmB:d=>{ const k=d.x; const st=k==='t'?Math.max(5000,Math.round((UI.agmc.t||20000)*0.15/5000)*5000):Math.max(100,Math.round(UI.agmc.w*0.08/100)*100); UI.agmc[k]=Math.max(0,UI.agmc[k]+st*(+d.y)); showAGM(); },
  agmFinish:()=>{ finishAGM(UI.agmc); UI.agmc=null; closeModal(); render(); postAdvance(); },
  gameOver:()=>showGameOver(),
@@ -3596,8 +3596,8 @@ function checkAmbition(){
   if(!ok) return;
   my.ambDone.push({k:a.k,y:S.year,by:my.owner,who:pname(owner())}); my.amb=null;
   prestige(A.pr); const o=owner(); const sk=pick(Object.keys(o.sk)); o.sk[sk]=clamp(o.sk[sk]+1,0,20);
-  addTimeline(pname(o)+' fulfilled a life\'s ambition: '+A.n+'.');
-  pushInbox({id:uid('m'),kind:'info',from:my.owner,title:'★ Ambition fulfilled: '+A.n,body:'Prestige +'+A.pr+'. Your '+SKILLN[sk]+' improves. What next?',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:4});
+  addTimeline(pname(o)+' fulfilled a legacy: '+A.n+'.');
+  pushInbox({id:uid('m'),kind:'info',from:my.owner,title:'★ Legacy fulfilled: '+A.n,body:'Prestige +'+A.pr+'. Your '+SKILLN[sk]+' improves. What next?',t:S.t,y:S.year,w:S.week,read:false,done:true,pri:4});
   queueEvent('chooseAmbition',{});
 }
 
@@ -3812,7 +3812,7 @@ function officeDeep(){
   const a=my.amb&&AMBS[my.amb.k];
   const pend=my.inbox.find(m=>!m.done&&m.tpl==='chooseAmbition');
   const prom=my.promises.filter(p=>!p.done);
-  h+=sec('LIFE\'S AMBITION',(a?`<div class="big">${esc(a.n)}</div><div class="small dim">${esc(a.d)} · prestige +${a.pr} · since ${my.amb.y}</div>`:pend?`<button class="btn sm" data-a="msg" data-x="${pend.id}">Choose an ambition</button>`:'<div class="dim">None chosen.</div>')+(prom.length?`<h4 class="h4">Promises</h4>`+prom.map(p=>`<div class="small">• ${esc(p.txt)} <span class="dim">— to ${p.to==='fans'?'the supporters':esc(pname(S.P[p.to]))}, by ${seasonLabel(p.by)}</span></div>`).join(''):''),my.ambDone.length?`${my.ambDone.length} fulfilled`:'');
+  h+=sec('YOUR LEGACY',(a?`<div class="big">${esc(a.n)}</div><div class="small dim">${esc(a.d)} · prestige +${a.pr} · since ${my.amb.y}</div>`:pend?`<button class="btn sm" data-a="legacyPick">Choose your legacy</button>`:'<div class="dim">None chosen.</div>')+(prom.length?`<h4 class="h4">Promises</h4>`+prom.map(p=>`<div class="small">• ${esc(p.txt)} <span class="dim">— to ${p.to==='fans'?'the supporters':esc(pname(S.P[p.to]))}, by ${seasonLabel(p.by)}</span></div>`).join(''):''),my.ambDone.length?`${my.ambDone.length} fulfilled`:'');
   const th=my.threads.filter(t=>t.open).sort((x,y)=>(y.upd||0)-(x.upd||0)).slice(0,4);
   if(th.length) h+=sec('ONGOING STORIES',th.map(t=>`<div class="thr"><b>${esc(t.title)}</b><div class="small dim">${esc((t.notes[t.notes.length-1]||{}).t||'')}</div></div>`).join(''),`<span class="lnk" data-a="sub" data-x="dyn" data-y="chron">Chronicle ›</span>`);
   return h;
@@ -3871,7 +3871,7 @@ function vChronicle(){
   h+=sec('ONGOING STORIES',open.map(th).join('')||'<div class="dim">Nothing unresolved — for now.</div>');
   const pr=my.promises;
   if(pr.length) h+=sec('PROMISES',pr.slice().reverse().map(p=>`<div class="small">${p.done?(p.kept?'<b class="good">KEPT</b>':'<b class="bad">BROKEN</b>'):'<b class="warn">OPEN</b>'} ${esc(p.txt)} <span class="dim">— ${p.to==='fans'?'supporters':esc(pname(S.P[p.to]))}, ${p.made}</span></div>`).join(''));
-  if(my.ambDone.length) h+=sec('AMBITIONS FULFILLED',my.ambDone.map(a=>`<div>★ ${esc(AMBS[a.k]?AMBS[a.k].n:a.k)} <span class="dim small">${esc(a.who)}, ${a.y}</span></div>`).join(''));
+  if(my.ambDone.length) h+=sec('LEGACIES FULFILLED',my.ambDone.map(a=>`<div>★ ${esc(AMBS[a.k]?AMBS[a.k].n:a.k)} <span class="dim small">${esc(a.who)}, ${a.y}</span></div>`).join(''));
   if(shut.length) h+=sec('CLOSED CHAPTERS',shut.slice(0,25).map(th).join(''));
   return h;
 }
@@ -4458,7 +4458,7 @@ function setPlan(sel){
   const sug=headSuggestions();
   for(const k in sug){ const p=S.P[sug[k]]; if(!p) continue; if(items.some(i=>i.k===k)) addMem(p,5,'The chairman backed my priority'); else if(p.traits.includes('Proud')||p.traits.includes('Stubborn')) addMem(p,-3,'My priority was ignored'); }
   for(const it of items){ const o=ownerOf(it); if(o) trec(o,'Took charge of the plan: '+PLAN_GOALS[it.k].n,0); }
-  if(PLAN_GOALS[sel.head].obj) my.man.manager.obj=PLAN_GOALS[sel.head].obj;
+  syncPlanObjective();
   thread('plan'+S.year,'The '+seasonLabel(S.year)+' plan',items.map(i=>PLAN_GOALS[i.k].n).join(' · '));
 }
 function revisePlan(sel){
@@ -4469,7 +4469,7 @@ function revisePlan(sel){
   for(const k of [sel.head,...sel.extra]) if(!old.items.some(i=>i.k===k&&i.st==='open')) items.push({id:uid('pi'),k,owner:PLAN_GOALS[k].owner,ownerId:(staff(PLAN_GOALS[k].owner)||{}).id||null,st:'open',head:k===sel.head,base:myClub().fac.stadium,by:k==='ground'?S.year+1:S.year,made:S.year,late:true});
   for(const i of items) i.head=i.k===sel.head&&i.st==='open';
   old.items=items; old.rev++;
-  if(PLAN_GOALS[sel.head].obj) my.man.manager.obj=PLAN_GOALS[sel.head].obj;
+  syncPlanObjective();
   if(old.rev>=2) for(const id of my.board) addMem(S.P[id],-2,'A chairman who keeps changing course',true);
   thread('plan'+old.y,null,'Plan revised: '+items.filter(i=>i.st==='open').map(i=>PLAN_GOALS[i.k].n).join(' · '));
 }
@@ -4478,7 +4478,7 @@ function reckonPlan(season){
   const res=[];
   for(const it of P.items.filter(i=>i.st==='open')){
     if(it.k==='ground'&&it.by>season.y&&!planKept(it,season)) { res.push({it,kept:null}); continue; }
-    const kept=planKept(it,season); it.st=kept?'kept':'missed';
+    const kept=planKept(it,season); it.st=kept?'kept':'missed'; if(it.head&&my.lastObj){my.lastObj.met=kept;my.lastObj.goal=it.k;}
     const o=S.P[it.ownerId]||ownerOf(it); const cur=ownerOf(it); const G=PLAN_GOALS[it.k];
     if(cur&&o&&cur!==o) trec(cur,'Inherited and '+(kept?'delivered':'missed')+': '+G.n+' ('+seasonLabel(season.y)+')',kept?1:0);
     if(o){ addMem(o,kept?10:(o.traits.includes('Proud')?-8:-5),kept?'Delivered the plan':'Fell short of the plan'); trec(o,(kept?'Delivered: ':'Missed: ')+G.n+' ('+seasonLabel(season.y)+')',kept?1:-1); }
@@ -4767,7 +4767,7 @@ Object.assign(ACT,{
  planner:()=>{ UI.pl=null; showPlanner('revise'); },
  plHead:d=>{ UI.pl.head=d.x; UI.pl.extra=UI.pl.extra.filter(k=>k!==d.x); showPlanner(UI.pl.mode); },
  plExtra:d=>{ const e=UI.pl.extra; if(e.includes(d.x)) UI.pl.extra=e.filter(k=>k!==d.x); else { e.push(d.x); if(e.length>2) e.shift(); } showPlanner(UI.pl.mode); },
- plDone:()=>{ const P=UI.pl; if(P.mode==='agm'){ UI.agmc=UI.agmc||{}; UI.agmc.plan={head:P.head,extra:P.extra.slice(),continueIds:(P.continueIds||[]).filter(id=>planItems().some(it=>it.id===id&&(it.k===P.head||P.extra.includes(it.k))))}; UI.agmc.obj=PLAN_GOALS[P.head].obj||'tophalf'; S.my.agm.step=3; UI.pl=null; showAGM(); return; } revisePlan({head:P.head,extra:P.extra.slice()}); UI.pl=null; closeModal(); toast('Plan revised.'); render(); },
+ plDone:()=>{ const P=UI.pl; if(P.mode==='agm'){ UI.agmc=UI.agmc||{}; UI.agmc.plan={head:P.head,extra:P.extra.slice(),continueIds:(P.continueIds||[]).filter(id=>planItems().some(it=>it.id===id&&(it.k===P.head||P.extra.includes(it.k))))}; S.my.agm.step=3; UI.pl=null; showAGM(); return; } revisePlan({head:P.head,extra:P.extra.slice()}); UI.pl=null; closeModal(); toast('Plan revised.'); render(); },
  commission:()=>showCommission(),
  order:d=>{ const O=ORDERS[d.x]; const r=placeOrder(d.x,d.y||null); toast(r); if(O.tgt==='player'||O.tgt==='acad'){ closeModal(); } else if(UI.dept&&$('#modal .mhead')&&$('#modal').className.includes('open')&&!$('#modal .mt').textContent.startsWith('COMMISSION')) showDept(UI.dept); else showCommission(); render(); }
 });
@@ -5753,11 +5753,11 @@ seasonEnd=function seasonEnd(){
   if(promoted){ addTimeline('Promoted from '+DIVN[div]+' ('+pos+(pos===1?'st, champions':'th')+').'); prestige(15); my.sh.fans=clamp(my.sh.fans+12,0,100); }
   if(relegated){ addTimeline('Relegated from '+DIVN[div]+'.'); prestige(-10); my.sh.fans=clamp(my.sh.fans-12,0,100); }
   // objective judgement
-  const obj=my.man.manager.obj; const met= obj==='promotion'?promoted||pos===1 : obj==='tophalf'?pos<=8||promoted : obj==='survive'?!relegated : true;
-  my.lastObj={obj,met,pos,div,promoted,relegated};
+  const obj=my.man.manager.obj; my.lastObj={obj,met:null,pos,div,promoted,relegated};
+  const head=planItems().find(i=>i.head&&i.st==='open'); const met=head?planKept(head,season):false; my.lastObj.met=met;
   deepSeasonEnd(season);
-  const mg=staff('manager'); if(mg) addMem(mg,met?10:-6,met?'Hit the season objective':'Missed the season objective');
-  for(const id of my.board){ const b=S.P[id]; if(!b) continue; if(b.amb==='glory') addMem(b,promoted?15:relegated?-20:met?4:-6,promoted?'Promotion!':relegated?'Relegation':'The season'); if(b.amb==='profit') addMem(b,season.profit>0?8:-10,season.profit>0?'A profitable season':'Losing money'); }
+  // Plan owners are assessed exactly once in reckonPlan.
+  for(const id of my.board){ const b=S.P[id]; if(!b) continue; if(b.amb==='glory'&&(promoted||relegated)) addMem(b,promoted?15:-20,promoted?'Promotion!':'Relegation'); if(b.amb==='profit') addMem(b,season.profit>0?8:-10,season.profit>0?'A profitable season':'Losing money'); }
   // identity from the season
   const ythMins=squadPlayers(c).filter(p=>p.yth&&p.sApps>10).length; idnAdd('youth',Math.min(6,ythMins*0.8)); if(season.profit>0) idnAdd('prudence',3); if(my.man.commercial.tix==='affordable') idnAdd('community',3);
   // players: contracts, retirements, youth
@@ -6386,12 +6386,12 @@ const BOARD_EFFECTS={
 function boardCard(id,label,description,selected,action,key,extra='',disabled=false){
  return '<button class="bd-option '+(selected?'on':'')+'" data-a="'+action+'" data-x="'+esc(key)+'" data-y="'+esc(id)+'" aria-pressed="'+selected+'" '+(disabled?'disabled':'')+'><span class="bd-radio">'+(selected?'●':'○')+'</span><span class="bd-option-text"><b>'+esc(label)+'</b><small>'+esc(description)+'</small></span>'+(extra?'<span class="bd-tag">'+esc(extra)+'</span>':'')+'</button>';
 }
-function boardKeys(k){const m=S.my;return [...Object.keys(MANDATES[k]||{}).filter(key=>m.man[k]),...(m.auto[k]?['authority']:[])];}
+function boardKeys(k){const m=S.my;return [...Object.keys(MANDATES[k]||{}).filter(key=>m.man[k]&&!(k==='manager'&&key==='obj')),...(m.auto[k]?['authority']:[])];}
 function boardLabel(k,key){return key==='authority'?'Decision authority':MANDATES[k][key].label;}
 function boardValue(k,key){return key==='authority'?S.my.auto[k]:S.my.man[k][key];}
 function boardOptions(k,key){return key==='authority'?{free:'Free hand',consult:'Consult me'}:MANDATES[k][key].opts;}
 function boardDescription(k,key,v){if(key==='authority')return v==='free'?'Eligible work proceeds within budget and capacity.':'Major decisions come to your desk; experienced or proud heads may resent closer oversight.';return BOARD_EFFECTS[k+'.'+key]?.[v]||'Sets the department’s strategic direction.';}
-function boardLocked(k,key){return k==='commercial'&&key==='tix'&&S.my.tixLock>S.t;}
+function boardLocked(k,key){return k==='manager'&&key==='obj'?!!ambHeadLock():k==='commercial'&&key==='tix'&&S.my.tixLock>S.t;}
 function boardState(k){if(UI.boardDraft?.dept!==k)UI.boardDraft={dept:k,section:'mandate',key:boardKeys(k)[0],value:null};return UI.boardDraft;}
 function boardLeader(k){
  const h=staff(k),ph=PHIL[k],m=S.my;
@@ -6402,7 +6402,7 @@ function boardLeader(k){
 function boardMandate(k){
  const st=boardState(k),keys=boardKeys(k),key=keys.includes(st.key)?st.key:keys[0];if(!key)return '<div class="small dim">No active mandates.</div>';
  const current=boardValue(k,key),opts=boardOptions(k,key),v=Object.hasOwn(opts,st.value)?st.value:current,head=staff(k),ph=PHIL[k],locked=boardLocked(k,key);
- let h='<div class="bd-agenda">'+keys.map(kk=>'<button class="bd-agenda-item '+(kk===key?'on':'')+'" data-a="boardAgenda" data-x="'+kk+'"><small>'+esc(boardLabel(k,kk))+'</small><b>'+esc(boardOptions(k,kk)[boardValue(k,kk)]||'—')+'</b><span>›</span></button>').join('')+'</div>';
+ let h=(k==='manager'?ambPlanLink():'')+'<div class="bd-agenda">'+keys.map(kk=>'<button class="bd-agenda-item '+(kk===key?'on':'')+'" data-a="boardAgenda" data-x="'+kk+'"><small>'+esc(boardLabel(k,kk))+'</small><b>'+esc(boardOptions(k,kk)[boardValue(k,kk)]||'—')+'</b><span>›</span></button>').join('')+'</div>';
  h+='<div class="bd-decision"><div class="bd-decision-title"><small>BOARD INSTRUCTION</small><b>'+esc(boardLabel(k,key))+'</b></div>';
  h+=Object.entries(opts).map(([id,n])=>boardCard(id,n,boardDescription(k,key,id),v===id,'boardChoose',key,(id===current?'Current':head&&ph?.key===key&&head.phil===id?'Head prefers':''),locked)).join('');
  const changed=v!==current;let reaction='';
@@ -6661,7 +6661,7 @@ function situationNote(s,title,body,category='Report',pri=2){const m={id:uid('m'
 function situationChoiceSet(s){
  const a=S.P[s.actors[0]],b=S.P[s.actors[1]],an=pname(a),bn=pname(b);
  if(s.kind==='results')return [{t:'Publicly back '+an,tip:'Commit to retaining this manager for four weeks; review performance separately.'},{t:'Request a performance review',tip:'Set a four-week review; no automatic dismissal.'},{t:'Leave the manager to work',tip:'No immediate intervention.'}];
- if(s.kind==='pathway')return [{t:'Reaffirm the youth pathway',tip:'Commit to the youth objective for eight weeks; manager may disagree.'},{t:'Back the current first-team objective',tip:'Support the manager; academy may feel overlooked.'},{t:'Request a joint working agreement',tip:'Twelve-week agreement with a measurable relationship review.'},{t:'Leave the departments to work',tip:'Current objectives remain.'}];
+ if(s.kind==='pathway')return [{t:'Make the academy pathway the headline ambition',tip:'Revise the season plan; commit for eight weeks. The previous headline ends.'},{t:'Back the current first-team objective',tip:'Support the manager; academy may feel overlooked.'},{t:'Request a joint working agreement',tip:'Twelve-week agreement with a measurable relationship review.'},{t:'Leave the departments to work',tip:'Current objectives remain.'}];
  if(s.kind==='recruitment'||s.kind==='availability')return [{t:'Back '+an,tip:'Support the reporting head; the other head may resent this.'},{t:'Back '+bn,tip:'Support the other department; the reporting head may resent this.'},{t:'Request a joint working agreement',tip:'Twelve-week agreement with a measurable relationship review.'},{t:'Leave the departments to work',tip:'Existing authority remains.'}];
  if(s.kind==='supporters')return [{t:'Move to balanced ticket prices',tip:'Commit to balanced prices for eight weeks if policy is unlocked.'},{t:'Keep the current commercial policy',tip:'Support commercial direction; supporter representative may object.'},{t:'Monitor supporter confidence',tip:'Review in four weeks without a policy change.'}];
  return [{t:'Reaffirm your confidence in '+an,tip:'Relationship improves modestly; no salary or contract promise.'},{t:'Maintain professional distance',tip:'No intervention or promise.'}];
@@ -6679,7 +6679,7 @@ EV.situationDecision={
   else if(s.kind==='retention'){if(i===0){addMem(a,6,'Chairman expressed confidence');result='Confidence reaffirmed; existing employment terms remain.';}}
   else if(s.link){
    const l=GOV_LINKS[s.link];m.govRelations=m.govRelations||{};const q=m.govRelations[s.link]||(m.govRelations[s.link]={score:0,trend:0,last:0,heads:[staff(l.a)?.id,staff(l.b)?.id]});
-   if(s.kind==='pathway'&&i===0){m.man.manager.obj='youth';addMem(a,7,'Youth pathway reaffirmed');if(b.phil!=='youth')addMem(b,-7,'Objective changed to youth development');result='Youth development is now the first-team objective.';}
+   if(s.kind==='pathway'&&i===0){if(!ambChangeHead('pathway','Academy pathway review'))return 'The season plan cannot be changed under the current board restriction.';addMem(a,7,'Youth pathway reaffirmed');if(b.phil!=='youth')addMem(b,-7,'Headline ambition changed to academy development');result='The academy pathway is now the headline ambition.';}
    else if(s.kind==='pathway'&&i===1){addMem(b,6,'First-team objective backed');addMem(a,-6,'Pathway concerns overruled');result='The existing first-team objective remains.';}
    else if(i===2){q.score=clamp(q.score+(l.signal()<0?8:15),-60,60);q.agreement={mode:'joint',until:S.t+12};addMem(a,2,'Joint working agreement');addMem(b,2,'Joint working agreement');result='A twelve-week working agreement is in place; policy alignment still matters.';}
    else if(i<2){const win=i===0?a:b,lose=i===0?b:a;addMem(win,6,'Chairman backed my department');addMem(lose,-8,'Chairman overruled my department');q.score=clamp(q.score+8,-60,60);q.agreement={mode:win.id===staff(l.a)?.id?'leadA':'leadB',until:S.t+12};result='Authority clarified in favour of '+pname(win)+'.';}
@@ -6805,7 +6805,7 @@ function registerSituationCommitment(s,i,result){
  const m=S.my,a=S.P[s.actors[0]],base={scope:s.kind,situation:s.id,actors:s.actors.slice(),depts:[s.dept],key:s.kind+':'+s.actors[0]};
  if(s.kind==='results'&&i===0)return commitmentCreate({...base,kind:'owner',rule:'manager',expected:a.id,target:mandateLeagueTarget(),baseline:leaguePos(myClub().id),title:'Four-week vote of confidence',due:S.t+4,terms:'Retain '+pname(a)+' as manager for four weeks. Sporting performance is reviewed separately.'});
  if(s.kind==='results'&&i===1)return commitmentCreate({...base,kind:'review',rule:'results',title:'Sporting performance review',due:S.t+4,target:mandateLeagueTarget(),baseline:leaguePos(myClub().id),terms:'Review league position against current target '+mandateLeagueTarget()+' in four weeks. No automatic dismissal.'});
- if(s.kind==='pathway'&&i===0)return commitmentCreate({...base,kind:'owner',rule:'policy',dept:'manager',policy:'obj',expected:'youth',depts:['manager','youth'],title:'Commit to academy progression',due:S.t+8,terms:'Maintain the youth-development objective for eight weeks; the manager retains selection authority.'});
+ if(s.kind==='pathway'&&i===0)return commitmentCreate({...base,kind:'owner',rule:'policy',dept:'manager',policy:'obj',expected:'youth',depts:['manager','youth'],title:'Commit to academy progression',due:S.t+8,terms:'Maintain the academy pathway as headline ambition for eight weeks; the manager retains selection authority.'});
  if(s.kind==='supporters'&&i===0&&m.man.commercial.tix==='balanced'&&!result.startsWith('Ticket prices are locked'))return commitmentCreate({...base,kind:'owner',rule:'policy',dept:'commercial',policy:'tix',expected:'balanced',title:'Commit to balanced ticket pricing',due:S.t+8,terms:'Keep balanced ticket prices for eight weeks.'});
  if(s.link&&((s.kind==='pathway'&&i===2)||(s.kind!=='pathway'&&i<3)))return registerLinkCommitment(s.link,govRel(s.link).agreement,s.id);return null;
 }
@@ -7045,7 +7045,7 @@ EV.intrigueDemand={
  fx:(i,ctx)=>{const q=intrigueActive(ctx.id);if(!q||!intrigueActorsValid(q))return 'The coalition no longer applies.';if(S.my.agenda.some(a=>a.k==='initiative'&&a.scheme===q.id))return 'Your ongoing initiative already addresses this demand.';
  const p=ctx.policy;
  if(p&&i===0){const now=intrigueDemandPolicy(q);if(!now||now.dept!==p.dept||now.key!==p.key||now.value!==p.value||intriguePolicyConflict(p)||boardLocked(p.dept,p.key))return 'The proposed concession is no longer available; no instruction issued.';
-  if(p.key==='authority')S.my.auto[p.dept]=p.value;else S.my.man[p.dept][p.key]=p.value;
+  if(p.dept==='manager'&&p.key==='obj'){if(!ambChangeHead(ambKeyForObj(p.value),'Negotiated concession'))return 'The season plan could not be revised.';}else if(p.key==='authority')S.my.auto[p.dept]=p.value;else S.my.man[p.dept][p.key]=p.value;
   const c=commitmentCreate({key:'intrigue:'+q.id,scope:'intrigue',kind:'owner',rule:'policy',dept:p.dept,policy:p.key,expected:p.value,staffRole:q.kind==='staff'?q.role:null,title:q.title+' settlement',actors:q.actors.slice(),depts:[p.dept],due:S.t+6,terms:'Maintain the negotiated '+p.key+' policy ('+p.value+') for six weeks.'});
   for(const id of q.actors){addMem(S.P[id],4,'Chairman accepted a negotiated concession',true);characterTrust(S.P[id],3,'intrigue:'+q.id);}
   intrigueClose(q,'settled','A policy concession was agreed'+(c?' and recorded as a six-week commitment':'')+'.');return 'The coalition stands down. The agreed policy is now in force.';
@@ -7907,7 +7907,7 @@ function deskSeasonBriefing(){
  const needs=squadNeeds(c),r=teamRating(c),rank=tableReady(c.div)?S.L[c.div].clubs.map(id=>teamRating(S.C[id]).overall).sort((a,b)=>b-a).indexOf(r.overall)+1:null;
  const sq=squadPlayers(c),exp=sq.filter(p=>p.con<=1).length,env=deskEnvelope(),left=Math.max(0,m.budget.transfer-(m.spentT||0));
  const lines=[];
- lines.push('MANAGER'+(mgr?' · '+pname(mgr):'')+': '+(rank?'On paper we are the '+rank+ord(rank)+' strongest squad in '+DIVN[c.div]+'. ':'')+'Objective set by the board: '+MANDATES.manager.obj.opts[m.man.manager.obj]+'. '+sq.length+' players, '+exp+' in the final year of their contract.');
+ lines.push('MANAGER'+(mgr?' · '+pname(mgr):'')+': '+(rank?'On paper we are the '+rank+ord(rank)+' strongest squad in '+DIVN[c.div]+'. ':'')+'Follows the season plan: '+ambHeadName()+'. '+sq.length+' players, '+exp+' in the final year of their contract.');
  lines.push('DIRECTOR OF FOOTBALL'+(dof?' · '+pname(dof):'')+': '+(needs.length?'Priorities: '+needs.slice(0,3).map(deskNeedText).join('; ')+'.':'No urgent gaps in the squad.')+' Transfer budget '+money(left)+(env?' · room for '+money(env.room)+'/wk in new wages':'')+'. Recruitment focus: '+MANDATES.dof.focus.opts[m.man.dof.focus]+'.');
  lines.push('FINANCE'+(fin?' · '+pname(fin):'')+': '+deskFinLine()+' Wage budget '+money(m.budget.wage)+'/wk, payroll '+money(playerWages(c))+'/wk.');
  if(m.org){const ac=acadPlayers(),ready=ac.filter(p=>age(p)>=17).sort((a,b)=>scoutEst(b)-scoutEst(a));lines.push('ACADEMY'+(yth?' · '+pname(yth):'')+': '+ac.length+' players in the academy'+(ready[0]?'; closest to the first team: '+pname(ready[0])+' ('+ready[0].pos+', '+age(ready[0])+')':'')+'. Focus: '+MANDATES.youth.focus.opts[m.man.youth.focus]+'.');}
@@ -8018,7 +8018,7 @@ EV.deskAsk={
   if(c.kind==='scout'){const p=staff('dof');if(!p)return null;const O=ORDERS.region;return {from:p.id,dept:'dof',title:'We do not know the market',body:'"'+(c.scouted?'We have reports on '+c.scouted+' '+POSN[c.pos].toLowerCase()+'s, none of them right for us.':'We have no reports on suitable '+POSN[c.pos].toLowerCase()+'s.')+' A scouting sweep of one region takes '+O.wk+' weeks and costs '+money(O.cost())+'. Without it I can only look at free agents."',
    choices:[{t:'Scour the north',tip:'Reports arrive over four weeks.'},{t:'Scour the south',tip:'Reports arrive over four weeks.'},{t:'Free agents only',tip:'No cost.'}],def:2,exp:2,pri:2};}
   if(c.kind==='tighten'){const p=staff('finance');if(!p)return null;const r=financeRisk();return {from:p.id,dept:'finance',title:'Finance asks for a prudent stance',body:'"'+deskFinLine()+' I recommend a prudent financial mandate until the outlook improves."',choices:[{t:'Adopt a prudent stance',tip:'Mandate change: spending authority tightens.'},{t:'Keep the current stance',tip:'Finance may lose confidence.'}],def:1,exp:3,pri:3};}
-  if(c.kind==='objective'){const p=staff('manager');if(!p)return null;return {from:p.id,dept:'manager',title:'Revise the season objective?',body:'"We are '+c.pos+ord(c.pos)+'. Promotion was the target. I would rather be judged on something we can still reach."',choices:[{t:'Revise to a top-half finish',tip:'Mandate change; glory-minded directors grumble.'},{t:'Promotion remains the target',tip:'The manager feels the pressure.'}],def:1,exp:3,pri:3};}
+  if(c.kind==='objective'){const p=staff('manager');if(!p)return null;return {from:p.id,dept:'manager',title:'The manager asks you to lower the ambition',body:'"We are '+c.pos+ord(c.pos)+'. '+ambHeadName()+' is our headline ambition. I would rather work towards something we can still reach."',choices:[{t:'Change headline to Steady progress',tip:'Ends the current headline ambition; glory-minded directors grumble.'},{t:'Keep the headline ambition',tip:'The manager feels the pressure.'}],def:1,exp:3,pri:3};}
   if(c.kind==='promote'){const p=S.PL[c.pid],y=staff('youth');if(!p||!p.acad||!y)return null;return {from:y.id,dept:'youth',title:'Promote '+pname(p)+'?',body:'"'+pname(p)+' ('+p.pos+', '+age(p)+', ~'+Math.round(scoutEst(p))+' now, ~'+Math.round(scoutPot(p))+' potential) is ready to train with the first team, where we are short. A first contract would cost about '+money(Math.max(80,Math.round(wageFor(p.ab)*.6/10)*10))+'/wk."',choices:[{t:'Give him a first contract',tip:'He joins the first-team squad.'},{t:'Keep developing him',tip:'He stays in the academy.'}],def:1,exp:3,pri:2};}
   if(c.kind==='sponsor'){const p=staff('commercial');if(!p)return null;return {from:p.id,dept:'commercial',title:'No sponsor in sight',body:'"We have no shirt sponsor and nothing in the pipeline. Which way do you want me to go?"',choices:[{t:'Local partners',tip:'Smaller deals, community goodwill.'},{t:'Highest bidder',tip:'Bigger money, less loyalty.'},{t:'Leave it to me',tip:'Current strategy.'}],def:2,exp:3,pri:2};}
   return null;},
@@ -8037,7 +8037,7 @@ EV.deskAsk={
    return 'The DoF made an offer for '+pname(pl)+', but the deal did not go through. He will keep trying.';}
   if(c.kind==='scout'){if(i===2)return 'The DoF will work with free agents.';const why=canOrder('dof','region');if(why)return why;placeOrder('region',i===0?'N':'S');return 'The scouts are on their way.';}
   if(c.kind==='tighten'){const p=staff('finance');if(i===0){if(boardLocked('finance','stance'))return 'The board has locked the financial stance.';m.man.finance.stance='prudent';if(p)addMem(p,4,'Chairman took my advice');return 'Prudent stance adopted.';}if(p)addMem(p,-3,'Chairman ignored my warning',true);return 'Stance unchanged.';}
-  if(c.kind==='objective'){const p=staff('manager');if(i===0){if(boardLocked('manager','obj'))return 'The board has locked the objective.';m.man.manager.obj='tophalf';if(p)addMem(p,5,'Realistic expectations');for(const id of m.board){const q=S.P[id];if(q?.alive&&q.amb==='glory')addMem(q,-3,'Ambition abandoned',true);}return 'Objective revised to a top-half finish.';}if(p)addMem(p,-2,'Kept an unrealistic target',true);return 'Promotion remains the target.';}
+  if(c.kind==='objective'){const p=staff('manager');if(i===0){if(boardLocked('manager','obj'))return 'The board has locked the objective.';if(!AMB_LEAGUE.includes(ambHeadItem()?.k)||m.man.manager.obj!=='promotion')return 'The original ambition has changed; no revision made.';if(!ambChangeHead('tophalf','Manager requested a more realistic ambition'))return 'The headline ambition cannot be revised.';if(p)addMem(p,5,'Realistic expectations');for(const id of m.board){const q=S.P[id];if(q?.alive&&q.amb==='glory')addMem(q,-3,'Ambition abandoned',true);}return 'Season plan revised: Steady progress.';}if(p)addMem(p,-2,'Kept an unrealistic target',true);return 'Promotion remains the target.';}
   if(c.kind==='promote'){const p=S.PL[c.pid],y=staff('youth');if(i===0){if(!p||!p.acad||p.club||age(p)<17||!y||myClub().sq.length>=25)return 'The academy proposal is no longer valid.';const wage=Math.max(80,Math.round(wageFor(p.ab)*.6/10)*10);if(!recruitmentAllows(wage,0))return 'Finance withheld clearance for the first-team contract.';promoteYouth(p);if(y)addMem(y,4,'Chairman backed my graduate',true);return pname(p)+' joins the first team.';}return 'He stays in the academy.';}
   if(c.kind==='sponsor'){if(i===2)return 'Commercial keeps its current strategy.';if(boardLocked('commercial','spon'))return 'The board has locked sponsor strategy.';m.man.commercial.spon=i===0?'local':'bidder';return 'Sponsor strategy: '+MANDATES.commercial.spon.opts[m.man.commercial.spon]+'.';}
   return 'Noted.';}
@@ -8319,7 +8319,7 @@ function chairmanWord(){
  const total=clamp(v+ux12().inherited,-8,8);return {v:total,kept:cs.filter(c=>c.status==='kept'||c.status==='improved').length,broken:cs.filter(c=>c.status==='broken').length,label:total>=3?'Trusted to keep their word':total<=-3?'Promises doubted':'Word still unproven'};
 }
 function ux12Mandate(dept,key,val,why){
- const m=S.my;if(!m.man[dept]||m.man[dept][key]===undefined||m.man[dept][key]===val)return false;m.man[dept][key]=val;
+ const m=S.my;if(dept==='manager'&&key==='obj')return ambChangeHead(ambKeyForObj(val),why);if(!m.man[dept]||m.man[dept][key]===undefined||m.man[dept][key]===val)return false;m.man[dept][key]=val;
  const s=staff(dept),ph=PHIL[dept];if(s&&ph&&ph.key===key)addMem(s,val===s.phil?4:-4,val===s.phil?'Mandate matches my beliefs':'Mandate goes against my beliefs');
  slog(dept,'New mandate: '+(MANDATES[dept]?.[key]?.label||key)+' → '+(MANDATES[dept]?.[key]?.opts?.[val]||val)+(why?' ('+why+')':'')+'.');
  for(const c of commitments())commitmentCheck(c);return true;
@@ -8396,7 +8396,7 @@ function ux13Apply(kind,a,by,roll){
   const wages=()=>{if(g('finance')?.want==='prudent'&&fin){addMem(fin,-3,'My wage warnings were ignored');characterTrust(fin,-2,k+'w');ux12Rel('investment',-6);res.losers.push(fin.id);return ' Finance warned about the wage bill and was overruled.';}return '';};
   if(ap==='backManager'){ux12Mandate('dof','focus','proven','backing the manager');ux13Win(mg,'My recruitment plan was backed',k);lose(dof,'My recruitment strategy was overruled');ux12Rel('recruitment',-4);res.reason='Recruitment now targets proven players. '+pname(dof)+' lost the argument.'+wages();res.pub=true;}
   else if(ap==='backDof'){const v=g('dof')?.want||'potential';ux12Mandate('dof','focus',v,'backing the sporting director');ux13Win(dof,'My strategy was backed',k);if(g('manager')?.want!==v)lose(mg,'The sporting director’s view was preferred to mine');ux12Rel('recruitment',-4);if(fin&&g('finance')?.want==='prudent'&&v!=='proven')ux13Win(fin,'Wage discipline was respected',k);res.reason='Recruitment now favours '+(MANDATES.dof.focus.opts[v]||v).toLowerCase()+', as the sporting director advised.'+(v==='proven'?wages():'');res.pub=true;}
-  else if(ap==='graduates'){ux12Mandate('manager','obj','youth','academy pathway');if(by==='chairman')res.commit=commitmentCreate({key:'pathway:'+yt.id,scope:'pathway',kind:'owner',rule:'policy',dept:'manager',policy:'obj',expected:'youth',actors:[yt.id,mg.id],depts:['manager','youth'],title:'Commit to academy progression',due:S.t+8,terms:'Maintain the youth-development objective for eight weeks; the manager retains selection authority.'})?.id;ux13Win(yt,'My graduates were trusted',k);if(mg.phil!=='youth')lose(mg,'Told to field kids in a season that matters');ux12Rel('pathway',3);const r=g('youth')?.ready||[];for(const id of r){const p=S.PL[id];if(p)p.ux12Backed=S.t;}res.reason='The manager will develop academy players'+(r.length?' — '+r.map(id=>pname(S.PL[id])).join(', ')+' are the names to watch':'')+'.'+(res.commit?' Changing course within eight weeks breaks the promise.':'');res.pub=true;}
+  else if(ap==='graduates'){if(by!=='chairman'&&ambHeadItem()?.k!=='pathway'){res.ok=null;res.reason='Only the chairman can revise the headline ambition.';return res;}if(!ux12Mandate('manager','obj','youth','academy pathway')){res.ok=null;res.reason='The headline ambition is locked.';return res;}if(by==='chairman')res.commit=commitmentCreate({key:'pathway:'+yt.id,scope:'pathway',kind:'owner',rule:'policy',dept:'manager',policy:'obj',expected:'youth',actors:[yt.id,mg.id],depts:['manager','youth'],title:'Commit to academy progression',due:S.t+8,terms:'Maintain the academy pathway as headline ambition for eight weeks; the manager retains selection authority.'})?.id;ux13Win(yt,'My graduates were trusted',k);if(mg.phil!=='youth')lose(mg,'Told to field kids in a season that matters');ux12Rel('pathway',3);const r=g('youth')?.ready||[];for(const id of r){const p=S.PL[id];if(p)p.ux12Backed=S.t;}res.reason='The manager will develop academy players'+(r.length?' — '+r.map(id=>pname(S.PL[id])).join(', ')+' are the names to watch':'')+'.'+(res.commit?' Changing course within eight weeks breaks the promise.':'');res.pub=true;}
   else if(ap==='delegate'){
    const sc=p=>(characterProfile(p)?.influence||40)+p.skill+(opinion(p)>0?3:0)+(ux12Proud(p)?4:0),w=sc(mg)>=sc(dof)?mg:dof,l=w===mg?dof:mg,want=g(w===mg?'manager':'dof')?.want,rel=govRel('recruitment').score;
    if(want)ux12Mandate('dof','focus',want,'settled between the departments');
@@ -10992,7 +10992,7 @@ const AMB_ICON={done:'✓',work:'…',now:'▸',block:'✕',wait:'·',goal:'★'
 function ambMvHtml(m,inModal,it){ const cls='btn sm'+(m.l==='See the sums'||m.a==='sub'||m.a==='dept'?' ghost':'');
   return `<button class="${cls}" data-a="ambDo" data-x="${esc(it.id)}" data-y="${esc(JSON.stringify(m))}">${esc(m.l)} ›</button>`; }
 function ambBar(p){ return `<i class="mbar"><i style="width:${Math.round(clamp(p,0,1)*100)}%" class="${p>=0.66?'g':p<0.33?'r':''}"></i></i>`; }
-function ambLegacy(){ const a=S.my.amb&&AMBS[S.my.amb.k]; return a?`<div class="amb-leg" title="${esc(a.d)}">${icon('star',11)} Your legacy: <b>${esc(a.n)}</b> <span class="dim">${esc(a.d)}</span></div>`:''; }
+function ambLegacy(){ return legacyHomeHtml(); }
 function ambitionsCard(){ const my=S.my, P=my.plan, its=P?P.items.filter(i=>i.st==='open'):[];
   if(my.agm&&!its.length){ const R=my.planResult, res=R?R.res.map(r=>`<div class="small">${r.kept==null?'<b class="warn">CONTINUES</b>':r.kept?'<b class="good">DELIVERED</b>':'<b class="bad">MISSED</b>'} ${esc(PLAN_GOALS[r.k].n)}</div>`).join(''):'';
     return `<div class="ux-section-label">What you're building</div><section class="panel amb-box">${ambLegacy()}<h3 class="amb-q">The season is over</h3>${res}<p class="small">At the AGM you account for these ambitions and choose what the club goes for next season.</p></section>`; }
@@ -11212,6 +11212,67 @@ function ambContinueHtml(P){return '<h4>Existing ambitions</h4>'+planItems().fil
  ACT.ambContinue=d=>{const it=planItems().find(i=>i.id===d.x),P=UI.pl;if(!it||!P||it.st==='kept'||!PLAN_GOALS[it.k].av())return;P.continueIds=P.continueIds||[];if(d.y==='yes'){if(PLAN_GOALS[it.k].head){P.head=it.k;}else if(!P.extra.includes(it.k)){if(P.extra.length>=2)P.extra.shift();P.extra.push(it.k);}if(!P.continueIds.includes(it.id))P.continueIds.push(it.id);}else{P.continueIds=P.continueIds.filter(id=>id!==it.id);P.extra=P.extra.filter(k=>k!==it.k);if(P.head===it.k){const next=Object.keys(PLAN_GOALS).find(k=>k!==it.k&&PLAN_GOALS[k].head&&PLAN_GOALS[k].av());if(next)P.head=next;}}showPlanner('agm');};
  const ag=showAGM;showAGM=function(){const A=S.my.agm;if(!A)return;UI.agmc=A.choices||(A.choices={});const r=A.step===0?ambFilterModal(()=>ag(),h=>h.replace('</div><div class="mfoot">',ambReviewHtml(A)+'</div><div class="mfoot">')):ag();A.choices=UI.agmc;autosave();return r;};
  const fin=finishAGM;finishAGM=function(ch){const r=fin(ch);autosave();return r;};
+})();
+
+
+/* ---- PR 5: the plan is the single source of sporting direction; legacy is personal ---- */
+function ambHeadItem(){return planItems().find(i=>i.head&&i.st==='open')||planItems().find(i=>i.head&&i.st!=='dropped')||null;}
+function ambHeadName(){const it=ambHeadItem();return it?PLAN_GOALS[it.k].n:'No season plan yet';}
+function syncPlanObjective(){const it=ambHeadItem();if(it&&PLAN_GOALS[it.k]?.obj)S.my.man.manager.obj=PLAN_GOALS[it.k].obj;}
+function ambKeyForObj(v){return ({promotion:myClub().div>0?'promotion':'title',tophalf:'tophalf',survive:'survive',youth:'pathway'})[v];}
+// Current boardLocked only had ticket-price promises. A genuine explicit headline lock, if present, is on the plan, not the derived objective.
+function ambHeadLock(){const l=S.my.plan?.headLock;return l&&l.until>S.t&&PLAN_GOALS[l.k]?.head?l:null;}
+function ambHeadAllowed(k){const l=ambHeadLock();return !l||l.k===k;}
+function ambPlanLink(){return '<div class="small"><b>Follows the season plan: '+esc(ambHeadName())+'</b> '+(ambHeadLock()?'<span class="warn">Board commitment in force.</span> ':'')+'<button class="btn sm ghost" data-a="planner">View plan ›</button></div>';}
+function ambChangeHead(k,why){if(!PLAN_GOALS[k]?.head||!PLAN_GOALS[k].av()||!ambHeadAllowed(k)||S.my.agm)return false;const old=ambHeadItem();if(old?.k===k&&old.st==='open')return true;const extra=planItems().filter(i=>!i.head&&i.st==='open'&&i.k!==k).map(i=>i.k).slice(0,2);revisePlan({head:k,extra});const it=ambHeadItem();if(it?.k!==k)return false;ambRecord([it],'revision:'+it.id+':'+S.t,'Headline revised: '+(why||'Chairman changed course')+'.',ambActor||'you');return true;}
+const LEGACY_FITS={pathway:['academy','legends','culture'],ground:['stadium','top','culture'],title:['title','champions','top','cup'],promotion:['promote','top','title','champions'],tophalf:['promote','title','solvent','academy'],survive:['solvent','beloved','academy'],books:['solvent','majority'],town:['beloved','mayor','culture'],crowds:['beloved','stadium'],partners:['solvent','culture'],cup:['cup','legends']};
+function legacyFits(k,goal){return (LEGACY_FITS[goal]||[]).includes(k);}
+function legacyProgress(a){if(!a||!AMBS[a.k])return '';const c=myClub(),m=S.my,ss=m.hist.seasons.filter(s=>s.y>=a.y),count=k=>ss.filter(k).length;switch(a.k){
+case 'academy':return xiList(pickXI(c)).filter(p=>p.yth).length+' of 5 graduates in the first XI';
+case 'solvent':{let n=0;for(let i=ss.length-1;i>=0&&ss[i].profit>0;i--)n++;return Math.min(n,3)+' of 3 consecutive profitable seasons';}
+case 'stadium':return facCap(c).toLocaleString()+' / 16,000 capacity (stadium level '+c.fac.stadium+' / 5)';
+case 'promote':return count(s=>s.res==='Promoted'||s.res==='Champions'&&s.div>0)+' / 1 promotion';
+case 'title':return count(s=>s.pos===1)+' / 1 league title';
+case 'champions':return count(s=>s.div===0&&s.pos===1)+' / 1 Division One title';
+case 'top':return DIVN[c.div]+' → Division One';
+case 'cup':return m.hist.trophies.filter(t=>t.y>=a.y&&t.n===CUPNAME).length+' / 1 cup';
+case 'beloved':return Math.round(m.sh.fans)+' / 90 supporter mood';
+case 'mayor':return AMBS.mayor.ok(a)?'Family holds the mayoralty':'Family does not hold the mayoralty';
+case 'council':return AMBS.council.ok(a)?'Council seat held':'Council seat not held';
+case 'president':return AMBS.president.ok(a)?'President elected':'Not yet elected';
+case 'rich':return money(m.wealth)+' / £10m personal wealth';
+case 'empire':return m.biz.length+' / 5 businesses';
+case 'majority':return myShare().toFixed(1)+'% / 85% shares';
+case 'family':return grandkids()+' / 3 grandchildren';
+case 'alliance':return m.pacts.length+' / 3 pacts';
+case 'legends':return m.hof.length+' / 3 Hall of Fame players';
+case 'culture':return m.docs.length+' / 2 doctrines';
+default:return AMBS[a.k].d;}}
+function legacyLinks(a){return planItems().filter(i=>i.st==='open'&&legacyFits(a.k,i.k));}
+function legacyHomeHtml(){const a=S.my.amb,done=(S.my.ambDone||[]).filter(x=>x.by===S.my.owner).at(-1);if(!a||!AMBS[a.k])return '<div class="amb-leg">'+icon('star',11)+' Your legacy: '+(done?'<b>'+esc(AMBS[done.k]?.n||done.k)+' ✓</b> ':'')+'<button class="btn sm" data-a="legacyPick">Choose your legacy</button></div>';const links=legacyLinks(a);return '<div class="amb-leg">'+icon('star',11)+' Your legacy: <b>'+esc(AMBS[a.k].n)+'</b><div class="small">'+esc(legacyProgress(a))+'</div>'+(links.length?'<div class="small dim">Contributing ambitions: '+links.map(i=>esc(PLAN_GOALS[i.k].n)).join(' · ')+'</div>':'<div class="small dim">Personal legacy — independent of the current club plan.</div>')+'</div>';}
+function legacyOptions(){const m=S.my,done=new Set((m.ambDone||[]).filter(a=>a.by===m.owner).map(a=>a.k));const ks=Object.keys(AMBS).filter(k=>!done.has(k)&&(!AMBS[k].av||AMBS[k].av()));const fit=ks.filter(k=>legacyFits(k,ambHeadItem()?.k));const one=fit.length?pick(fit):null;return (one?[one]:[]).concat(shuffle(ks.filter(k=>k!==one)).slice(0,one?2:3));}
+function legacyBuiltOn(){const R=S.my.planResult;if(!R)return '';const achieved=R.res.filter(x=>x.kept===true);if(!achieved.length)return '';const sug=headSuggestions();const ks=Object.keys(PLAN_GOALS).filter(k=>PLAN_GOALS[k].av()&&!achieved.some(r=>r.k===k));const next=ks.find(k=>sug[k]&&PLAN_GOALS[k].head)||ks.find(k=>sug[k])||ks.find(k=>PLAN_GOALS[k].head);return '<div class="cw-card"><b>Built on:</b> '+achieved.map(x=>esc(PLAN_GOALS[x.k].n)).join(' · ')+(next?'<div class="small">Suggested next ambition: '+esc(PLAN_GOALS[next].n)+' — '+esc(PLAN_GOALS[next].d)+'</div>':'')+'</div>';}
+(function(){
+ const oldSet=setPlan;setPlan=function(sel){if(!sel?.head||!ambHeadAllowed(sel.head))return false;const lock=ambHeadLock(),r=oldSet(sel);if(lock)S.my.plan.headLock=lock;syncPlanObjective();return r;};
+ const oldRev=revisePlan;revisePlan=function(sel){if(!sel?.head||!ambHeadAllowed(sel.head))return false;const old=ambHeadItem()?.k,r=oldRev(sel);syncPlanObjective();if(old&&old!==sel.head){const p=staff('manager');if(p)addMem(p,S.my.man.manager.obj===p.phil?4:-4,'Season plan changed');}for(const q of commitments())commitmentCheck(q);if(S.my&&!S.my.agm)ambTrackBlocks();return r;};
+ const oldMigrate=migrate;migrate=function(){oldMigrate();const m=S.my;if(!m)return;m.ambDone=m.ambDone||[];syncPlanObjective();for(const msg of m.inbox||[])if(msg.tpl==='chooseAmbition'&&!msg.done){msg.done=true;msg.read=true;msg.result='Choose your legacy from Home.';}};
+ const oldMandate=ACT.mandate;ACT.mandate=function(d,el){if(d.x==='manager'&&d.y==='obj'){UI.pl=null;return showPlanner(S.my.agm?'agm':'revise');}return oldMandate(d,el);};
+ const oldHead=ACT.plHead;ACT.plHead=function(d){if(!ambHeadAllowed(d.x)){toast('The board has locked the headline ambition.');return;}return oldHead(d);};
+ const oldCont=ACT.ambContinue;ACT.ambContinue=function(d){const it=planItems().find(x=>x.id===d.x);if(it?.head&&((d.y==='yes'&&!ambHeadAllowed(it.k))||(d.y==='no'&&ambHeadLock()?.k===it.k))){toast('The board has locked the headline ambition.');return;}return oldCont(d);};
+ const oldPD=ACT.plDone;ACT.plDone=function(d){if(UI.pl&&!ambHeadAllowed(UI.pl.head)){toast('The board has locked the headline ambition.');return;}return oldPD(d);};
+ const oldFin=finishAGM;finishAGM=function(ch){if(ch?.plan&&!ambHeadAllowed(ch.plan.head))return false;return oldFin(ch);};
+ ambitionOptions=legacyOptions;
+ // Keep legacy choice deliberate, from the existing reader. Old automated requests are no longer emitted.
+ const oldQueue=queueEvent;queueEvent=function(tpl,ctx){if(tpl==='chooseAmbition'&&!ctx?.fromHome)return null;return oldQueue(tpl,ctx);};
+ EV.chooseAmbition.make=c=>{if(S.my.amb)return null;const opts=ambitionOptions();if(!opts.length)return null;c.opts=opts;return {from:S.my.owner,title:'Choose your legacy',body:'Your personal story above the season plan. Choose what you want to be remembered for.',choices:opts.map(k=>({t:AMBS[k].n,tip:AMBS[k].d+(legacyFits(k,ambHeadItem()?.k)?' · Fits what the club is becoming':'')})),def:opts.length,exp:1000000,pri:3};};
+ EV.chooseAmbition.fx=(i,c)=>{if(S.my.amb||!AMBS[c.opts?.[i]])return 'No legacy chosen.';const k=c.opts[i];S.my.amb={k,y:S.year,by:S.my.owner};return 'Your legacy: '+AMBS[k].n+'.';};
+ ACT.legacyPick=()=>{if(S.my.amb)return;let m=S.my.inbox.find(x=>x.tpl==='chooseAmbition'&&!x.done);if(!m)m=queueEvent('chooseAmbition',{fromHome:true});if(m)showMsg(m.id);else toast('No further eligible legacies at present.');};
+ const expire=inboxExpire;inboxExpire=function(){const pending=S.my.inbox.filter(m=>m.tpl==='chooseAmbition'&&!m.done);for(const m of pending)m.exp=S.t+1000000;return expire();};
+ const choose=EV.chooseAmbition.fx;EV.chooseAmbition.fx=(i,c)=>{const r=choose(i,c);if(S.my.amb)autosave();return r;};
+ const oldCheck=checkAmbition;checkAmbition=function(){const a=S.my.amb,n=(S.my.ambDone||[]).length,r=oldCheck();if(a&&S.my.ambDone.length>n){const d=S.my.ambDone.at(-1),its=planItems().filter(i=>i.st!=='dropped'&&legacyFits(a.k,i.k));d.w=S.week;d.t=S.t;ambRecord(its.length?its:[{id:'legacy:'+d.by+':'+d.k,k:'legacy'}],'legacy:'+d.by+':'+d.k,'Legacy fulfilled: '+AMBS[d.k].n+'.','you');}return r;};
+ const review=ambReviewHtml;ambReviewHtml=function(A){const r=review(A),done=(S.my.ambDone||[]).filter(a=>a.y===A.season.y);return r+(done.length?'<h4>Legacy fulfilled</h4>'+done.map(a=>'<div class="small good">★ '+esc(AMBS[a.k]?.n||a.k)+' — '+esc(a.who)+'</div>').join(''):'');};
+ const planner=showPlanner;showPlanner=function(mode){return ambFilterModal(()=>planner(mode),h=>{let add=mode==='agm'?legacyBuiltOn():'';const l=ambHeadLock();if(l)add+='<div class="small warn">Board has locked the headline ambition: '+esc(PLAN_GOALS[l.k].n)+'.</div>';return add?h.replace('<h4>Headline ambition</h4>',add+'<h4>Headline ambition</h4>'):h;});};
+ const desk=officeDeskHTML;officeDeskHTML=function(){const h=desk(),m=S.my.inbox.find(x=>x.tpl==='chooseAmbition'&&!x.done);return m?h.replace('</h3>','</h3><button class="ux-mail dec" data-a="legacyPick"><span>★</span><span><b>LEGACY · Choose your legacy</b><small>Your personal story</small></span><span>›</span></button>'):h;};
 })();
 
 </script>

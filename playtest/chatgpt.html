@@ -1337,7 +1337,8 @@ function projectedWeekly(){
 }
 function financeHealth(){
   const my=S.my, c=myClub();
-  const limit=-(150000+TV[c.div]*20);
+  // Credit exposure scales with the club's recurring income, not a professional-club floor.
+  const limit=-Math.max(3000,Math.round(projectedRevenueWeek()*12));
   if(my.cash<limit) my.negWeeks++; else my.negWeeks=Math.max(0,my.negWeeks-1);
   if(my.negWeeks>=2&&!evOnCd('crisis')){ queueEvent('cashCrisis',{}); setCd('crisis',10); }
   if(my.negWeeks===3) inform('finance','Overdraft warning','We are deep into the overdraft ('+money(my.cash)+'). If this lasts much longer the club will be forced into administration. Sell players, cut costs, or inject funds.',3);

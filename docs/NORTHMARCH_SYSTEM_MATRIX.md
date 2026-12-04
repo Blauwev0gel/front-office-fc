@@ -82,3 +82,23 @@ All three ended with stadium 1, other facility levels 0, no academy players, no 
 ## Update protocol
 
 Update only affected rows in each implementation PR; include source commit/blob, exact scenario/seed, actual observed trigger/decision/execution/result/feedback and test evidence. Add missing engines found in source rather than duplicate them. Treat unverified rows as open; do not promote a row to complete on code presence alone. Track status for proposal generation and execution separately. Retain historical evidence and explain changed assumptions. Priority order P0 external bids + facility/academy activation and integrity, P1 finance/governance/strategy/character agency and feedback, P2 conditional breadth/long-run audit; validation accompanies every block. This is a working inventory, not a claim that every wrapper or system has been exhaustively audited.
+
+
+## Constitution audit update — 4 December 2026
+
+Read the [full-game audit](NORTHMARCH_FULL_GAME_AUDIT.md) for current evidence, reproduction details and priorities. It supersedes interpretations of the original function-call-only baseline, not the historical numbers. Same game blob 5dc793f0. Seven suites independently rerun (175/175), eight two-season quick-start careers (736 advance calls, seeds 321/4242, four exploratory policy proxies), two detailed passive replays, two ten-season passive runs and capital/consent fixtures. No browser/live/human certification.
+
+| Affected system | Updated evidence/status | Priority |
+|---|---|---|
+| Incoming bids | P: 89 bid events despite zero aiBidsForMine calls. Detailed replays: 20/20 actual inbox offers and Home reachable without DoF; 16/20 failed buyer eligibility on arrival, 18/20 outside window, one sale on expiry. Living World raid/interest paths exist; unify existing market routes. | P0 |
+| Capital/finance integrity | T1 confirmed: CW blocks academy below reserve, direct ACT.buildDo starts £18k liability at £4307 cash; repeated handler creates two same-level projects (£36k). Shared final validation across meeting, direct, planning, board, grant and opportunity routes required. | P0 |
+| Academy/facilities | P: capitalised £100k fixture, no CW founding proposal or project in 46 weeks; approved existing executor builds £18k academy and has 12 pupils after 46 weeks. Both ten-year passive runs reach academy level 2; training remains 0. Distinguish unaffordable inactivity from missing eligible case. | P0 |
+| Finance/investors | P: 65 bank and 19 investor opportunity records in eight runs; no take by those policies. Existing loan and investor/vote fixtures settle; serviceability and explicit consent need validation. | P1 |
+| Governance | P: investor vote fixture passes, owner 100->80%, club cash +£25k. No ordinary vote is not a defect in sole-owner small club; test multi-owner veto and capital executor revalidation. | P1 |
+| Strategy | P: default season plan exists from migration; stale at year 1994 in two passive runs. 9 staff plan proposals in detailed replays all shelved, not absent. Integrated AGM and contextual initiatives pending. | P1 |
+| Proposal outcomes | P: specialist decision logged as Approve despite reserve refusal and zero payment; decision log lacks outcome/ID. Distinguish accepted/failed/deferred/executed. | P0 |
+| Circle | P: 48 actual hidden wish expiries in 736 weeks; weekly reward/count remains. Remove hidden-ignore/farming while preserving contextual interactions. | P1 |
+| Dynasty/world | A/P: 128 domestic clubs, 8 divisions; 371 observed AI-to-AI transfers; two 10-year passive runs finish bottom level with 2 promotions/2 relegations each, one succession and Europe history activity. Long-run AI resilience unverified. | P1/P2 |
+| Gameplay/leadership | P: pending office decisions 0–3 in 74.7% passive, 96.2% delegated proxy, 96.7% active proxy, 91.2% poor proxy (182 non-AGM observations/profile, excludes unindexed Circle/opportunities, no crisis exclusions). No reliable proof of leadership-dependent success. 184 newspaper snapshots lack explicit cause metadata. | P0 tooling / P1 gameplay |
+
+The audit updates evidence, not implementation. Do not force loans, votes, transfers or building for coverage. An eligible meaningful opportunity and a valid decision/actual result are different from a function call. Use audit blocks 0–6 as the next execution sequence, subject to owner direction.

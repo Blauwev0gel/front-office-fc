@@ -1,6 +1,6 @@
 # NORTHMARCH — Playable game, round 1
 
-Date: 4 December 2026. Brief: [Playable Game Brief](NORTHMARCH_PLAYABLE_GAME_BRIEF.md). Baseline: main `f0a7bd3` (PR #63 merged). Game file: `playtest/chatgpt.html`.
+Date: 4 December 2026. Superseded as direction by the revised [Playable Game Brief](NORTHMARCH_PLAYABLE_GAME_BRIEF.md) (loop and architecture, not balance); kept as evidence. The leadership-balance observation below is parked and not part of the current brief. Baseline: main `f0a7bd3` (PR #63 merged). Game file: `playtest/chatgpt.html`.
 
 ## What was played and run
 | Evidence | Scope | Result |

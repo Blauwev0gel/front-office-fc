@@ -2020,7 +2020,7 @@ function projectsTick(){
   for(const p of my.projects.slice()){
     const inst=Math.min(Math.max(0,p.cost-p.paid),p.left<=1?Math.max(0,p.cost-p.paid):Math.round(p.cost/Math.max(1,p.tot))); book('Construction',-inst); p.paid+=inst; p.left--;
     if(p.fac==='stadium'&&p.left===Math.floor(p.tot/2)&&!evOnCd('residents')){ queueEvent('residents',{}); setCd('residents',20); }
-    if(p.left<=0){ if(p.paid<p.cost){ book('Construction',-(p.cost-p.paid)); p.paid=p.cost; } c.fac[p.fac]=p.lvl; my.projects=my.projects.filter(x=>x!==p); if(my.org){my.org.cond[p.fac]=100;if(p.fac==='academy'&&p.lvl===1)academyIntake();if(my.work){const w=cw(),b=w.base[p.id];const rev=cwStartReview(p.fac,{why:'new',before:b?.before??null,div:b?.div??c.div,purpose:cwPurpose(p.fac)});if(rev&&p.cause)rev.cause=p.cause;delete w.base[p.id];if(w.facSeen)w.facSeen[p.fac]=p.lvl;}} inform('finance','Completed: '+FAC[p.fac].n,FAC[p.fac].n+' now at level '+p.lvl+'.'+(p.fac==='stadium'?' Capacity: '+facCap(c).toLocaleString()+'.':''),3);
+    if(p.left<=0){ if(p.paid<p.cost){ book('Construction',-(p.cost-p.paid)); p.paid=p.cost; } c.fac[p.fac]=p.lvl; my.projects=my.projects.filter(x=>x!==p); if(my.org){my.org.cond[p.fac]=100;if(p.fac==='academy'&&p.lvl===1)academyIntake();if(my.work){const w=cw(),b=w.base[p.id];const rev=cwStartReview(p.fac,{why:'new',before:b?.before??null,div:b?.div??c.div,purpose:cwPurpose(p.fac)});if(rev&&p.cause)rev.cause=p.cause;delete w.base[p.id];if(w.facSeen)w.facSeen[p.fac]=p.lvl;}} inform('finance','Completed: '+FAC[p.fac].n,FAC[p.fac].n+' now at level '+p.lvl+'.'+(p.fac==='stadium'?' Capacity: '+facCap(c).toLocaleString()+'.':'')+ambProjectOutcome(p),3);
       wire(p.fac==='stadium'?3:1,c.name+' open new '+FAC[p.fac].n.toLowerCase(),'Level '+p.lvl+'.'); if(p.fac==='stadium'||p.lvl>=4) addTimeline('Opened: '+FAC[p.fac].n+' level '+p.lvl+'.'); prestige(p.fac==='stadium'?6:2); c.rep=clamp(c.rep+(p.fac==='stadium'?1:0.5),1,99); }
   }
   for(const a of my.planning.slice()){
@@ -3093,7 +3093,7 @@ const ACT={
  mspeed:d=>setMatchSpeed(+d.x), mskip:()=>finishMatch(),
  matchDone:()=>{ closeModal(); render(); postAdvance(); },
  agmStep:d=>{ S.my.agm.step=+d.x; showAGM(); },
- agmDiv:d=>{ UI.agmc={div:+d.x}; S.my.agm.step=2; showAGM(); },
+ agmDiv:d=>{ S.my.agm.choices=UI.agmc={div:+d.x}; S.my.agm.step=2; showAGM(); },
  agmObj:d=>{ UI.agmc.obj=d.x; S.my.agm.step=3; showAGM(); },
  agmB:d=>{ const k=d.x; const st=k==='t'?Math.max(5000,Math.round((UI.agmc.t||20000)*0.15/5000)*5000):Math.max(100,Math.round(UI.agmc.w*0.08/100)*100); UI.agmc[k]=Math.max(0,UI.agmc[k]+st*(+d.y)); showAGM(); },
  agmFinish:()=>{ finishAGM(UI.agmc); UI.agmc=null; closeModal(); render(); postAdvance(); },
@@ -4450,8 +4450,9 @@ function headSuggestions(){
 }
 function setPlan(sel){
   const my=S.my, c=myClub(); if(!sel||!sel.head) return;
-  const old=my.plan; const carry=old?old.items.filter(i=>i.st==='open'&&i.k==='ground'&&i.by>=S.year&&!sel.extra.includes('ground')):[];
-  const items=[sel.head,...sel.extra.filter(k=>k!==sel.head)].slice(0,3).map((k,i)=>({id:uid('pi'),k,owner:PLAN_GOALS[k].owner,ownerId:(staff(PLAN_GOALS[k].owner)||{}).id||null,st:'open',head:i===0,base:c.fac.stadium,by:k==='ground'?S.year+1:S.year,made:S.year}));
+  const old=my.plan; const carry=sel.continueIds?[]:old?old.items.filter(i=>i.st==='open'&&i.k==='ground'&&i.by>=S.year&&i.k!==sel.head&&!sel.extra.includes('ground')):[];
+  const items=[sel.head,...sel.extra.filter(k=>k!==sel.head)].slice(0,3).map((k,i)=>{const prev=old&&old.items.find(it=>it.k===k&&(sel.continueIds||[]).includes(it.id)&&it.st!=='kept');return prev?{...prev,st:'open',head:i===0,ownerId:(staff(prev.owner)||{}).id||prev.ownerId,by:Math.max(prev.by,S.year)}:{id:uid('pi'),k,owner:PLAN_GOALS[k].owner,ownerId:(staff(PLAN_GOALS[k].owner)||{}).id||null,st:'open',head:i===0,base:c.fac.stadium,by:k==='ground'?S.year+1:S.year,made:S.year};});
+  if(old&&sel.continueIds) for(const it of old.items.filter(i=>i.st!=='kept'&&i.st!=='dropped'&&!items.some(n=>n.id===i.id))){const o=ownerOf(it);if(o){addMem(o,-4,'The chairman changed course');trec(o,'Ambition ended: '+PLAN_GOALS[it.k].n,0);}}
   for(const it of carry) items.push(it);
   my.plan={y:S.year,items,rev:0};
   const sug=headSuggestions();
@@ -4485,7 +4486,7 @@ function reckonPlan(season){
     if(kept) prestige(it.head?6:3);
     res.push({it,kept});
   }
-  my.planResult={y:season.y,res:res.map(r=>{ const o=S.P[r.it.ownerId]||ownerOf(r.it); return {k:r.it.k,kept:r.kept,owner:o?pname(o):'nobody'}; })};
+  my.planResult={y:season.y,res:res.map(r=>{ const o=S.P[r.it.ownerId]||ownerOf(r.it); return {id:r.it.id,k:r.it.k,kept:r.kept,owner:o?pname(o):'nobody',block:ambBlockSnapshot(r.it)}; })};
   closeThread('plan'+P.y,res.map(r=>PLAN_GOALS[r.it.k].n+': '+(r.kept==null?'continues':r.kept?'delivered':'missed')).join(' · '));
   addTimeline('Season plan: '+res.map(r=>PLAN_GOALS[r.it.k].n+(r.kept==null?' (continues)':r.kept?' ✔':' ✘')).join(', ')+'.');
 }
@@ -4760,13 +4761,13 @@ function playerActions(p){
     if(s) h+=trackHtml(s);
     const first=b.querySelector('h4:nth-of-type(2)'); b.insertAdjacentHTML('beforeend',h); };
   const _fm=finishMatch; finishMatch=function(){ _fm(); const e=$('#mend'); const f=S.my.fallout; if(e&&f) e.insertAdjacentHTML('afterbegin','<div class="fallout">'+f.lines.map(l=>`<div class="small">• ${esc(l)}</div>`).join('')+'</div>'); };
-  const _ag=showAGM; showAGM=function(){ const A=S.my.agm; if(A&&A.step===2){ UI.pl=null; showPlanner('agm'); return; } _ag(); if(A&&A.step===0&&S.my.planResult&&S.my.planResult.y===A.season.y){ const b=$('#modal .mbody'); if(b) b.insertAdjacentHTML('beforeend','<h4>The season plan</h4>'+S.my.planResult.res.map(r=>`<div class="small">${r.kept==null?'<b class="warn">CONTINUES</b>':r.kept?'<b class="good">DELIVERED</b>':'<b class="bad">MISSED</b>'} ${esc(PLAN_GOALS[r.k].n)} <span class="dim">— ${esc(r.owner)}</span></div>`).join('')); } };
+  const _ag=showAGM; showAGM=function(){ const A=S.my.agm; if(A&&A.step===2){ UI.pl=A.draft||null; showPlanner('agm'); return; } _ag(); };
 })();
 Object.assign(ACT,{
  planner:()=>{ UI.pl=null; showPlanner('revise'); },
  plHead:d=>{ UI.pl.head=d.x; UI.pl.extra=UI.pl.extra.filter(k=>k!==d.x); showPlanner(UI.pl.mode); },
  plExtra:d=>{ const e=UI.pl.extra; if(e.includes(d.x)) UI.pl.extra=e.filter(k=>k!==d.x); else { e.push(d.x); if(e.length>2) e.shift(); } showPlanner(UI.pl.mode); },
- plDone:()=>{ const P=UI.pl; if(P.mode==='agm'){ UI.agmc=UI.agmc||{}; UI.agmc.plan={head:P.head,extra:P.extra.slice()}; UI.agmc.obj=PLAN_GOALS[P.head].obj||'tophalf'; S.my.agm.step=3; UI.pl=null; showAGM(); return; } revisePlan({head:P.head,extra:P.extra.slice()}); UI.pl=null; closeModal(); toast('Plan revised.'); render(); },
+ plDone:()=>{ const P=UI.pl; if(P.mode==='agm'){ UI.agmc=UI.agmc||{}; UI.agmc.plan={head:P.head,extra:P.extra.slice(),continueIds:(P.continueIds||[]).filter(id=>planItems().some(it=>it.id===id&&(it.k===P.head||P.extra.includes(it.k))))}; UI.agmc.obj=PLAN_GOALS[P.head].obj||'tophalf'; S.my.agm.step=3; UI.pl=null; showAGM(); return; } revisePlan({head:P.head,extra:P.extra.slice()}); UI.pl=null; closeModal(); toast('Plan revised.'); render(); },
  commission:()=>showCommission(),
  order:d=>{ const O=ORDERS[d.x]; const r=placeOrder(d.x,d.y||null); toast(r); if(O.tgt==='player'||O.tgt==='acad'){ closeModal(); } else if(UI.dept&&$('#modal .mhead')&&$('#modal').className.includes('open')&&!$('#modal .mt').textContent.startsWith('COMMISSION')) showDept(UI.dept); else showCommission(); render(); }
 });
@@ -4931,7 +4932,7 @@ Object.assign(EV,{
  brandOffer:{w:()=>idv('commerce')>=30?0.4:0,make:c=>{ const cl=myClub(); c.v=Math.round((5000+cl.rep*cl.rep*2)*DIVMULT[cl.div]/100)*100; return {from:S.my.staff.commercial,title:'A global brand calls',body:'A multinational wants to change our home kit colours for its own branding — and pay '+money(c.v)+'/wk for three seasons.',choices:[{t:'Accept',tip:'Big money; traditionalists and the Trust will never forgive it'},{t:'Accept, but keep the colours',tip:'Half the money'},{t:'Refuse',tip:'Fans +3'}],def:2}; },
   fx:(i,c)=>{ const my=S.my; if(i===0){ my.deals=(my.deals||[]); my.deals.push({wk:c.v,until:S.t+138,n:'Global kit deal'}); fans(-12); idnAdd('commerce',8); idnAdd('community',-10); addPerm(trustP(),-20,'Sold our colours'); addTimeline('The club changed its kit colours for a global sponsor.'); return 'The new kit is unveiled to boos.'; } if(i===1){ my.deals=(my.deals||[]); my.deals.push({wk:Math.round(c.v/2),until:S.t+138,n:'Global partner'}); idnAdd('commerce',4); return 'A compromise: the money, but not the soul.'; } fans(3); return 'Not for sale.'; }},
  councilGift:{w:()=>idv('community')>=45&&academyGiftAffordable()?0.35:0,make:()=>({from:S.my.town.mayor,title:'The council wants to help',body:'Mayor '+pname(mayorP())+': "This club does more for the town than any other institution. The council would like to fund new pitches for your academy and schools programme."',choices:[{t:'Accept gratefully',tip:'Academy facilities improve; the council will want things back'},{t:'Accept, and open the pitches to the public',tip:'Community bonds deepen'}],def:1}),
-  fx:(i)=>{ const my=S.my,c=myClub(); if(!academyGiftAffordable()){return 'Finance declined the offer: the club cannot afford the ongoing upkeep.';} my.org.cond.academy=100; my.org.cond.training=Math.min(100,my.org.cond.training+20); if(c.fac.academy<5&&!my.projects.some(p=>p.fac==='academy')){ const lvl=c.fac.academy+1; my.projects.push({id:uid('pr'),fac:'academy',lvl,left:FAC.academy.wk[lvl],tot:FAC.academy.wk[lvl],cost:0,paid:0}); } if(i===0){ oweFav(my.town.mayor,1,'the council\'s pitches'); return 'Work begins on the new academy pitches.'; } const L=my.org.links; L.schools=clamp(L.schools+10,0,100); L.grass=clamp(L.grass+10,0,100); idnAdd('community',5); addMem(mayorP(),10,'Opened the pitches to the town'); return 'The pitches will belong to the whole town.'; }},
+  fx:(i)=>{ const my=S.my,c=myClub(); if(!academyGiftAffordable()){return 'Finance declined the offer: the club cannot afford the ongoing upkeep.';} my.org.cond.academy=100; my.org.cond.training=Math.min(100,my.org.cond.training+20); if(c.fac.academy<5&&!my.projects.some(p=>p.fac==='academy')){ const lvl=c.fac.academy+1; my.projects.push({id:uid('pr'),fac:'academy',lvl,left:FAC.academy.wk[lvl],tot:FAC.academy.wk[lvl],cost:0,paid:0}); ambGiftProject(my.projects[my.projects.length-1]); } if(i===0){ oweFav(my.town.mayor,1,'the council\'s pitches'); return 'Work begins on the new academy pitches.'; } const L=my.org.links; L.schools=clamp(L.schools+10,0,100); L.grass=clamp(L.grass+10,0,100); idnAdd('community',5); addMem(mayorP(),10,'Opened the pitches to the town'); return 'The pitches will belong to the whole town.'; }},
  newDirection:{make:c=>{ const p=owner(); const t=topIdentity()[0]; if(!t) return null; c.k=t; return {from:my_board0(),title:'Keep the club\'s tradition?',body:'For years the club has been '+IDN[t].adj+'. Supporters and staff want to know whether '+pname(p)+' will continue that way.',choices:[{t:'"We stay who we are."',tip:'Legitimacy up; the tradition deepens'},{t:'"A new era starts now."',tip:'The old identity fades fast; some staff and fans resent it'}],def:0}; },
   fx:(i,c)=>{ const my=S.my; if(i===0){ my.legit=clamp((my.legit||60)+10,0,100); idnAdd(c.k,5); return 'Continuity.'; } my.idn[c.k]=Math.round(my.idn[c.k]*0.6); fans(-5); for(const r of roles()){ const s=staff(r); if(s&&PHIL_ID[r]&&PHIL_ID[r][c.k]===s.phil) addMem(s,-8,'The new chairman abandoned what we built'); } return 'A clean break with the past.'; }}
 });
@@ -11161,6 +11162,51 @@ function ambNeedsHtml(it){ const n=ambNeedsFor(it); if(!n.length) return '';
     return r; };
   ACT.fd=d=>wizardAct(d);
 })();
+
+/* ---- PR 4: factual ambition history and AGM continuity (existing executors only) ---- */
+let ambActor=null, ambContext=null;
+function ambWithActor(by,fn){const prev=ambActor;ambActor=by;try{return fn();}finally{ambActor=prev;}}
+function ambStoryStore(){return S.my.ambStory||(S.my.ambStory=[]);}
+function ambRelevant(keys){return planItems().filter(it=>it.st==='open'&&keys.includes(it.k));}
+function ambRecord(its,cause,txt,by){const a=ambStoryStore();for(const it of its){if(!it||!it.id||a.some(r=>r.goal===it.id&&r.cause===cause))continue;a.push({t:S.t,y:S.year,w:S.week,goal:it.id,k:it.k,cause,text:String(txt),by:by||ambActor||'club'});}if(a.length>300)a.splice(0,a.length-300);}
+function ambIds(ids){return planItems().filter(it=>ids&&ids.includes(it.id)&&it.st==='open');}
+function ambDeptItems(k){return ambRelevant(Object.keys(AMB_DEPTS).filter(g=>AMB_DEPTS[g].includes(k)));}
+function ambScoped(its){const id=ambContext||((UI.ambRet&&UI.ambRet.t===S.t)?UI.ambRet.id:null);return id?its.filter(it=>it.id===id):its;}
+function ambStoryRows(id,y){return ambStoryStore().filter(r=>r.goal===id&&(y==null||r.y===y));}
+function ambStoryHtml(it){const rows=ambStoryRows(it.id).slice(-12).reverse();return '<h4>Story</h4><div class="amb-path">'+(rows.length?rows.map(r=>'<div class="amb-step"><span class="amb-st">·</span><div><b>'+esc(r.by==='you'?'You':r.by==='world'?'The world':'The club')+'</b> <span class="dim small">'+esc(seasonLabel(r.y))+' · W'+r.w+'</span><div class="small">'+esc(r.text)+'</div></div></div>').join(''):'<div class="small dim">No recorded decisions or outcomes yet.</div>')+'</div>';}
+function ambBlockSnapshot(it){const s=ambSteps(it).find(x=>x.st!=='done');if(!s)return null;const prev=it.ambBlock;return {step:s.t,why:s.why,since:prev&&prev.step===s.t?prev.since:null,year:prev&&prev.step===s.t?prev.year:null,week:prev&&prev.step===s.t?prev.week:null};}
+function ambTrackBlocks(){for(const it of planItems().filter(i=>i.st==='open')){const s=ambBlockSnapshot(it);it.ambBlock=s?{...s,since:s.since??S.t,year:s.year??S.year,week:s.week??S.week}:null;}}
+function ambProjectStart(p,by){const its=ambScoped(ambRelevant(AMB_FACG[p.fac]||[]));p.ambGoals=its.map(i=>i.id);p.ambCause='build:'+p.fac+':'+p.id;ambRecord(its,p.ambCause,'Construction began: '+FAC[p.fac].n+' level '+p.lvl+'.',by);}
+function ambGiftProject(p){ambProjectStart(p,'world');}
+function ambProjectOutcome(p){const its=ambIds(p.ambGoals),src=ambStoryStore().find(r=>r.cause===p.ambCause);const suffix=src?' Construction began in week '+src.w+' ('+(src.by==='world'?'council funding':src.by==='you'?'your approval':'club decision')+').':'';ambRecord(its,'complete:'+p.id,FAC[p.fac].n+' level '+p.lvl+' opened.'+suffix,'club');return suffix;}
+function ambReviewHtml(A){const R=S.my.planResult;if(!R||R.y!==A.season.y)return '';return '<h4>Ambition review</h4>'+R.res.map(r=>{const rows=ambStoryRows(r.id,R.y),block=r.block;const group=(by,label)=>{const a=rows.filter(x=>x.by===by);return '<div class="small"><b>'+label+'</b> — '+(a.length?a.slice(-3).map(x=>esc(x.text)).join(' · '):'No recorded action this season.')+'</div>';};return '<div class="cw-card"><b>'+esc(PLAN_GOALS[r.k].n)+'</b> <span class="'+(r.kept==null?'warn':r.kept?'good':'bad')+'">'+(r.kept==null?'CONTINUES':r.kept?'DELIVERED':'MISSED')+'</span>'+group('you','You')+group('club','The club')+(rows.some(x=>x.by==='world')?group('world','The world'):'')+(!r.kept&&block?'<div class="small warn"><b>Unfinished:</b> '+esc(block.step)+' — '+esc(block.why)+(block.week!=null?' (observed since '+esc(seasonLabel(block.year))+' W'+block.week+')':' (first observed at review)')+'</div>':'')+'</div>';}).join('');}
+function ambPlanDraft(){const A=S.my.agm;if(!A)return null;if(A.draft)return A.draft;const old=planItems().filter(i=>i.st!=='kept'&&i.st!=='dropped'&&PLAN_GOALS[i.k].av());const head=old.find(i=>i.head&&PLAN_GOALS[i.k].head);if(!head)return null;const extra=old.filter(i=>!i.head&&!PLAN_GOALS[i.k].head).slice(0,2);return {mode:'agm',head:head.k,extra:extra.map(i=>i.k),continueIds:[head.id,...extra.map(i=>i.id)]};}
+function ambContinueHtml(P){return '<h4>Existing ambitions</h4>'+planItems().filter(i=>i.st!=='dropped').map(it=>{const ok=it.st!=='kept'&&PLAN_GOALS[it.k].av();const on=(P.continueIds||[]).includes(it.id)&&(P.head===it.k||P.extra.includes(it.k));return '<div class="cw-card"><b>'+esc(PLAN_GOALS[it.k].n)+'</b><div class="small dim">'+(it.st==='kept'?'Delivered — choose a new target below.':on?'Continue with its history.':'Change direction or select Continue.')+'</div>'+(ok?'<div class="amb-mv"><button class="btn sm '+(on?'':'ghost')+'" data-a="ambContinue" data-x="'+esc(it.id)+'" data-y="yes">Continue</button> <button class="btn sm '+(!on?'':'ghost')+'" data-a="ambContinue" data-x="'+esc(it.id)+'" data-y="no">Change</button></div>':'')+'</div>';}).join('');}
+(function(){
+ const mg=migrate;migrate=function(){mg();if(S.my){ambStoryStore();if(S.my.agm&&!S.my.agm.choices)S.my.agm.choices={};}};
+ const sp=setPlan;setPlan=function(sel){const r=sp(sel);if(S.my&&S.my.plan)ambTrackBlocks();return r;};
+ const tick=advance;advance=function(){const r=tick.apply(this,arguments);if(S.my&&!S.my.agm&&!S.my.gameOver){ambTrackBlocks();autosave();}return r;};
+ const move=ACT.ambDo;ACT.ambDo=function(d){const prev=ambContext;ambContext=d.x;try{return ambWithActor('you',()=>move(d));}finally{ambContext=prev;}};
+ for(const k of ['deptLvl','hireDo','buildDo','oppYes','order','choose','cwStart','cwDecide','cwReqDo','cwResolve','planning','voteDo']){const fn=ACT[k];if(fn)ACT[k]=function(d){const r=ambWithActor('you',()=>fn(d));if(S.my&&!S.my.agm&&!S.my.gameOver){ambTrackBlocks();autosave();}return r;};}
+ const dept=setDeptLevel;setDeptLevel=function(k,l){const b=OD(k)?.lvl,r=dept(k,l),a=OD(k)?.lvl;if(a!==b)ambRecord(ambScoped(ambDeptItems(k)),'dept:'+k+':'+a+':'+S.t,DEPTS[k].n+' changed to '+ORGLV[a]+'.');return r;};
+ const ap=appointStaff;appointStaff=function(k,id){const old=staff(k)?.id,r=ap(k,id);if(old!==id&&staff(k)?.id===id)ambRecord(ambScoped(ambDeptItems(k)),'appoint:'+k+':'+id+':'+S.t,pname(S.P[id])+' appointed '+ROLEN[k]+'.');return r;};
+ const build=startProject;startProject=function(f,opts){const p=build(f,opts);if(p)ambProjectStart(p,ambActor||'club');return p;};
+ const youth=promoteYouth;promoteYouth=function(p){const was=p.acad,r=youth(p);if(was&&!p.acad)ambRecord(ambRelevant(['pathway']),'graduate:'+p.id,pname(p)+' joined the first team.',ambActor||'club');return r;};
+ const work=cwNew;cwNew=function(k,ctx,src,opt){const s=work(k,ctx,src,opt);const its=ambScoped(ambDeptItems(s.dept));s.ambGoals=its.map(i=>i.id);if(src==='chairman')ambRecord(its,'work:'+s.id,'Commissioned '+s.title+'.','you');return s;};
+ const done=cwFinish;cwFinish=function(s,st,txt,note){const prev=s.st,ids=ambIds(s.ambGoals);const cause=ambStoryStore().find(r=>r.cause==='work:'+s.id);const detail=txt&&cause?txt+' Commissioned by you in week '+cause.w+'.':txt;const r=done(s,st,detail,note);if(prev!==st&&txt)ambRecord(ids,'work:'+s.id+':'+st,detail,'club');return r;};
+ const ord=placeOrder;placeOrder=function(k,tgt){const ids=new Set((S.my.orders||[]).map(o=>o.id)),r=ord(k,tgt);for(const o of (S.my.orders||[]).filter(o=>!ids.has(o.id))){const its=ambScoped(ambRelevant(k==='fasttrack'?['pathway']:AMB_ORDERS[k]||[]));o.ambGoals=its.map(i=>i.id);ambRecord(its,'order:'+o.id,'Commissioned '+ORDERS[k].n+'.',ambActor||'you');}return r;};
+ const opp=takeOpp;takeOpp=function(id){const o=S.my.opps.find(x=>x.id===id),r=opp(id);if(o&&!S.my.opps.includes(o))ambRecord(ambScoped(ambRelevant(OPP_FIT[o.k]||[])),'opportunity:'+id,'Accepted: '+o.title+'.',ambActor||'you');return r;};
+ const msg=resolveMsg;resolveMsg=function(id,idx){const m=S.my.inbox.find(x=>x.id===id),tags=m&&!m.done?ambTags({kind:'msg',id}):[],pending=m&&!m.done;const r=msg(id,idx);if(pending&&m.done&&!m.failed)ambRecord(tags.map(t=>t.it),'decision:'+id,m.title+': '+(m.choices[m.chosen]?.t||'Resolved')+'. '+(m.result||''),ambActor||'club');return r;};
+ const rec=cwpRecord;cwpRecord=function(r,code,auto){const out=rec(r,code,auto);ambRecord(ambTagWith(AMB_REQ[r.k],r).map(t=>t.it),'request:'+r.id,r.title+': '+cwpLabel(r,code)+'.',auto?'club':'you');return out;};
+ const cm=cwCommit;cwCommit=function(o){const r=cm(o),its=ambScoped(ambRelevant(o.kind==='promote'?['pathway']:o.fac?AMB_FACG[o.fac]||[]:AMB_LEAGUE));r.ambGoals=its.map(i=>i.id);ambRecord(its,'commit:'+r.id,r.txt+'.',ambActor||'club');return r;};
+ const ct=cwCommitTick;cwCommitTick=function(){const pending=cw().commits.filter(c=>c.st==='open'),r=ct();for(const x of pending.filter(c=>c.st!=='open'))ambRecord(ambIds(x.ambGoals),'commit:'+x.id+':'+x.st,x.txt+' — '+(x.res||x.st),'club');return r;};
+ const view=showAmbition;showAmbition=function(id,snap){const it=planItems().find(i=>i.id===id);return it?ambFilterModal(()=>view(id,snap),h=>h.replace('<h4>The path</h4>','<h4>The path</h4>').replace('<p class="dim small">The path reads',ambStoryHtml(it)+'<p class="dim small">The path reads')):view(id,snap);};
+ const planner=showPlanner;showPlanner=function(mode){if(mode!=='agm')return planner(mode);const A=S.my.agm;UI.pl=UI.pl||ambPlanDraft();const r=ambFilterModal(()=>planner(mode),h=>h.replace('<h4>Headline ambition</h4>',ambContinueHtml(UI.pl)+'<h4>Headline ambition</h4>'));A.draft=UI.pl;autosave();return r;};
+ ACT.ambContinue=d=>{const it=planItems().find(i=>i.id===d.x),P=UI.pl;if(!it||!P||it.st==='kept'||!PLAN_GOALS[it.k].av())return;P.continueIds=P.continueIds||[];if(d.y==='yes'){if(PLAN_GOALS[it.k].head){P.head=it.k;}else if(!P.extra.includes(it.k)){if(P.extra.length>=2)P.extra.shift();P.extra.push(it.k);}if(!P.continueIds.includes(it.id))P.continueIds.push(it.id);}else{P.continueIds=P.continueIds.filter(id=>id!==it.id);P.extra=P.extra.filter(k=>k!==it.k);if(P.head===it.k){const next=Object.keys(PLAN_GOALS).find(k=>k!==it.k&&PLAN_GOALS[k].head&&PLAN_GOALS[k].av());if(next)P.head=next;}}showPlanner('agm');};
+ const ag=showAGM;showAGM=function(){const A=S.my.agm;if(!A)return;UI.agmc=A.choices||(A.choices={});const r=A.step===0?ambFilterModal(()=>ag(),h=>h.replace('</div><div class="mfoot">',ambReviewHtml(A)+'</div><div class="mfoot">')):ag();A.choices=UI.agmc;autosave();return r;};
+ const fin=finishAGM;finishAGM=function(ch){const r=fin(ch);autosave();return r;};
+})();
+
 </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 # NORTHMARCH — Core Gameplay Loop & Institutional Orchestration
 **Design review and implementation report | 3 December 2026**
 
-**Status:** Round I implemented on main; owner review rejects presentation-only consolidation as the endpoint. Section 8 supersedes the original roadmap; second owner review adds weekly consequence visibility, integrated AGM/season planning, direct authority access, migration/testing and density acceptance. Subtraction-first implementation is pending. Baseline: 9e3e6bd. Code: 173a29d, 71f0b29. Regression suite: 02a2a71.
+**Status:** Round I implemented on main; owner review rejects presentation-only consolidation as the endpoint. Section 8 supersedes the original roadmap; owner reviews add weekly consequence visibility, staff-led AGM proposals, direct authority access, causal provenance, migration/testing, density acceptance and block exit gates. Subtraction-first implementation is pending. Baseline: 9e3e6bd. Code: 173a29d, 71f0b29. Regression suite: 02a2a71.
 
 ## 1. Executive finding
 
@@ -189,24 +189,28 @@ Examples (illustrative, not simulated results):
 
 A negative result, failed attempt, a quantified constraint or a genuine continuation can be compelling. No fake success, no random decorative report, no inference that a change was caused by the chairman merely because it occurred after a decision. Do not promise an observable causal event when the engine produced none. Instead show the honest state, record a failed coverage week and use the failure to diagnose gaps in the simulation/feedback loop.
 
-**Acceptance:** target at least one visible, verifiable policy-linked consequence or meaningful progress/constraint every completed week, including non-match weeks; measure actual coverage and require 100% in the acceptance scenarios (no padding to pass). Distinguish a completed outcome from progress and a constraint; count only a fresh change or evidence, never a repeated unchanged status line. Link to an actual standing mandate, allocation, priority, authority or earlier decision and underlying source record. If real causality is not available, label observation rather than attribution and do not count it as policy-linked. Measure whether this is visible in normal play without opening another screen. The requirement is a design target, not a claim that all existing weeks satisfy it.
+**Acceptance:** target at least one visible, verifiable policy-linked consequence or meaningful progress/constraint every completed week, including non-match weeks; measure actual coverage against the 100% design target (no padding to pass). Release acceptance requires a diagnosed cause for every missed week, rather than perfect numerical coverage. Classify genuine inactivity (off-season, grassroots capacity or no material change), simulation not producing an expected result, missing causal metadata, or presentation failure. For defects record an owner, remedy and severity; unresolved systemic or material gaps block release, genuinely quiet weeks do not. Do not count a repeated status line or invented outcome as coverage. Distinguish a completed outcome from progress and a constraint; count only a fresh change or evidence, never a repeated unchanged status line. Link to an actual standing mandate, allocation, priority, authority or earlier decision and underlying source record. If real causality is not available, label observation rather than attribution and do not count it as policy-linked. Measure whether this is visible in normal play without opening another screen. The requirement is a design target, not a claim that all existing weeks satisfy it.
 
 ### 8.6 The substantial game — one annual planning session
 
 Source audit: showAGM() already handles review/confidence and is wrapped to call showPlanner('agm') at step 2; finishAGM() already applies the budget, plan and project envelope through wrappers, and calls deskSeasonBriefing(). cwDeptHead() exposes S.my.auto and cw().pri through separate controls. Therefore the foundation is already there. Consolidate the existing AGM + pre-season planning workflow instead of creating an extra annual planning system or duplicating data.
 
-The AGM/season launch is the main deliberate planning moment:
+The AGM/season launch is the main deliberate planning moment, **not a mandatory form-filling wizard**. Finance and the DoF/manager propose a feasible integrated plan using existing budgets, previous mandates, actual capacity, objectives and current forecasts. At grassroots level the available responsible people propose only what they can reasonably assess; otherwise show a clearly labelled carry-forward baseline, not imaginary staff advice. Show the recommendation and the most consequential changes/conflicts first. Offer three routes: Accept staff proposal, Carry forward last season (revalidate for division, payroll, reserves and commitments), or Amend selected items. Keep existing data as the single source of truth. Expand individual department settings only on demand. One summary and confirmation path for ordinary seasons; detailed review, governance votes and exceptional decisions remain available or required when materially relevant.
+
+**Usability target:** a standard AGM takes 2–3 minutes, preferably no more than five deliberate inputs from opening to confirmation (excluding optional deep reading and mandatory exceptional votes). These are provisional design/test targets, not measured timings. Track actual completion time and interactions with both unchanged and amended proposals. A proposal must not silently extend or launch commitments, override an explicit mandate, or accept an invalid inherited budget. Explain changed defaults and let the chairman edit just those items.
+
+The integrated plan contains the following content (not necessarily five screens):
 1. Review previous season: sporting results, finances, fulfilled/missed commitments, institutional capability and any confidence vote.
 2. Set feasible transfer, wage, project and existing department envelopes; forecast reserve and trade-offs. Respect governance and financing safeguards.
 3. Agree sporting and institutional direction, standing mandates, authority and priorities for all actual departments; show staffing constraints and conflicts before committing.
 4. Select a small number of meaningful season objectives and major strategic commitments using the existing plan/initiative engines, not another objective currency. Aim for 2–4 major launches over the season; at the planning session select credible intentions/commitments, not forced launches or fictional opportunities. Reserve room for unforeseen opportunities and existing commitments; no quota requiring all slots to be filled.
-5. Confirm the integrated plan; staff carry it out and bring back results. The scheduled week-2 meeting becomes a follow-through/exception review, not an obligation to repeat planning. Retain periodic reviews for substantive changes.
+5. Confirm the integrated plan; staff carry it out and bring back results. Scheduled meetings in weeks 2, 18 and 34 all become follow-through/exception reviews: week 2 checks execution and readiness, week 18 reviews mid-season results and changing assumptions, week 34 reviews delivery and next-season implications. If there is no material deviation, unresolved strategic conflict or decision, staff perform the review autonomously and report only a fresh meaningful finding in the existing recap; no meeting screen, no extra click, no artificial agenda. Retain the existing emergency meeting path when a real decision requires it.
 
 For a newly founded club without a previous season, present the same planning stage in abbreviated form after founding, without an artificial retrospective AGM. For an existing club, no separate pre-season wizard in addition to AGM. Keep existing save/migration semantics, board votes and actual AGM financial validation. Reuse the canonical budget, S.my.plan, S.my.man, S.my.auto, cw().pri, agenda and governance state; stage any draft only until confirmation. Do not commit partial financial or mandate changes accidentally if the session is cancelled.
 
 **Home access:** one direct "Club direction" / "Season plan" entry from Home, reopening the relevant existing planning/mandate controls for optional mid-season changes. A visible department row opens that department's authority and priority controls directly (no mandatory Club > Work detour). Show current settings and accountability; no need to review them weekly. Do not move all controls into a dense dashboard. Reuse cwDeptHead(), mandate handlers and existing validation/permissions. Vacant departments cannot receive delegated authority; show who covers them and capacity. Planning must work at grassroots and mature levels.
 
-**Acceptance:** one coherent annual session, no repeated entry of budget/mandate/priority/objectives, no separate compulsory Work or Pursue visit. Test founding, AGM, cancellation, re-entry, changes and carry-over. From Home the player reaches any department's authority/priority in at most two navigation actions, and from planning all available department controls are reachable directly. Verify actual handlers, not only label presence.
+**Acceptance:** one coherent annual session with an actionable staff proposal and validated carry-forward route; measure the standard 2–3 minute / five-input target in actual play, no repeated entry of budget/mandate/priority/objectives, no separate compulsory Work or Pursue visit. Test founding, AGM, cancellation, re-entry, changes and carry-over. From Home the player reaches any department's authority/priority in at most two navigation actions, and from planning all available department controls are reachable directly. Verify actual handlers, not only label presence.
 
 ### 8.7 Save transition and test contract
 
@@ -224,15 +228,27 @@ Tests are a specification of the intended game, not a reason to keep retired mec
 Measure distribution across ALL real decision sources, not cards or messages. Report per seed and institutional stage:
 - share of weeks with 0, 1, 2, 3 and 4+ meaningful actionable decisions; count newly presented items and unresolved carry-over separately;
 - p50/p90 decisions and mandatory interaction count, longest run of zero-decision weeks, and longest run of weeks with neither a decision nor material policy-linked feedback;
-- share of weeks with at least one visible verifiable policy-linked consequence (target 100% in acceptance scenarios); distinguish material outcomes, progress and constraints;
+- share of weeks with at least one visible verifiable policy-linked consequence (100% design target); distinguish material outcomes, progress and constraints; diagnose every uncovered week, report defects and severity instead of fabricating coverage;
 - actual strategic commitments launched and completed; optional interventions and real authority changes;
 - decision quality through human playtest, not manufactured volume.
 
 Provisional tuning guardrails, not hard generation quotas: retain >=90% normal weeks within 0–3 decisions, flag >50% zero-decision normal weeks or a run of >4 consecutive zero-decision weeks for review, segmented by club maturity and strategy. Do not automatically fail a richly eventful, intentionally delegated quiet period merely for being quiet; do fail recurring empty weeks without meaningful feedback. Do not add synthetic choices or withhold urgent ones to hit a number. If decision density is low, inspect whether real conflicts, opportunities, planning commitments and departmental escalations have been suppressed, and whether the annual planning session provides sufficient meaningful control. Validate with human play, including a deliberately hands-off chairman and an engaged strategic chairman. These numbers are proposed review triggers and must be calibrated with evidence.
 
-### 8.9 Replacement roadmap (order is mandatory)
+### 8.9 Minimal causal metadata contract
 
-**A — Remove maintenance (first playable block).** Establish old-save migration and baseline test contract before deletion. Deliver the first verifiable policy-linked recap lines in the same block so removing social chores does not create empty weeks. Delete the Circle weekly conversation mechanic and Home grid, cirAsk/cirChat routes and generic social farming entry points. Surface real wishes through the current decision route; use canonical wish identity, visible deadline, same effects and default. Preserve founders, memories, favour balances and succession. Validate visible requests, no hidden-ignore penalty, no replay, old saves and a no-social-click career. Audit overlapping wishes such as staff course versus development programme, family recruitment versus ordinary recruitment gates; route to authoritative executor or remove duplicate. Do not add a new relationship engine.
+Before implementing recap attribution, inspect the existing record shapes and attach a small optional source reference where a policy actually governs an action or outcome: `cause: {type, id}`. This is metadata on existing records, not a new event store, gameplay engine or UI. Use existing stable decision/commitment/order/wish IDs where present. For standing settings use a stable department + setting key and capture the effective value/revision at execution time (e.g. `{type:'mandate',id:'dof:focus',value:'local',t:42}`); a later setting change must not rewrite history. Distinguish the direct cause from context: e.g. a priority determines resource scheduling but does not by itself prove a transfer succeeded. Where more than one source materially contributed, optional secondary references are allowed, but keep the primary record compact.
+
+- Record the reference when an existing authority, mandate, priority, decision or commitment is actually applied, not when rendering a report.
+- Propagate from CW/ORDERS, wishes/resolutions, commitments, relevant financial/project outcomes into the existing result/log/news/recap records, including S.wire items when appropriate. Existing CW department/priority fields are not proof of attribution by themselves.
+- A wish initiated by a character is an autonomous development; link its resolution to the actual chairman decision, not an unrelated mandate. Unrelated results remain autonomous observations.
+- Old saves and records without reliable attribution remain valid and explicitly unattributed. Never infer historical causes from current settings. Do not generate new IDs or mutate outcome state during rendering.
+- Test reference stability across policy changes, save/load, order migration and expiry, exactly-once outcomes and privacy boundaries. A public wire item must not expose private causal evidence; only its permitted public result.
+
+**Required in block A**, alongside migration/baseline tests and before any policy-linked recap claims. Later blocks extend the same minimal contract to their existing executors.
+
+### 8.10 Replacement roadmap (order is mandatory)
+
+**A — Remove maintenance (first playable block).** Establish old-save migration, baseline test contract and minimal causal metadata (§8.9) before deletion. Deliver the first verifiable policy-linked recap lines in the same block so removing social chores does not create empty weeks. Delete the Circle weekly conversation mechanic and Home grid, cirAsk/cirChat routes and generic social farming entry points. Surface real wishes through the current decision route; use canonical wish identity, visible deadline, same effects and default. Preserve founders, memories, favour balances and succession. Validate visible requests, no hidden-ignore penalty, no replay, old saves and a no-social-click career. Audit overlapping wishes such as staff course versus development programme, family recruitment versus ordinary recruitment gates; route to authoritative executor or remove duplicate. Do not add a new relationship engine.
 
 **B — Delete manual work menus.** Deliver the integrated planning/authority access in this block before retiring the only operational controls; reuse AGM/season planner and existing department settings. Remove Commission/Intervene and Give someone a task entry points. Map ORDERS to autonomous work/standing priorities with concrete mappings: scouting -> recruitment search/followup, opposition analysis -> first-team routine, individual development -> training programme, cash review -> finance forecast/wage review, commercial pitch -> prospect pipeline, inspection -> operations, local trials -> academy/recruitment. Specialised functions with no CW counterpart remain autonomous or contextual, never a universal picker. One capacity/finance gate for equivalent work. Finish existing orders safely. Work becomes a ledger. Reuse existing department priority, authority and mandate controls; no parallel settings.
 
@@ -241,6 +257,41 @@ Provisional tuning guardrails, not hard generation quotas: retain >=90% normal w
 **D — Simplify information delivery after subtraction.** Complete recap/Gazette policy consequence coverage and privacy boundaries using existing feedback surfaces. Keep the useful Round I canonical links and request synchronisation; eliminate redundant panels, messages and routes. officeItems may remain a small read-only projection, not an additional engine or an additional player-facing verb. Use actual direct decision routes, meeting focus, closed outcomes and department reporting. Reply filter and action bar must agree about live obligations. Do not add new surfaces.
 
 **E — Acceptance validation.** Paired baseline/final careers: actual grassroots opening, modest full season, mature staffed club, financial crisis, promotion/relegation, conflict, major initiative and succession. Test mobile 360/390/430 px and desktop; measure total decision count across all sources, action paths, mandatory screens, hidden penalties, social farming, duplicate actions, outcome visibility and seasonal initiative starts. Record p50/p90, zero-decision share, longest quiet/empty runs, weekly policy-linked feedback coverage and exceptions, not just averages. Apply the planning, migration and density acceptance criteria in sections 8.5–8.8. Require zero generic conversation/task starts, zero compulsory maintenance visits, no duplicated effects, existing saves and strategic agency. Test whether a chairman who never farms relationships can prosper through fair decisions and commitments. Test different philosophies and an active versus delegating chairman. Human playtesting remains a release gate; passing unit tests alone is not sufficient.
+
+### 8.11 Block exit gates — implementation checklist
+
+These are the short operational gates; the preceding sections define the details. Check off only after evidence is recorded in the development log. A passing label or source-code string is not proof of a working player interaction.
+
+**A — Remove maintenance**
+- [ ] No weekly conversation budget, generic social farming actions or hidden-request ignore penalties remain in player-facing or executable entry paths.
+- [ ] Character-initiated wishes resolve from the existing Home decision flow once; existing wishes, promises, memories and favours survive idempotent migration.
+- [ ] Causal metadata is recorded at source, survives save/load and policy changes; first truthful policy-linked recap lines render without another required screen.
+- [ ] Baseline and updated Circle/relationship tests documented; no-social-click career tested without weakened consequence checks.
+
+**B — Remove micromanagement**
+- [ ] No Commission/Intervene, Give someone a task or equivalent generic new order routes remain; in-flight orders complete/migrate once with original cost and progress.
+- [ ] Equivalent departmental work uses one executor and shared authority/capacity/budget checks; retained specialised work has a documented owner.
+- [ ] Every department's real priority and authority can be changed from Home within two navigation actions and directly from the annual plan; vacancies and invalid settings are handled.
+- [ ] Integrated AGM staff proposal and validated carry-forward path work with budget/mandate changes, cancellation and existing saves.
+
+**C — Strategic commitments**
+- [ ] Generic pursuit catalogue is retired; meaningful context-driven initiatives start through existing canonical state and progress without weekly clicks.
+- [ ] Annual plan supports credible major commitments, preserves room for emerging opportunities, and does not silently launch or extend them.
+- [ ] Ordinary AGM proposal/carry-forward route is tested against the 2–3 minute / five-input target; optional detail and exceptional governance still work.
+- [ ] Outcomes, trade-offs and failed commitments are visible and existing strategic commitments survive once-only migration.
+
+**D — Consolidate information**
+- [ ] One actionable identity/resolver per decision; Home, inbox, action bar and meeting views agree, including deadlines and closed outcomes.
+- [ ] Recap/Gazette shows concise source-backed outcomes/progress/constraints when present; private evidence stays private; no additional compulsory screen.
+- [ ] Weeks 2, 18 and 34 are exception reviews; no material issue means no compulsory meeting or empty agenda.
+- [ ] Redundant notices and panels removed without hiding urgent decisions or optional deeper management.
+
+**E — Acceptance and release**
+- [ ] Paired grassroots, mature, distressed, promoted/relegated and succession scenarios report decision distributions, quiet/empty streaks, actual AGM effort and weekly causal feedback coverage.
+- [ ] Normal-week 0–3 target and zero-decision review triggers evaluated; every uncovered recap week diagnosed, with genuine quiet weeks distinguished from defects and unresolved material/systemic gaps fixed.
+- [ ] Zero compulsory social/task upkeep, zero required department visits in normal weeks, no duplicate outcomes; migration tested on old active saves and affected regression suites compared with baseline.
+- [ ] Real mobile/desktop interaction and human gameplay validation completed or explicitly flagged as an unfulfilled release gate; no claim of fully accepted gameplay without it.
+- [ ] All remaining blockers, test changes, numerical deviations and actual deployment status documented.
 
 No new simulation features until A–C have removed the offending player-facing actions. The player must feel the reduction, not merely find the same work faster.
 

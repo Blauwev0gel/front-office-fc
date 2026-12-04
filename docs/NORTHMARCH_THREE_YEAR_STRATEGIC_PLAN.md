@@ -1,7 +1,7 @@
 # NORTHMARCH — Three-year strategic plan & annual objectives
 
 Date: 4 December 2026  
-Status: Owner-approved design direction; not yet implemented.  
+Status: Owner-approved design direction; implementation candidate built, browser acceptance outstanding.  
 Scope: Evolve the playable PR 1–5 ambition loop. This is a design reference, not authorization to rewrite the game or begin implementation without the owner's next instruction.
 
 ## 1. Why this change
@@ -127,4 +127,4 @@ In addition to the repository validation contract:
 
 ## 9. Status
 
-Design captured for future development. No gameplay code, balance, live build or existing save changed by this document. The exact architecture, target catalogue and exceptional revision rules are still to be worked out against current source. Do not report this feature as implemented.
+Implementation candidate on northmarch-three-year-strategy. See [architecture and test evidence](NORTHMARCH_STRATEGY_ARCHITECTURE.md). No new menu, annual judgement or parallel executor. Human/mobile and live acceptance are still open; do not claim complete acceptance.

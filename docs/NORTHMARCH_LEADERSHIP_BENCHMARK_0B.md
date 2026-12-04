@@ -85,3 +85,6 @@ node tests/tools/leadership-benchmark.cjs --seed=321 --weeks=138 --profile=all -
 node tests/tools/leadership-benchmark.cjs --seed=321 --weeks=460 --profile=all --out=leadership-10yr.json
 ```
 Use benchmark commit b97fcf5 for exact results. Do not merge as a gameplay release. Finish focused 0b gaps and use this measured baseline for PR #62 P0 fixes.
+
+## Follow-up academy diagnostic
+Two additional ten-season diagnostic runs at seed 321 (delegated and active; excluded from main totals): both repeated without logged errors, both recorded two councilGift inbox events, one observed natural expiry each (retention/window caveat), zero startProject calls. Academy levels changed at advances 228 and 332 (delegated), 226 and 333 (active); recruitKid calls 37 and 30. This strongly supports the council-grant route; exact project ID/creation/resolution trace still needed for causal certification. Do not remove or duplicate this path. Diagnostic adds 920 advances / 20 season-equivalents; aggregate including this diagnostic 6,072 advances, 132 season-equivalents; main sample remains 28 runs.

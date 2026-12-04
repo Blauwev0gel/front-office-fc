@@ -136,6 +136,18 @@ check('PR4: choices and draft are saved in the game state; migration accepts an 
  S=JSON.parse(JSON.stringify(S));UI.agmc=null;UI.pl=null;showAGM();
  assert(UI.agmc.div===100&&UI.pl.head==='pathway','AGM choices lost');});
 
+check('PR4: council funding records world attribution only when construction actually starts',()=>{
+ const it=item('pathway');myClub().fac.academy=0;S.my.projects=[];S.my.cash=500000;
+ const gate=academyGiftAffordable;
+ try{academyGiftAffordable=()=>false;EV.councilGift.fx(0,{});assert(!S.my.projects.length&&!ambStoryRows(it.id).length,'refusal logged as construction');
+ academyGiftAffordable=()=>true;EV.councilGift.fx(0,{});}finally{academyGiftAffordable=gate;}
+ const p=S.my.projects.find(p=>p.fac==='academy');
+ assert(p&&ambStoryRows(it.id).some(r=>r.cause===p.ambCause&&r.by==='world'),'world attribution missing');
+ p.left=1;projectsTick();assert(ambStoryRows(it.id).some(r=>r.cause==='complete:'+p.id&&r.text.includes('council funding')),'source missing in completion');});
+check('PR4: actual club promotion and subsequent debut use the recorded cause',()=>{
+ const it=item('pathway');myClub().fac.academy=1;academyIntake();const p=acadPlayers()[0];assert(p,'no academy player');
+ promoteYouth(p);const src=ambStoryRows(it.id).find(r=>r.cause==='graduate:'+p.id);assert(src&&src.by==='club','autonomous action not recorded');
+ assert(ambGraduateFeedback(p,'debut').includes('club decision'),'no source on feedback');});
 return out;`;
 const r=new Function('document','window','localStorage','Math','Date',js+'\n'+body)(doc,{addEventListener(){},scrollTo(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}},math,FixedDate);
 for(const c of r)console.log((c.ok?'PASS ':'FAIL ')+c.n+(c.ok?'':' — '+c.e));

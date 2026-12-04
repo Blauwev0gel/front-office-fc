@@ -205,6 +205,12 @@ check('Strategy: third AGM review and explicit renewal archive the old term',()=
  ACT.strategyReviewChoose({x:'academy',y:'renew'});S=JSON.parse(JSON.stringify(S));migrate();assert(S.my.agm.strategyChoice.mode==='renew','review lost');
  const b=agmBudgetSuggestion();finishAGM({t:b.t,w:b.w,div:0,plan:{head:'pathway',extra:[]}});assert(S.my.strategy.from===S.year&&S.my.strategy.history.length===1&&!S.my.agm,'renewal failed');});
 
+check('Strategy: rejected vote cannot change direction; adjustment retains term and history',()=>{
+ item('pathway');S.my.strategy=strategyNew('academy');strategySync();const s=S.my.strategy;strategyPropose('replace','sustainable');const v=s.pending;
+ const other=Object.values(S.P).find(p=>p.alive&&p.id!==S.my.owner);S.my.shares={[S.my.owner]:10,[other.id]:90};const st=voteStance;try{voteStance=()=>({yes:false,why:'Against',s:-30});assert(!execVote(v),'minority carried vote');}finally{voteStance=st;}
+ assert(s.k==='academy'&&!s.pending,'failed vote changed strategy');S.my.shares={[S.my.owner]:100};strategyPropose('adjust','academy');const a=s.pending;assert(execVote(a)&&s.to===s.from+2&&s.rev===1&&s.changes.length===1,'adjustment changed term');});
+check('Strategy: season reset retains genuine graduates recorded at previous AGM',()=>{
+ item('pathway');const s=S.my.strategy=strategyNew('academy');const p=squadPlayers(myClub())[0];p.yth=true;p.sApps=5;strategyAnnual({y:S.year,pos:10});p.sApps=0;assert(strategyMeasure('graduates',s)>=1,'season reset lost graduate milestone');});
 return out;`;
 const r=new Function('document','window','localStorage','Math','Date',js+'\n'+body)(doc,{addEventListener(){},scrollTo(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}},math,FixedDate);
 for(const c of r)console.log((c.ok?'PASS ':'FAIL ')+c.n+(c.ok?'':' — '+c.e));

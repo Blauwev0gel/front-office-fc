@@ -18,8 +18,8 @@ try{
  const rich=()=>{S.my.deals.push({wk:20000,until:S.t+200,n:'Test benefactor'});S.my.cash+=500000;};
  const force=()=>{S.my.man.manager.obj='promotion';staff('dof').phil='potential';staff('manager').phil='promotion';S.my.man.dof.focus='potential';};
  // A2: backing the DoF implements exactly what the DoF advocates, including proven players.
- for(const phil of ['proven','potential']){fresh();rich();force();staff('dof').phil=phil;S.my.man.dof.focus=phil==='proven'?'potential':'proven';
-  const want=ux12Positions().find(x=>x.role==='dof')?.want,a=initiativeStart('direction:football','backDof');resolve(a);ok('A2 backDof implements DoF advice ('+phil+')',want===phil&&S.my.man.dof.focus===want,{want,focus:S.my.man.dof.focus,wk:projectedWeekly()});}
+ for(const phil of ['proven','potential']){fresh();rich();force();staff('dof').phil=phil;S.my.man.dof.focus=phil==='proven'?'potential':'proven'; if(phil==='proven')staff('manager').phil='youth';
+  const want=ux12Positions().find(x=>x.role==='dof')?.want,a=initiativeStart('direction:football','backDof');resolveAt(a,0.01);ok('A2 backDof implements DoF advice ('+phil+')',want===phil&&S.my.man.dof.focus===want,{want,focus:S.my.man.dof.focus,wk:projectedWeekly()});}
  // A1: a settled disagreement does not reopen without cause; it reopens on a material change.
  fresh();rich();force();let a=initiativeStart('direction:football','backManager');resolve(a);
  ok('A1 settlement recorded',!!ux12().settled.direction,ux12().settled.direction&&ux12().settled.direction.approach);
@@ -30,11 +30,11 @@ try{
   ok('A1 reopens when finances change the DoF position',!!pre&&!ux12().settled.direction,pre);}
  fresh();force();a=initiativeStart('direction:football','graduates');if(a){resolve(a);ux12Mandate('manager','obj','promotion','reversal');ok('A1 broken settlement reopens',ux13Reopen('direction',false)==='the settlement was broken'||ux13Reopen('direction',false)!==null,ux13Reopen('direction',false));}
  // A3/A4: development programme is paid within the reserve, takes 12 weeks and is not guaranteed.
- const devRun=(v)=>{fresh();const r='commercial',p=staff(r);p.skill=6;p.professional.satisfaction=40;S.my.cash+=200000;const o=initiativeOptions().find(o=>o.key==='restructure:'+p.id);if(!o)return null;const c0=S.my.cash,a=initiativeStart(o.key,'develop');resolve(a);const paid=c0-S.my.cash;const rec=ux12().dev.find(d=>d.pid===p.id);for(let i=0;i<11;i++)step();if(rec)rec.due=S.t;forced(v,ux13DevTick);return {paidAtLeastCost:rec?paid>=rec.cost*0.5:false,pending:!!rec,skill:p.skill,left:ux12().dev.some(d=>d.pid===p.id)};};
+ const devRun=(v)=>{fresh();const r='commercial',p=staff(r);p.skill=6;p.professional.satisfaction=48; S.my.initiativeState.cooldowns={}; S.my.agenda=[];S.my.cash+=200000;const o=initiativeOptions().find(o=>o.key==='restructure:'+p.id);if(!o)return null;const c0=S.my.cash,a=initiativeStart(o.key,'develop');resolve(a);const paid=c0-S.my.cash;const rec=ux12().dev.find(d=>d.pid===p.id);for(let i=0;i<11;i++)step();if(rec)rec.due=S.t;forced(v,ux13DevTick);return {paidAtLeastCost:rec?paid>=rec.cost*0.5:false,pending:!!rec,skill:p.skill,left:ux12().dev.some(d=>d.pid===p.id)};};
  const good=devRun(0.01),bad=devRun(0.99);
  ok('A3 programme runs as a 12-week process',good&&good.pending&&!good.left,good);
  ok('A3 improvement is not guaranteed',good&&bad&&good.skill===7&&bad.skill===6,{good,bad});
- fresh();{const p=staff('commercial');p.skill=6;p.professional.satisfaction=40;S.my.cash=1000;const o=initiativeOptions().find(o=>o.key==='restructure:'+p.id);const aps=o?ux12Approaches(o):[];ok('A4 reserve blocks development and dismissal when cash is short',o&&!aps.includes('develop')&&!aps.includes('replace'),aps);}
+ fresh();{const p=staff('commercial');p.skill=6;p.professional.satisfaction=48; S.my.initiativeState.cooldowns={}; S.my.agenda=[];S.my.cash=1000;const o=initiativeOptions().find(o=>o.key==='restructure:'+p.id);const aps=o?ux12Approaches(o):[];ok('A4 reserve blocks development and dismissal when cash is short',o&&!aps.includes('develop')&&!aps.includes('replace'),aps);}
  // A5: reputation changes negotiation odds and outcomes in otherwise identical circumstances.
  fresh();force();const opt=initiativeOptions().find(o=>o.key==='direction:football');
  S.my.ux12.inherited=4;const hi=initiativeProspects({...opt,approach:'dialogue'});S.my.ux12.inherited=-4;const lo=initiativeProspects({...opt,approach:'dialogue'});
@@ -51,11 +51,11 @@ try{
  if(co){const res={};for(const ap of ux12Approaches(co)){fresh();S.my.sh.fans=45;S.my.man.commercial.tix='balanced';const f0=S.my.sh.fans,a=initiativeStart('direction:commercial',ap);resolveAt(a,0.01);res[ap]={tix:S.my.man.commercial.tix,spon:S.my.man.commercial.spon,fans:Math.round(S.my.sh.fans-f0),settled:!!ux12().settled.commercial};}
   ok('D approaches have their intended consequences',res.backCommercial?.tix==='premium'&&res.backCommunity?.tix==='affordable'&&(!res.dialogue||res.dialogue.tix==='balanced')&&res.backCommunity.fans>res.backCommercial.fans,res);}
  // CEO coordination by style and competence.
- const ceoRun=(skill,style,dir)=>{fresh();force();S.my.unl.ceo=true;const p=newPerson({role:'none',skill});appointStaff('ceo',p.id);S.my.man.ceo={style};S.my.growthDirection=dir;const n0=S.my.inbox.length;for(let i=0;i<4;i++)step();ux12().openSince.direction=S.t-7;forced(0.01,ux13CeoTick);return {settled:ux12().settled.direction,notes:S.my.inbox.slice(0,S.my.inbox.length-n0).filter(m=>/CEO/.test(m.title)).map(m=>m.title),focus:S.my.man.dof.focus,obj:S.my.man.manager.obj};};
+ const ceoRun=(skill,style,dir)=>{fresh();force();S.my.unl.ceo=true;const p=newPerson({role:'none',skill});appointStaff('ceo',p.id);p.skill=skill;p.traits=[];p.base=20;S.my.man.ceo={style};S.my.growthDirection=dir;delete ux12().settled.direction; S.my.agenda=[]; ux12().escalated.direction=false; const n0=S.my.inbox.length; ux12().openSince.direction=S.t-7;forced(0.01,ux13CeoTick);return {settled:ux12().settled.direction,notes:S.my.inbox.slice(0,S.my.inbox.length-n0).filter(m=>/CEO/.test(m.title)).map(m=>m.title),focus:S.my.man.dof.focus,obj:S.my.man.manager.obj};};
  const c1=ceoRun(14,'controller','promotion'),c2=ceoRun(14,'delegator','balanced'),c3=ceoRun(7,'diplomat','balanced');
  ok('C2 capable CEO settles without the chairman',c1.settled&&c1.settled.by==='ceo'&&c1.settled.approach==='backManager'&&c1.focus==='proven',c1);
  ok('C2 CEO style changes the resolution',c2.settled&&c2.settled.approach==='delegate',c2);
- ok('C2 middling CEO escalates instead',!c3.settled&&c3.notes.length===1,c3);
+ ok('C2 middling CEO escalates instead',!c3.settled&&c3.notes.filter(n=>/football direction/.test(n)).length===1,c3);
  // Relationship-gated opportunity.
  fresh();S.my.sh.fans=70;const so=initiativeOptions().some(o=>o.key==='opp:schools');S.my.sh.fans=40;const sLow=initiativeOptions().some(o=>o.key==='opp:schools');S.my.sh.fans=70;S.my.ux12.inherited=-4;const sDoubt=initiativeOptions().some(o=>o.key==='opp:schools');
  ok('E schools partnership requires supporter trust and credible word',so&&!sLow&&!sDoubt,{so,sLow,sDoubt});

@@ -64,7 +64,7 @@ All ended with stadium level 1, all other facilities level 0, no academy players
 ## Execution tracker (audit priorities, not a replacement of A–E gates)
 | Block | Scope and exit gate | Status |
 |---|---|---|
-| 0 P0 | Leadership benchmark: identical seed/policy replay; natural expiration; four fair policies via actual handlers; record inputs, outcomes, counts, failures; five seeds/profile x three seasons then 10–20 season samples; compare delegated/active/passive/poor without hidden bonuses. | OPEN |
+| 0 P0 | Leadership benchmark: identical seed/policy replay; natural expiration; four fair policies via actual handlers; record inputs, outcomes, counts, failures; five seeds/profile x three seasons then 10–20 season samples; compare delegated/active/passive/poor without hidden bonuses. | PARTIAL — 0a smoke/replay passed; 0b policy/coverage open |
 | 1 P0 | Independent external market + settlement: naturally eligible and negative cases with/without DoF, no reserved silence, buyer/seller ledger, player effects and replacement. | OPEN |
 | 2 P0 | Academy founding and facilities: level-0 proposals, affordability, approvals, delivery, ongoing costs and measured effect. | OPEN |
 | 3 P0 | Financial/capacity integrity: founding budget, reserve, actual staffing, shared commitments, financing constraints and exactly-once. | OPEN |
@@ -83,3 +83,41 @@ Profiles: neglected/passive (natural expiration, carry-forward only); well-led d
 
 ## Audit conclusion and limits
 Accept PR #62 as contract, not proof of compliance. Prioritize benchmark tooling and proven activation blockers over new features. Original review was based on PR documentation and targeted source inspections (not exhaustive); repository could not be cloned in local environment. No new headless/browser/live/human tests were run for that review; historic evidence is explicitly labeled. The order above is an audit recommendation; binding A–E gates remain in force.
+
+## Block 0a — implementation and evidence, 4 December 2026
+Tool: [tests/tools/leadership-benchmark.cjs](../tests/tools/leadership-benchmark.cjs), tested commit 1fe6601b289442a8889da7cdb84af14bb05de33e, game blob unchanged 5dc793f08f5c0b02aa0bc489aa7259e10c5a8e38. Original passive harness preserved for historical reproduction.
+- Executes actual HTML game script in isolated JS runtime with mocked DOM, console and storage; fixed Date.now=seed and Math.random=0 for wizard; one Math.random call per run. Both full initial and final serialized states and report traces compared, not just checksums. Different profiles use same starting state, not necessarily same later random streams.
+- No direct writes to simulation state from policies. Existing handler calls for AGM, mandates, authority, appointments, plans, CW proposals, meetings and targeted orders; passive legacy decisions expire in engine. Capture actual handler return/closure, snapshots, visible forecasts, call counts, logged errors, failure and gameOver; calls are not proof of success.
+- Preliminary profiles: passive AGM only; delegated standing policy and prudent staffing, explicit decisions and some routine defaults; active also targeted department tasks using existing cwAsks/cwStart, contextual plan adaptation; poor bold financial stance, premium pricing, consult authority and plausible riskier choices. All have identical quick-start state. Poor does not deliberately bypass rules.
+- First four-week smoke (before final policy refinement), all four completed; passive exact replay. First 46-week smoke (before final refinement), all four completed and replayed identically.
+- Final scaffold: seed 321, 138 advances for each profile and exact replay of each, 8 careers / 1,104 advances / 24 season-equivalents including repeats. All complete, no failure/game over/logged errors, same initial serialized state and same final/trace on each replay. Executed through the connector-provided source in JS runtime; not a Node CLI, browser, live or human playtest. Local git network unavailable.
+
+| Metric (unique careers, seed 321) | Passive | Delegated | Active | Poor |
+|---|---:|---:|---:|---:|
+| Advances | 138 | 138 | 138 | 138 |
+| Final division (1 highest) | 8 | 8 | 8 | 7 |
+| Final cash GBP | 5668 | 31510 | 116702 | 24121 |
+| Min weekly cash GBP | 1618 | 5517 | 6327 | 1944 |
+| Logged policy actions (not all distinct decisions) | 2 | 54 | 69 | 96 |
+| Targeted orders created | 0 | 0 | 14 | 0 |
+| Regular aiBidsForMine calls | 0 | 19 | 19 | 19 |
+| Legacy inbox bid events observed | 19 | 14 | 13 | 13 |
+| Legacy automatic expirations observed | 48 | 34 | 34 | 57 |
+| startProject calls | 0 | 0 | 0 | 1 |
+| End training level | 0 | 0 | 0 | 1 |
+| End academy players | 0 | 0 | 0 | 0 |
+| End squad size | 15 | 18 | 18 | 18 |
+
+Interpretation: single-seed results are not causal evidence of difficulty or leadership quality. The poor policy alone promoted; active has higher cash but attribution not proven; no regular bids without DoF does not imply zero legacy bids. A training project is possible with active decision input (poor policy), so no universal facility deadlock. Academy remains silent here. Distinguish source-proven normal bid gate and academy founding circularity from conditional inactivity. Historical baseline used different seed procedure and immediate inbox defaults; do not compare numerically as a controlled before/after.
+
+### Block 0b — remaining gates
+- [x] Versioned audit and separate benchmark scaffold
+- [x] Four preliminary policies and equal starting state
+- [x] Natural legacy expiration and exact three-season replay for all profiles at one seed
+- [ ] Validate actual Node CLI in checkout; add assertions for decision eligibility, reserved authority, financial ledger, mandatory interactions, failed/stale outcomes and downstream effects
+- [ ] Complete fair policies: visible candidate selection/affordability including costs, contextual reserved legacy matters (currently only bid/cashCrisis explicitly handled), standing delegation for new heads, diverse strategy variants, meaningful investment/initiative and midseason adaptation; validate choices against visible player information. Current profiles are exploratory, not accepted proxies for leadership quality.
+- [ ] Capture full activation funnel (eligible/proposed/visible/resolved/executed/failed/deferred/result/feedback/downstream), actual sporting rank at season close, transfers and signed/fulfilled commitments, financial operating results and debt, institution/dynasty and decision density. Current counters are partial; end rank is next-season table.
+- [ ] Run >=5 seeds per profile for 3 seasons, report distributions, failures and uncertainty; mature/failure scenarios and 10–20 season runs; human/mobile play.
+- [ ] Update System Matrix and Validation Contract as evidence matures. Do not claim T5 or gameplay release yet.
+
+Next: finish 0b before making balance claims; then address P0 market/academy activation following existing A–E constraints.

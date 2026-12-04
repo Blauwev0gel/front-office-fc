@@ -61,11 +61,11 @@ check('books: a losing club is told so with Finance moves',()=>{
  if(w.st==='now') assert(w.mv.some(m=>m.a==='cwStart'&&m.x==='wages'),'no wage review'); });
 check('a new club is asked what it wants to become; choosing replaces the provisional plan and opens the path',()=>{
  assert(S.my.plan&&S.my.plan.auto,'default plan not marked provisional');
- let h=ambitionsCard(); assert(/What do you want this club to become\?/.test(h)&&/data-a="ambPick" data-x="pathway"/.test(h),'question not on Home');
+ let h=ambitionsCard(); assert(/What should the club achieve this season\?/.test(h)&&/data-a="ambPick" data-x="pathway"/.test(h),'question not on Home');
  ACT.ambPick({x:'pathway'}); assert(UI.pl&&UI.pl.mode==='found'&&UI.pl.head==='pathway','planner not opened'); ACT.plExtra({x:'town'}); ACT.plDone({});
  assert(!S.my.plan.auto,'still provisional'); const hd=S.my.plan.items.find(i=>i.head); assert(hd.k==='pathway'&&S.my.plan.items.some(i=>i.k==='town'),'plan not set');
  assert(/The path/.test(MODAL)&&/Give the academy a pathway/.test(MODAL),'path not opened after choosing');
- h=ambitionsCard(); assert(/What you're building/.test(h)&&/Next \(/.test(h)&&/data-a="ambView"/.test(h)&&!/ambPick/.test(h),'Home block wrong'); });
+ h=ambitionsCard(); assert(/Season objectives/.test(h)&&/Next \(/.test(h)&&/data-a="ambView"/.test(h)&&!/ambPick/.test(h),'Home block wrong'); });
 check('the AGM plan is not provisional',()=>{ setPlan({head:'tophalf',extra:[]}); assert(!S.my.plan.auto,'AGM/setPlan plan marked provisional'); });
 check('naming: the facility is the Academy; without one the youth report says what is missing',()=>{
  assert(FAC.academy.n==='Academy','facility name'); myClub().fac.academy=0; const t=deskLetter(staff('manager')||owner(),'youth',{count:0,played:0});
@@ -105,9 +105,9 @@ check('PR3: noise rule — no monthly academy report that can only say "nothing"
  const n=S.my.inbox.length, top=S.my.inbox[0]; deskReport('youth'); assert(S.my.inbox.length===n&&S.my.inbox[0]===top,'empty academy report still sent');
  myClub().fac.academy=1; desk().material={}; deskReport('youth'); assert(S.my.inbox[0]!==top&&/Academy report/.test(S.my.inbox[0].title),'report suppressed even with a building'); });
 check('PR3: the founding ends with the ambition question and the club starts with that ambition',()=>{
- startWizard(); assert(W&&W.step===1,'wizard not started'); wizardAct({x:'found'}); assert(W.step===4&&/What do you want this club to become\?/.test(MODAL),'no ambition step');
+ startWizard(); assert(W&&W.step===1,'wizard not started'); wizardAct({x:'found'}); assert(W.step===4&&/Three-year strategic direction/.test(MODAL),'no ambition step');
  assert(!/data-y="survive"/.test(MODAL),'stay up offered to a bottom-tier club'); wizardAct({x:'found'}); assert(W&&W.step===4,'founded without an ambition');
- wizardAct({x:'amb',y:'pathway'}); wizardAct({x:'found'}); assert(!W,'club not founded');
+ wizardAct({x:'amb',y:'pathway'}); wizardAct({x:'found'}); assert(W,'founded without a strategy'); wizardAct({x:'strategy',y:'academy'}); wizardAct({x:'strategyLegacy',y:'mayor'}); wizardAct({x:'found'}); assert(!W,'club not founded'); assert(S.my.strategy.k==='academy'&&S.my.amb.k==='mayor','founding horizons not independent');
  const hd=S.my.plan&&S.my.plan.items.find(i=>i.head); assert(hd&&hd.k==='pathway'&&!S.my.plan.auto,'plan not set from the founding'); assert(!/What do you want this club to become/.test(ambitionsCard()),'Home still asks'); });
 
 check('PR4: an executed move records its own goal and cause; opening a hire screen does not',()=>{
@@ -190,6 +190,27 @@ check('PR5: real AGM fixture retains headline when older caller supplies obj wit
 check('PR5: visual report uses a recorded ambition, never a separate target metric',()=>{
  const html=ibBriefing({reportData:{type:'manager',pos:8,target:4,headline:'pathway',progress:'1/3 graduates',form:[],injured:0},body:'Report',lines:[]});
  assert(/Season plan: Give the academy a pathway/.test(html)&&/1\/3 graduates/.test(html)&&!/>Target</.test(html),'report shows independent target');});
+
+check('Strategy: migration preserves annual plan and legacy; direction is relative',()=>{
+ const it=item('pathway');S.my.growthDirection='academy';delete S.my.strategy;S.my.amb={k:'mayor',y:S.year,by:S.my.owner};migrate();const s=S.my.strategy;
+ assert(s.k==='academy'&&!s.auto&&s.to===s.from+2&&s.targets.every(t=>t.goal>t.base),'bad term or targets');assert(ambHeadItem().id===it.id&&S.my.amb.k==='mayor','migration altered goals');assert(S.my.man.manager.obj==='youth','annual direction drift');});
+check('Strategy: ordinary annual revision does not reset the strategy',()=>{
+ item('pathway');S.my.strategy=strategyNew('academy');strategySync();const s=S.my.strategy;revisePlan({head:'tophalf',extra:[]});assert(S.my.strategy===s&&S.my.growthDirection==='academy'&&S.my.man.manager.obj==='tophalf','annual revision reset strategy');});
+check('Strategy: early change needs actual vote, survives JSON reload and is applied once',()=>{
+ item('pathway');S.my.strategy=strategyNew('academy');strategySync();strategyPropose('replace','sustainable');const v=S.my.strategy.pending;
+ assert(S.my.growthDirection==='academy','proposal executed without vote');S=JSON.parse(JSON.stringify(S));migrate();assert(strategyMotionValid(v.ctx),'motion lost on reload');
+ S.my.shares={[S.my.owner]:100};assert(execVote(v)&&S.my.strategy.k==='sustainable','vote failed');assert(!execVote(v)&&S.my.strategy.history.length===1,'replay applied twice');});
+check('Strategy: third AGM review and explicit renewal archive the old term',()=>{
+ item('pathway');S.my.strategy=strategyNew('academy');strategySync();const s=S.my.strategy;S.year=s.to+1;S.my.agm={step:2,season:{y:s.to},choices:{},draft:null};S.my.pending=['agm'];s.annual.push({y:s.to,values:strategyValues(s),blockers:[]});assert(strategyDue(),'missing review');
+ ACT.strategyReviewChoose({x:'academy',y:'renew'});S=JSON.parse(JSON.stringify(S));migrate();assert(S.my.agm.strategyChoice.mode==='renew','review lost');
+ const b=agmBudgetSuggestion();finishAGM({t:b.t,w:b.w,div:0,plan:{head:'pathway',extra:[]}});assert(S.my.strategy.from===S.year&&S.my.strategy.history.length===1&&!S.my.agm,'renewal failed');});
+
+check('Strategy: rejected vote cannot change direction; adjustment retains term and history',()=>{
+ item('pathway');S.my.strategy=strategyNew('academy');strategySync();const s=S.my.strategy;strategyPropose('replace','sustainable');const v=s.pending;
+ const other=Object.values(S.P).find(p=>p.alive&&p.id!==S.my.owner);S.my.shares={[S.my.owner]:10,[other.id]:90};const st=voteStance;try{voteStance=()=>({yes:false,why:'Against',s:-30});assert(!execVote(v),'minority carried vote');}finally{voteStance=st;}
+ assert(s.k==='academy'&&!s.pending,'failed vote changed strategy');S.my.shares={[S.my.owner]:100};strategyPropose('adjust','academy');const a=s.pending;assert(execVote(a)&&s.to===s.from+2&&s.rev===1&&s.changes.length===1,'adjustment changed term');});
+check('Strategy: season reset retains genuine graduates recorded at previous AGM',()=>{
+ item('pathway');const s=S.my.strategy=strategyNew('academy');const p=squadPlayers(myClub())[0];p.yth=true;p.sApps=5;strategyAnnual({y:S.year,pos:10});p.sApps=0;assert(strategyMeasure('graduates',s)>=1,'season reset lost graduate milestone');});
 return out;`;
 const r=new Function('document','window','localStorage','Math','Date',js+'\n'+body)(doc,{addEventListener(){},scrollTo(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}},math,FixedDate);
 for(const c of r)console.log((c.ok?'PASS ':'FAIL ')+c.n+(c.ok?'':' — '+c.e));

@@ -102,3 +102,63 @@ When a construction project completes (detected by comparing facility levels), t
 - **Medical, finance and community departments** have no workstream of their own yet. They take part only through comments, metrics and the medical review.
 - **Meeting voices are still template lines**, with a few variants per matter. Over long careers the phrasing repeats, although the matters themselves change.
 - **Facility reviews measure noisy numbers** over short windows. "No measurable difference yet" is common, which is realistic but not always satisfying.
+
+---
+
+## Round II — Autonomous departments and institutional capability
+
+**Principle:** a competent department reduces the chairman's workload. Departments plan and start routine work themselves. The chairman sets authority, priorities and money, takes strategic decisions and judges results.
+
+**What changed (same block, `THE CLUB AT WORK (II)`):**
+- **Autonomous planning (`cwPlan`)**: each department starts work from real needs:
+  - Recruitment: squad needs, adapting to the market and Finance.
+  - First Team: individual programmes.
+  - Academy: local scouting.
+  - Medical: long injuries, crowded treatment room, repeat injuries.
+  - Finance: forecasts and wage reviews.
+  - Commercial: prospects.
+  - Operations: inspections only after condition has changed.
+  - Community: school and junior-club relationships, volunteers, supporters' forum.
+
+  Memory (`known`) and back-off stop repeated, identical work.
+- **Authority**: reuses the existing Free hand / Consult setting (`my.auto`) and department funds (`governanceAllowance`). With a free hand, heads sign realistic players or repair facilities within limits. Otherwise they escalate a request with a deadline and a default. Departments without a head (covered by the manager or chairman) have no delegated authority.
+- **Shared capacity (`cwUnits` / `cwAllocate`)**:
+  - Each person has limited time, minus routine duties. Specialists count fully on matching work.
+  - Parallel assignments split one person's time, so capacity is never multiplied.
+  - The chairman's share counts towards the existing office workload (`officeLoad`).
+  - Staff departures hand work over. Passive reviews use no capacity.
+  - Persistent shortages lead to a request to expand the department (`setDeptLevel`).
+- **Recruitment**:
+  - Searches run in stages: a broad look, then second looks at a narrowed list.
+  - Each candidate is assessed separately as good / suitable / affordable / available / realistic, with an explanation, a rating range and scout disagreement.
+  - If the market is unrealistic, the search switches to free agents and local amateurs, who play for expenses through the unpaid squad route.
+  - Approaches are revalidated at the moment they are made, through every existing finance safeguard.
+- **First Team**: training reports show progress against expectation per player ("ahead / behind / on course / too early to tell"), coaching effectiveness against a typical club, and "what would help the coaches most", calculated from the engine's development formula. They also list new signings and availability.
+- **Finance**: forecasts with an uncertainty band. The horizon is 10 weeks for a founder and 26 for a professional. A predicted reserve breach comes with responses (wage freeze, sponsor push, wage review, accept), and a track record shows how often Finance was right.
+- **Medical**: recovery plans that genuinely shorten injuries, and prevention programmes through the existing boosts.
+- **Community**: persistent named relationships that fade without contact. Partner junior clubs refer youngsters; volunteers help maintain facilities.
+- **Commercial**: prospects go into the existing commercial pipeline, without duplicates; larger companies are only reachable with a professional department.
+- **Academy without facilities**: youngsters stay with partner clubs or train as amateurs from sixteen, instead of being placed in an academy by a data flag.
+- **Meetings**: held in weeks 2, 18 and 34, or called by the chairman or requested by staff. They deal only with strategy (who plays a position: sign, promote or both; whether to invest), plus open escalations. Decisions become **commitments** with an owner and a deadline, which are later marked delivered or missed.
+- **Investment reviews**: each facility is judged on its purpose:
+  - training: progress against expectation;
+  - academy: academy development;
+  - medical: new injuries plus length per injury;
+  - stadium: utilisation plus gate receipts;
+  - shop and hospitality: their income.
+
+  Reviews say when evidence is insufficient, when circumstances changed, or when the purpose has not arisen. They are deduplicated.
+- **Validation**: no double repairs; a construction start is checked; requests cannot be resolved twice; stale candidates are not approached.
+- **UI**: Club → Work shows Needs your decision, the planning table with commitments, and department tiles with workload bars. Each department page gets its own panel: recruitment funnel, forecast chart, treatment-room timeline, pipeline stages, relationship pips, facility condition and "what would help".
+
+**Tests run before the release:**
+- `tests/work.cjs`: 43/43.
+- circle, traditions, town-council, narrative, ux12 and headless pass. ux13 (5) and narrative-scenarios (1) failed already on main.
+- Capacity comparison over 40 weeks: manager only 2 searches; one scout 10; head + 3 24; mature department 40.
+- 5-season strategy runs with no errors.
+
+**Not done (left to the project owner's own testing):**
+- Investment comparison runs.
+- 10- and 25-season analysis.
+- Browser screenshots of the new UI.
+- Human playtesting.

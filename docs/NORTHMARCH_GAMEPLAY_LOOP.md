@@ -1,4 +1,6 @@
 # NORTHMARCH — Core Gameplay Loop & Institutional Orchestration
+
+> **Current governing contract:** read [Game Constitution](NORTHMARCH_GAME_CONSTITUTION.md), [System Matrix](NORTHMARCH_SYSTEM_MATRIX.md) and [Validation Contract](NORTHMARCH_VALIDATION.md) before implementation. This document preserves historical design/measurement evidence; the latest owner-approved constitution governs conflicts.
 **Design review and implementation report | 3 December 2026**
 
 **Status:** Round I implemented on main; owner review rejects presentation-only consolidation as the endpoint. Section 8 supersedes the original roadmap; owner reviews add weekly consequence visibility, staff-led AGM proposals, direct authority access, causal provenance, migration/testing, density acceptance and block exit gates. The latest clarification explicitly protects active meetings, departmental gameplay and proactive interventions; see §8.4a. Subtraction-first implementation is pending. Baseline: 9e3e6bd. Code: 173a29d, 71f0b29. Regression suite: 02a2a71.

@@ -61,11 +61,11 @@ check('books: a losing club is told so with Finance moves',()=>{
  if(w.st==='now') assert(w.mv.some(m=>m.a==='cwStart'&&m.x==='wages'),'no wage review'); });
 check('a new club is asked what it wants to become; choosing replaces the provisional plan and opens the path',()=>{
  assert(S.my.plan&&S.my.plan.auto,'default plan not marked provisional');
- let h=ambitionsCard(); assert(/What do you want this club to become\?/.test(h)&&/data-a="ambPick" data-x="pathway"/.test(h),'question not on Home');
+ let h=ambitionsCard(); assert(/What should the club achieve this season\?/.test(h)&&/data-a="ambPick" data-x="pathway"/.test(h),'question not on Home');
  ACT.ambPick({x:'pathway'}); assert(UI.pl&&UI.pl.mode==='found'&&UI.pl.head==='pathway','planner not opened'); ACT.plExtra({x:'town'}); ACT.plDone({});
  assert(!S.my.plan.auto,'still provisional'); const hd=S.my.plan.items.find(i=>i.head); assert(hd.k==='pathway'&&S.my.plan.items.some(i=>i.k==='town'),'plan not set');
  assert(/The path/.test(MODAL)&&/Give the academy a pathway/.test(MODAL),'path not opened after choosing');
- h=ambitionsCard(); assert(/What you're building/.test(h)&&/Next \(/.test(h)&&/data-a="ambView"/.test(h)&&!/ambPick/.test(h),'Home block wrong'); });
+ h=ambitionsCard(); assert(/Season objectives/.test(h)&&/Next \(/.test(h)&&/data-a="ambView"/.test(h)&&!/ambPick/.test(h),'Home block wrong'); });
 check('the AGM plan is not provisional',()=>{ setPlan({head:'tophalf',extra:[]}); assert(!S.my.plan.auto,'AGM/setPlan plan marked provisional'); });
 check('naming: the facility is the Academy; without one the youth report says what is missing',()=>{
  assert(FAC.academy.n==='Academy','facility name'); myClub().fac.academy=0; const t=deskLetter(staff('manager')||owner(),'youth',{count:0,played:0});
@@ -105,9 +105,9 @@ check('PR3: noise rule — no monthly academy report that can only say "nothing"
  const n=S.my.inbox.length, top=S.my.inbox[0]; deskReport('youth'); assert(S.my.inbox.length===n&&S.my.inbox[0]===top,'empty academy report still sent');
  myClub().fac.academy=1; desk().material={}; deskReport('youth'); assert(S.my.inbox[0]!==top&&/Academy report/.test(S.my.inbox[0].title),'report suppressed even with a building'); });
 check('PR3: the founding ends with the ambition question and the club starts with that ambition',()=>{
- startWizard(); assert(W&&W.step===1,'wizard not started'); wizardAct({x:'found'}); assert(W.step===4&&/What do you want this club to become\?/.test(MODAL),'no ambition step');
+ startWizard(); assert(W&&W.step===1,'wizard not started'); wizardAct({x:'found'}); assert(W.step===4&&/Three-year strategic direction/.test(MODAL),'no ambition step');
  assert(!/data-y="survive"/.test(MODAL),'stay up offered to a bottom-tier club'); wizardAct({x:'found'}); assert(W&&W.step===4,'founded without an ambition');
- wizardAct({x:'amb',y:'pathway'}); wizardAct({x:'found'}); assert(!W,'club not founded');
+ wizardAct({x:'amb',y:'pathway'}); wizardAct({x:'found'}); assert(W,'founded without a strategy'); wizardAct({x:'strategy',y:'academy'}); wizardAct({x:'strategyLegacy',y:'mayor'}); wizardAct({x:'found'}); assert(!W,'club not founded'); assert(S.my.strategy.k==='academy'&&S.my.amb.k==='mayor','founding horizons not independent');
  const hd=S.my.plan&&S.my.plan.items.find(i=>i.head); assert(hd&&hd.k==='pathway'&&!S.my.plan.auto,'plan not set from the founding'); assert(!/What do you want this club to become/.test(ambitionsCard()),'Home still asks'); });
 
 check('PR4: an executed move records its own goal and cause; opening a hire screen does not',()=>{

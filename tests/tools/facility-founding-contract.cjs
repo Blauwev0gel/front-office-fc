@@ -13,7 +13,7 @@ function run(html){
  const check=(name,fn)=>{S=JSON.parse(baseline);try{fn();results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:String(e.message||e)});}};
  const assert=(v,msg)=>{if(!v)throw Error(msg);};
 
- const rich=()=>{S.my.cash=2000000;S.my.budget.projects=1500000;S.my.deals.push({n:'Test operating partner',wk:15000,until:S.t+100,local:true});};
+ const rich=()=>{S.my.cash=2000000;S.my.budget.projects=1500000;(S.my.deals||(S.my.deals=[])).push({n:'Test operating partner',wk:15000,until:S.t+100,local:true});};
  const talent=()=>{for(let i=0;i<3;i++){const p=cwYoungster(10);p.born=S.year-15;cwYouthFound(p,'local junior club',null);}};
  const req=k=>cw().req.find(r=>r.k==='facilityInvest'&&r.ctx.fac===k);
  const proposal=()=>{rich();talent();cwPlan();const r=req('academy');assert(r,'no academy founding proposal');return r;};

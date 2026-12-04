@@ -1,5 +1,7 @@
 # Northmarch — silent systems audit (passive chairman)
 
+> **Current governing contract:** read [Game Constitution](NORTHMARCH_GAME_CONSTITUTION.md), [System Matrix](NORTHMARCH_SYSTEM_MATRIX.md) and [Validation Contract](NORTHMARCH_VALIDATION.md) before implementation. This document preserves historical design/measurement evidence; the latest owner-approved constitution governs conflicts.
+
 **Method.** Three careers (seeds 321, 4242, 999), three seasons each, quick start. The chairman does nothing: every decision runs out to its default, AGM uses the suggested budget. Every top-level function was instrumented to count calls. A system is called *silent* when it never runs in any of the three careers, although the club clearly needs it. Script: `tests/tools/passive-audit.cjs` (`SEED=321 SEAS=3 node tests/tools/passive-audit.cjs out.json`).
 
 ## What a passive club looks like after three seasons
@@ -55,7 +57,7 @@ Called in at least one career, but rarely: `appointStaff`/`hireCandidates` (mana
    - Chairman's office → initiatives at the AGM.
    - Commercial → renewals.
 4. **The world approaches the club:** bids for our players, investors, sponsors.
-5. **Re-run this audit** after each block. Target: no function in the table above stays at zero in a passive three-season career unless it is a deliberate, personal player choice.
+5. **Re-run this audit** after each block. Historical target superseded by the validation contract: count eligible triggers, actual proposals, decisions and outcomes, not compulsory execution of every function. Legitimate inactivity, reserved strategic consent and stage-dependent prerequisites are valid; unrelated gating and missed eligible activity are defects. Compare neglected, well-led delegated, active and poor leadership careers. Do not force a passive club to borrow, build or sell shares just to achieve coverage.
 
 ## Round 1 fixes (implemented)
 

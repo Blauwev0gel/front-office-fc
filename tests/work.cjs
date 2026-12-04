@@ -9,6 +9,7 @@ const doc={addEventListener(){},getElementById(){return null},querySelector(){re
 const body=`
 openModal=()=>{};closeModal=()=>{};render=()=>{};showPaper=()=>{};autosave=()=>{};toast=()=>{};
 const out=[];const ok=(n,c,i)=>out.push({n,pass:!!c,info:c?undefined:i});
+Date.now=()=>4242; // fixed clock: the new-game seed mixes Date.now and Math.random, so an unfixed clock made this suite flaky
 Math.random=(()=>{let x=4242;return()=>((x=(x*16807)%2147483647)/2147483647);})();
 startWizard();wizardAct({x:'quick'});
 let m=S.my, c=myClub();

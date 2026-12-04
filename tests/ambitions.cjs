@@ -171,6 +171,22 @@ check('PR5: delivered ambition opens next suggestion, and AGM uses plan verdict'
  S.my.lastObj={obj:'youth',met:true};reckonPlan({y:S.year,pos:4,profit:0});assert(S.my.lastObj.met===false,'youth incorrectly met');
  S.my.planResult.res[0].kept=true;assert(/Built on:/.test(legacyBuiltOn())&&/Suggested next ambition/.test(legacyBuiltOn()),'no follow-up');});
 
+
+check('PR5: manager board links to plan, reports name the headline instead of a separate objective',()=>{
+ item('pathway');assert(!boardKeys('manager').includes('obj'),'board still allows objective');
+ assert(/Follows the season plan: Give the academy a pathway/.test(boardMandate('manager')),'board does not show plan');
+ const letter=deskLetter(staff('manager')||owner(),'manager',{pos:8,target:4,inj:0,low:0});
+ assert(/academy pathway/.test(letter)&&!/meeting our league target/.test(letter),'letter has separate verdict');});
+check('PR5: legacy choice via actual queue persists and cannot expire into a silent choice',()=>{
+ item('pathway');S.my.amb=null;S.my.ambDone=[];const m=queueEvent('chooseAmbition',{fromHome:true,goal:'pathway',owner:S.my.owner});
+ assert(m&&m.ctx.opts.includes('academy'),'missing fitting offer');assert(/LEGACY/.test(officeDeskHTML()),'missing Home label');
+ m.exp=S.t;inboxExpire();assert(!m.done&&!S.my.amb,'legacy was auto-selected');
+ resolveMsg(m.id,m.ctx.opts.indexOf('academy'));assert(S.my.amb?.k==='academy','legacy choice failed');});
+check('PR5: real AGM fixture retains headline when older caller supplies obj without plan',()=>{
+ const it=item('pathway');it.st='missed';S.my.agm={step:3,season:{y:S.year-1}};S.my.pending=['agm'];const b=agmBudgetSuggestion();
+ finishAGM({t:b.t,w:b.w,p:0,div:0,obj:'promotion'});
+ assert(!S.my.agm&&ambHeadItem().id===it.id&&S.my.man.manager.obj==='youth','AGM legacy argument overrode plan');});
+
 return out;`;
 const r=new Function('document','window','localStorage','Math','Date',js+'\n'+body)(doc,{addEventListener(){},scrollTo(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}},math,FixedDate);
 for(const c of r)console.log((c.ok?'PASS ':'FAIL ')+c.n+(c.ok?'':' — '+c.e));

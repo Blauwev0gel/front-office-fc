@@ -31,6 +31,9 @@ All three ended with stadium 1, other facility levels 0, no academy players, no 
 ### Block 0a follow-up (same game blob, new benchmark)
 See [full audit, block 0a](NORTHMARCH_FULL_GAME_INTEGRITY_AUDIT.md#block-0a--implementation-and-evidence-4-december-2026). Seed 321: four preliminary policies x 138 advances, each replayed exactly (1,104 advances including repeats); same initial state, no runtime errors or game over. Natural legacy expiration observed. Not a certified paired leadership comparison: policies and metrics incomplete, one seed, quick-start and mocked DOM only. Passive regular bid calls 0 but 19 legacy bid events; other profiles 19 regular bid calls each. Poor policy started one training project and ended in division 7; others division 8. All academy counts 0. Active policy started 14 contextual orders; outcome attribution not yet established. These are new observations, not a controlled comparison with historical baseline. No changes to gameplay code.
 
+### Block 0b — measured multi-seed baseline (same game blob)
+[Detailed results and method](NORTHMARCH_LEADERSHIP_BENCHMARK_0B.md): five seeds x four policies x 138 advances, four exact replays at seed 321, four 460-advance careers at seed 321. 5,152 advances in main sample; 920 additional diagnostic advances. All completed, no runtime errors or game over, equal initial state per seed and zero unexplained player-club cash delta. Still exploratory, not T5. Passive: zero regular bid calls across five three-season careers but 86 legacy bid events. All twenty three-season careers academy level 0; long delegated/active runs reach academy level 2 with zero startProject calls, two councilGift events each, alternate grant route strongly indicated. Four poor three-season runs started a training project; poor squad reached minimum 7 in long sample, needs P0 retention/match viability scenario. Long active reached division 3, passive/delegated/poor division 7; poor relegated and re-promoted. Five-seed average final cash passive £19,775 / delegated £34,143 / active £20,876 / poor £16,234. No causal claim from these samples. Production game unchanged.
+
 ## Football and world
 
 | System | Existing source / trigger | Activation | Player interaction and effect | Feedback / integration gap | Next evidence / priority |
@@ -80,7 +83,7 @@ See [full audit, block 0a](NORTHMARCH_FULL_GAME_INTEGRITY_AUDIT.md#block-0a--imp
 | Home / inbox / department routes | officeItems, officeDepartmentsHTML, cwPulse, cwReqHTML, ibReader | P | Real mobile navigation, substantive meetings, canonical identity and no stale links |
 | Weekly recap / Gazette | makeNewspaper, showPaper, S.wire | P | Causal metadata + visible feedback; missed coverage diagnosed; private detail stays private |
 | Save/migration | migrate, autosave, existing serialization | U/P | Existing fixture tests reported; active legacy orders/wishes and multi-generation saves require explicit regression evidence |
-| Difficulty and leadership | financial/sporting systems combined | P: preliminary four-policy identical replay at seed 321, see block 0a | Complete policies, outcome instrumentation, >=5 seeds/profile, no hidden click bonus; sustained outcomes differ; no T5 claim |
+| Difficulty and leadership | financial/sporting systems combined | P: five seeds/profile three seasons, exact replay seed 321, four ten-season runs; see 0b | Complete policy/metric validation, focused fixtures, multi-seed long-run and human play; no T5 claim |
 
 ## Update protocol
 

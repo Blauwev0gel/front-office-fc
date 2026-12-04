@@ -1972,6 +1972,28 @@ function facilityInvestmentCheck(fac,opts={}){
   const ok=forecast>=reserve&&!m.admin&&!m.gameOver;
   return {ok,msg:ok?'Affordable within current commitments and reserve.':'Finance: the full commitment and running costs would breach the operating reserve.',lvl,cost,wk,upkeep,reserve,free,planning,fee,board:needsBoard(cost)};
 }
+/* The chairman's own build decision gets the same evidence as a department proposal: terms, running costs,
+   Finance's view of the reserve, who would make the facility pay off, and whether a need has been measured. */
+const FAC_DEPT={academy:'youth',training:'manager',medical:'medical',shop:'commercial',hospitality:'commercial',stadium:'ops'};
+function facilityBrief(k){
+  const q=facilityInvestmentCheck(k);if(!q.lvl)return {q,html:`<p>${esc(q.msg)}</p>`};
+  const dept=FAC_DEPT[k],cover=cwCover(dept),fin=staff('finance'),why=cwUpgradeCase(k),inst=Math.round(q.cost/Math.max(1,q.wk));
+  const li=[];
+  li.push(`<b>Terms.</b> ${money(q.cost)} over ${q.wk} weeks (about ${money(inst)}/wk while it is built).`);
+  li.push(`<b>Running costs.</b> Upkeep rises by about ${money(q.upkeep)}/wk once it opens.`);
+  const sums=`Cash after existing commitments and this project: ${money(q.free)}; operating reserve needed ${money(q.reserve)}.`;
+  li.push(`<b>${fin?esc(pname(fin))+', Finance Director:':'Finance (no department, your own sums):'}</b> ${q.ok?'affordable within current commitments and the reserve.':'this would breach the operating reserve.'} ${sums}`);
+  const runner=cover.kind==='head'?esc(pname(cover.p))+' ('+esc(cover.who)+')':cover.kind==='manager'?'the manager, in spare hours':'nobody yet — you would have to see to it yourself';
+  li.push(`<b>Who makes it pay off.</b> ${runner.charAt(0).toUpperCase()+runner.slice(1)}.`+(cover.kind==='head'?'':` ${esc(FAC[k].desc)}`));
+  li.push(`<b>Evidence of need.</b> ${why?esc(why):'Nothing measured yet. The case rests on your own ambition for the club.'}`);
+  if(S.my.work)li.push(`<b>Judged on.</b> ${esc(cwPurpose(k)).replace(/^./,x=>x.toUpperCase())}; the department reviews it twelve weeks after opening.`);
+  if(q.planning)li.push(`<b>Planning permission</b> is needed first (fee about ${money(q.fee)}); apply from the Grounds page.`);
+  return {q,html:`<ul class="small" style="padding-left:18px;margin:0;display:grid;gap:6px">${li.map(x=>`<li>${x}</li>`).join('')}</ul>`};
+}
+function facilityBuildModal(k){
+  const {q,html}=facilityBrief(k),can=q.ok&&!q.planning;
+  openModal(mhead('Build '+FAC[k].n+(q.lvl?' level '+q.lvl:'')+'?',can?'You decide; the club carries the cost.':(q.planning?'Planning permission comes first.':'Not affordable as things stand.'))+`<div class="mbody">${html}</div><div class="mfoot"><button class="btn ghost" data-a="close">${can?'Not now':'Close'}</button>${can?`<button class="btn" data-a="buildDo" data-x="${k}">Build</button>`:''}</div>`);
+}
 function startProject(fac,opts={}){
   const q=facilityInvestmentCheck(fac,opts);if(!q.ok||q.planning||q.board&&!opts.boardApproved){toast(q.ok?(q.planning?'Planning permission is required.':'Board approval is required.'):q.msg);return false;}
   const c=myClub(),lvl=q.lvl,cost=q.cost,wk=q.wk;
@@ -3028,7 +3050,7 @@ const ACT={
  hc:d=>{ const r=d.x; S.my.hc[r]=clamp(S.my.hc[r]+(+d.y),1,3); const s=staff(r); if(s) addMem(s,+d.y>0?5:-6,+d.y>0?'Department expanded':'Department cut'); slog(r,+d.y>0?'Department expanded.':'Department downsized.'); render(); },
  hire:d=>showHire(d.x),
  hireDo:d=>{ const p=S.P[d.x]; if(staff(d.y)) sackStaff(d.y); appointStaff(d.y,d.x); slog(d.y,pname(p)+' appointed as '+ROLEN[d.y]+'.'); if(d.y==='manager'){ wire(3,myClub().name+' appoint '+pname(p),'New manager.'); addTimeline('Appointed '+pname(p)+' as manager.'); } S.my.cands=null; closeModal(); render(); },
- build:d=>{ if(d.x==='stadium'&&S.my.unl.members&&!d.y&&myClub().fac.stadium>=3){ referendumModal(d.x); return; } const k=d.x, c=myClub(), lvl=c.fac[k]+1, cost=projectCost(k,lvl); if(needsBoard(cost)) openVote({kind:'spend',need:0.5,cost,title:'Build '+FAC[k].n+' level '+lvl+' ('+money(cost)+')',act:'project',ctx:{fac:k,lvl},community:k==='academy'}); else confirmBox('Build '+FAC[k].n+' level '+lvl+'?','Cost '+money(cost)+' paid in weekly instalments over '+FAC[k].wk[lvl]+' weeks ('+money(cost/FAC[k].wk[lvl])+'/wk). Upkeep rises afterwards.','buildDo',k,'','Build'); },
+ build:d=>{ if(d.x==='stadium'&&S.my.unl.members&&!d.y&&myClub().fac.stadium>=3){ referendumModal(d.x); return; } const k=d.x, c=myClub(), lvl=c.fac[k]+1, cost=projectCost(k,lvl); if(needsBoard(cost)) openVote({kind:'spend',need:0.5,cost,title:'Build '+FAC[k].n+' level '+lvl+' ('+money(cost)+')',act:'project',ctx:{fac:k,lvl},community:k==='academy'}); else facilityBuildModal(k); },
  buildDo:d=>{ startProject(d.x); closeModal(); render(); },
  planning:d=>{ applyPlanning(d.x); toast('Application submitted. Decision in 6 weeks.'); render(); },
  voteCall:()=>{ const v=UI.vote; UI.vote=null; if(!v) return; const ok=execVote(v); closeModal(); toast(ok?'Motion carried.':'Motion defeated.'); render(); },
@@ -10874,7 +10896,9 @@ Object.assign(ACT,{
     toast('The staff take it from here.'); render(); autosave(); }
 });
 officeDepartmentsHTML=function(){ const w=cw(), keys=CW_DEPTS.slice(), active=k=>w.streams.filter(s=>s.dept===k&&s.st==='active');
-  const row=k=>{ const cv=cwCover(k), p=cwPulse(k); const status=p.rq?p.now:p.next?p.now+' · '+p.next:p.last&&p.now==='Routine monitoring'?'Last: '+p.last:p.now; return '<button class="ux-area" data-a="dept" data-x="'+esc(k)+'">'+(cv.p?face(cv.p,26):icon('clip',20))+'<span><b>'+esc(CW_DEPT[k])+(p.rq?' <i class="cwp-dot">'+p.rq+'</i>':'')+'</b><small>'+esc(status)+'</small></span><span>›</span></button>'; };
+  const row=k=>{ const cv=cwCover(k), p=cwPulse(k); let status=p.rq?p.now:p.next?p.now+' · '+p.next:p.last&&p.now==='Routine monitoring'?'Last: '+p.last:p.now;
+    /* no phantom departments: an unstaffed area says who is actually covering it */
+    if(cv.kind!=='head'&&status==='Routine monitoring') status=(OD(k)&&OD(k).lvl>0?'No head':'Not established')+' · '+(cv.kind==='manager'?'the manager covers':cv.kind==='chairman'?'you cover':'vacant'); return '<button class="ux-area" data-a="dept" data-x="'+esc(k)+'">'+(cv.p?face(cv.p,26):icon('clip',20))+'<span><b>'+esc(CW_DEPT[k])+(p.rq?' <i class="cwp-dot">'+p.rq+'</i>':'')+'</b><small>'+esc(status)+'</small></span><span>›</span></button>'; };
   const order=keys.sort((a,b)=>Number(w.req.some(r=>r.dept===b))-Number(w.req.some(r=>r.dept===a))||active(b).length-active(a).length);
   return '<div class="ux-section-label">Around the club <b>'+w.streams.filter(s=>s.st==='active').length+' active</b></div><div class="ux-areas">'+order.slice(0,4).map(row).join('')+'</div><details class="panel fold"><summary>All departments &amp; responsibilities</summary><div class="ux-areas">'+order.slice(4).map(row).join('')+'</div><button class="btn sm" data-a="sub" data-x="club" data-y="staff">Organisation &amp; appointments ›</button> <button class="btn sm" data-a="sub" data-x="club" data-y="work">Work, reports &amp; planning ›</button> <button class="btn sm" data-a="sub" data-x="club" data-y="fin">Money ›</button> <button class="btn sm" data-a="sub" data-x="club" data-y="fac">Grounds ›</button> <button class="btn sm" data-a="sub" data-x="football" data-y="squad">Squad ›</button></details>'; };
 

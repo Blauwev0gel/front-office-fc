@@ -1,6 +1,6 @@
 # NORTHMARCH — Step 2: the game loop on the existing game
 
-Brief: [Playable Game Brief](NORTHMARCH_PLAYABLE_GAME_BRIEF.md), step 2. Built on: [Step 1 playtest](NORTHMARCH_PLAYABLE_STEP1_PLAYTEST.md). Status: **approved by the owner (1 OK, 2 yes, 3 yes, 4 "Academy", 5 yes). PR 1 and PR 2 built; see §11.**
+Brief: [Playable Game Brief](NORTHMARCH_PLAYABLE_GAME_BRIEF.md), step 2. Built on: [Step 1 playtest](NORTHMARCH_PLAYABLE_STEP1_PLAYTEST.md). Status: **approved by the owner (1 OK, 2 yes, 3 yes, 4 "Academy", 5 yes). PR 1, PR 2 and PR 3 built; see §11.**
 
 ## 1. The idea in one paragraph
 The season plan already *is* the game's ambition system. Each plan item has a goal, an owner, a progress measure, AGM accountability, and quiet influence on the engines: `planHas('pathway')` already biases selection, academy places and recruitment. What it lacks is the thread from **"I want this"** to **"this is what stands in the way, and this is what I can do about it"**, and back from **"this happened"** to **"this is what it did for my goal"**. We add that thread. No new engine: one player-facing layer over existing state. Its centrepiece is a **path** for every ambition, derived live from the club's state. Every step of the path links to the route that already exists.
@@ -119,4 +119,10 @@ Existing tests stay green after every PR; new tests cover path derivation (state
 - The path ends with *More moves for this ambition*: fitting opportunities (`OPP_FIT`), department orders (`ORDERS`, with the reason it helps), initiatives (`initiativeOptions`, matched by scope/department) and personal pursuits (`AGENDA`). A move nobody can carry out shows the fix (Establish / Appoint) instead of "Nobody to do it".
 - The catalogues remain as *Other moves* (Strategic agenda, Intervene) and tag items that serve an open ambition: "FOR: WIN THE TOWN OVER". Intervene departments with nobody in charge offer Establish/Appoint.
 - Not in PR 2: department projects (`PLANS`) still reach the chairman only as head proposals; PR 3 tags those with their ambition.
-- Known: founding question still appears on Home after founding, not as the last founding screen (owner approved the latter; open).
+
+**PR 3 (tagging, Needs you, noise, founding): built.**
+- A fixed map ties incoming items to goals: inbox decisions by template (`AMB_TPL`: e.g. `pathway`, `plan` by department, `bid` and `transferRequest` with a graduate also threatening the pathway, `cashCrisis` threatening Books and the headline), department requests by kind (`AMB_REQ`), and the Planning table by its agenda (a position gap with a young alternative also decides the pathway). Each tag is *helps*, *threatens* or *decides*, with one line of why.
+- Home's desk is now **Needs you**: tagged items first with an ambition chip and the relevance line; an untagged item stays only if it is due and high priority; the rest collapse into "+ n other decisions · staff apply their advice". Recent information is shown only when it is tagged. Each ambition on Home says "n need you"; the ambition view lists them under *Needs you for this ambition* with *Decide*, which returns to the path.
+- Department project proposals (`PLANS`, inbox template `plan`) now carry the chip of the ambition they serve (academy projects → pathway).
+- Noise rule: the monthly academy report is not sent while it could only say "nothing" (no building, no academy players, no graduates); the path step says why.
+- Founding: the wizard has a fourth step, **IV Ambition** ("What do you want this club to become?"); *Found your club* on step III leads there, and founding needs a choice. The club starts with that headline ambition (not provisional). Quick start still skips it; then Home asks.

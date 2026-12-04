@@ -87,6 +87,28 @@ check('PR2: more moves per ambition are existing actions; dead ends offer the fi
  S.my.org.d.community.lvl=0; const tw=ambMoreMoves(item('town')).flatMap(x=>x.rows).find(r=>r.t===ORDERS.openday.n); assert(tw&&tw.mv.some(m=>m.a==='deptLvl'&&m.x==='community'),'open day dead end has no fix'); });
 check('PR2: Intervene marks what serves an ambition and fixes "nobody to do it"',()=>{
  item('town'); S.my.staff.commercial=null; showCommission(); assert(/FOR: WIN THE TOWN OVER/.test(MODAL),'no ambition tag'); assert(/data-a="(hire|deptLvl)" data-x="commercial"/.test(MODAL),'no fix for missing Commercial head'); });
+check('PR3: a department project proposal is shown against the ambition it serves',()=>{
+ const it=item('pathway'); const m={id:'mT1',kind:'dec',tpl:'plan',ctx:{dept:'youth',k:'schools'},from:null,dept:'youth',title:'Proposal: Schools programme',body:'',choices:[{t:'Yes'},{t:'No'}],def:1,exp:S.t+3,t:S.t,y:S.year,w:S.week,read:false,done:false,pri:2};
+ pushInbox(m); const tg=ambTags({kind:'msg',id:'mT1'}); assert(tg.length===1&&tg[0].it.id===it.id&&tg[0].rel==='helps','not tagged to the pathway');
+ const h=officeDeskHTML(); assert(/NEEDS YOU/.test(h)&&/amb-chip helps">ACADEMY<\/span>Proposal: Schools programme/.test(h),'no chip on Home'); assert(/Helps: Give the academy a pathway — a department project/.test(h),'no relevance line');
+ showAmbition(it.id); assert(/Needs you for this ambition/.test(MODAL)&&/Proposal: Schools programme/.test(MODAL)&&/data-a="ambDo"[^>]*msg/.test(MODAL),'not listed under the ambition'); });
+check('PR3: routine untagged decisions collapse; cash trouble threatens the headline ambition',()=>{
+ item('pathway'); S.my.inbox.forEach(m=>m.done=true); cw().req.length=0; if(cw().meet) cw().meet.open=false;
+ pushInbox({id:'mT2',kind:'dec',tpl:'rivalTalk',ctx:{},from:null,dept:null,title:'A rival mocks the club',body:'',choices:[{t:'a'}],def:0,exp:S.t,t:S.t,y:S.year,w:S.week,read:false,done:false,pri:1});
+ let h=officeDeskHTML(); assert(!/A rival mocks the club/.test(h)&&/\+ 1 other decision/.test(h),'routine item not collapsed');
+ cw().req.push({id:'rqT',dept:'finance',k:'cash',ctx:{},title:'Cash will run short',body:'',opts:[['ok','ok']],def:'ok',exp:S.t+2,by:null});
+ const tg=ambTags({kind:'cwOfficeRequest',id:'rqT'}); assert(tg.some(t=>t.it.k==='pathway'&&t.rel==='threatens'),'cash not a threat to the headline');
+ h=officeDeskHTML(); assert(/amb-chip threatens">ACADEMY<\/span>Cash will run short/.test(h),'threat chip missing'); });
+check('PR3: noise rule — no monthly academy report that can only say "nothing"',()=>{
+ assert(typeof deskReport==='function','deskReport not reachable'); item('pathway'); myClub().fac.academy=0; S.my.org.acad=[]; for(const p of squadPlayers(myClub())) p.yth=false;
+ if(!staff('youth')){ S.my.org.d.youth.lvl=1; const c=hireCandidates('youth')[0]; appointStaff('youth',c); }
+ const n=S.my.inbox.length, top=S.my.inbox[0]; deskReport('youth'); assert(S.my.inbox.length===n&&S.my.inbox[0]===top,'empty academy report still sent');
+ myClub().fac.academy=1; desk().material={}; deskReport('youth'); assert(S.my.inbox[0]!==top&&/Academy report/.test(S.my.inbox[0].title),'report suppressed even with a building'); });
+check('PR3: the founding ends with the ambition question and the club starts with that ambition',()=>{
+ startWizard(); assert(W&&W.step===1,'wizard not started'); wizardAct({x:'found'}); assert(W.step===4&&/What do you want this club to become\?/.test(MODAL),'no ambition step');
+ assert(!/data-y="survive"/.test(MODAL),'stay up offered to a bottom-tier club'); wizardAct({x:'found'}); assert(W&&W.step===4,'founded without an ambition');
+ wizardAct({x:'amb',y:'pathway'}); wizardAct({x:'found'}); assert(!W,'club not founded');
+ const hd=S.my.plan&&S.my.plan.items.find(i=>i.head); assert(hd&&hd.k==='pathway'&&!S.my.plan.auto,'plan not set from the founding'); assert(!/What do you want this club to become/.test(ambitionsCard()),'Home still asks'); });
 return out;`;
 const r=new Function('document','window','localStorage','Math','Date',js+'\n'+body)(doc,{addEventListener(){},scrollTo(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}},math,FixedDate);
 for(const c of r)console.log((c.ok?'PASS ':'FAIL ')+c.n+(c.ok?'':' — '+c.e));

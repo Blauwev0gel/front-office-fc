@@ -810,6 +810,7 @@ body.nm-md-open #app{visibility:hidden}
 .amb-st{display:inline-block;width:14px;text-align:center;font-weight:700}.amb-st.st-done{color:var(--good)}.amb-st.st-now,.amb-st.st-goal{color:var(--hi)}.amb-st.st-block{color:var(--bad)}.amb-st.st-work{color:var(--warn)}.amb-st.st-wait{color:var(--dim)}
 .amb-path{border:1px solid var(--line)}.amb-step{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;padding:8px;border-bottom:1px solid var(--line)}.amb-step:last-child{border-bottom:0}.amb-step.nx{background:var(--panel2)}.amb-step .amb-mv{margin-left:0}.amb-step .mbar{margin-left:6px}
 .amb-leg{font-size:13px;color:var(--dim);margin-bottom:4px;padding-bottom:6px;border-bottom:1px solid var(--line)}.amb-leg b{color:var(--txt)}.amb-q{font-size:20px;margin:4px 0;color:var(--hi)}.amb-ask .choice{width:100%;box-sizing:border-box;margin-left:0;margin-right:0}
+.amb-chip{display:inline-block;font-size:11px;letter-spacing:1px;padding:0 4px;margin-right:6px;border:1px solid #000;background:#12401f;color:var(--good);vertical-align:middle}.amb-chip.threatens{background:#4a1616;color:#ffb0b0}.amb-chip.decides{background:#3d3410;color:var(--hi)}.amb-need{grid-column:2/-1;grid-row:3;font-size:12px;color:var(--hi)}
 .amb-step.chg{outline:2px solid var(--good);outline-offset:-2px}.amb-chg{border:1px solid var(--good);background:#12301c;padding:6px 8px;margin:8px 0}.amb-sec{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);margin:10px 0 4px}
 </style>
 </head>
@@ -7978,6 +7979,8 @@ function deskReport(k){
   if(mood)lines.push(mood);deskMsg('manager','Football report — '+monthName(),lines,{body:deskLetter(p,'manager',{pos,target,inj:inj.length,low:low.length}),snapshot:{type:'manager',pos,target,form:f,injured:inj.length,unsettled:low.length}});
   if(pos&&S.week>=12&&pos>target+4&&m.man.manager.obj==='promotion'&&!boardLocked('manager','obj'))deskAsk('objective',{pos,target});}
  else if(k==='youth'){if(!m.org)return;const ac=acadPlayers().sort((a,b)=>scoutEst(b)-scoutEst(a)),needs=squadNeeds(c);
+  /* noise rule: with no academy building, no academy players and no graduates the report could only say 'nothing'; the ambition path explains why instead */
+  if((c.fac.academy||0)<1&&!ac.length&&!squadPlayers(c).some(x=>x.yth))return;
   lines.push(ac.length+' players in the academy. Best prospects: '+(ac.slice(0,3).map(x=>pname(x)+' ('+x.pos+', '+age(x)+', ~'+Math.round(scoutEst(x))+' now / ~'+Math.round(scoutPot(x))+' potential)').join('; ')||'none')+'.');
   const grads=squadPlayers(c).filter(x=>x.yth&&age(x)<=23);lines.push(grads.length+' academy graduates in the first-team squad; '+grads.filter(x=>(x.sApps||0)>0).length+' have played this season.');
   if(mood)lines.push(mood);deskMsg('youth','Academy report — '+monthName(),lines,{body:deskLetter(p,'youth',{count:ac.length,played:grads.filter(x=>(x.sApps||0)>0).length}),snapshot:{type:'youth',count:ac.length,graduates:grads.length,played:grads.filter(x=>(x.sApps||0)>0).length,prospects:ac.slice(0,3).map(x=>({id:x.id,name:pname(x),age:age(x),pos:x.pos,ability:Math.round(scoutEst(x)),potential:Math.round(scoutPot(x)),local:!!x.loc})),focus:m.man.youth?.focus}});
@@ -11077,6 +11080,86 @@ function ambFilterModal(fn,filter){ const om=openModal; openModal=function(h,c){
     return `<section class="panel scard"><h3>${icon('target',11)} THE CLUB'S CHARACTER</h3><div class="sc-f">${ids?`<span class="sc-ids" data-a="sub" data-x="club" data-y="grow">${ids}</span>`:''}${ex?`<span class="sc-ex">${ex}</span>`:''}</div>
      ${dev.warn.length?`<details class="warnbox"><summary>${icon('alert',11)} ${dev.warn.length} thing${dev.warn.length>1?'s':''} to watch</summary>${dev.warn.concat(dev.info).map(x=>`<div class="small">▸ ${esc(x)}</div>`).join('')}</details>`:''}</section>`; };
   const _vh=vHome; vHome=function(){ const h=_vh(); const card=ambitionsCard(), k='<div class="ux-grid">'; return h.includes(k)?h.replace(k,card+k):card+h; };
+})();
+/* ---- PR 3: what reaches the chairman is shown against the ambitions it helps, threatens or decides ---- */
+function ambHeadK(){ const h=planItems().find(i=>i.head&&i.st==='open'); return h?h.k:null; }
+const AMB_SHORT={title:'TITLE',promotion:'PROMOTION',tophalf:'PROGRESS',survive:'STAY UP',pathway:'ACADEMY',cup:'CUP',crowds:'CROWDS',ground:'GROUND',books:'BOOKS',partners:'PARTNERS',town:'TOWN'};
+const AMB_FACG={academy:['pathway'],training:AMB_LEAGUE,medical:AMB_LEAGUE.concat('cup'),stadium:['ground','crowds'],shop:['partners','books'],hospitality:['partners','books']};
+function ambDeptGoals(d){ return d?Object.keys(AMB_DEPTS).filter(k=>AMB_DEPTS[k].includes(d)):[]; }
+/* tpl → [goals | function(ctx) → goals, relation, why] */
+const AMB_TPL={
+ pathway:[['pathway'],'helps','a youngster may be ready for the first team'], tradAcad:[['pathway'],'helps','the club’s academy tradition'],
+ clashYouth:[['pathway'].concat(AMB_LEAGUE),'decides','youth or experience in the side'], kidFootball:[['pathway'],'helps','a child wants to join the academy'],
+ bid:[c=>{ const p=S.PL[c.pid]; return AMB_LEAGUE.concat(p&&p.yth?['pathway']:[]); },'threatens','a club wants one of our players'],
+ transferRequest:[c=>{ const p=S.PL[c.pid]; return AMB_LEAGUE.concat(p&&p.yth?['pathway']:[]); },'threatens','a player wants to leave'],
+ dofSign:[AMB_LEAGUE,'helps','a signing for the squad'], shortlist:[AMB_LEAGUE,'helps','a recruitment shortlist'],
+ rushBack:[AMB_LEAGUE.concat('cup'),'decides','an injured player back early, or not'],
+ cashCrisis:[()=>['books',ambHeadK()],'threatens','the money is running out'], derbyViolence:[['town','crowds'],'threatens','trouble around the club'], overBudget:[['books'],'threatens','spending is over budget'],
+ financeRecovery:[['books'],'decides','how the finances recover'], dividend:[['books'],'decides','money taken out of the club'],
+ namingRights:[['partners','books'],'helps','a commercial deal'], selfSponsor:[['partners','books'],'decides','sponsoring your own club'], tvDeal:[['partners','books'],'helps','media money'],
+ fanPromise:[['town','crowds'],'decides','a promise to the supporters'], trustDemand:[['town','crowds'],'decides','what the Supporters’ Trust wants'],
+ residents:[['town','ground'],'decides','the neighbours of the ground'], mayorProject:[['town','ground'],'decides','a council project'],
+ buildVote:[['ground'],'decides','a building vote'], facilityFail:[['ground','crowds'],'threatens','a facility has failed'], capacity:[['crowds','ground'],'helps','the ground is full'],
+ plan:[c=>c.dept==='youth'?['pathway']:ambDeptGoals(c.dept),'helps','a department project'], projectExtra:[c=>ambDeptGoals(c.dept),'decides','a department project needs more'],
+ deptRequest:[c=>ambDeptGoals(c.k),'helps','a department wants to grow'],
+ poach:[c=>ambDeptGoals(c.role),'threatens','another club wants one of our staff'], staffContract:[c=>ambDeptGoals(c.role),'decides','a staff contract'],
+ deskAsk:[c=>c.kind==='promote'?['pathway']:c.kind==='tighten'?['books']:c.kind==='objective'?AMB_LEAGUE:[],'decides','a department asks you'],
+ situationDecision:[(c,m)=>ambDeptGoals(m.dept),'decides','a situation inside the club']
+};
+const AMB_REQ={amateur:[['pathway'],'helps','a local youngster could join'],acad:[['pathway'],'helps','an academy decision'],sign:[AMB_LEAGUE,'helps','a signing recommendation'],
+ fac:[r=>AMB_FACG[r.ctx.fac]||['ground'],'decides','a facility'],cash:[()=>['books',ambHeadK()],'threatens','cash is running short'],release:[['books'],'decides','releasing money'],surplus:[['books'],'decides','a surplus'],
+ hire:[r=>ambDeptGoals(r.ctx.dept),'helps','a department is overstretched'],establish:[r=>ambDeptGoals(r.ctx.dept),'helps','a department could be set up'],facilityInvest:[r=>AMB_FACG[r.ctx.fac]||[],'helps','a facility investment']};
+function ambTagWith(spec,ctx,extra){ if(!spec) return []; let g=spec[0]; try{ if(typeof g==='function') g=g(ctx||{},extra||{})||[]; }catch(e){ g=[]; }
+  return planItems().filter(i=>i.st==='open'&&g.includes(i.k)).map(it=>({it,rel:spec[1],why:spec[2]})); }
+function ambTags(x){ const w=cw();
+  if(x.kind==='msg'){ const m=S.my.inbox.find(y=>y.id===x.id); return m?ambTagWith(AMB_TPL[m.tpl],m.ctx,m):[]; }
+  if(x.kind==='cwOfficeRequest'){ const r=w.req.find(y=>y.id===x.id); return r?ambTagWith(AMB_REQ[r.k],r):[]; }
+  if(x.kind==='cwOfficeMeeting'&&w.meet){ const g=new Set(); for(const a of w.meet.agenda){ if(a.k==='gap'){ AMB_LEAGUE.forEach(k=>g.add(k)); if(a.alt) g.add('pathway'); } if(a.k==='invest') (AMB_FACG[a.fac]||[]).forEach(k=>g.add(k)); if(a.k==='req'){ const r=w.req.find(y=>y.id===a.rid); if(r) ambTagWith(AMB_REQ[r.k],r).forEach(t=>g.add(t.it.k)); } }
+    return ambTagWith([[...g],'decides','the meeting sets commitments']); }
+  return []; }
+function ambChips(tags){ return tags.map(t=>`<span class="amb-chip ${t.rel}">${esc(AMB_SHORT[t.it.k]||'')}</span>`).join(''); }
+function ambWhy(tags){ if(!tags.length) return ''; const t=tags[0]; return (t.rel==='threatens'?'At risk: ':t.rel==='decides'?'Decides: ':'Helps: ')+PLAN_GOALS[t.it.k].n+' — '+t.why+'.'; }
+function ambNeedsFor(it){ return officeItems().map(x=>({x,t:ambTags(x).filter(t=>t.it.id===it.id)})).filter(o=>o.t.length); }
+officeDeskHTML=function(){
+  const all=officeItems().map(x=>({x,t:ambTags(x)})), tagged=all.filter(o=>o.t.length), urgent=all.filter(o=>!o.t.length&&o.x.due<=S.t&&(o.x.pri||0)>=3), rest=all.length-tagged.length-urgent.length;
+  const row=({x,t})=>{ const p=S.P[x.by]; return '<button class="ux-mail dec" data-a="'+x.kind+'" data-x="'+esc(x.id)+'">'+(p?face(p,30):icon('alert',22))+'<span><b>'+ambChips(t)+esc(x.title)+'</b><small>'+esc(ambWhy(t)||((p?pname(p):CW_DEPT[x.dept]||'Club office')+' · Decision required'))+'</small></span><span class="ux-due">'+(x.due<=S.t?'DUE':x.due-S.t+' WK')+'</span></button>'; };
+  const shown=tagged.concat(urgent);
+  const info=S.my.inbox.filter(m=>m.done&&!m.cwLink&&m.t>=S.t-2).map(m=>({m,t:ambTagWith(AMB_TPL[m.tpl],m.ctx,m)})).filter(o=>o.t.length).slice(0,2);
+  return '<section class="ux-inbox"><h3>NEEDS YOU <button data-a="inbox">All messages ›</button></h3>'+shown.slice(0,5).map(row).join('')+
+   (shown.length>5?'<button class="ux-mail" data-a="officeAll"><span></span><b>'+(shown.length-5)+' more for your ambitions</b><span>›</span></button>':'')+
+   (rest>0?'<button class="ux-mail" data-a="officeAll"><span></span><b>+ '+rest+' other decision'+(rest===1?'':'s')+'</b><small>Routine; staff apply their advice if you leave them</small><span>›</span></button>':'')+
+   (!all.length?'<div class="ux-empty">No decisions waiting. The club carries on working.</div>':'')+
+   info.map(({m,t})=>'<button class="ux-mail" data-a="msg" data-x="'+esc(m.id)+'">'+icon('mail',22)+'<span><b>'+ambChips(t)+esc(m.title)+'</b><small>Week '+m.w+'</small></span><span>›</span></button>').join('')+'</section>'; };
+function ambNeedsHtml(it){ const n=ambNeedsFor(it); if(!n.length) return '';
+  return '<h4>Needs you for this ambition</h4><div class="amb-path">'+n.map(({x,t})=>`<div class="amb-step"><span class="amb-st st-${t[0].rel==='threatens'?'block':'now'}">${t[0].rel==='threatens'?'!':'▸'}</span><div><b>${esc(x.title)}</b> <span class="ctag">${x.due<=S.t?'due now':(x.due-S.t)+' wk'}</span><div class="small">${esc(ambWhy(t))}</div><div class="amb-mv">${ambMvHtml(ambMv('Decide',x.kind,x.id),true,it)}</div></div></div>`).join('')+'</div>'; }
+(function(){
+  /* the ambition shows what needs the chairman for it, between the path and the other moves */
+  const _sa=showAmbition; showAmbition=function(id,snap){ const it=planItems().find(i=>i.id===id); if(!it) return _sa(id,snap);
+    return ambFilterModal(()=>_sa(id,snap),h=>{ const k='<h4>More moves for this ambition</h4>', add=ambNeedsHtml(it); if(!add) return h; const i=h.indexOf(k); if(i>=0) return h.slice(0,i)+add+h.slice(i); const j=h.indexOf('<p class="dim small">The path reads'); return j>=0?h.slice(0,j)+add+h.slice(j):h; }); };
+  /* Home: an ambition with something waiting says so */
+  const _ac=ambitionsCard; ambitionsCard=function(){ let h=_ac(); for(const it of planItems().filter(i=>i.st==='open')){ const n=ambNeedsFor(it).length; if(!n) continue; const key='data-a="ambView" data-x="'+esc(it.id)+'">'; h=h.replace(key,key+`<span class="amb-need">${n} need${n===1?'s':''} you</span>`); } return h; };
+})();
+
+/* ---- PR 3: the founding ends with the question of what this club should become (step IV) ---- */
+(function(){
+  const _fh=fdHead; fdHead=function(){ const h=_fh(), st=W.step; const b=`<button class="${st===4?'on':''}" data-a="fd" data-x="go" data-y="4"><i>IV</i>Ambition</button>`; return h.replace('</nav>',b+'</nav>'); };
+  const _sw=showWizard; showWizard=function(){ if(!W||W.step!==4) return _sw();
+    /* the club does not exist yet: it will start in the bottom tier, so 'Stay up' is not on offer */
+    const opts=Object.keys(PLAN_GOALS).filter(k=>PLAN_GOALS[k].head&&k!=='survive');
+    let h=`<div class="fdw">${fdHead()}<div class="fd-body"><h3 class="fd-h">What do you want this club to become?</h3><p class="small">This is the club's first ambition. It decides what the people you appoint work towards, and every ambition shows what stands in the way. You can change course at each AGM.</p><div class="fd-list">`+
+      opts.map(k=>`<button class="fd-opt ${W.amb===k?'on':''}" data-a="fd" data-x="amb" data-y="${k}"><span class="fd-optm"><b>${esc(PLAN_GOALS[k].n)}</b><small>${esc(PLAN_GOALS[k].d)}</small></span></button>`).join('')+
+      `</div>${W.amb?'':'<p class="small dim">Choose one to found the club.</p>'}</div><div class="fd-nav"><button class="fd-back" data-a="fd" data-x="go" data-y="3">‹ Back</button><button class="fd-go" data-a="fd" data-x="found" ${W.amb?'':'disabled'}>Found your club</button></div></div>`;
+    openModal(h,'wzm fdm'); };
+  const _wa=wizardAct; wizardAct=function(d){ if(!W) return _wa(d); const k=d.x;
+    if(k==='go'&&+d.y===4){ W.step=4; return showWizard(); }
+    if(k==='amb'){ W.amb=d.y; return showWizard(); }
+    if(k==='found'&&W.step!==4){ W.step=4; return showWizard(); }
+    if(k==='found'&&W.step===4&&!W.amb) return showWizard();
+    const amb=k==='found'?W.amb:null; if(k==='found') W.step=3;
+    const r=_wa(d);
+    if(amb&&!W&&S.my&&PLAN_GOALS[amb]){ setPlan({head:amb,extra:[]}); if(S.my.plan) delete S.my.plan.auto; render(); autosave(); }
+    return r; };
+  ACT.fd=d=>wizardAct(d);
 })();
 </script>
 </body>

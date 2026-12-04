@@ -148,6 +148,48 @@ check('PR4: actual club promotion and subsequent debut use the recorded cause',(
  const it=item('pathway');myClub().fac.academy=1;academyIntake();const p=acadPlayers()[0];assert(p,'no academy player');
  promoteYouth(p);const src=ambStoryRows(it.id).find(r=>r.cause==='graduate:'+p.id);assert(src&&src.by==='club','autonomous action not recorded');
  assert(ambGraduateFeedback(p,'debut').includes('club decision'),'no source on feedback');});
+
+check('PR5: headline is sole source, including migration and legacy mandate action',()=>{
+ const it=item('pathway');assert(S.my.man.manager.obj==='youth','wrong derived policy');
+ S.my.man.manager.obj='promotion';migrate();assert(S.my.man.manager.obj==='youth'&&planItems()[0].id===it.id,'migration overwrote plan');
+ ACT.mandate({x:'manager',y:'obj'},{value:'promotion'});assert(S.my.man.manager.obj==='youth','old mandate changed policy');
+ revisePlan({head:'tophalf',extra:[]});assert(S.my.man.manager.obj==='tophalf','revision not synced');});
+check('PR5: manager request revises actual plan and costs apply',()=>{
+ item('promotion');const old=ambHeadItem();const result=EV.deskAsk.fx(0,{kind:'objective'});
+ assert(ambHeadItem().k==='tophalf'&&old.st==='dropped'&&S.my.man.manager.obj==='tophalf','request bypassed plan: '+result);});
+check('PR5: academy pathway initiative revises headline, and lock blocks changes',()=>{
+ item('tophalf');assert(ux12Mandate('manager','obj','youth','test')&&ambHeadItem().k==='pathway','initiative did not revise plan');
+ S.my.plan.headLock={k:'pathway',until:S.t+8};assert(boardLocked('manager','obj'),'lock missing');
+ revisePlan({head:'tophalf',extra:[]});assert(ambHeadItem().k==='pathway'&&S.my.man.manager.obj==='youth','lock bypassed');});
+check('PR5: legacy matches headline and displays actual progress; completion opens next choice',()=>{
+ const it=item('pathway');S.my.amb=null;S.my.ambDone=[];assert(ambitionOptions().some(k=>legacyFits(k,'pathway')),'no matching legacy');
+ S.my.amb={k:'beloved',y:S.year,by:S.my.owner};S.my.sh.fans=90;assert(legacyProgress(S.my.amb)==='90 / 90 supporter mood','bad progress');
+ checkAmbition();assert(!S.my.amb&&S.my.ambDone.some(x=>x.k==='beloved')&&/Choose your legacy/.test(legacyHomeHtml()),'next legacy absent');
+ assert(ambStoryStore().some(r=>r.cause.startsWith('legacy:')),'story absent');});
+check('PR5: delivered ambition opens next suggestion, and AGM uses plan verdict',()=>{
+ const it=item('pathway');myClub().fac.academy=0;for(const p of squadPlayers(myClub()))p.yth=false;
+ S.my.lastObj={obj:'youth',met:true};reckonPlan({y:S.year,pos:4,profit:0});assert(S.my.lastObj.met===false,'youth incorrectly met');
+ S.my.planResult.res[0].kept=true;assert(/Built on:/.test(legacyBuiltOn())&&/Suggested next ambition/.test(legacyBuiltOn()),'no follow-up');});
+
+
+check('PR5: manager board links to plan, reports name the headline instead of a separate objective',()=>{
+ item('pathway');assert(!boardKeys('manager').includes('obj'),'board still allows objective');
+ assert(/Follows the season plan: Give the academy a pathway/.test(boardMandate('manager')),'board does not show plan');
+ const letter=deskLetter(staff('manager')||owner(),'manager',{pos:8,target:4,inj:0,low:0});
+ assert(/academy pathway/.test(letter)&&!/meeting our league target/.test(letter),'letter has separate verdict');});
+check('PR5: legacy choice via actual queue persists and cannot expire into a silent choice',()=>{
+ item('pathway');S.my.amb=null;S.my.ambDone=[];const m=queueEvent('chooseAmbition',{fromHome:true,goal:'pathway',owner:S.my.owner});
+ assert(m&&m.ctx.opts.includes('academy'),'missing fitting offer');assert(/LEGACY/.test(officeDeskHTML()),'missing Home label');
+ m.exp=S.t;inboxExpire();assert(!m.done&&!S.my.amb,'legacy was auto-selected');
+ resolveMsg(m.id,m.ctx.opts.indexOf('academy'));assert(S.my.amb?.k==='academy','legacy choice failed');});
+check('PR5: real AGM fixture retains headline when older caller supplies obj without plan',()=>{
+ const it=item('pathway');it.st='missed';S.my.agm={step:3,season:{y:S.year-1}};S.my.pending=['agm'];const b=agmBudgetSuggestion();
+ finishAGM({t:b.t,w:b.w,p:0,div:0,obj:'promotion'});
+ assert(!S.my.agm&&ambHeadItem().id===it.id&&S.my.man.manager.obj==='youth','AGM legacy argument overrode plan');});
+
+check('PR5: visual report uses a recorded ambition, never a separate target metric',()=>{
+ const html=ibBriefing({reportData:{type:'manager',pos:8,target:4,headline:'pathway',progress:'1/3 graduates',form:[],injured:0},body:'Report',lines:[]});
+ assert(/Season plan: Give the academy a pathway/.test(html)&&/1\/3 graduates/.test(html)&&!/>Target</.test(html),'report shows independent target');});
 return out;`;
 const r=new Function('document','window','localStorage','Math','Date',js+'\n'+body)(doc,{addEventListener(){},scrollTo(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}},math,FixedDate);
 for(const c of r)console.log((c.ok?'PASS ':'FAIL ')+c.n+(c.ok?'':' — '+c.e));

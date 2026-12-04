@@ -15,13 +15,13 @@ function run(html){
  const eligible=()=>{const c=myClub(),p=squadPlayers(c).find(p=>p.pos==='MF');const b=Object.values(S.C).find(b=>!b.mine&&b.div===c.div);
   // One genuinely eligible buyer, one target; remaining clubs cannot afford anything.
   for(const x of Object.values(S.C))if(!x.mine){x.eco=x.eco||{income:0,cost:0,fees:0,project:null,history:[],strategy:'balanced'};x.eco.cash=0;}
-  b.rep=c.rep+10;b.eco.cash=10000000;b.eco.strategy='balanced';b.sq=b.sq.slice(0,12);for(const x of squadPlayers(b).filter(x=>x.pos==='MF'))x.ab=5;
+  b.rep=c.rep+10;b.eco.cash=10000000;b.eco.strategy='balanced';for(const x of squadPlayers(b).filter(x=>x.pos==='MF'))x.ab=5;
   for(const x of squadPlayers(c)){x.ab=5;x.flag='keep';}
   p.ab=Math.round(clubTarget(b));p.pot=p.ab+5;p.wage=10;p.flag=null;p.inj=0;p.loan=null;
   S.week=2;return {c,p,b};
  };
  const regular=()=>S.my.inbox.find(x=>!x.done&&x.tpl==='bid'&&x.ctx.market==='regular');
- const force=fn=>{const old=chance;chance=()=>true;try{return fn();}finally{chance=old;}};
+ const force=fn=>{const old=rnd;rnd=()=>0.1;try{return fn();}finally{rnd=old;}};
  check('weekly market called once without DoF',()=>{assert(!staff('dof'),'fixture has DoF');let calls=0;const old=aiBidsForMine;aiBidsForMine=()=>{calls++;};try{advance();}finally{aiBidsForMine=old;}assert(calls===1,'expected one world bid tick, got '+calls);});
  check('weekly market called once with DoF',()=>{const p=hireCandidates('dof')[0];appointStaff('dof',p);let calls=0;const old=aiBidsForMine;aiBidsForMine=()=>{calls++;};try{advance();}finally{aiBidsForMine=old;}assert(calls===1,'expected one world bid tick, got '+calls);});
  check('no DoF: genuine buyer creates chairman decision, no automatic sale',()=>{const {p}=eligible(),cash=S.my.cash;force(()=>aiBidsForMine());const m=regular();assert(m,'no regular offer');assert(m.ctx.pid===p.id,'wrong target');assert(m.def===1,'unsafe default');assert(S.my.cash===cash&&p.club===S.my.club,'sold without consent');assert(!m.from||m.from===staff('manager')?.id,'invented DoF');});

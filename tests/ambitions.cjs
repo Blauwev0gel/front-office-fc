@@ -187,6 +187,9 @@ check('PR5: real AGM fixture retains headline when older caller supplies obj wit
  finishAGM({t:b.t,w:b.w,p:0,div:0,obj:'promotion'});
  assert(!S.my.agm&&ambHeadItem().id===it.id&&S.my.man.manager.obj==='youth','AGM legacy argument overrode plan');});
 
+check('PR5: visual report uses a recorded ambition, never a separate target metric',()=>{
+ const html=ibBriefing({reportData:{type:'manager',pos:8,target:4,headline:'pathway',progress:'1/3 graduates',form:[],injured:0},body:'Report',lines:[]});
+ assert(/Season plan: Give the academy a pathway/.test(html)&&/1\/3 graduates/.test(html)&&!/>Target</.test(html),'report shows independent target');});
 return out;`;
 const r=new Function('document','window','localStorage','Math','Date',js+'\n'+body)(doc,{addEventListener(){},scrollTo(){},__NM_TEST:1},{setItem(){},getItem(){return null},removeItem(){}},math,FixedDate);
 for(const c of r)console.log((c.ok?'PASS ':'FAIL ')+c.n+(c.ok?'':' — '+c.e));

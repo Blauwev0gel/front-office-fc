@@ -2,8 +2,10 @@
 
 > **Core rule:** the world lives without the chairman, the club functions without constant intervention, but the chairman's leadership determines what the club can ultimately become.
 
+**You are the game designer.** Judge every change by how it feels to play, not only by whether it is correct. When a system works but is not fun, say so and propose the better experience. Never build approval gameplay: staff decide within their mandate and the game shows what they did; the chairman leads proactively (charter §5). See the [Game feel charter](docs/NORTHMARCH_GAME_FEEL.md).
+
 Read in this order; stop when you have what the task needs, but never skip tier 1.
-1. **Always:** [Game Constitution](docs/NORTHMARCH_GAME_CONSTITUTION.md) (binding identity and constraints) and the rows of the [System Matrix](docs/NORTHMARCH_SYSTEM_MATRIX.md) your change touches (current evidence and priorities).
+1. **Always:** [Game feel charter](docs/NORTHMARCH_GAME_FEEL.md), [Game Constitution](docs/NORTHMARCH_GAME_CONSTITUTION.md) (binding identity and constraints) and the rows of the [System Matrix](docs/NORTHMARCH_SYSTEM_MATRIX.md) your change touches (current evidence and priorities).
 2. **Any gameplay, balance or system change:** [Validation Contract](docs/NORTHMARCH_VALIDATION.md) (lifecycle trace, scenarios, PR exit checklist).
 3. **When touching those systems:** the relevant sections of [Gameplay Loop](docs/NORTHMARCH_GAMEPLAY_LOOP.md), [Silent Systems Audit](docs/NORTHMARCH_SILENT_SYSTEMS.md) and other existing design documents, plus the actual source (`playtest/chatgpt.html`) including later wrappers that reassign the function.
 
@@ -17,9 +19,10 @@ Pure tooling, test-harness or typo fixes need tier 1 only; say so in the PR.
 - The external world acts independently of our staff. Investigate effective callers/wrappers, not merely declarations.
 - Keep substantive decisions and proactive actions in departments, meetings, people and governance. Remove compulsory maintenance and redundant routes, not depth or strategic agency.
 - Every changed system needs a trigger, actor, decision/authority, actual execution, consequences, visible feedback and relevant continuity. No artificial event or click quotas.
-- Every PR updates affected matrix rows and records actual tests, baseline/candidate, seeds, outcomes, unresolved blockers and browser/live verification if performed. Do not claim success on function calls or unit tests alone.
+- Every PR that changes system behaviour updates affected matrix rows and records actual tests, seeds, outcomes and unresolved blockers. Do not claim success on function calls or unit tests alone.
+- Every PR that changes what the player sees records the four play-test answers of the game feel charter §6 from an actual phone-size play session. Presentation/UX work does not need new audit documents; keep process proportional to the change.
 
-Current assignment: [Playable Game Brief](docs/NORTHMARCH_PLAYABLE_GAME_BRIEF.md) — turn the engines into one understandable game loop (Ambition → Plan → Act → The club works → Outcome → New ambition). This is about loop, architecture and player engagement, not balance.
+Current assignment: make it feel like a football game, following the [Game feel charter](docs/NORTHMARCH_GAME_FEEL.md) and its reference prototype (`playtest/prototype/week.html`), on top of the [Playable Game Brief](docs/NORTHMARCH_PLAYABLE_GAME_BRIEF.md) — turn the engines into one understandable game loop (Ambition → Plan → Act → The club works → Outcome → New ambition). This is about loop, architecture and player engagement, not balance.
 
 Current implementation priority: external market/bids, facility and academy founding cases, then finance/governance and strategic plans/initiatives using the existing proposal model. Follow the owner-approved scope of the task. No automatic borrowing, dilution or irreversible investment without valid consent.
 

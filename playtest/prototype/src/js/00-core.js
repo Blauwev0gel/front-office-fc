@@ -27,7 +27,7 @@ function face(p,sz=44){const s=hsh(p.id);const r=k=>(hsh(s+k)%1000)/1000;const s
  if(p.f){q(2,2,8,2,hair);q(2,4,1,6,hair);q(9,4,1,6,hair);q(3,4,2,1,hair);}else if(a>45&&r('b')<.45){q(2,4,1,3,hair);q(9,4,1,3,hair);}else{q(3,2,6,2,hair);q(2,3,1,3,hair);q(9,3,1,3,hair);}
  if(r('gl')<.25&&!kid){q(3,6,2,1,'#9ab');q(7,6,2,1,'#9ab');}q(4,6,1,1,'#111');q(7,6,1,1,'#111');q(5,9,2,1,'#8a3b2e');if(!p.f&&!kid&&a>20&&r('m')<.3)q(4,8,4,1,hair);
  return `<svg viewBox="0 0 12 14" width="${sz}" height="${Math.round(sz*14/12)}" shape-rendering="crispEdges">${R.join('')}</svg>`;}
-const pts=t=>t.w*3+t.d;
+const pts=t=>t.w*3+t.d-(st.league57?.clubs?.[t.id]?.pen||0);
 const sortTab=T=>T.slice().sort((a,b)=>pts(b)-pts(a)||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
 const posOf=(id,T=TAB)=>sortTab(T).findIndex(t=>t.id===id)+1;
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
@@ -44,7 +44,7 @@ const oppOf=f=>f[1]==='CUP'?{id:'CUP',name:'County Cup: Oakhurst',short:'OAK',co
 function subtabs(g,opts){return `<div class="subtabs">${opts.map(([k,n])=>`<button class="${st.sub[g]===k?'on':''}" data-a="sub" data-x="${g}" data-y="${k}">${n}</button>`).join('')}</div>`;}
 function tableHTML(T,full=true,moves={}){
  const S=sortTab(T);const rows=full?S:S.filter((t,i)=>i<5||t.id==='LHA');
- return `<div class="scroll"><table><tr><th>#</th><th>Club</th><th class="n">P</th>${full?'<th class="n">W</th><th class="n">D</th><th class="n">L</th>':''}<th class="n">GD</th><th class="n">Pts</th></tr>${rows.map(t=>{const i=S.indexOf(t)+1,m=moves[t.id];return `<tr class="${t.id==='LHA'?'me':''} ${t.id===RIVAL?'rv':''} ${i<=2?'zone':''} ${i>=15?'zdown':''} ${m?'slide':''}"><td>${i}${m?`<span class="mv ${m>0?'good':'bad'}">${m>0?'▲':'▼'}</span>`:''}</td><td>${C[t.id].name}</td><td class="n">${t.w+t.d+t.l}</td>${full?`<td class="n">${t.w}</td><td class="n">${t.d}</td><td class="n">${t.l}</td>`:''}<td class="n">${t.gf-t.ga>0?'+':''}${t.gf-t.ga}</td><td class="n"><b>${pts(t)}</b></td></tr>`;}).join('')}</table></div>`;
+ return `<div class="scroll"><table><tr><th>#</th><th>Club</th><th class="n">P</th>${full?'<th class="n">W</th><th class="n">D</th><th class="n">L</th>':''}<th class="n">GD</th><th class="n">Pts</th></tr>${rows.map(t=>{const i=S.indexOf(t)+1,m=moves[t.id];return `<tr data-a="club57" data-x="${t.id}" class="${t.id==='LHA'?'me':''} ${t.id===RIVAL?'rv':''} ${i<=2?'zone':''} ${i>=15?'zdown':''} ${m?'slide':''}"><td>${i}${m?`<span class="mv ${m>0?'good':'bad'}">${m>0?'▲':'▼'}</span>`:''}</td><td>${C[t.id].name}</td><td class="n">${t.w+t.d+t.l}</td>${full?`<td class="n">${t.w}</td><td class="n">${t.d}</td><td class="n">${t.l}</td>`:''}<td class="n">${t.gf-t.ga>0?'+':''}${t.gf-t.ga}</td><td class="n"><b>${pts(t)}</b></td></tr>`;}).join('')}</table></div>`;
 }
 function rpois(l){let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random();}while(p>L);return k-1;}
 function sheet__v0(h){$('#sheet').innerHTML=`<div class="sh">${h}</div>`;$('#sheet').classList.add('on');}

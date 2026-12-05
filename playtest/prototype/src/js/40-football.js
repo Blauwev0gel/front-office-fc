@@ -122,8 +122,8 @@ function careersWeek(){
  }}
  if((st.week<=6||st.week>=24&&st.week<=30)&&st.week%3===0&&senior36().length>15){
  const p=senior36().filter(p=>p.n!=='Tommy Briggs'&&p.ab>=54&&st.playerHistory[p.n].ambition>=65&&clock()-st.playerHistory[p.n].lastInterest>10).sort((a,b)=>b.ab-a.ab)[0];
- if(p&&Math.random()<.5){const h=st.playerHistory[p.n];h.lastInterest=clock();const fee=Math.round((p.ab-35)*180),buyer=CLUBS.filter(x=>x[0]!=='LHA')[(hsh(p.n)+st.year)%15][1],wants=h.ambition-h.loyalty/2+(70-h.morale)/2>35;
- if(wants&&(st.mandate.rec==='Sell for profit'||st.mandate.rec==='Balanced'&&fee>=3500))release36(p,'Accepted an offer from '+buyer,buyer,fee);
+ if(p&&Math.random()<.5){const h=st.playerHistory[p.n];h.lastInterest=clock();const fee=Math.round((p.ab-35)*180),buyer=buyer57(p),wants=h.ambition-h.loyalty/2+(70-h.morale)/2>35;
+ if(wants&&(st.mandate.rec==='Sell for profit'||st.mandate.rec==='Balanced'&&fee>=3500)){release36(p,'Accepted an offer from '+buyer,buyer,fee);sold57(buyer,p,fee);}
  else{h.morale=clamp(h.morale+(wants?-5:2),0,100);careerNote(p,'Interest from '+buyer+'; retained');post('report',st.staff.rec?.id||'vol_rec','Interest in '+p.n,buyer+' offered '+money(fee)+'. Retained under your '+st.mandate.rec+' mandate. '+(wants?'The player wanted to explore the move.':'The player is content to stay.'));}
  }}
 }

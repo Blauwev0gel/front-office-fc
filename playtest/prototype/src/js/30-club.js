@@ -388,6 +388,7 @@ function staffWeek(){
  ensureProfiles35();volunteerWeek();
  ensureCareers();careersWeek();for(const k of Object.keys(VOL)){const c=st.staffCareer[roomHead(k)];if(c)c.tenure++;}
  staffMobility37();externalWeek37();relationshipWeek37();
+ chairmen57Week();
  institutionWeek39();
  proactive41();meeting41();ensureCareers();
  departmental42();competing42();

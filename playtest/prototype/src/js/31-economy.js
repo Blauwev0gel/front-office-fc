@@ -2,11 +2,10 @@ var forecast38=forecast38__v1;
 var spendExternal45=spendExternal45__v1;
 function settleMatch(){
  const m=st.match,f=m.f;const before={};sortTab(TAB).forEach((t,i)=>before[t.id]=i+1);
- const apply=(id,gf,ga)=>{const t=TAB.find(x=>x.id===id);if(!t)return;t.gf+=gf;t.ga+=ga;if(gf>ga)t.w++;else if(gf<ga)t.l++;else t.d++;};
+ const apply=(id,gf,ga)=>{const t=TAB.find(x=>x.id===id);if(!t)return;t.gf+=gf;t.ga+=ga;if(gf>ga)t.w++;else if(gf<ga)t.l++;else t.d++;recordForm57(id,gf,ga);};
  if(m.o.id!=='CUP'){apply('LHA',m.us,m.them);apply(m.o.id,m.them,m.us);}
  if(m.o.id!=='CUP')for(const x of m.elsewhere){apply(x.h,x.hg,x.ag);apply(x.a,x.ag,x.hg);}
- const others=TAB.map(t=>t.id).filter(id=>!['LHA',m.o.id].includes(id)&&!m.elsewhere.some(x=>x.h===id||x.a===id));
- for(let i=0;m.o.id!=='CUP'&&i+1<others.length;i+=2){const a=rpois(1.3),b=rpois(1.1);apply(others[i],a,b);apply(others[i+1],b,a);}
+ if(m.o.id!=='CUP')for(const [h,a] of otherPairs57(m)){const [x,y]=score57(h,a);apply(h,x,y);apply(a,y,x);}
  const moves={};sortTab(TAB).forEach((t,i)=>{const d=before[t.id]-(i+1);if(d)moves[t.id]=d;});
  f[3]=m.home?m.us+'–'+m.them:m.them+'–'+m.us;
  if(m.home)st.cash+=gateReceipts38();

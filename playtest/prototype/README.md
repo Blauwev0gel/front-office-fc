@@ -17,6 +17,7 @@ src/js/
   40-football.js      squad, youth, scouting, player profiles
   45-office.js        mail and owner matters (post, resolveMail, leadership issues)
   50-match.js         Saturday: pre-match, live match, half-time
+  55-league.js        the living league: AI clubs and chairmen, fixtures, results, promotion/relegation
   60-season.js        advanceSeason(), AGM, verdicts and ambitions
   70-ui-week.js       Week tab (Monday desk, hero card, ambition card)
   71-ui-club.js       Club tab and department rooms

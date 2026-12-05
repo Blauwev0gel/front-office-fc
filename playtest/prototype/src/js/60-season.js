@@ -1,7 +1,7 @@
 var planMet=planMet__v1;
 function planMet__v0(){return st.plan==='academy'?st.grads>=3:st.plan==='promotion'?posOf('LHA')<=2:st.plan==='community'?st.fans>=80:st.cash>st.seasonStartCash;}
 function promoteOrRelegate(){
- const pos=posOf('LHA'),old=st.tier;st.tier=clamp(st.tier+(pos<=2?1:pos>=15?-1:0),-2,4);const result=st.tier>old?'Promoted':st.tier<old?'Relegated':'Stayed in division';st.history.unshift({year:st.year,pos,result,cash:st.cash,met:planMet()});remember('Season finished: '+ord(pos)+', '+result);st.year++;st.week=1;st.phase='mon';st.tab='week';st.room=null;st.last=null;st.bid=null;st.because=[];st.seasonStartCash=st.cash;st.clarkeGames=0;st.vote=null;st.owner=[];for(const p of Object.values(PEOPLE))if(p.age)p.age++;for(const p of SQUAD)p.age++;TAB=Object.keys(C).map(id=>({id,w:0,d:0,l:0,gf:0,ga:0}));schedule(false);staffWeek();window.scrollTo(0,0);
+ const pos=posOf('LHA'),old=st.tier;st.tier=clamp(st.tier+(pos<=2?1:pos>=15?-1:0),-2,4);const result=st.tier>old?'Promoted':st.tier<old?'Relegated':'Stayed in division';st.history.unshift({year:st.year,pos,result,cash:st.cash,met:planMet()});remember('Season finished: '+ord(pos)+', '+result);st.year++;st.week=1;st.phase='mon';st.tab='week';st.room=null;st.last=null;st.bid=null;st.because=[];st.seasonStartCash=st.cash;st.clarkeGames=0;st.vote=null;st.owner=[];for(const p of Object.values(PEOPLE))if(p.age)p.age++;for(const p of SQUAD)p.age++;newSeason57();staffWeek();window.scrollTo(0,0);
 }
 function closeSeasonCases(){
  for(const old of init39().cases.slice())if(old.status==='searching')close39(old,'deferred','Season ended; new requirements assessed.');
@@ -35,6 +35,7 @@ function advanceSeason(){
  closeSeasonCases();
  seasonAudit();
  rollYouthTeams();
+ seasonEnd57();
  promoteOrRelegate();
  promotionLegacy(previous);
  newDivisionPlan(previous);
@@ -62,7 +63,7 @@ function agmView56(){const a=st.agm56,v=a.v,P=PLANS[v.plan];
  let h='<div class="season56 '+v.result+'"><small>END OF SEASON '+v.year+'/'+String(v.year+1).slice(-2)+'</small><h1>'+v.head+'</h1><p>'+v.sub+'</p></div>';
  h+='<div class="nums56"><div><b>'+v.pts+'</b><small>points</small></div><div><b>'+v.w+'-'+v.d+'-'+v.l+'</b><small>W-D-L</small></div><div><b>'+v.gf+':'+v.ga+'</b><small>goals</small></div><div><b class="'+(v.cashDelta<0?'bad':'good')+'">'+money(v.cashDelta)+'</b><small>cash</small></div></div>';
  if(v.top)h+='<div class="panel small">Top scorer: <b>'+v.top.n+'</b> · '+v.top.g+' goals</div>';
- h+='<h2>FINAL TABLE</h2><div class="panel">'+v.table+'</div>';
+ h+='<h2>FINAL TABLE</h2><div class="panel">'+v.table+'</div>'+agmMoves57();
  h+='<h2>YOUR AMBITION <span>'+P[0]+'</span></h2><div class="panel verdict56 '+(v.met?'ok':'no')+'"><b>'+(v.met?'✔ Achieved':'✘ Missed')+': '+P[1].toLowerCase()+'</b><div class="small dim">Board confidence '+(v.board>=0?'+':'')+v.board+' → '+v.boardNow+'%'+(v.fans?' · supporters '+(v.fans>0?'+':'')+v.fans:'')+'</div></div>';
  h+='<h2>THE BOARDROOM REACTS</h2><div class="panel">'+v.voices.map(([id,t])=>{const p=PEOPLE[id];return p?'<div class="who" style="margin:6px 0">'+face(p,34)+'<div class="grow"><b>'+p.n+'</b> <span class="small dim">'+p.role+'</span><div class="say">“'+t+'”</div></div></div>':'';}).join('')+'</div>';
  h+='<h2>AGM · NEXT SEASON <span>what will the club be?</span></h2><p class="small dim">Your people each want something different. Whoever you back will remember it, and so will whoever you overrule.</p>';

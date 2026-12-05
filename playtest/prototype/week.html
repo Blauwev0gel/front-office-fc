@@ -243,6 +243,10 @@ h2{font-family:var(--vt);font-size:21px;font-weight:400;letter-spacing:.04em;mar
 .fx56{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.fx56>div{background:#21352a;border:1px solid var(--line);padding:6px 8px}.fx56 small{display:block;font-size:12px;color:var(--dim)}.fx56 b{font-family:var(--vt);font-weight:400;font-size:20px}
 h2.focus56{animation:goal48 1s ease-out 2}
 
+/* living league */
+.frm57{display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;font-size:10px;font-weight:700;margin-right:2px;border-radius:2px;color:#111}.frm57.W{background:#5fd18a}.frm57.D{background:#e8c547}.frm57.L{background:#e0605a}
+.opp57{cursor:pointer}tr[data-a=club57]{cursor:pointer}
+
 </style>
 </head>
 <body>
@@ -283,7 +287,7 @@ function face(p,sz=44){const s=hsh(p.id);const r=k=>(hsh(s+k)%1000)/1000;const s
  if(p.f){q(2,2,8,2,hair);q(2,4,1,6,hair);q(9,4,1,6,hair);q(3,4,2,1,hair);}else if(a>45&&r('b')<.45){q(2,4,1,3,hair);q(9,4,1,3,hair);}else{q(3,2,6,2,hair);q(2,3,1,3,hair);q(9,3,1,3,hair);}
  if(r('gl')<.25&&!kid){q(3,6,2,1,'#9ab');q(7,6,2,1,'#9ab');}q(4,6,1,1,'#111');q(7,6,1,1,'#111');q(5,9,2,1,'#8a3b2e');if(!p.f&&!kid&&a>20&&r('m')<.3)q(4,8,4,1,hair);
  return `<svg viewBox="0 0 12 14" width="${sz}" height="${Math.round(sz*14/12)}" shape-rendering="crispEdges">${R.join('')}</svg>`;}
-const pts=t=>t.w*3+t.d;
+const pts=t=>t.w*3+t.d-(st.league57?.clubs?.[t.id]?.pen||0);
 const sortTab=T=>T.slice().sort((a,b)=>pts(b)-pts(a)||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
 const posOf=(id,T=TAB)=>sortTab(T).findIndex(t=>t.id===id)+1;
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
@@ -300,7 +304,7 @@ const oppOf=f=>f[1]==='CUP'?{id:'CUP',name:'County Cup: Oakhurst',short:'OAK',co
 function subtabs(g,opts){return `<div class="subtabs">${opts.map(([k,n])=>`<button class="${st.sub[g]===k?'on':''}" data-a="sub" data-x="${g}" data-y="${k}">${n}</button>`).join('')}</div>`;}
 function tableHTML(T,full=true,moves={}){
  const S=sortTab(T);const rows=full?S:S.filter((t,i)=>i<5||t.id==='LHA');
- return `<div class="scroll"><table><tr><th>#</th><th>Club</th><th class="n">P</th>${full?'<th class="n">W</th><th class="n">D</th><th class="n">L</th>':''}<th class="n">GD</th><th class="n">Pts</th></tr>${rows.map(t=>{const i=S.indexOf(t)+1,m=moves[t.id];return `<tr class="${t.id==='LHA'?'me':''} ${t.id===RIVAL?'rv':''} ${i<=2?'zone':''} ${i>=15?'zdown':''} ${m?'slide':''}"><td>${i}${m?`<span class="mv ${m>0?'good':'bad'}">${m>0?'▲':'▼'}</span>`:''}</td><td>${C[t.id].name}</td><td class="n">${t.w+t.d+t.l}</td>${full?`<td class="n">${t.w}</td><td class="n">${t.d}</td><td class="n">${t.l}</td>`:''}<td class="n">${t.gf-t.ga>0?'+':''}${t.gf-t.ga}</td><td class="n"><b>${pts(t)}</b></td></tr>`;}).join('')}</table></div>`;
+ return `<div class="scroll"><table><tr><th>#</th><th>Club</th><th class="n">P</th>${full?'<th class="n">W</th><th class="n">D</th><th class="n">L</th>':''}<th class="n">GD</th><th class="n">Pts</th></tr>${rows.map(t=>{const i=S.indexOf(t)+1,m=moves[t.id];return `<tr data-a="club57" data-x="${t.id}" class="${t.id==='LHA'?'me':''} ${t.id===RIVAL?'rv':''} ${i<=2?'zone':''} ${i>=15?'zdown':''} ${m?'slide':''}"><td>${i}${m?`<span class="mv ${m>0?'good':'bad'}">${m>0?'▲':'▼'}</span>`:''}</td><td>${C[t.id].name}</td><td class="n">${t.w+t.d+t.l}</td>${full?`<td class="n">${t.w}</td><td class="n">${t.d}</td><td class="n">${t.l}</td>`:''}<td class="n">${t.gf-t.ga>0?'+':''}${t.gf-t.ga}</td><td class="n"><b>${pts(t)}</b></td></tr>`;}).join('')}</table></div>`;
 }
 function rpois(l){let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random();}while(p>L);return k-1;}
 function sheet__v0(h){$('#sheet').innerHTML=`<div class="sh">${h}</div>`;$('#sheet').classList.add('on');}
@@ -570,7 +574,7 @@ function integrity53(){return st.integrity53||(st.integrity53={opening:null,entr
 var planMet=planMet__v1;
 function planMet__v0(){return st.plan==='academy'?st.grads>=3:st.plan==='promotion'?posOf('LHA')<=2:st.plan==='community'?st.fans>=80:st.cash>st.seasonStartCash;}
 function promoteOrRelegate(){
- const pos=posOf('LHA'),old=st.tier;st.tier=clamp(st.tier+(pos<=2?1:pos>=15?-1:0),-2,4);const result=st.tier>old?'Promoted':st.tier<old?'Relegated':'Stayed in division';st.history.unshift({year:st.year,pos,result,cash:st.cash,met:planMet()});remember('Season finished: '+ord(pos)+', '+result);st.year++;st.week=1;st.phase='mon';st.tab='week';st.room=null;st.last=null;st.bid=null;st.because=[];st.seasonStartCash=st.cash;st.clarkeGames=0;st.vote=null;st.owner=[];for(const p of Object.values(PEOPLE))if(p.age)p.age++;for(const p of SQUAD)p.age++;TAB=Object.keys(C).map(id=>({id,w:0,d:0,l:0,gf:0,ga:0}));schedule(false);staffWeek();window.scrollTo(0,0);
+ const pos=posOf('LHA'),old=st.tier;st.tier=clamp(st.tier+(pos<=2?1:pos>=15?-1:0),-2,4);const result=st.tier>old?'Promoted':st.tier<old?'Relegated':'Stayed in division';st.history.unshift({year:st.year,pos,result,cash:st.cash,met:planMet()});remember('Season finished: '+ord(pos)+', '+result);st.year++;st.week=1;st.phase='mon';st.tab='week';st.room=null;st.last=null;st.bid=null;st.because=[];st.seasonStartCash=st.cash;st.clarkeGames=0;st.vote=null;st.owner=[];for(const p of Object.values(PEOPLE))if(p.age)p.age++;for(const p of SQUAD)p.age++;newSeason57();staffWeek();window.scrollTo(0,0);
 }
 function closeSeasonCases(){
  for(const old of init39().cases.slice())if(old.status==='searching')close39(old,'deferred','Season ended; new requirements assessed.');
@@ -604,6 +608,7 @@ function advanceSeason(){
  closeSeasonCases();
  seasonAudit();
  rollYouthTeams();
+ seasonEnd57();
  promoteOrRelegate();
  promotionLegacy(previous);
  newDivisionPlan(previous);
@@ -631,7 +636,7 @@ function agmView56(){const a=st.agm56,v=a.v,P=PLANS[v.plan];
  let h='<div class="season56 '+v.result+'"><small>END OF SEASON '+v.year+'/'+String(v.year+1).slice(-2)+'</small><h1>'+v.head+'</h1><p>'+v.sub+'</p></div>';
  h+='<div class="nums56"><div><b>'+v.pts+'</b><small>points</small></div><div><b>'+v.w+'-'+v.d+'-'+v.l+'</b><small>W-D-L</small></div><div><b>'+v.gf+':'+v.ga+'</b><small>goals</small></div><div><b class="'+(v.cashDelta<0?'bad':'good')+'">'+money(v.cashDelta)+'</b><small>cash</small></div></div>';
  if(v.top)h+='<div class="panel small">Top scorer: <b>'+v.top.n+'</b> · '+v.top.g+' goals</div>';
- h+='<h2>FINAL TABLE</h2><div class="panel">'+v.table+'</div>';
+ h+='<h2>FINAL TABLE</h2><div class="panel">'+v.table+'</div>'+agmMoves57();
  h+='<h2>YOUR AMBITION <span>'+P[0]+'</span></h2><div class="panel verdict56 '+(v.met?'ok':'no')+'"><b>'+(v.met?'✔ Achieved':'✘ Missed')+': '+P[1].toLowerCase()+'</b><div class="small dim">Board confidence '+(v.board>=0?'+':'')+v.board+' → '+v.boardNow+'%'+(v.fans?' · supporters '+(v.fans>0?'+':'')+v.fans:'')+'</div></div>';
  h+='<h2>THE BOARDROOM REACTS</h2><div class="panel">'+v.voices.map(([id,t])=>{const p=PEOPLE[id];return p?'<div class="who" style="margin:6px 0">'+face(p,34)+'<div class="grow"><b>'+p.n+'</b> <span class="small dim">'+p.role+'</span><div class="say">“'+t+'”</div></div></div>':'';}).join('')+'</div>';
  h+='<h2>AGM · NEXT SEASON <span>what will the club be?</span></h2><p class="small dim">Your people each want something different. Whoever you back will remember it, and so will whoever you overrule.</p>';
@@ -677,7 +682,7 @@ function kickoff(choice){
  for(let i=0;i<8;i++){const us=Math.random()<.55;evs.push({m:2+Math.floor(Math.random()*87),t:'misc',s:us?'us':'them',txt:misc[Math.floor(Math.random()*misc.length)].replace('%P',us?m.xi[1+Math.floor(Math.random()*10)].ln:oppXI[Math.floor(Math.random()*11)])});}
  if(m.xi.some(p=>p.pos==='DF'&&p.age<=21)){const p=m.xi.find(p=>p.pos==='DF'&&p.age<=21);evs.push({m:30+Math.floor(Math.random()*50),t:'key',txt:p.ln+'! A goal-line clearance. The ground is on its feet.'});}
  evs.sort((a,b)=>a.m-b.m);m.evs=evs;
- m.elsewhere=[['ASH','MIL'],['HRV','KNT'],['STW','BRC']].filter(([h,a])=>h!==m.o.id&&a!==m.o.id).concat(m.o.id===RIVAL?[['FEN','WEL']]:[]).map(([h,a])=>({h,a,hg:rpois(1.4),ag:rpois(1.1)})).map(x=>({...x,gm:[...Array(x.hg).fill('h'),...Array(x.ag).fill('a')].map(s=>({s,m:1+Math.floor(Math.random()*90)}))}));
+ m.elsewhere=elsewhere57(m).map(x=>({...x,gm:[...Array(x.hg).fill('h'),...Array(x.ag).fill('a')].map(s=>({s,m:1+Math.floor(Math.random()*90)}))}));
  drawLive();m.timer=setInterval(tick,140);
 }
 function drawLive__v0(){
@@ -760,7 +765,7 @@ function matchOdds38__v0(m){
  const avg=(ps,def)=>ps.length?ps.reduce((n,p)=>n+p.ab,0)/ps.length:def;
  const attack=avg(m.xi.filter(p=>p.pos==='FW'||p.pos==='MF'),35);
  const defense=avg(m.xi.filter(p=>p.pos==='DF'||p.pos==='GK'),35);
- const opposition=51+st.tier*5+(m.o.id===RIVAL?3:m.o.id==='RED'?-2:0);
+ const opposition=Math.round(strOf57(m.o.id));
  const prep=(st.projects.training?.state==='open'?.10:0)+(isOpen('lights')?.04:0)+(isOpen('pitch')&&m.home?.06:0);
  const coaching=st.manager==='bob'?.08:st.manager==='lars'?-.08:0;
  const lu=clamp(1.14*Math.exp((attack-opposition)/24)+(m.home?.18:-.06)+prep+coaching,.22,3.2);
@@ -785,6 +790,183 @@ function ACT_sunday__v2(d){
  a.entries.push({year:st.year,week:st.week,opening:start,closing:st.cash,staffDelta,staffCost:opening?.cost||0,between,matchDelta:l.delta,residual:st.cash-start-staffDelta-between-l.delta});a.entries=a.entries.slice(-64);}
  st.last.participants=players;st.last.scorers=m.evs.filter(e=>e.t==='goal'&&e.s==='us').map(e=>m.xi.find(p=>p.ln===e.p)?.n||e.p);
 }
+
+/* ==== js/55-league.js ==== */
+/* ============ the living league ============
+   Every other club has a chairman with a style, money and a squad strength.
+   They play a real fixture list, make their own moves (signings, sackings, crises),
+   bid for our players, and go up and down the pyramid like we do.
+   Trigger: each round (settle), each week (staffWeek), each season end (advanceSeason).
+   Feedback: Sunday paper "Around the league", club cards in the table, hero card, new-season desk. */
+
+const TIERS57=[-2,-1,0,1,2,3,4];
+const TOWNS57=['Ellerby','Garside','Hockley','Marston','Pendle','Quarry Bank','Rothwell','Sedgefield','Tilbury','Upton','Wexcombe','Yardley','Bramhope','Calder','Denholme','Eastwick','Farleigh','Gorsley','Halton','Ingleby','Kelbrook','Langley','Morley','Newholme','Ormsby','Padiham','Ravensworth','Shirebrook','Thornaby','Warley','Aldbury','Barwick','Cotgrave','Dalby','Elstow','Fulwood','Horwich','Kirkham','Lydgate','Netherby','Orrell','Prestbury','Ripley','Skelton','Thirsk','Wainfleet','Ashworth','Bexley Heath','Coldharbour','Draycott'];
+const SUFFIX57=['Town','United','Athletic','Rovers','Albion','Wanderers','Villa','Sports','Borough','Swifts','Rangers','Colliery'];
+const PAT57=['stripes','hoops','halves','sash','plain'];
+const KIT57=[['#b3202a','#fff'],['#2a4fa8','#fff'],['#222','#e8c547'],['#6b2d8c','#fff'],['#e07b1f','#111'],['#0f6c8c','#fff'],['#8a1c3a','#9ad'],['#355e3b','#ff0'],['#7a5a2a','#fff'],['#c62','#fff'],['#555','#e33'],['#1a8a8a','#000'],['#eee','#222'],['#123','#fc0']];
+const CHAIRF57=['Howard','Derek','Brian','Malcolm','Gordon','Roy','Keith','Graham','Vera','Pauline','Trevor','Barry','Sheila','Colin','Dennis','Maureen'];
+const CHAIRL57=['Stokes','Pickering','Hargreave','Ollerton','Bramwell','Whitlock','Fairbrother','Kettle','Sowerby','Lumb','Craddock','Mellor','Ashcroft','Tetley','Dunmore','Quayle'];
+const STYLE57={
+ spender:{n:'Big spender',d:'Buys players whenever the money allows.',q:['We are here to win, not to count pennies.','Money in the bank never scored a goal.']},
+ prudent:{n:'Prudent',d:'Balances the books first, football second.',q:['We live within our means. Always have.','A club that spends what it has not got will not be here in ten years.']},
+ builder:{n:'Builder',d:'Invests in youth, the ground and the long term.',q:['Give me five years and a youth team.','We build. Others buy and burn.']},
+ gambler:{n:'Gambler',d:'Borrows to chase success. Thrilling, until it is not.',q:['Fortune favours the brave.','Promotion pays for everything.']}
+};
+const STYLES57=Object.keys(STYLE57);
+const baseStr57=t=>51+t*5;
+
+function league57(){
+ if(st.league57&&st.league57.clubs)return st.league57;
+ // First time (new game or an older save): the current division becomes real clubs with chairmen.
+ const L=st.league57={v:1,clubs:{},news:[],rounds:null,roundsYear:null,serial:0,moves:[],last:null};
+ const tier=st.tier||0,avg=TAB.reduce((n,t)=>n+pts(t),0)/Math.max(1,TAB.length);
+ for(const [id,name,a,b,pat] of CLUBS){
+  const row=TAB.find(t=>t.id===id),lean=row?clamp((pts(row)-avg)*.7,-5,5):0;
+  L.clubs[id]=makeClub57({id,name,col:[a,b],pat,tier,str:baseStr57(tier)+((hsh(id)%9)-4)+lean+(id===RIVAL?3:id==='RED'?-2:0)});
+ }
+ for(const t of [tier-1,tier+1])if(TIERS57.includes(t))fillDivision57(t);
+ sync57();return L;
+}
+function makeClub57(c){
+ const h=hsh(c.id+c.name),style=c.style||STYLES57[h%4];
+ return Object.assign({tier:0,str:51,cash:2500+(h%7)*700+Math.max(0,c.tier)*1500,style,amb:35+h%60,chair:CHAIRF57[h%16]+' '+CHAIRL57[(h>>>4)%16],form:[],sacked:-99,signings:0,pen:0,history:[],founded:1880+h%60},c,{style});
+}
+function newClub57(tier){
+ const L=st.league57,used=new Set(Object.values(L.clubs).map(c=>c.name));let name,i=0;
+ do{const k=hsh('club'+(++L.serial)+st.year+i++);name=TOWNS57[k%TOWNS57.length]+' '+SUFFIX57[(k>>>3)%SUFFIX57.length];}while(used.has(name)&&i<200);
+ const id='Z'+L.serial,k=hsh(id+name),kit=KIT57[k%KIT57.length];
+ return makeClub57({id,name,col:kit,pat:PAT57[(k>>>2)%5],tier,str:baseStr57(tier)+((k%11)-5)});
+}
+function fillDivision57(t){const L=st.league57;while(divIds57(t).length<16){const c=newClub57(t);L.clubs[c.id]=c;}}
+function divIds57(t=st.tier){const L=st.league57;return Object.values(L.clubs).filter(c=>c.tier===t).map(c=>c.id);}
+function club57(id){return league57().clubs[id];}
+function sync57(){
+ const L=st.league57;for(const c of Object.values(L.clubs))C[c.id]={id:c.id,name:c.name,short:c.id.length===3?c.id:c.name.slice(0,3).toUpperCase(),col:c.col,pat:c.pat};
+ const cur=divIds57(st.tier).filter(id=>id!=='LHA').map(id=>{const c=L.clubs[id];return [id,c.name,c.col[0],c.col[1],c.pat];});
+ CLUBS.splice(0,CLUBS.length,['LHA',ME.name,ME.col[0],ME.col[1],ME.pat],...cur);
+}
+
+/* ---------- football: strength-based results ---------- */
+function strOf57(id){if(id==='CUP')return baseStr57(st.tier)+2;const c=club57(id);return c?c.str:baseStr57(st.tier);}
+function score57(h,a){
+ const sh=strOf57(h)+2,sa=strOf57(a);
+ return [rpois(clamp(1.25*Math.exp((sh-sa)/22),.3,3)),rpois(clamp(1.05*Math.exp((sa-sh)/22),.25,3))];
+}
+function round57(week=st.week){const L=league57();if(!L.rounds||L.roundsYear!==st.year||week===10)return null;return L.rounds[week<10?week-1:week-2]||null;}
+/* Live scores shown on matchday: the three most interesting other games of this round. */
+function elsewhere57(m){
+ const r=round57();let pairs;
+ if(r){const S=sortTab(TAB).map(t=>t.id),rank=id=>S.indexOf(id);pairs=r.filter(([h,a])=>h!=='LHA'&&a!=='LHA').sort((x,y)=>Math.min(rank(x[0]),rank(x[1]))-Math.min(rank(y[0]),rank(y[1]))).slice(0,3);}
+ else pairs=[['ASH','MIL'],['HRV','KNT'],['STW','BRC']].filter(([h,a])=>h!==m.o.id&&a!==m.o.id&&C[h]&&C[a]).concat(m.o.id===RIVAL?[['FEN','WEL']]:[]);
+ return pairs.map(([h,a])=>{const [hg,ag]=score57(h,a);return {h,a,hg,ag};});
+}
+/* The rest of the round, played off-screen. */
+function otherPairs57(m){
+ const r=round57(),busy=new Set(['LHA',m.o.id,...m.elsewhere.flatMap(x=>[x.h,x.a])]);
+ if(r)return r.filter(([h,a])=>!busy.has(h)&&!busy.has(a));
+ const others=TAB.map(t=>t.id).filter(id=>!busy.has(id)),out=[];for(let i=0;i+1<others.length;i+=2)out.push([others[i],others[i+1]]);return out;
+}
+function recordForm57(id,gf,ga){const c=club57(id);if(!c||id==='LHA')return;c.form.push(gf>ga?'W':gf<ga?'L':'D');c.form=c.form.slice(-6);}
+
+/* ---------- the season's fixture list (double round robin, cup in week 10) ---------- */
+function schedule57(){
+ const L=league57();let ids=divIds57(st.tier).slice();const k=hsh('fx'+st.year);
+ ids.sort((a,b)=>hsh(a+k)-hsh(b+k));const n=ids.length,rounds=[];
+ const home={},last={};for(const id of ids){home[id]=0;last[id]='A';}
+ for(let r=0;r<n-1;r++){const pr=[];for(let i=0;i<n/2;i++){const x=ids[i],y=ids[n-1-i];
+   // alternate venues: whoever has had fewer home games (or was away last) plays at home
+   const xh=home[x]<home[y]||home[x]===home[y]&&last[x]==='A'&&last[y]!=='A'||home[x]===home[y]&&last[x]===last[y]&&(r+i)%2===0;
+   const g=xh?[x,y]:[y,x];home[g[0]]++;last[g[0]]='H';last[g[1]]='A';pr.push(g);}
+  rounds.push(pr);ids=[ids[0],ids[n-1],...ids.slice(1,n-1)];}
+ const all=rounds.concat(rounds.map(r=>r.map(([h,a])=>[a,h])));
+ L.rounds=all;L.roundsYear=st.year;
+ const games=all.map((r,i)=>{const p=r.find(x=>x.includes('LHA'));return [i+1+(i>=9?1:0),p[0]==='LHA'?p[1]:p[0],p[0]==='LHA'?'H':'A'];});
+ games.splice(9,0,[10,'CUP','A']);FIX.splice(0,FIX.length,...games);
+}
+
+/* ---------- chairmen act every week ---------- */
+function news57(id,text,kind='move'){const L=league57();L.news.unshift({year:st.year,week:st.week,id,text,kind});L.news=L.news.slice(0,60);}
+function chairmen57Week(){
+ const L=league57();if(L.last===clock())return;L.last=clock();
+ const S=sortTab(TAB).map(t=>t.id),n=S.length;
+ for(const id of S){if(id==='LHA')continue;const c=L.clubs[id];if(!c)continue;const pos=S.indexOf(id)+1;
+  // money: gate and sponsors by division and position, wages by squad strength
+  c.cash+=Math.round(380+110*(c.tier+2)+(n/2-pos)*12-(c.str-30)*18);
+  const say=STYLE57[c.style].q[(hsh(id)+st.week)%2],target=c.amb>70?2:c.amb>45?6:10,losing=c.form.slice(-5).filter(x=>x==='L').length;
+  if(Math.random()>.16)continue;
+  if(losing>=4&&clock()-c.sacked>8&&(pos>n/2||c.amb>60)){c.sacked=clock();c.str+=2;c.cash-=600;news57(id,c.name+' sack their manager after '+['','one','two','three','four','five'][losing]+' defeats in five. '+c.chair+': “'+(c.style==='prudent'?'This was not a decision I wanted to make.':'Results are everything.')+'”','sack');continue;}
+  if(c.cash<-4000&&!c.pen){c.pen=3;c.str-=1;news57(id,c.name+' are deducted three points for unpaid debts. '+c.chair+' blames “a difficult winter”.','crisis');continue;}
+  if(c.cash<-1500){c.str-=2.5;c.cash+=2800;news57(id,c.name+' sell their best player to balance the books.','sale');continue;}
+  const spend={spender:2500,gambler:800,builder:6000,prudent:9000}[c.style],cost=1200+Math.max(0,c.tier+2)*600+Math.floor(Math.random()*900);
+  if(pos>target&&c.cash-cost>(c.style==='gambler'?-3500:spend-2500)&&c.cash>=spend-1500&&(st.week<=6||st.week>=24&&st.week<=30||c.style==='gambler')){c.cash-=cost;c.str+=1+Math.random()*2;c.signings++;news57(id,c.name+' sign a '+['striker','centre-half','midfielder','goalkeeper','winger'][hsh(id+st.week)%5]+' for '+money(cost)+'. '+c.chair+': “'+say+'”','signing');continue;}
+  if(c.style==='builder'&&st.week%8===0&&c.cash>3000){c.cash-=1500;c.str+=.6;news57(id,c.name+' open a new youth pitch. '+c.chair+': “'+say+'”','build');}
+ }
+}
+/* A real club makes the bid for one of our players. */
+function buyer57(p){
+ const L=league57(),pool=Object.values(L.clubs).filter(c=>c.id!=='LHA'&&c.tier>=st.tier&&c.cash>2500&&c.str<p.ab+6);
+ if(!pool.length)return CLUBS.filter(x=>x[0]!=='LHA')[(hsh(p.n)+st.year)%15][1];
+ return pool.sort((a,b)=>b.cash+b.amb*40-(a.cash+a.amb*40))[hsh(p.n+st.year)%Math.min(3,pool.length)].name;
+}
+function sold57(clubName,p,fee){const c=Object.values(league57().clubs).find(c=>c.name===clubName);if(!c)return;c.cash-=fee;c.str+=Math.max(.5,(p.ab-c.str)/6);news57(c.id,c.name+' sign '+p.n+' from Little Harrow for '+money(fee)+'.','signing');}
+
+/* ---------- season end: everybody moves ---------- */
+function simSeason57(t){
+ const ids=divIds57(t),T=ids.map(id=>({id,w:0,d:0,l:0,gf:0,ga:0}));
+ for(const h of T)for(const a of T)if(h!==a){const [x,y]=score57(h.id,a.id);h.gf+=x;h.ga+=y;a.gf+=y;a.ga+=x;if(x>y){h.w++;a.l++;}else if(x<y){a.w++;h.l++;}else{h.d++;a.d++;}}
+ return sortTab(T).map(r=>r.id);
+}
+function seasonEnd57(){
+ const L=league57(),t=st.tier,ours=sortTab(TAB).map(r=>r.id),order={[t]:ours},moves=[];
+ for(const x of [t-1,t+1])if(TIERS57.includes(x)&&divIds57(x).length)order[x]=simSeason57(x);
+ for(const [x,o] of Object.entries(order)){const tier=+x;o.forEach((id,i)=>{const c=L.clubs[id];if(c&&id!=='LHA')c.history.unshift({year:st.year,tier,pos:i+1});});
+  if(tier!==t)news57(o[0],L.clubs[o[0]].name+' are champions of '+theDiv57(tier)+'.','champions');}
+ for(const [x,o] of Object.entries(order)){const tier=+x;
+  if(tier<4)for(const id of o.slice(0,2))if(id!=='LHA'){L.clubs[id].tier=tier+1;moves.push({id,from:tier,to:tier+1});}
+  if(tier>-2)for(const id of o.slice(-2))if(id!=='LHA'){L.clubs[id].tier=tier-1;moves.push({id,from:tier,to:tier-1});}}
+ // a summer at every club: squads drift towards their new level, chairmen get a fresh budget
+ for(const c of Object.values(L.clubs)){if(c.id==='LHA')continue;c.str+=(baseStr57(c.tier)-c.str)*.3+((hsh(c.id+st.year)%7)-3)*.6;c.cash=Math.max(c.cash,0)+1500+Math.max(0,c.tier+2)*900;c.pen=0;c.form=[];c.signings=0;
+  const m=moves.find(m=>m.id===c.id);if(m&&m.to>m.from&&c.style!=='prudent')c.cash+=2500;}
+ L.moves=moves.map(m=>({...m,name:L.clubs[m.id].name,year:st.year}));
+}
+function theDiv57(t){const n=divName57(t);return /League/.test(n)?'the '+n:n;}
+function divName57(t){return ['District Two','District One','County League','Regional League','National League','League Two','League One'][t+2];}
+/* After our own promotion/relegation: rebuild the window of divisions around us and start the new season. */
+function newSeason57(){
+ const L=league57();L.clubs.LHA=L.clubs.LHA||makeClub57({id:'LHA',name:ME.name,col:ME.col,pat:ME.pat,tier:st.tier});L.clubs.LHA.tier=st.tier;
+ for(const c of Object.values(L.clubs))if(c.id!=='LHA'&&Math.abs(c.tier-st.tier)>1)delete L.clubs[c.id];
+ // keep our division at sixteen: leftovers drop or rise to the neighbour, gaps are filled by clubs from beyond the window
+ for(const t of [st.tier-1,st.tier,st.tier+1]){if(!TIERS57.includes(t))continue;let ids=divIds57(t);
+  while(ids.length>16){const sorted=ids.filter(i=>i!=='LHA').sort((a,b)=>L.clubs[a].str-L.clubs[b].str),x=L.clubs[sorted[0]];if(TIERS57.includes(t-1)&&Math.abs(t-1-st.tier)<=1)x.tier=t-1;else delete L.clubs[x.id];ids=divIds57(t);}
+  fillDivision57(t);}
+ for(const c of Object.values(L.clubs))if(c.id!=='LHA'&&c.tier!==st.tier&&!TIERS57.includes(c.tier))delete L.clubs[c.id];
+ sync57();TAB=divIds57(st.tier).map(id=>({id,w:0,d:0,l:0,gf:0,ga:0}));schedule57();
+ const ids=new Set(divIds57(st.tier)),fresh=L.moves.filter(m=>ids.has(m.id)&&m.id!=='LHA'&&m.to===st.tier);
+ L.intro={year:st.year,fresh:fresh.map(m=>[m.name,m.from<m.to?'promoted':'relegated']),fav:favourites57().slice(0,3)};
+}
+function favourites57(){return divIds57(st.tier).filter(id=>id!=='LHA').sort((a,b)=>club57(b).str-club57(a).str).map(id=>club57(id).name);}
+
+/* ---------- what the player sees ---------- */
+function stars57(c){const d=c.str-baseStr57(st.tier);return '★'.repeat(clamp(Math.round(3+d/3),1,5))+'<span class="dim">'+'★'.repeat(5-clamp(Math.round(3+d/3),1,5))+'</span>';}
+function money57(c){return c.cash<-1500?'<span class="bad">In crisis</span>':c.cash<1000?'<span class="warn">Stretched</span>':c.cash>9000?'<span class="good">Rich</span>':'Comfortable';}
+function formHTML57(f){return f.length?f.map(r=>'<span class="frm57 '+r+'">'+r+'</span>').join(''):'<span class="dim small">no games yet</span>';}
+ACT.club57=d=>{const c=club57(d.x);if(!c||c.id==='LHA')return 'nr';const S=STYLE57[c.style],L=league57(),row=TAB.find(t=>t.id===c.id),pos=row&&row.w+row.d+row.l>0?posOf(c.id):null;
+ const news=L.news.filter(n=>n.id===c.id).slice(0,3),hist=c.history.slice(0,3);
+ sheet('<div class="row">'+badge(C[c.id],44)+'<div class="grow"><h1 style="margin:0">'+c.name+'</h1><div class="small dim">'+divName57(c.tier)+(pos?' · '+ord(pos):'')+' · founded '+c.founded+'</div></div></div>'+
+  '<div class="panel kv"><span>Squad strength</span><b>'+stars57(c)+'</b><span>Form</span><b>'+formHTML57(c.form.slice(-5))+'</b><span>Finances</span><b>'+money57(c)+'</b>'+(c.pen?'<span>Points deducted</span><b class="bad">−'+c.pen+'</b>':'')+'</div>'+
+  '<div class="panel"><b>Chairman: '+c.chair+'</b><div class="small">'+S.n+'. '+S.d+'</div><div class="say">“'+S.q[0]+'”</div></div>'+
+  (news.length?'<h2>LATELY</h2>'+news.map(n=>'<div class="because small">'+(n.year===st.year?'Wk '+n.week:n.year+'/'+String(n.year+1).slice(-2))+'. '+n.text+'</div>').join(''):'')+
+  (hist.length?'<h2>RECENT SEASONS</h2><div class="panel small">'+hist.map(x=>x.year+'/'+String(x.year+1).slice(-2)+': '+ord(x.pos)+' in '+divName57(x.tier)).join('<br>')+'</div>':'')+
+  '<button class="btn" data-a="close">Close</button>');return 'nr';};
+function aroundLeague57(){const L=league57(),items=L.news.filter(n=>n.year===st.year&&n.week===st.week).slice(0,3);if(!items.length)return '';
+ return '<h2>AROUND THE LEAGUE</h2>'+items.map(n=>'<div class="because small" data-a="club57" data-x="'+n.id+'">'+n.text+'</div>').join('');}
+function opponentLine57(){const f=nextFix();if(!f||f[1]==='CUP')return '';const c=club57(f[1]);if(!c)return '';
+ return '<div class="panel opp57" data-a="club57" data-x="'+c.id+'"><div class="row"><div class="grow"><b>'+c.name+'</b> <span class="small dim">'+ord(posOf(c.id))+' · '+stars57(c)+'</span><div class="small">Form '+formHTML57(c.form.slice(-5))+'</div></div><span class="small dim">'+c.chair.split(' ')[1]+' · '+STYLE57[c.style].n.toLowerCase()+' ›</span></div></div>';}
+function newSeasonDesk57(){const L=league57(),x=L.intro;if(!x||x.year!==st.year||st.week>2)return '';
+ return '<h2>THE NEW '+division().toUpperCase()+'</h2><div class="panel small">'+(x.fresh.length?'<div>New faces: '+x.fresh.map(([n,w])=>'<b>'+n+'</b> ('+w+')').join(', ')+'.</div>':'')+'<div>The papers fancy '+x.fav.join(', ')+'.</div><div class="dim">Tap any club in the table to meet its chairman.</div></div>';}
+function agmMoves57(){const S=sortTab(TAB).map(t=>t.id),up=st.tier<4?S.slice(0,2):[],down=st.tier>-2?S.slice(-2):[];
+ const nm=id=>id==='LHA'?'<b>Little Harrow</b>':C[id].name;
+ return '<h2>UP AND DOWN</h2><div class="panel small">'+(up.length?'<div>▲ Up to '+theDiv57(st.tier+1)+': '+up.map(nm).join(', ')+'</div>':'')+(down.length?'<div>▼ Down to '+theDiv57(st.tier-1)+': '+down.map(nm).join(', ')+'</div>':'')+'</div>';}
 
 /* ==== js/45-office.js ==== */
 var resolveMail=resolveMail__v7;
@@ -1141,11 +1323,10 @@ var forecast38=forecast38__v1;
 var spendExternal45=spendExternal45__v1;
 function settleMatch(){
  const m=st.match,f=m.f;const before={};sortTab(TAB).forEach((t,i)=>before[t.id]=i+1);
- const apply=(id,gf,ga)=>{const t=TAB.find(x=>x.id===id);if(!t)return;t.gf+=gf;t.ga+=ga;if(gf>ga)t.w++;else if(gf<ga)t.l++;else t.d++;};
+ const apply=(id,gf,ga)=>{const t=TAB.find(x=>x.id===id);if(!t)return;t.gf+=gf;t.ga+=ga;if(gf>ga)t.w++;else if(gf<ga)t.l++;else t.d++;recordForm57(id,gf,ga);};
  if(m.o.id!=='CUP'){apply('LHA',m.us,m.them);apply(m.o.id,m.them,m.us);}
  if(m.o.id!=='CUP')for(const x of m.elsewhere){apply(x.h,x.hg,x.ag);apply(x.a,x.ag,x.hg);}
- const others=TAB.map(t=>t.id).filter(id=>!['LHA',m.o.id].includes(id)&&!m.elsewhere.some(x=>x.h===id||x.a===id));
- for(let i=0;m.o.id!=='CUP'&&i+1<others.length;i+=2){const a=rpois(1.3),b=rpois(1.1);apply(others[i],a,b);apply(others[i+1],b,a);}
+ if(m.o.id!=='CUP')for(const [h,a] of otherPairs57(m)){const [x,y]=score57(h,a);apply(h,x,y);apply(a,y,x);}
  const moves={};sortTab(TAB).forEach((t,i)=>{const d=before[t.id]-(i+1);if(d)moves[t.id]=d;});
  f[3]=m.home?m.us+'–'+m.them:m.them+'–'+m.us;
  if(m.home)st.cash+=gateReceipts38();
@@ -1353,8 +1534,8 @@ function careersWeek(){
  }}
  if((st.week<=6||st.week>=24&&st.week<=30)&&st.week%3===0&&senior36().length>15){
  const p=senior36().filter(p=>p.n!=='Tommy Briggs'&&p.ab>=54&&st.playerHistory[p.n].ambition>=65&&clock()-st.playerHistory[p.n].lastInterest>10).sort((a,b)=>b.ab-a.ab)[0];
- if(p&&Math.random()<.5){const h=st.playerHistory[p.n];h.lastInterest=clock();const fee=Math.round((p.ab-35)*180),buyer=CLUBS.filter(x=>x[0]!=='LHA')[(hsh(p.n)+st.year)%15][1],wants=h.ambition-h.loyalty/2+(70-h.morale)/2>35;
- if(wants&&(st.mandate.rec==='Sell for profit'||st.mandate.rec==='Balanced'&&fee>=3500))release36(p,'Accepted an offer from '+buyer,buyer,fee);
+ if(p&&Math.random()<.5){const h=st.playerHistory[p.n];h.lastInterest=clock();const fee=Math.round((p.ab-35)*180),buyer=buyer57(p),wants=h.ambition-h.loyalty/2+(70-h.morale)/2>35;
+ if(wants&&(st.mandate.rec==='Sell for profit'||st.mandate.rec==='Balanced'&&fee>=3500)){release36(p,'Accepted an offer from '+buyer,buyer,fee);sold57(buyer,p,fee);}
  else{h.morale=clamp(h.morale+(wants?-5:2),0,100);careerNote(p,'Interest from '+buyer+'; retained');post('report',st.staff.rec?.id||'vol_rec','Interest in '+p.n,buyer+' offered '+money(fee)+'. Retained under your '+st.mandate.rec+' mandate. '+(wants?'The player wanted to explore the move.':'The player is content to stay.'));}
  }}
 }
@@ -1930,6 +2111,7 @@ function staffWeek(){
  ensureProfiles35();volunteerWeek();
  ensureCareers();careersWeek();for(const k of Object.keys(VOL)){const c=st.staffCareer[roomHead(k)];if(c)c.tenure++;}
  staffMobility37();externalWeek37();relationshipWeek37();
+ chairmen57Week();
  institutionWeek39();
  proactive41();meeting41();ensureCareers();
  departmental42();competing42();
@@ -2015,7 +2197,7 @@ function feed48__v2(){const a=leadership51(),items=a.highlights.map(id=>st.mail.
  return h;}
 function heroCard__v2(){return heroCard__v1().replace(/<span[^>]*>[^<>]*(?:Clarke pathway:|Without Briggs)[^<>]*<\/span>/g,'');}
 function liveWeek54(){const open=st.mail.filter(m=>m.status==='open'),today=st.mail.filter(m=>m.year===st.year&&m.week===st.week&&m.status==='news'),ongoing=Object.values(matters54()).filter(q=>q.stage==='monitoring');const recent=st.form.slice(-3);let headline=open.length?open[0].title:today.length?today[0].title:recent.length===3&&recent.every(x=>x.res==='W')?'Momentum at Mill Lane': 'Preparing for '+oppOf(nextFix()).name;
- return '<div class="panel"><div class="small dim">WEEK '+st.week+' · '+st.year+'</div><h1 style="font-size:22px;margin:4px 0">'+headline+'</h1><div class="small dim">'+open.length+' decisions · '+today.length+' new reports · '+ongoing.length+' matters being followed</div></div>'+heroCard()+forYou48()+feed48()+(ongoing.length?'<h2>WHAT HAPPENS NEXT</h2><div class="panel">'+ongoing.slice(0,3).map(q=>'<div class="mv-row"><b>'+q.title+'</b><small class="dim">Review in '+Math.max(0,q.due-clock())+' weeks</small></div>').join('')+'</div>':'')+'<h2>YOUR AMBITION</h2>'+ambitionCard()+'<h2>LEAD YOUR CLUB</h2><div class="quick47"><button class="btn" data-a="room" data-x="first">Football</button><button class="btn" data-a="tab" data-x="club">Departments</button><button class="btn" data-a="room" data-x="fin">Finance</button></div>'+people48()+'<p class="proto">Prototype V5.4 · Living Week</p>';
+ return '<div class="panel"><div class="small dim">WEEK '+st.week+' · '+st.year+'</div><h1 style="font-size:22px;margin:4px 0">'+headline+'</h1><div class="small dim">'+open.length+' decisions · '+today.length+' new reports · '+ongoing.length+' matters being followed</div></div>'+heroCard()+opponentLine57()+newSeasonDesk57()+forYou48()+feed48()+(ongoing.length?'<h2>WHAT HAPPENS NEXT</h2><div class="panel">'+ongoing.slice(0,3).map(q=>'<div class="mv-row"><b>'+q.title+'</b><small class="dim">Review in '+Math.max(0,q.due-clock())+' weeks</small></div>').join('')+'</div>':'')+'<h2>YOUR AMBITION</h2>'+ambitionCard()+'<h2>LEAD YOUR CLUB</h2><div class="quick47"><button class="btn" data-a="room" data-x="first">Football</button><button class="btn" data-a="tab" data-x="club">Departments</button><button class="btn" data-a="room" data-x="fin">Finance</button></div>'+people48()+'<p class="proto">Prototype V5.4 · Living Week</p>';
 }
 function vWeek__v7(){let h=liveWeek54();const a=initiatives44().active,opps=opportunities46().slice(0,2);const section='<h2>YOUR ACTIVE WORK</h2>'+active46(null).replace('<h2>WORK YOU STARTED</h2>','')+(opps.length?opps.map(opportunityCard46).join(''):'');return h.replace('<h2>LEAD YOUR CLUB</h2>',section+'<h2>LEAD YOUR CLUB</h2>').replace('Prototype V5.4 · Living Week','Prototype V5.6 · A season with an ending');}
 function vWeek__v8(){if(st.agm56)return agmView56();return vWeek__v7().replace('<h2>YOUR ACTIVE WORK</h2><h2>','<h2>');}
@@ -2184,7 +2366,7 @@ function vTeam__v0(){
  const s=st.sub.team;
  if(s==='squad'){h+=`<div class="panel small dim">The manager picks the team. You decide who the manager is and what the first team is for. Manager: <b class="good">${mgr().n}</b> · mandate <b>${st.mandate.first}</b></div>`;
   h+=`<div class="panel"><table>${SQUAD.filter(p=>p.n!=='Tommy Briggs'||st.briggs).map(p=>`<tr><td><span class="pos">${p.pos}</span>${p.n}${p.f==='acad'?' <span class="tag amb">ACADEMY</span>':''}${p.f==='top'?' <span class="tag">top scorer</span>':''}</td><td class="n dim">${p.age}</td><td class="n">${stars(p.ab)}</td></tr>`).join('')}</table></div>`;}
- if(s==='table')h+=`<div class="panel">${tableHTML(TAB)}</div><div class="dim small">Top two promoted · bottom two relegated to the District League</div>`;
+ if(s==='table')h+=`<div class="panel">${tableHTML(TAB)}</div><div class="dim small">Top two promoted${st.tier>-2?' · bottom two relegated to '+theDiv57(st.tier-1):''} · tap a club to meet its chairman</div>`;
  if(s==='fix')h+=`<div class="panel"><table>${FIX.map(f=>{const o=oppOf(f);return `<tr class="${f[1]===RIVAL?'rv':''}"><td class="dim">Wk ${f[0]}</td><td>${o.name}${f[1]===RIVAL?' · DERBY':''}</td><td>${f[2]}</td><td class="n"><b>${f[3]||(f[0]===st.week?'SAT':'')}</b></td></tr>`;}).join('')}</table></div>`;
  if(s==='trans')h+=`<div class="panel"><b>Transfer window</b> <span class="${st.week<=6?'warn':'dim'}">${st.week<=6?'closes Friday':'closed · reopens week 24'}</span><div class="small dim">Transfers are staff work. With no Director of Football, the manager handles them part-time, under your Recruitment mandate: <b>${st.mandate.rec}</b>.</div><div class="btns"><button class="btn sm" data-a="room" data-x="rec">Recruitment ›</button></div></div>
  <h2>ACTIVITY</h2><div class="panel small">${st.bid?`Redmire Villa bid £4,000 for Tommy Briggs. ${st.bid.res||'Being handled: answer due Friday.'}`:'No bids.'}</div>
@@ -2230,6 +2412,7 @@ function vSunday__v6(){const L=st.last,o=L.o,pos=posOf('LHA'),a=integrity53().en
  let stories=young.map(p=>['A SENIOR DEBUT',p.n+', '+p.age+', made a first senior appearance for Town.']);if(L.scorers?.length)stories.push(['ON THE SCORESHEET',L.scorers.join(', ')]);for(const m of news)stories.push([m.title,m.body]);
  let h='<div class="paper"><div class="mast"><b>The Northmarch Gazette</b><span>SUNDAY · WK '+st.week+'</span></div><h1>'+head+'</h1><p>'+L.us+'–'+L.them+' '+(win?'victory':draw?'draw':'defeat')+' '+(L.home?'at Mill Lane':'away')+'. '+ord(pos)+' in '+division()+'.</p><div class="cols">'+stories.slice(0,3).map(([t,b])=>'<div><h4>'+t+'</h4><p>'+b+'</p></div>').join('')+'</div></div>';
  const causes=st.because.filter(e=>!/Clarke played 90 minutes|Clarke stays on/.test(e[1]||''));if(causes.length)h+='<h2>BECAUSE OF YOUR LEADERSHIP</h2>'+causes.slice(-5).map(([t,b])=>'<div class="because"><b>'+t+'.</b> '+b+'</div>').join('');
+ h+=aroundLeague57();
  h+='<h2>THE TABLE</h2><div class="panel">'+tableHTML(TAB,false,L.moves)+'</div>';
  if(l)h+='<h2>CLUB ACCOUNTS</h2><div class="panel kv"><span>Gate receipts</span><b>'+money(l.gate)+'</b><span>Trading</span><b>'+money(l.trading)+'</b><span>Recurring commitments (net)</span><b>'+money(l.recurring??st.net)+'</b><span>Division costs</span><b>'+money(l.runningCost||0)+'</b><span>Other match movements</span><b>'+money(l.otherMatch||0)+'</b><span>Match cash movement</span><b>'+money(l.delta)+'</b>'+(a&&a.week===st.week&&a.year===st.year?'<span>Staff-period movement</span><b>'+money(a.staffDelta)+'</b><span>Between staff and match</span><b>'+money(a.between)+'</b><span>Opening cash</span><b>'+money(a.opening)+'</b><span>Closing cash</span><b>'+money(a.closing)+'</b>':'')+'</div>';return h;}
 function vSunday__v7(){return st.agm56?agmView56():vSunday__v6();}
@@ -2352,7 +2535,7 @@ ACT.openmail48=ACT_openmail48__v2;
 ACT.notes=ACT_notes__v1;
 
 /* ==== js/99-boot.js ==== */
-const loaded=loadGame();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}
+const loaded=loadGame();league57();sync57();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}
 retire51();render();
 
  

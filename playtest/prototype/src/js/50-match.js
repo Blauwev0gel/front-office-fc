@@ -30,7 +30,7 @@ function kickoff(choice){
  for(let i=0;i<8;i++){const us=Math.random()<.55;evs.push({m:2+Math.floor(Math.random()*87),t:'misc',s:us?'us':'them',txt:misc[Math.floor(Math.random()*misc.length)].replace('%P',us?m.xi[1+Math.floor(Math.random()*10)].ln:oppXI[Math.floor(Math.random()*11)])});}
  if(m.xi.some(p=>p.pos==='DF'&&p.age<=21)){const p=m.xi.find(p=>p.pos==='DF'&&p.age<=21);evs.push({m:30+Math.floor(Math.random()*50),t:'key',txt:p.ln+'! A goal-line clearance. The ground is on its feet.'});}
  evs.sort((a,b)=>a.m-b.m);m.evs=evs;
- m.elsewhere=[['ASH','MIL'],['HRV','KNT'],['STW','BRC']].filter(([h,a])=>h!==m.o.id&&a!==m.o.id).concat(m.o.id===RIVAL?[['FEN','WEL']]:[]).map(([h,a])=>({h,a,hg:rpois(1.4),ag:rpois(1.1)})).map(x=>({...x,gm:[...Array(x.hg).fill('h'),...Array(x.ag).fill('a')].map(s=>({s,m:1+Math.floor(Math.random()*90)}))}));
+ m.elsewhere=elsewhere57(m).map(x=>({...x,gm:[...Array(x.hg).fill('h'),...Array(x.ag).fill('a')].map(s=>({s,m:1+Math.floor(Math.random()*90)}))}));
  drawLive();m.timer=setInterval(tick,140);
 }
 function drawLive__v0(){
@@ -113,7 +113,7 @@ function matchOdds38__v0(m){
  const avg=(ps,def)=>ps.length?ps.reduce((n,p)=>n+p.ab,0)/ps.length:def;
  const attack=avg(m.xi.filter(p=>p.pos==='FW'||p.pos==='MF'),35);
  const defense=avg(m.xi.filter(p=>p.pos==='DF'||p.pos==='GK'),35);
- const opposition=51+st.tier*5+(m.o.id===RIVAL?3:m.o.id==='RED'?-2:0);
+ const opposition=Math.round(strOf57(m.o.id));
  const prep=(st.projects.training?.state==='open'?.10:0)+(isOpen('lights')?.04:0)+(isOpen('pitch')&&m.home?.06:0);
  const coaching=st.manager==='bob'?.08:st.manager==='lars'?-.08:0;
  const lu=clamp(1.14*Math.exp((attack-opposition)/24)+(m.home?.18:-.06)+prep+coaching,.22,3.2);

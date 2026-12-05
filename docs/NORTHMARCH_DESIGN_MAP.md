@@ -4,7 +4,7 @@ Owner instruction, 5 December 2026. This document is the north star for developi
 
 It sits alongside the [Game feel charter](NORTHMARCH_GAME_FEEL.md) and the [Game Constitution](NORTHMARCH_GAME_CONSTITUTION.md). It is a direction, not a build list.
 
-Part 1 holds the owner's schemas, verbatim. Part 2 holds the design rules agreed with the owner for applying them.
+Part 1 holds the owner’s schemas as provided (layout condensed). Part 2 holds the design rules agreed with the owner for applying them.
 
 ## Part 1 — The owner's schemas
 
@@ -301,6 +301,6 @@ Start with nothing → build relationships → appoint talented people → build
 | Weekly loop | Monday, Saturday, Sunday: present |
 | Season loop | AGM, verdict, new ambition: basic |
 | Department engine | Mandates exist. The work queue is invisible and escalation runs via matters |
-| Living world | See [the prototype README](../playtest/prototype/README.md) for the league module |
+| Living world | Living league: AI chairmen, real fixtures, promotion/relegation for all clubs (`55-league.js`) |
 | Politics | Board and supporter voices, loose promises |
 | Dynasty | Almost absent |

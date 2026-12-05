@@ -2388,7 +2388,7 @@ function inbox61Article(m){
  return h+'</article>';
 }
 function livingInbox61(){
- if(st.agm56)return agmView56();
+ if(st.agm56&&st.tab==='week')return agmView56();
  const state=inbox61State(),items=inbox61Items(state.filter),selected=items.find(m=>m.id===st.mailSelected),m=selected||items.find(q=>!q.read)||items.at(-1);
  let h='<div class="inbox61">'+inboxCalendar61()+'<div class="inbox61-head"><b>INBOX</b><span>'+inbox61Items('week').filter(q=>!q.read).length+' unread · '+pending()+' decisions</span><button class="btn sm" data-a="list61" data-x="week">All mail</button></div>';
  if(state.list){h+='<div class="chips">'+[['week','This week'],['decisions','Decisions'],['archive','Archive'],['all','All']].map(([k,n])=>'<button class="chip '+(state.filter===k?'on':'')+'" data-a="list61" data-x="'+k+'">'+n+'</button>').join('')+'</div>'+ (items.length?items.map(q=>desk60Mail(q).replace('data-a="openmail48"','data-a="pick61"')).join(''):'<div class="panel">No messages in this view.</div>');}
@@ -2887,6 +2887,9 @@ ACT.continue59=()=>{const c=calendar59();let m=dueMail59()[0];while(!m&&c.day<5)
 const reply61=ACT.mailreply;ACT.mailreply=d=>{const r=reply61(d);inbox61State().list=false;return r;};
 const review61=review51;review51=function(r){const seq=st.mailSeq,prev=st.mail.find(m=>m.id===r.id);review61(r);if(st.mailSeq>seq)linkThread61(st.mail.find(m=>m.id===st.mailSeq),prev);};
 const report61=report58a;report58a=function(k,key,title,body,metrics,links,gap){const previous=st.mail.find(m=>m.topic61===key),seq=st.mailSeq;report61(k,key,title,body,metrics,links,gap);if(st.mailSeq>seq){const m=st.mail.find(q=>q.id===st.mailSeq);if(m){m.topic61=key;linkThread61(m,previous);}}};
+
+const agm61=ACT.agmstart56;ACT.agmstart56=d=>{const before=st.year,r=agm61(d);if(st.year!==before){inbox61State().filter='week';inbox61State().list=false;st.mailSelected=null;}return r;};
+const top61=renderTop;renderTop=function(){top61();const d=$('#top .tb-d');if(d&&st.phase!=='sun')d.textContent=['MON','TUE','WED','THU','FRI','SAT'][calendar59().day]+' · WK '+st.week+'/31';};
 
 /* ==== js/99-boot.js ==== */
 const loaded=loadGame();league57();sync57();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}

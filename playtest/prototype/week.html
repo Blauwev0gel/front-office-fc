@@ -1177,7 +1177,7 @@ function resolveMail__v0(m,choice,expired=false){
 }
 function expireMail(){for(const m of st.mail)if(m.status==='open'&&m.due<=clock())resolveMail(m,null,true);}
 function officeHTML__v0(){
- const list=st.mail.filter(m=>st.mailFilter==='all'||(st.mailFilter==='open'?m.status==='open':st.mailFilter==='news'?m.status==='news':m.status==='answered'||m.status==='expired'));
+ const list=st.mail.filter(m=>st.mailFilter==='all'||(st.mailFilter==='open'?m.status==='open':st.mailFilter==='news'?m.status==='news':m.status==='answered'||m.status==='expired'||m.status==='archived'));
  let h='<h2>CHAIRMAN’S INBOX <span>'+pending()+' open · '+unread()+' unread</span></h2><div class="chips">'+[['open','Open'],['news','News'],['closed','Archive'],['all','All']].map(([k,n])=>'<button class="chip '+(st.mailFilter===k?'on':'')+'" data-a="mailfilter" data-x="'+k+'">'+n+'</button>').join('')+'</div>';
  if(!list.length)h+='<div class="panel small dim">Nothing here. Your staff are working; you can make your own moves or go to the match.</div>';
  for(const m of list){const p=PEOPLE[m.who]||PEOPLE.meg;const expanded=st.mailSelected===m.id;
@@ -2724,6 +2724,24 @@ const office58a=officeHTML;
 officeHTML=function(){let h=office58a();const m=st.mail.find(q=>q.id===st.mailSelected);if(m?.report58)h=h.replace('<div class="mailbody">'+m.body+'</div>','<div class="mailbody">'+esc57a(m.body)+'</div>'+reportHTML58a(m));return h;};
 // No duplicate raw routine reports on the home screen.
 vWeek=baseWeek57a;
+
+
+/* Context for existing owner matters, recorded at the moment of delivery. */
+const post58b=post;
+post=function(kind,who,title,body,opts=[],days=2,key=null){
+ const m=post58b(kind,who,title,body,opts,days,key);if(!m?.id||m.report58)return m;
+ const person=PEOPLE[who],relationship=person?.rel;
+ const family=kind==='family'||who==='laura',board=kind==='board'||who==='cyril',fans=kind==='fans'||who==='nicola',rival=kind==='rival'||who==='vic',council=kind==='council'||who==='george';
+ let metrics=[],links=[];
+ const link=(x,label)=>({a:'tab',x,label});
+ if(family){metrics=[['Relationship',relationship??'Not recorded'],['Existing family commitment',st.commitments.some(q=>q.type==='family')?'Scheduled':'None scheduled']];links=[link('fam','Family')];}
+ else if(board){metrics=[['Board confidence',st.board+'/100'],['Cash',money(st.cash)],['Weekly forecast',money(forecast38())],['Recent form',st.form.slice(-5).map(q=>q.res).join(' ')||'No matches']];links=[{a:'goto56',x:'board',y:'work',label:'Board meetings'},{a:'goto56',x:'fin',y:'work',label:'Accounts'}];}
+ else if(fans){metrics=[['Supporter approval',st.fans+'/100'],['Supporter base',st.supporterBase],['Academy mandate',st.mandate.acad]];links=[{a:'goto56',x:'comm',y:'work',label:'Community'}];}
+ else if(council){metrics=[['Planning permission',st.terracePermit?'Granted':'Not granted'],['Club cash',money(st.cash)]];links=[{a:'goto56',x:'ops',y:'overview',label:'Facilities'},link('town','Town')];}
+ else if(rival){metrics=[['Relationship with chairman',relationship??'Not recorded'],['Supporter approval',st.fans+'/100']];links=[link('town','Local relationships')];}
+ if(metrics.length)m.report58={metrics,links};
+ return m;
+};
 
 /* ==== js/99-boot.js ==== */
 const loaded=loadGame();league57();sync57();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}

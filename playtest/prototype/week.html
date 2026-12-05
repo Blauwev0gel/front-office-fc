@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch V3.1 — Chairman’s Office</title>
+<title>Northmarch V3.2 — Chairman’s Office</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -422,7 +422,7 @@ function vWeek(){
  h+=`<h2>YOUR AMBITION <span>1992–1995</span></h2>`+ambitionCard();
  h+=`<h2>YOUR MOVES <span>you start these</span></h2>`+movesHTML();
  h+=`<h2>PEOPLE</h2><div class="people">${[st.manager==='lars'?'ann':st.manager,'lars','meg','nicola','cyril','laura'].map(pCard).join('')}</div>`;
- h+=`<p class="proto">Prototype V3.1 · Chairman’s Office · local save · tap Notes for the design reasoning</p>`;
+ h+=`<p class="proto">Prototype V3.2 · Chairman’s Office · local save · tap Notes for the design reasoning</p>`;
  return h;
 }
 function pCard(id){const p=PEOPLE[id];return `<button class="pp" data-a="person" data-x="${id}">${face(p,38)}<div><b>${p.n.split(' ')[0]}</b></div><small>${p.role}</small><div class="rel"><b style="width:${p.rel}%;background:${p.rel<40?'var(--bad)':p.rel<60?'var(--warn)':'var(--good)'}"></b></div></button>`;}
@@ -552,7 +552,7 @@ function preMatch(){
 function rpois(l){let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random();}while(p>L);return k-1;}
 function kickoff(choice){
  const m=st.match;m.choice=choice;
- const lu=1.20+(st.projects.training?.state==='open'?.18:0)+(st.staff.rec?.08:0)-Math.max(0,st.tier)*.12+(m.home?.25:-.1)-(st.briggs?0:.35)-(st.manager==='lars'?.15:0),lt=1.25-(st.staff.med?.10:0)+Math.max(0,st.tier)*.12+(m.o.id===RIVAL?.25:0)+(st.clarkeStarts?.08:0);
+ const lu=1.20+(st.recruitImpact||0)+(st.academyBonus>0&&st.clarkeStarts?.06:0)+(st.projects.training?.state==='open'?.18:0)+(st.staff.rec?.08:0)-Math.max(0,st.tier)*.12+(m.home?.25:-.1)-(st.briggs?0:.35)-(st.manager==='lars'?.15:0),lt=1.25-(st.staff.med?.10:0)+Math.max(0,st.tier)*.12+(m.o.id===RIVAL?.25:0)+(st.clarkeStarts?.08:0);
  const g=[];for(let i=0,n=rpois(lu);i<n;i++)g.push({m:1+Math.floor(Math.random()*90),s:'us'});for(let i=0,n=rpois(lt);i<n;i++)g.push({m:1+Math.floor(Math.random()*90),s:'them'});
  const oppXI=m.o.id===RIVAL?HRV_XI:RED_XI;const fw=m.xi.filter(p=>p.pos==='MF'||p.pos==='FW');
  const evs=g.map(x=>({m:x.m,t:'goal',s:x.s,p:x.s==='us'?fw[Math.floor(Math.random()*fw.length)].ln:oppXI[6+Math.floor(Math.random()*5)]}));
@@ -624,7 +624,7 @@ function settle(){
 function vSunday(){
  const L=st.last,o=L.o,pos=posOf('LHA');
  const head=L.res==='W'?(o.id===RIVAL?'HARROW IS GREEN!':(L.clarke?'CLARKE THE ROCK AS TOWN WIN':'TOWN SEE OFF '+o.name.toUpperCase())):L.res==='L'?(o.id===RIVAL?'DERBY MISERY FOR MARSH':'TOWN FALL TO '+o.name.toUpperCase()):(o.id===RIVAL?'HONOURS EVEN IN HARROW':'STALEMATE AT MILL LANE');
- const story=`${L.res==='W'?'A':L.res==='L'?'A painful':'A hard-fought'} ${L.us}–${L.them} ${L.res==='W'?'win':L.res==='L'?'defeat':'draw'} ${L.home?'at Mill Lane':'away'} leaves Little Harrow ${ord(pos)} in the County League.`;
+ const story=`${L.res==='W'?'A':L.res==='L'?'A painful':'A hard-fought'} ${L.us}–${L.them} ${L.res==='W'?'win':L.res==='L'?'defeat':'draw'} ${L.home?'at Mill Lane':'away'} leaves Little Harrow ${ord(pos)} in the ${division()}.`;
  const side=[];
  if(L.clarke)side.push(['ACADEMY BOY IMPRESSES','Peter Clarke (19) played 90 minutes. "He will be a regular," says Lars Hill.']);
  else side.push(['CLARKE BENCHED AGAIN','Supporters ask why the club\'s brightest prospect is not playing.']);
@@ -805,7 +805,7 @@ function generateMail(){
  if(!hasOpen('finance')&&st.cash<4500)trigger('finance',8,()=>post('finance','meg','Cash is becoming tight','We have '+money(st.cash)+' in the bank and a weekly forecast of '+money(st.net)+'. We need a financial direction, not approval for individual bills.',OPT.finance,1));
  if(!hasOpen('board')&&!dueKind('board')&&st.board<48)trigger('board',10,()=>post('board','cyril','The board is losing confidence','Results and finances are raising questions about the current strategy.',OPT.board,2));
  if(!hasOpen('rival')&&!dueKind('rival')&&st.week===7)trigger('rival',10,()=>post('rival','vic','A word before the derby','We disagree on plenty, but the town might benefit if the clubs can talk.',OPT.rival,1));
- if(st.last)post('news','jimmy','The Gazette: '+st.last.line,'The latest result and reactions are in your Sunday Gazette.',[],0,'result-'+st.year+'-'+st.week);
+ if(st.last&&st.form.length>=3&&st.form.slice(-3).every(x=>x.res==='W'))storyOnce('win-run-'+st.year,()=>post('news','jimmy','Three wins on the bounce','Little Harrow are building momentum. The supporters are taking notice.'));
  if(st.mail.length>160)st.mail=st.mail.filter(m=>m.status==='open').concat(st.mail.filter(m=>m.status!=='open').slice(0,100));
 }
 function resolveMail(m,choice,expired=false){
@@ -936,7 +936,69 @@ const oldInitiative31=ACT.initiative;ACT.initiative=d=>{
 const oldBuild31=ACT.buildv2;ACT.buildv2=d=>{
  if(d.x==='terrace'&&!st.terracePermit){if(dueKind('council'))return toast('Planning application already pending.');if(st.cash<700)return toast('Not enough cash for the £500 planning fee.');st.cash-=500;scheduleFollow('council',3);remember('Terrace planning application submitted');for(const m of st.mail)if(m.kind==='council'&&m.status==='open'){m.status='answered';m.read=true;m.outcome='Planning application submitted directly.';}toast('£500 planning application submitted. No further approval required.');return;}oldBuild31(d);
 };
-const loaded=loadGame();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};for(const c of st.commitments)if(c.type==='family'&&!c.kept)c.kept=true;if(!st.mail.length)generateMail();}
+
+/* V3.2: follow consequences through the club, not through repeated approvals. */
+Object.assign(st,{stories:{},form:[],lastOutcome:[],weekEffects:[],academyRegulars:{},commercialOffer:null,academyBonus:0});
+function storyOnce(id,fn){if(st.stories[id])return false;st.stories[id]=clock();fn();return true;}
+function effect(title,detail){st.weekEffects.push({title,detail});remember(title+': '+detail);}
+function followNews(who,title,detail){post('report',who,title,detail);effect(title,detail);}
+function recordDecision(m,choice,outcome){m.status='answered';m.read=true;m.answer=choice;m.outcome=outcome;remember(m.title+': '+outcome);st.because.push([m.title,outcome]);}
+const v32Resolve=resolveMail;resolveMail=function(m,choice,expired=false){
+ if(m.status!=='open')return;
+ if(!['academy-path','sponsor-renew','recruit-target','board-confidence'].includes(m.kind)){v32Resolve(m,choice,expired);return;}
+ if(!expired&&!m.opts.some(x=>x[0]===choice))return;
+ if(expired){m.status='expired';m.read=true;m.outcome='The opportunity passed without an instruction.';if(m.kind==='sponsor-renew')st.commercialOffer=null;return;}
+ let outcome='';
+ if(m.kind==='academy-path'){
+  if(choice==='coach'){if(st.cash<750)return toast('The club cannot afford the coaching budget.');st.cash-=500;st.academyBonus=8;scheduleFollow('academy-review',4,{games:st.clarkeGames});outcome='£500 committed to four weeks of extra youth coaching. Lars will report on actual first-team minutes.';}
+  else{outcome='Lars will continue with current resources.';}
+ }
+ if(m.kind==='sponsor-renew'){
+  if(!st.sponsorWeeks||!st.commercialOffer){recordDecision(m,choice,'The original contract has ended; the renewal is no longer available.');return;}
+  if(choice==='extend'){st.sponsorWeeks+=26;st.net+=40;st.sponsor+=40;outcome='Renewed for another 26 weeks at '+money(st.sponsor)+'/wk.';}
+  else if(choice==='community'){st.sponsorWeeks+=26;st.fans=clamp(st.fans+4,0,100);outcome='Renewed at the current rate with community events included.';}
+  else outcome='The current contract will finish as agreed.';
+  st.commercialOffer=null;
+ }
+ if(m.kind==='recruit-target'){
+  const target=m.target;
+  if(choice==='sign'){
+   if(!(st.week<=6||st.week>=24&&st.week<=30)){recordDecision(m,choice,'The transfer window closed; no deal was made.');return;}
+   if(st.cash-target.fee<2000||st.net-target.wage<-800)return toast('The club cannot safely fund this contract.');
+   if(SQUAD.some(p=>p.n===target.n)){recordDecision(m,choice,'This player already signed.');return;}
+   st.cash-=target.fee;st.net-=target.wage;SQUAD.push({n:target.n,ln:target.n.split(' ')[1],pos:'FW',age:target.age,ab:target.ab});st.recruitImpact=0.18;scheduleFollow('signing-review',4,{name:target.n,goals:st.form.reduce((n,x)=>n+x.us,0)});outcome=target.n+' signed for '+money(target.fee)+' and '+money(target.wage)+'/wk. The manager controls selection.';
+  }else outcome='The director will continue working within the existing budget.';
+ }
+ if(m.kind==='board-confidence'){
+  if(choice==='adjust'){st.mandate.fin='Prudent';st.mandate.first='Balance';scheduleFollow('board-recovery',4,{cash:st.cash,board:st.board});outcome='The board agrees to a four-week recovery review under a prudent mandate.';}
+  else{rel('ann',-4);rel('cyril',-4);outcome='You retain the current direction; directors will judge it on results.';}
+ }
+ recordDecision(m,choice,outcome);
+};
+function storyTick(){
+ const last=st.last, recent=st.form.slice(-4), losses=recent.filter(x=>x.res==='L').length, goals=recent.reduce((n,x)=>n+x.us,0);
+ // Trigger once for a real milestone. No calendar-driven duplicate requests.
+ if(st.facility==='open')storyOnce('academy-open',()=>{followNews('lars','The academy is operational','Your investment has opened a pathway for local players. Lars can now register and develop prospects.');});
+ if(st.facility==='open'&&st.clarkeGames>=5)storyOnce('clarke-regular',()=>{const m=post('academy-path','lars','Clarke has earned his place','Peter Clarke has completed five senior appearances. Extra coaching could help the next group of graduates follow him.',[['coach','Fund extra coaching · £500'],['existing','Continue with current resources']],3);});
+ for(const [k,p] of Object.entries(st.projects))if(p.state==='open')storyOnce('facility-'+k,()=>{followNews('meg',PROJECTS[k][0]+' is operational',PROJECTS[k][3]+'. The cost is already reflected in the club’s accounts.');});
+ if(st.sponsorWeeks>0&&st.sponsorWeeks<=5&&!st.commercialOffer&&!hasOpen('sponsor-renew'))storyOnce('renew-'+(st.sponsorContractId||1),()=>{st.commercialOffer=true;post('sponsor-renew','meg','The sponsor wants to renew','The current deal has '+st.sponsorWeeks+' weeks remaining. They are willing to extend if we agree the terms now.',[['extend','Renew at +£40/wk'],['community','Renew at current rate + community events'],['decline','Allow contract to finish']],Math.min(3,st.sponsorWeeks));});
+ if(recent.length===4&&losses>=3&&goals<=3&&st.staff.rec&&st.cash>=4500&&(st.week<=6||st.week>=24&&st.week<=30)&&!hasOpen('recruit-target')&&!dueKind('signing-review'))storyOnce('striker-case-'+st.year,()=>{const m=post('recruit-target',st.staff.rec.id,'A solution to our scoring problem','We scored '+goals+' goals in four matches. Our director has identified a forward who could help, but signing him requires extra funds beyond the normal recruitment reserve.',[['sign','Authorise the exception · £2,200 + £45/wk'],['decline','Keep the existing budget']],2);m.target={n:'Daniel Mercer '+String(st.year).slice(-2),age:23,ab:58,fee:2200,wage:45};});
+ if(recent.length===4&&losses>=3&&st.board<55&&!hasOpen('board-confidence')&&!dueKind('board-recovery'))storyOnce('confidence-'+st.year,()=>{post('board-confidence','ann','A difficult run of results','Three or more defeats in four matches have weakened confidence. The board wants a response to the situation, not a new weekly approval process.',[['adjust','Agree a four-week recovery plan'],['hold','Stand by the current direction']],3);});
+ if(st.plan==='academy'&&st.clarkeGames>=5&&st.manager==='joe'&&st.mandate.first==='Develop youth')storyOnce('joe-recognition',()=>{st.joeMood=clamp(st.joeMood+5,0,100);followNews('joe','Clarke is proving a point','The youngster has become a regular. Joe acknowledges the progress even though he still values experience.');});
+}
+function processStoryFollow(){
+ for(const c of st.commitments.filter(c=>c.due<=clock())){
+  if(c.type==='academy-review'){const n=st.clarkeGames-c.games;followNews('lars','Youth coaching review','Clarke added '+Math.max(0,n)+' senior appearances during the review. '+(n>=2?'The pathway is moving forward.':'The manager has not found enough minutes yet.'));}
+  if(c.type==='signing-review'){const n=st.form.slice(-4).reduce((a,x)=>a+x.us,0);followNews(st.staff.rec?.id||st.manager,'Recruitment investment review',c.name+' has joined the squad. The team scored '+n+' goals over the last four matches; results remain the manager’s responsibility.');}
+  if(c.type==='board-recovery'){const improved=st.board>c.board||st.cash>c.cash;st.board=clamp(st.board+(improved?3:-3),0,100);followNews('ann','Recovery plan reviewed',improved?'The club has improved its cash position or confidence. The board will give the plan time.':'The club has not improved either measure. The board remains concerned.');}
+ }
+ st.commitments=st.commitments.filter(c=>!(c.due<=clock()&&['academy-review','signing-review','board-recovery'].includes(c.type)));
+}
+const v32Staff=staffWeek;staffWeek=function(){st.weekEffects=[];processStoryFollow();const oldSponsor=st.sponsorWeeks;v32Staff();if(!oldSponsor&&st.sponsorWeeks){st.sponsorContractId=(st.sponsorContractId||0)+1;effect('New sponsor',money(st.sponsor)+'/wk for '+st.sponsorWeeks+' weeks.');}storyTick();};
+const v32Settle=settle;settle=function(){const oldGames=st.clarkeGames;v32Settle();if(st.academyBonus>0)st.academyBonus--;st.form.push({year:st.year,week:st.week,res:st.last.res,us:st.last.us,them:st.last.them});st.form=st.form.slice(-8);if(st.clarkeGames>oldGames&&st.clarkeGames===5)effect('Academy milestone','Peter Clarke reached five senior appearances.');st.lastOutcome=st.weekEffects.slice();};
+const v32Sunday=vSunday;vSunday=function(){let h=v32Sunday();const items=st.lastOutcome||[];if(items.length){const block='<h2>CLUB PROGRESS</h2>'+items.map(x=>'<div class="panel"><b>'+x.title+'</b><div class="small dim">'+x.detail+'</div></div>').join('');h=h.replace('<h2>THE TABLE',block+'<h2>THE TABLE');}return h;};
+const v32Week=vWeek;vWeek=function(){let h=v32Week();if(st.weekEffects.length)h=h.replace('<h2>THIS WEEK','<h2>DEVELOPMENTS</h2>'+st.weekEffects.map(x=>'<div class="panel"><b>'+x.title+'</b><div class="small dim">'+x.detail+'</div></div>').join('')+'<h2>THIS WEEK');return h;};
+const loaded=loadGame();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];for(const c of st.commitments)if(c.type==='family'&&!c.kept)c.kept=true;if(!st.mail.length)generateMail();}
 render();
 
  } catch (err) {

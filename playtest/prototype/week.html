@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="theme-color" content="#0e1622"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch V6.2.2 — Actionable scouting</title>
+<title>Northmarch V7 — Matchweek</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=UnifrakturMaguntia&family=VT323&display=swap" rel="stylesheet">
 <style>
 /* ==== css/game.css ==== */
 /* VOICE occasion: a retro football management game on a phone
@@ -278,6 +278,234 @@ details.more58{margin:12px 0}details.more58 summary{cursor:pointer;opacity:.8;pa
 .gazette-icon63{font-size:27px;color:var(--hi);flex:0 0 30px;text-align:center}.gazette63 .mast{align-items:flex-start;gap:8px}.gazette63 .mast b{font-size:23px;line-height:1.1}.gazette63 .mast span{white-space:nowrap;font-size:12px}.gazette63 h1{font-size:25px;line-height:1.1}.score63{display:grid;grid-template-columns:1fr auto 1fr;gap:7px;align-items:center;text-align:center;margin:12px 0}.score63>div{display:flex;flex-direction:column;align-items:center;font:14px var(--f);gap:4px}.score63>strong{font:700 34px var(--f)}.gazette63 p{font-size:16px;line-height:1.4}
 
 /* V6.2.2 compact scout decision surface */.scout64 h1{margin:6px 0 9px}.scout64-profile{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;background:transparent;border:0;text-align:left;padding:4px 0}.scout64-profile b,.scout64-profile small{display:block}.scout64-profile small{font-size:13px;color:var(--dim)}.scout64-profile>span:last-child{font-size:14px;color:var(--hi);white-space:nowrap}.scout64-verdict{border-left:3px solid var(--hi);background:#24352b;padding:8px 10px;margin:8px 0}.scout64-verdict b,.scout64-verdict small{display:block}.scout64-verdict small{color:var(--dim);font-size:13px}.scout64-compare,.scout64-money{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line);padding:5px 0}.scout64-money{grid-template-columns:repeat(3,minmax(0,1fr))}.scout64-compare>div,.scout64-money>div{padding:5px;text-align:center}.scout64-compare small,.scout64-money small{display:block;font-size:13px;color:var(--dim)}.scout64-compare b,.scout64-money b{display:block;font-size:17px;line-height:1.2}.scout64-money>div:last-child b{font-size:15px}.scout64-next{font-size:16px;line-height:1.35;margin:10px 0}.scout64 .response-title62{margin:8px 0 4px}.scout64-primary{background:#cfe39a;color:#142017}.scout64-primary span{color:#142017}.scout64-dismiss{width:100%;min-height:44px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:15px}.scout64-autonomy{display:block;font-size:13px;color:var(--dim);margin:5px 0}.scout64 .more62 summary{font-size:14px}
+
+/* ==========================================================================
+   V7 MATCHWEEK — visual identity
+   VOICE  a Saturday in 1992: floodlit navy night, chalk, gold, club green
+   TYPE   Anton for headlines and scores · Barlow for reading · VT323 for clocks
+          · Libre Caslon + Unifraktur for the Sunday paper
+   RULE   colour means who is speaking: every part of the club has one tone;
+          gold is only ever "this needs you"
+   ========================================================================== */
+:root{--bg:#0e1622;--panel:#162131;--panel2:#1f2d40;--line:#2c3d52;--hi:#f2c14e;--txt:#f1ede2;--dim:#9fb0c2;--good:#7ed492;--bad:#ff8a7a;--warn:#f2c14e;--go:#f5c84c;--head:'Anton',Impact,'Arial Narrow',sans-serif;--serif:'Libre Caslon Text',Georgia,serif;
+ --t-pitch:#4cc36a;--t-scout:#4fc3e8;--t-acad:#c6e05a;--t-money:#f2c14e;--t-ground:#d29a62;--t-fans:#ff7a8a;--t-board:#b393ff;--t-fam:#ff9fd0;--t-town:#8fb3d9;--t-rival:#ff6b4a;--t-club:#9fb0c2}
+html,body{background:#070b11}
+#app{background:var(--bg)}
+.v7 #top{background:linear-gradient(180deg,#123c2a,#0e2a20);border-bottom:1px solid #000;box-shadow:0 2px 0 #1f7a4a}
+.v7 .tb-n{font-family:var(--head);font-weight:400;font-size:19px;letter-spacing:.3px}
+.v7 .tb-d{font-size:16px;color:#bfe3cc}
+.v7 .cash{border-radius:4px;background:#00000059;border:1px solid #ffffff1f}
+.v7 .ib{border-radius:6px;background:#00000040;border:1px solid #ffffff1f}
+.v7 .ib i{background:var(--hi);color:#000}
+.v7 .notes-btn{border-radius:6px}
+.v7 #nav{background:#0a111b;border-top:1px solid #1f2d40}
+.v7 #nav button{font-size:12px;letter-spacing:.3px;text-transform:uppercase;color:#7f91a6}
+.v7 #nav button.on{background:none;color:var(--txt);border-top-color:var(--hi)}
+.v7 #nav button.on .ico{color:var(--hi)}
+.v7 #bar{background:#0a111bf2;backdrop-filter:blur(6px);border-top:1px solid #1f2d40}
+.v7 #bar .t{font-size:14px;color:var(--dim);line-height:1.2}
+.v7 #bar .t b{display:block;color:var(--txt);font-family:var(--head);font-weight:400;font-size:18px;letter-spacing:.4px}
+.v7 #bar .go{background:var(--go);color:#141008;border:0;border-radius:8px;font-family:var(--head);font-weight:400;font-size:19px;letter-spacing:.6px;box-shadow:0 3px 0 #9b7a1c;min-width:132px}
+.v7 #bar .go:active{transform:translateY(2px);box-shadow:0 1px 0 #9b7a1c}
+.v7 #bar.sat7 .go,.v7 #bar .go.match{background:var(--t-pitch);box-shadow:0 3px 0 #23793a;animation:pulse7 1.6s ease-in-out infinite}
+@keyframes pulse7{50%{filter:brightness(1.15)}}
+.v7 h2{font-family:var(--head);font-weight:400;letter-spacing:.8px;color:var(--dim)}
+.v7 .panel{border-radius:10px;border-color:var(--line)}
+.v7 .btn{border-radius:8px}
+
+/* ---- Matchweek home ---- */
+.mode62.v7 #main{padding:0 0 12px}
+.hub7{display:flex;flex-direction:column;gap:14px}
+.hero7{position:relative;padding-bottom:0}
+.scene7{position:relative;aspect-ratio:160/60;overflow:hidden;background:#4f9be4}
+.scene7:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0008 0,#0000 30%,#0000 70%,#0e1622 100%);pointer-events:none}
+.scene7svg{width:100%;height:100%;display:block;image-rendering:pixelated}
+.board7{position:absolute;z-index:1;left:0;right:0;top:55%;text-align:center;font:10px/1 var(--vt);letter-spacing:3px;color:#ffe28a;opacity:.9;pointer-events:none}
+.hero7-top{position:absolute;z-index:2;left:16px;right:16px;top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.when7{font-family:var(--head);font-size:20px;letter-spacing:1px;color:#fff;text-shadow:0 2px 0 #000}
+.pos7{background:#000000a6;border:1px solid #ffffff30;color:#fff;border-radius:20px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.pos7 b{color:var(--hi)}
+.fix7{position:relative;z-index:2;margin:-26px 16px 0;width:calc(100% - 32px);display:grid;gap:4px;justify-items:center;background:#0b121dd9;border:1px solid #ffffff26;border-radius:12px;padding:8px 10px;color:var(--txt);text-align:center}
+.fix7-k{font-size:11px;letter-spacing:1.2px;color:var(--dim);display:flex;gap:6px;align-items:center}
+.fix7-row{display:flex;align-items:center;gap:18px}
+.fix7-v{font-family:var(--head);font-size:22px;color:var(--dim);font-weight:400}
+.fix7-score{font-family:var(--head);font-weight:400;font-size:38px;line-height:1;color:#fff}
+.fix7-sub{font-size:15px}
+.fix7-sub b{font-weight:600}
+.fix7.ft{border-color:var(--hi)}
+.tag7{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;background:#2c3d52;color:#fff;letter-spacing:1px}
+.tag7.derby{background:var(--t-rival);color:#000;animation:pulse7 1.4s infinite}
+.tag7.cup{background:var(--hi);color:#000}
+.days7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 16px;margin-top:-4px}
+.days7 span{display:grid;justify-items:center;gap:1px;padding:6px 0 5px;border-radius:8px;background:var(--panel);border:1px solid transparent;color:var(--dim)}
+.days7 small{font-size:11px;letter-spacing:1px}
+.days7 b{font-family:var(--vt);font-size:20px;line-height:1;font-weight:400}
+.days7 .past{opacity:.5}
+.days7 .now{border-color:var(--hi);color:var(--txt);background:var(--panel2);box-shadow:0 0 0 1px var(--hi) inset}
+.days7 .sat b{font-family:inherit;font-size:16px}
+.dayflash7{margin:0 16px;padding:8px 12px;border-radius:8px;background:linear-gradient(90deg,#f2c14e33,#0000);border-left:3px solid var(--hi);font-size:14px;animation:drop7 .5s ease-out}
+@keyframes drop7{from{opacity:0;transform:translateY(-8px)}}
+.k7{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--head);font-size:15px;letter-spacing:1.2px;color:var(--dim);margin:0 0 8px}
+.k7 span{font-family:var(--f);font-size:13px;letter-spacing:0;color:#7f91a6}
+.k7.gold{color:var(--hi)}
+.sec7{padding:0 16px}
+.stakes7{margin:0 16px;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.stakes7-line{margin:0;font-family:var(--head);font-size:23px;line-height:1.12;letter-spacing:.3px}
+.stakes7-sub{margin:4px 0 0;color:var(--dim);font-size:15px}
+.stakes7-form{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px}
+.stakes7-form span{display:flex;align-items:center;gap:6px}
+.stakes7-form svg{vertical-align:middle}
+.pips7{display:inline-flex;gap:2px}
+.pips7 i{font-style:normal;width:17px;height:17px;display:grid;place-items:center;font-size:11px;font-weight:700;border-radius:3px;background:#2c3d52;color:#fff}
+.pips7 i.w{background:#3daa5c}.pips7 i.d{background:#7f8b99}.pips7 i.l{background:#d65a4a}
+.voice7{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--tone,var(--t-club));border-radius:12px;padding:10px 12px;margin-bottom:8px;color:var(--txt)}
+.voice7-face{flex:none;border-radius:8px;overflow:hidden;line-height:0;box-shadow:0 0 0 2px var(--tone,var(--t-club))}
+.voice7-body{display:grid;gap:2px;flex:1}
+.voice7-who{font-size:13px;color:var(--dim);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.voice7-who em{font-style:normal;font-weight:700;color:var(--tone,var(--t-club));text-transform:uppercase;font-size:11px;letter-spacing:1px}
+.voice7 strong{font-size:17px;line-height:1.2;font-weight:600}
+.voice7-hook{font-size:14px;color:#c4cfdb;line-height:1.3}
+.voice7-due{font-size:13px;color:var(--hi);font-weight:600}
+.voice7.unread strong:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tone,var(--t-club));margin-right:6px;vertical-align:2px}
+.voice7:not(.unread):not(.needs){opacity:.78}
+.voice7.needs{border-color:#f2c14e80;border-left-color:var(--hi);background:linear-gradient(90deg,#f2c14e1f,var(--panel) 60%)}
+.voice7.fresh7{animation:in7 .55s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes in7{from{opacity:0;transform:translateX(30px)}}
+.new7{font-style:normal;font-size:10px;font-weight:700;background:var(--hi);color:#000;border-radius:3px;padding:0 4px}
+.t-pitch{--tone:var(--t-pitch)}.t-scout{--tone:var(--t-scout)}.t-acad{--tone:var(--t-acad)}.t-money{--tone:var(--t-money)}.t-ground{--tone:var(--t-ground)}.t-fans{--tone:var(--t-fans)}.t-board{--tone:var(--t-board)}.t-fam{--tone:var(--t-fam)}.t-town{--tone:var(--t-town)}.t-rival{--tone:var(--t-rival)}.t-club{--tone:var(--t-club)}
+.quiet7{display:grid;gap:2px;padding:14px;border:1px dashed var(--line);border-radius:12px;color:var(--dim);font-size:14px}
+.quiet7 b{color:var(--txt);font-size:16px}
+.diary7{display:grid;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 10px}
+.diary7-row{display:flex;gap:10px;align-items:flex-start;text-align:left;background:none;border:0;border-bottom:1px solid #ffffff10;padding:8px 0;color:var(--txt);font-size:14px;line-height:1.3;width:100%}
+.diary7-row:last-child{border-bottom:0}
+.diary7-row svg{flex:none;border-radius:4px}
+.diary7-row em{display:block;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--tone)}
+.fold7 summary{cursor:pointer;color:var(--dim);font-size:14px;padding:8px 0;list-style:none}
+.fold7 summary:before{content:"+ "}
+.fold7[open] summary:before{content:"– "}
+.amb7{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.amb7 summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.amb7 summary .k7{grid-column:1/3;margin:0}
+.amb7 summary>b{font-size:18px}
+.amb7-n{font-family:var(--head);font-size:22px;color:var(--hi)}
+.amb7-bar{grid-column:1/3;height:6px;background:#0b121d;border-radius:3px;overflow:hidden}
+.amb7-bar i{display:block;height:100%;background:var(--hi)}
+.amb7-next{grid-column:1/3;font-size:14px;color:var(--dim)}
+.amb7-full{margin-top:10px}
+.season7{margin:0 16px;font-size:13px;color:var(--dim)}
+.season7-l{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+.season7-l b{color:var(--hi);font-weight:600}
+.season7-bar{position:relative;height:8px;background:var(--panel);border-radius:4px}
+.season7-bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#1f7a4a,#4cc36a);border-radius:4px}
+.season7-bar em{position:absolute;top:-3px;width:4px;height:14px;margin-left:-2px;background:var(--hi);border-radius:2px}
+.links7{display:flex;gap:8px;padding:0 16px}
+.links7 button{flex:1;background:none;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--dim);font-size:14px}
+.doormat7{margin:0 16px;display:grid;gap:4px;text-align:left;background:#efe6cf;color:#1d1a14;border:0;border-radius:4px;padding:12px 14px;box-shadow:0 4px 0 #b3a782,0 0 0 1px #000;transform:rotate(-.6deg)}
+.doormat7-mast{font-family:'UnifrakturMaguntia',var(--serif);font-size:20px;border-bottom:2px solid #1d1a14;padding-bottom:3px}
+.doormat7-head{font-family:var(--head);font-size:28px;line-height:1.02;text-transform:uppercase}
+.doormat7-sub{font-size:13px;color:#5a5240}
+.doormat7.read{opacity:.85;transform:none}
+
+/* ---- the reader ---- */
+.reader7{padding:0 0 10px}
+.rhead7{position:relative;padding:12px 16px 14px;background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 22%,#0e1622),var(--bg));border-bottom:1px solid var(--line)}
+.rback7{background:none;border:0;color:var(--hi);font-size:15px;padding:6px 0;min-height:40px}
+.rback7.solo{margin:6px 16px 0}
+.rcount7{position:absolute;right:16px;top:22px;font-size:13px;color:var(--dim)}
+.rwho7{display:flex;gap:12px;align-items:center;margin-top:4px}
+.rface7{border:0;padding:0;background:none;line-height:0;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px var(--tone)}
+.rwho7>div{display:grid;gap:1px;flex:1}
+.rwho7 em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--tone)}
+.rwho7 em .gold{color:var(--hi)}
+.rwho7>div>b{font-size:19px}
+.rwho7 small{color:var(--dim);font-size:13px}
+.rel7{display:block;height:5px;width:120px;background:#0b121d;border-radius:3px;overflow:hidden;margin-top:4px}
+.rel7 i{display:block;height:100%;background:var(--tone)}
+.rhead7 h1{font-family:var(--head);font-weight:400;font-size:28px;line-height:1.08;margin:12px 0 0;letter-spacing:.3px}
+.article62.r7{padding:12px 16px 0}
+.speech7{position:relative;background:var(--panel2);border-radius:14px;padding:12px 14px;font-size:17px;line-height:1.45;margin:4px 0 12px}
+.speech7:before{content:"";position:absolute;left:22px;top:-8px;border:8px solid transparent;border-top:0;border-bottom-color:var(--panel2)}
+.v7 .answer62{border-radius:10px;font-size:16px}
+.v7 .facts62>div{border-radius:8px}
+.v7 .mail62{border-radius:10px}
+
+/* ---- matchday programme ---- */
+.v7 .mscreen{background:radial-gradient(120% 60% at 50% 0,#1d3a5a,#0b121d 70%)}
+.prog7{background:#f3ead2;color:#1a1710;border-radius:6px;padding:12px;margin:8px 0 12px;box-shadow:0 6px 0 #00000080;transform:rotate(-.4deg)}
+.prog7-mast{display:flex;justify-content:space-between;font-size:11px;letter-spacing:1.5px;font-weight:700;border-bottom:2px solid #1a1710;padding-bottom:4px}
+.prog7-tag{font-family:var(--head);font-size:30px;text-align:center;letter-spacing:1px;margin:8px 0 4px;color:#1f7a4a}
+.prog7-vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+.prog7-side{display:grid;justify-items:center;gap:3px;text-align:center}
+.prog7-side b{font-family:var(--head);font-weight:400;font-size:17px;line-height:1.05}
+.prog7-side small{font-size:12px;color:#5a5240;min-height:14px}
+.prog7-v{font-family:var(--head);font-size:30px;color:#a33}
+.prog7-foot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #1a171040;margin-top:8px;padding-top:6px;font-size:13px}
+.pre7 .prestake48{background:#0b121d;border:1px solid var(--hi);border-radius:10px}
+.pre7 .prestake48 b{font-family:var(--head);font-weight:400;font-size:21px;letter-spacing:.3px}
+.live7 .board{border-radius:12px;background:#05080c;border:2px solid #222;box-shadow:inset 0 0 0 2px #000,0 0 18px #4fc3e833}
+.live7 .board .sc{font-family:var(--vt);font-size:64px;color:#ffd84a;text-shadow:0 0 10px #ffb80080}
+.live7 .board .clk{font-family:var(--vt);font-size:24px;color:#7fe0ff}
+.live7 .feed .ev{border-radius:6px}
+.live7 .feed .ev.goal{font-size:17px;font-weight:700;background:#1f7a4a40;border-left:4px solid var(--t-pitch)}
+.live7 .feed .ev.goal.them{background:#d65a4a30;border-left-color:var(--t-rival)}
+.live7 .big-res{font-family:var(--head);font-weight:400;letter-spacing:2px;font-size:44px}
+.goal7{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:80;display:grid;justify-items:center;gap:2px;padding:18px 28px;border-radius:14px;pointer-events:none;animation:goal7 1.7s ease-out forwards;text-align:center;min-width:240px}
+.goal7.us{background:#1f7a4a;color:#fff;box-shadow:0 0 0 4px #fff,0 0 60px #4cc36a}
+.goal7.them{background:#2a1416;color:#ffb3a8;box-shadow:0 0 0 2px #d65a4a}
+.goal7 b{font-family:var(--head);font-weight:400;font-size:58px;line-height:1;letter-spacing:2px}
+.goal7.them b{font-size:34px}
+.goal7 span{font-size:18px;font-weight:600}
+.goal7 small{font-family:var(--vt);font-size:22px}
+@keyframes goal7{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(.96)}}
+
+/* ---- the Sunday paper ---- */
+.paper7{padding:8px 12px 16px}
+.p7-nav{display:flex;justify-content:space-between;align-items:center;padding:0 4px 8px;color:var(--dim);font-size:13px}
+.p7-nav button{background:none;border:0;color:var(--hi);font-size:15px;min-height:40px;padding:0}
+.p7-sheet{background:#f1e8d2;color:#1b1813;padding:14px 14px 16px;border-radius:2px;box-shadow:0 0 0 1px #000,0 8px 24px #000a;font-family:var(--serif);background-image:repeating-linear-gradient(0deg,#0000 0 23px,#00000006 23px 24px)}
+.p7-mast{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:6px;border-bottom:3px double #1b1813;padding-bottom:4px}
+.p7-mast b{font-family:'UnifrakturMaguntia',var(--serif);font-weight:400;font-size:clamp(22px,7.4vw,30px);text-align:center;line-height:1;white-space:nowrap}
+.p7-ear{font-family:var(--f);font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:#4a4334}
+.p7-ear:last-child{text-align:right}
+.p7-rule{font-family:var(--f);font-size:11px;letter-spacing:1.5px;text-align:center;border-bottom:1px solid #1b1813;padding:3px 0}
+.p7-head{font-family:var(--head);font-weight:400;font-size:clamp(34px,11vw,46px);line-height:.98;margin:12px 0 8px;text-transform:uppercase;letter-spacing:.3px}
+.p7-stand{font-size:16px;line-height:1.45;margin:0 0 10px;font-style:italic}
+.p7-score{display:flex;justify-content:center;align-items:center;gap:20px;border-top:1px solid #1b1813;border-bottom:1px solid #1b1813;padding:8px 0}
+.p7-score>div{display:grid;justify-items:center}
+.p7-score b{font-family:var(--head);font-weight:400;font-size:46px;line-height:1}
+.p7-score small{font-family:var(--f);font-size:10px;letter-spacing:1.5px}
+.p7-goals{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-family:var(--f);font-size:14px;padding:6px 0;color:#6a6252}
+.p7-goals .us{color:#1b1813;font-weight:600}
+.p7-small{font-size:13px;color:#4a4334;margin:6px 0}
+.p7-box{border:2px solid #1b1813;padding:8px 10px;margin:12px 0;background:#e9dfc4}
+.p7-box p{margin:4px 0;font-size:14px;line-height:1.4}
+.p7-kicker{font-family:var(--head);font-size:16px;letter-spacing:1.5px;border-bottom:2px solid #1b1813;margin:14px 0 6px;padding-bottom:1px}
+.p7-box .p7-kicker{margin-top:0}
+.p7-table table{color:#1b1813;font-family:var(--f);font-size:14px;width:100%}
+.p7-table tr.me{background:#1f7a4a26;font-weight:700}
+.p7-table th{color:#6a6252}
+.p7-table td,.p7-table th{border-color:#1b181320}
+.p7-results{display:grid;grid-template-columns:1fr auto 1fr;gap:3px 8px;font-family:var(--f);font-size:14px}
+.p7-results span:nth-child(3n){text-align:right}
+.p7-results b{font-family:var(--head);font-weight:400}
+.p7-brief{font-size:14px;margin:6px 0;line-height:1.4}
+.p7-note{display:grid;gap:1px;width:100%;text-align:left;background:none;border:0;border-bottom:1px dotted #1b181360;padding:6px 0;color:#1b1813;font-family:var(--serif)}
+.p7-note b{font-size:15px}
+.p7-note span{font-size:13px;color:#4a4334}
+.p7-ledger{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-family:var(--f);font-size:15px}
+.p7-ledger b.neg{color:#a33}
+.p7-next{margin-top:14px;padding:8px;background:#1b1813;color:#f1e8d2;font-family:var(--f);font-size:13px;letter-spacing:.5px;text-align:center}
+.paper7 .link62{margin-top:10px}
+@media (max-width:340px){.when7{font-size:17px}.stakes7-line{font-size:20px}.fix7-score{font-size:32px}}
+@media (prefers-reduced-motion:reduce){.voice7.fresh7,.dayflash7,.goal7,.tag7.derby,.v7 #bar.sat7 .go{animation:none!important}}
+.v7 .tb-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:360px){.v7 .tb-n{font-size:16px}.v7 .tb-d{font-size:14px}}
+.clubhero7{margin:-12px -16px 0}
+.built7{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px;font-size:13px;color:var(--dim)}
+.built7 span{padding:3px 8px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.built7 .on{color:var(--good);border-color:#7ed49255}
+.built7 .wip{color:var(--hi);border-color:#f2c14e55}
+.v7 .mail62{background:var(--panel);border-color:var(--line)}.v7 .mail62.unread{background:var(--panel2)}
 
 </style>
 </head>
@@ -2978,6 +3206,322 @@ const reply62=ACT.mailreply;ACT.mailreply=d=>{const r=reply62(d);if(!items62().s
 vWeek=inbox63;officeHTML=inbox63;
 const sunday63=ACT.sunday;ACT.sunday=d=>{const before=st.phase,r=sunday63(d);if(before!=='sun'&&st.phase==='sun'){st.mobile62={view:'list',filter:'week',offset:0};st.mailSelected=null;st.tab='week';window.scrollTo(0,0);}return r;};
 const top63=renderTop;renderTop=function(){top63();$('#app').classList.toggle('mode62',(st.tab==='week'&&!st.agm56)||st.tab==='office');};
+
+/* ==== js/90-v7-matchweek.js ==== */
+/* ==========================================================================
+   V7 — MATCHWEEK. A creative overhaul of the presentation, not new mechanics.
+
+   One idea: the week is a story told at a real place by real people.
+   - Home is the Matchweek: Mill Lane drawn from the club's actual state, the
+     countdown to Saturday with real stakes, the people of the club speaking,
+     and a diary of what the staff actually did.
+   - Saturday is an occasion (programme-style build-up, goal flashes).
+   - Sunday is a newspaper worth reading (headline written from the result).
+
+   This module is loaded AFTER 98-wiring and owns the effective home, reader,
+   match presentation and Sunday paper. Every number shown comes from existing
+   state (st, TAB, FIX, PEOPLE, league57, dept50, clubLedger, integrity53).
+   No simulation rule, executor or random draw is added or changed here.
+   ========================================================================== */
+
+const DAYS7=['MON','TUE','WED','THU','FRI','SAT','SUN'];
+const DAYN7=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const e7=v=>esc57a(v);
+function day7(){return st.phase==='sun'?6:Math.min(5,calendar59().day);}
+function surname7(n){return String(n||'').trim().split(/\s+/).slice(-1)[0]||'';}
+function clubShort7(o){if(!o)return '';if(o.id==='CUP')return String(o.name).split(':').pop().trim();const w=String(o.name).split(' ');return w[0]==='Harrow'||w[0]==='Little'?w.slice(-1)[0]:w[0];}
+
+/* --- who is speaking: one colour per part of the club ------------------- */
+const TONE7={first:['Football','pitch'],med:['Medical','pitch'],rec:['Scouting','scout'],acad:['Academy','acad'],com:['Commercial','money'],fin:['Finance','money'],ops:['Grounds','ground'],comm:['Community','fans'],board:['Boardroom','board']};
+function tone7(m){
+ if(m.department&&TONE7[m.department])return TONE7[m.department];
+ const w=m.who,k=m.kind;
+ if(k==='family'||w==='laura'||w==='frank')return ['Family','fam'];
+ if(k==='board'||w==='cyril'||w==='ann')return ['Boardroom','board'];
+ if(k==='fans'||w==='nicola')return ['Supporters','fans'];
+ if(k==='council'||w==='george')return ['Town hall','town'];
+ if(k==='rival'||w==='vic'||w==='howard')return ['Rival club','rival'];
+ if(w==='joe'||w==='rita'||w==='bob')return ['Football','pitch'];
+ if(w==='meg')return ['Finance','money'];
+ return ['Club','club'];
+}
+function hook7(m,n=96){const t=String(m.body||'').replace(/\s+/g,' ').trim();if(!t)return '';const s=t.match(/^.{20,}?[.!?](\s|$)/);let h=s?s[0].trim():t;if(h.length>n)h=h.slice(0,n-1).replace(/\s+\S*$/,'')+'…';return h;}
+
+/* --- MILL LANE: the ground, drawn from what the club has actually built --- */
+function scene7(day){
+ const R=[];const q=(x,y,w,h,c,o)=>R.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"${o?` opacity="${o}"`:''}/>`);
+ const sky={0:['#f6d9a8','#cfe2ee','#a9cbe6','#8dbbe0'],1:['#d3e6f2','#b5d4ec','#98c2e6','#7fb1de'],2:['#c9cfd6','#b4bcc6','#a0aab6','#8e99a7'],3:['#d9e9f3','#b9d7ee','#9cc6e8','#82b5e1'],4:['#ffd08a','#f6a96c','#d97e5f','#8c5a72'],5:['#bfe0fb','#97cbf5','#6fb3ee','#4f9be4'],6:['#d8d2c4','#c3bdb0','#aea89c','#9a9489']}[day];
+ for(let i=0;i<4;i++)q(0,i*6,160,6,sky[3-i]);q(0,24,160,4,sky[0]);
+ const sd=hsh('sky'+st.year+st.week+day);
+ if(day===4)q(118,14,8,8,'#ffe9a8');else if(day!==2&&day!==6)q(132,4,6,6,'#fff6c8');
+ for(let i=0;i<3;i++){const x=(sd>>>(i*7))%140,y=3+((sd>>>(i*5))%10);q(x,y,14,3,'#ffffff',day===2||day===6?.75:.55);q(x+3,y-2,8,2,'#ffffff',day===2||day===6?.75:.55);}
+ // Little Harrow on the horizon: rooftops and the church spire
+ const town='#6d7f8f';[[0,24,10,4],[10,22,8,6],[18,25,12,3],[30,21,6,7],[36,24,14,4],[50,23,9,5],[59,25,10,3],[69,22,7,6],[76,24,12,4],[88,21,10,7],[98,24,16,4],[114,22,8,6],[122,25,14,3],[136,23,10,5],[146,24,14,4]].forEach(([x,y,w,h])=>q(x,y,w,h,day===4?'#5e4a63':town));
+ q(92,15,2,7,day===4?'#5e4a63':town);q(91,18,4,4,day===4?'#5e4a63':town);
+ // academy: shed, building site or the centre
+ if(st.facility==='open'){q(2,25,18,9,'#c9b48a');q(2,23,18,2,'#7a4a2a');for(let x=4;x<18;x+=5)q(x,27,3,3,day>=4?'#ffe28a':'#9cc4e4');}
+ else if(st.facility==='building'){q(3,28,16,6,'#b3a27c');for(let x=3;x<20;x+=4)q(x,24,1,10,'#c79a3a');q(3,26,16,1,'#c79a3a');}
+ else {q(4,29,10,5,'#8a6a4a');q(3,28,12,1,'#5a3a2a');}
+ // building work anywhere at the club raises a crane
+ const building=Object.values(st.development||{}).some(v=>v.state==='building')||st.facility==='building';
+ if(building){q(30,6,2,28,'#e0a83a');q(18,6,34,2,'#e0a83a');q(48,8,1,8,'#555');q(46,16,4,2,'#777');}
+ // floodlights
+ if(isOpen('lights'))[[24,'L'],[134,'R']].forEach(([x])=>{q(x,8,1,26,'#9aa3a8');q(x-2,6,5,3,'#d9dde0');if(day>=4)q(x-4,9,9,6,'#fff6c8',.35);});
+ // the main stand, taller when extended, coloured in the club's own green
+ const ext=isOpen('stand'),top=ext?14:19;
+ q(36,top-2,84,2,'#2a2f33');q(36,top,84,34-top,'#3b4a52');q(38,top+2,80,34-top-3,ME.col[0]);
+ for(let x=40;x<116;x+=4)for(let y=top+3;y<33;y+=3)q(x,y,2,1,'#174e33');
+ q(76,top-6,1,4,'#ddd');q(77,top-6,5,3,ME.col[0]);q(78,top-6,1,3,'#fff');
+ // supporters in the stand: Saturday is full, the week is quiet
+ const fill=day===5?Math.max(.25,Math.min(1,(st.fans||40)/100)):day===6?0:.04;
+ const crowdCols=['#f1c27d','#e0ac69','#c68642','#ffdbac','#fff','#1f7a4a'];
+ for(let x=40;x<116;x+=2)for(let y=top+3;y<33;y+=3){const r=(hsh(x+'-'+y+st.week)%1000)/1000;if(r<fill)q(x,y-1,1,1,crowdCols[(x+y)%6]);}
+ // terrace on the far side when it is open
+ if(st.projects?.terrace?.state==='open'){for(let i=0;i<4;i++)q(122+i*2,30-i*2,20-i*2,2,'#7b8790');if(day===5)for(let x=124;x<140;x+=2)q(x,27,1,1,'#f1c27d');}
+ // clubhouse
+ q(142,26,16,8,'#a07a52');q(141,24,18,2,'#5a3a2a');q(145,29,3,5,'#3a2a1a');q(151,28,4,3,isOpen('clubhouse')&&day>=4?'#ffe28a':'#9cc4e4');
+ if(isOpen('shop'))q(152,22,6,2,'#d64545');
+ // pitch with mowing stripes and markings
+ for(let i=0;i<13;i++)q(i*13,34,13,26,i%2?'#3e9b4f':'#46a957');
+ q(0,35,160,1,'#e9f5e9');q(80,35,1,25,'#e9f5e9');q(72,44,17,1,'#e9f5e9',.6);
+ // ad board along the touchline: a signed sponsor appears by name
+ const partner=(support43().partners||[]).find(p=>p.stage==='active');
+ q(0,33,160,2,'#18212a');
+ // Saturday: two teams on the pitch
+ if(day===5){const opp=(nextFix()&&oppOf(nextFix()))||{col:['#b03030','#fff']};for(let i=0;i<11;i++){const s=hsh('p'+i+st.week);q(10+(s%62),38+((s>>>8)%20),1,2,ME.col[0]);q(88+((s>>>4)%62),38+((s>>>12)%20),1,2,opp.col[0]);}q(80,47,1,1,'#fff');}
+ if(day===6){q(30,50,2,1,'#fff');q(110,44,2,1,'#e8d9b0');}
+ return `<svg class="scene7svg" viewBox="0 0 160 60" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">${R.join('')}</svg>${partner?`<span class="board7">${e7(partner.name.toUpperCase())}</span>`:''}`;
+}
+
+/* --- season shape: the next big moments, from the real fixture list ----- */
+function moments7(){
+ const out=[];for(const f of FIX){if(f[3])continue;if(f[1]===RIVAL)out.push([f[0],'Derby',1]);else if(f[1]==='CUP')out.push([f[0],'Cup tie',1]);}
+ out.push([31,'Final day',1]);return out.filter(x=>x[0]>=st.week).sort((a,b)=>a[0]-b[0]);
+}
+function seasonStrip7(){
+ const ms=moments7(),next=ms.find(x=>x[0]>st.week)||ms[0];const pct=w=>Math.min(100,Math.max(0,(w-1)/30*100));
+ return `<div class="season7"><div class="season7-l"><span>${st.year}/${String(st.year+1).slice(-2)} · Week ${st.week} of 31</span>${next?`<span>Next: <b>${e7(next[1])}</b>${next[0]===st.week?' this week':' in '+(next[0]-st.week)+' wk'}</span>`:''}</div><div class="season7-bar"><i style="width:${pct(st.week)}%"></i>${ms.map(x=>`<em style="left:${pct(x[0])}%" title="${e7(x[1])}"></em>`).join('')}</div></div>`;
+}
+
+/* --- form guide: real recorded results ---------------------------------- */
+function formPips7(arr){return `<span class="pips7">${(arr.length?arr:['–']).slice(-5).map(r=>`<i class="${r==='W'?'w':r==='L'?'l':r==='D'?'d':''}">${r}</i>`).join('')}</span>`;}
+function oppForm7(o){if(!o||o.id==='CUP')return [];const c=club57(o.id);return c?.form||[];}
+
+/* --- fixture tile in the hero ------------------------------------------- */
+function fixture7(day){
+ if(st.phase==='sun'&&st.last){const L=st.last,H=L.home?ME:L.o,A=L.home?L.o:ME,hs=L.home?L.us:L.them,as=L.home?L.them:L.us;
+  return `<button class="fix7 ft" data-a="gazette63"><span class="fix7-k">FULL TIME · ${L.home?'MILL LANE':'AWAY'}</span><span class="fix7-row">${badge(H,30)}<b class="fix7-score">${hs}–${as}</b>${badge(A,30)}</span><span class="fix7-sub ${L.res==='W'?'good':L.res==='L'?'bad':''}">${L.res==='W'?'A win':L.res==='L'?'A defeat':'A draw'} · read the Gazette ›</span></button>`;}
+ const f=nextFix();if(!f)return '';
+ const o=oppOf(f),home=f[2]==='H',left=f[0]>st.week?'Week '+f[0]:Math.max(0,5-day),tag=f[1]===RIVAL?'DERBY':f[1]==='CUP'?'CUP':'LEAGUE';
+ const when=f[0]>st.week?'Week '+f[0]:left===0?'TODAY':left===1?'TOMORROW':'IN '+left+' DAYS';
+ return `<button class="fix7" data-a="club57" data-x="${e7(o.id)}"><span class="fix7-k"><em class="tag7 ${tag.toLowerCase()}">${tag}</em> SATURDAY · ${home?'MILL LANE':'AWAY'}</span><span class="fix7-row">${badge(home?ME:o,30)}<b class="fix7-v">V</b>${badge(home?o:ME,30)}</span><span class="fix7-sub"><b>${e7(o.name)}</b> · ${when}</span></button>`;
+}
+
+/* --- what is at stake: one sentence and two form guides ----------------- */
+function stakes7(){
+ if(st.phase==='sun')return '';
+ const f=nextFix();if(!f)return '';const o=oppOf(f),line=stakeLine48()||'Saturday at Mill Lane';
+ let opp='';const played=(t=>t?t.w+t.d+t.l:0)(TAB.find(t=>t.id==='LHA'));if(o.id!=='CUP'&&played){const S=sortTab(TAB),me=S.findIndex(t=>t.id==='LHA')+1,th=S.findIndex(t=>t.id===o.id)+1,gap=th&&me?pts(S[th-1])-pts(S[me-1]):0;if(th)opp=`${e7(clubShort7(o))} are ${ord(th)}${gap?', '+Math.abs(gap)+' pt'+(Math.abs(gap)===1?'':'s')+' '+(gap>0?'above':'below')+' us':', level on points'}`;}
+ return `<section class="stakes7"><div class="k7">WHAT'S AT STAKE</div><p class="stakes7-line">${e7(line)}</p>${opp?`<p class="stakes7-sub">${opp}</p>`:''}<div class="stakes7-form"><span>${badge(ME,16)} Town ${formPips7(st.form.map(x=>x.res))}</span>${o.id!=='CUP'?`<span>${badge(o,16)} ${e7(clubShort7(o))} ${formPips7(oppForm7(o))}</span>`:''}</div></section>`;
+}
+
+/* --- the people of the club, speaking ----------------------------------- */
+function voice7(m,fresh){
+ const p=PEOPLE[m.who]||PEOPLE.meg,[label,tone]=tone7(m),open=m.status==='open';
+ const due=open?Math.max(0,m.due-clock()):null;
+ return `<button class="voice7 t-${tone}${open?' needs':''}${!m.read?' unread':''}${fresh?' fresh7':''}" data-a="pick62" data-x="${m.id}"><span class="voice7-face">${face(p,44)}</span><span class="voice7-body"><span class="voice7-who"><em>${e7(label)}</em> ${e7(p.n)}${fresh?'<i class="new7">NEW</i>':''}</span><strong>${e7(m.title)}</strong>${open?`<span class="voice7-due">${due===0?'Needs an answer now':'Reply within '+due+' wk'}</span>`:`<span class="voice7-hook">${e7(hook7(m))}</span>`}</span></button>`;
+}
+
+/* --- the diary: what the departments really did this week --------------- */
+function diary7(){
+ const h=dept50().history,rows=[];
+ for(const k of ['first','rec','acad','med','com','ops','comm','fin']){for(const e of (h[k]||[])){if(e.year===st.year&&e.week===st.week)rows.push({k,e});}}
+ if(!rows.length)return '';
+ const row=({k,e})=>{const p=PEOPLE[roomHead(k)];const [lab,tone]=TONE7[k]||['Club','club'];return `<button class="diary7-row t-${tone}" data-a="goto56" data-x="${k}" data-y="work">${p?face(p,26):''}<span><em>${e7(lab)}${p?' · '+e7(p.n):''}</em>${e7(e.detail)}</span></button>`;};
+ return `<section class="sec7"><div class="k7">THE CLUB AT WORK <span>${rows.length} ${rows.length===1?'entry':'entries'} this week</span></div><div class="diary7">${rows.slice(0,3).map(row).join('')}${rows.length>3?`<details class="fold7"><summary>${rows.length-3} more from the staff</summary>${rows.slice(3).map(row).join('')}</details>`:''}</div></section>`;
+}
+
+/* --- the ambition, small and always present ----------------------------- */
+function ambition7(){
+ const P=PLANS[st.plan];if(!P)return '';
+ let prog='';if(st.plan==='academy'){const s=ambitionSteps(),n=s.filter(x=>x[0]).length,next=s.find(x=>!x[0]);prog=`<span class="amb7-n">${n}/${s.length}</span><span class="amb7-bar"><i style="width:${n/s.length*100}%"></i></span>${next?`<span class="amb7-next">Next: ${e7(next[1])}</span>`:''}`;}
+ else prog=`<span class="amb7-next">${e7(P[1])}</span>`;
+ return `<section class="sec7"><details class="amb7"><summary><span class="k7">YOUR AMBITION</span><b>${e7(P[0])}</b>${prog}</summary><div class="amb7-full">${ambitionCard()}</div></details></section>`;
+}
+
+/* --- Sunday: the paper waits on the doormat ------------------------------ */
+function doormat7(){
+ const g=gazette63();if(!g)return '';
+ return `<button class="doormat7${g.read?' read':''}" data-a="gazette63"><span class="doormat7-mast">The Northmarch Gazette</span><span class="doormat7-head">${e7(headline7())}</span><span class="doormat7-sub">${g.read?'Read again ›':'Sunday edition · tap to read ›'}</span></button>`;
+}
+
+/* --- the Matchweek home -------------------------------------------------- */
+function hub7(){
+ const day=day7(),fresh=st.fresh7||[];st.fresh7=[];
+ const week=items62('week'),open=st.mail.filter(m=>m.status==='open'&&delivered61(m)).sort((a,b)=>a.due-b.due||a.id-b.id);
+ const voices=week.filter(m=>m.status!=='open');
+ const S=sortTab(TAB),pos=S.findIndex(t=>t.id==='LHA')+1;
+ const counts=DAYS7.map((_,i)=>st.mail.filter(m=>m.year===st.year&&m.week===st.week&&['open','news','answered'].includes(m.status)&&mailDay59(m)===i).length);
+ let h=`<div class="hub7"><section class="hero7 d${day}"><div class="scene7">${scene7(day)}</div><div class="hero7-top"><span class="when7">${DAYN7[day].toUpperCase()} · WEEK ${st.week}</span><button class="pos7" data-a="table59">${(t=>t&&t.w+t.d+t.l)(TAB.find(t=>t.id==='LHA'))?`<b>${ord(pos)}</b> `:'<b>New season</b> · '}${e7(division())}</button></div>${fixture7(day)}</section>`;
+ h+=`<div class="days7">${DAYS7.map((d,i)=>`<span class="${i<day?'past':i===day?'now':''} ${i===5?'sat':i===6?'sun':''}"><small>${d}</small><b>${i===5?'⚽':i===6?'▤':i<day?'✓':counts[i]&&i<=day?counts[i]:'·'}</b></span>`).join('')}</div>`;
+ if(fresh.length)h+=`<div class="dayflash7"><b>${DAYN7[day]} at Mill Lane</b> · ${fresh.length} new ${fresh.length===1?'arrival':'arrivals'}</div>`;
+ h+=doormat7();
+ h+=stakes7();
+ if(open.length)h+=`<section class="sec7"><div class="k7 gold">NEEDS YOU <span>${open.length}</span></div>${open.map(m=>voice7(m,fresh.includes(m.id))).join('')}</section>`;
+ h+=`<section class="sec7"><div class="k7">${st.phase==='sun'?'THIS WEEK AT THE CLUB':'AT THE CLUB THIS WEEK'} <span>${voices.length||''}</span></div>`;
+ if(voices.length)h+=voices.slice().sort((a,b)=>Number(fresh.includes(b.id))-Number(fresh.includes(a.id))||Number(!b.read)-Number(!a.read)||b.id-a.id).map(m=>voice7(m,fresh.includes(m.id))).join('');
+ else h+=`<div class="quiet7"><b>${day===0?'A quiet Monday':'Nothing new yet'}</b><span>${day<5?'The staff are at work. Continue and the week unfolds.':'Everything points to Saturday now.'}</span></div>`;
+ h+='</section>';
+ h+=diary7();
+ h+=ambition7();
+ h+=seasonStrip7();
+ h+=`<div class="links7"><button data-a="mailbox7" data-x="all">All correspondence ›</button><button data-a="mailbox7" data-x="archive">Archive ›</button></div></div>`;
+ return h;
+}
+
+/* --- the reader: a person talking to you, then the facts, then your move -- */
+function reader7(m){
+ const p=PEOPLE[m.who]||PEOPLE.meg,[label,tone]=tone7(m),a=items62(),i=a.findIndex(q=>q.id===m.id),open=m.status==='open';
+ let body=article62(m);
+ const plain=body.startsWith('<article class="article62">'),cut=plain?body.indexOf('<p class="copy62">'):-1;
+ const relation=typeof p.rel==='number'?`<span class="rel7"><i style="width:${clamp(p.rel,0,100)}%"></i></span><small>Relationship ${p.rel}</small>`:'';
+ const head=`<header class="rhead7 t-${tone}"><button class="rback7" data-a="list62">‹ This week</button><span class="rcount7">${i>=0?(i+1)+' / '+a.length:''}</span><div class="rwho7"><button class="rface7" data-a="person" data-x="${e7(m.who)}">${face(p,64)}</button><div><em>${e7(label)}${open?' · <b class="gold">Your decision</b>':''}</em><b>${e7(p.n)}</b><small>${e7(p.role||'')} · ${e7(date62(m))}</small>${relation}</div></div><h1>${e7(m.title)}</h1></header>`;
+ if(cut>=0)body='<article class="article62 r7">'+body.slice(cut).replace('<p class="copy62">','<p class="copy62 speech7">');
+ else{const open=body.match(/^<article class="([^"]*)">/),h1=body.indexOf('</h1>');if(open&&h1>0)body='<article class="'+open[1]+' r7">'+body.slice(h1+5);}
+ return `<div class="reader7">${head}${body}</div>`;
+}
+
+/* --- the old list survives as the archive, one tap away ------------------ */
+function mailbox7(){
+ const h=inbox62().replace('<h1>Inbox</h1>','<h1>Correspondence</h1>');
+ return '<button class="rback7 solo" data-a="list62">‹ Back to this week</button>'+h;
+}
+ACT.mailbox7=d=>{const s=mobile62();s.view='mailbox';s.filter=d.x||'all';s.offset=0;st.tab='week';st.room=null;window.scrollTo(0,0);};
+const list7=ACT.list62;
+ACT.list62=d=>{const r=list7(d);if(d&&d.x)mobile62().view='mailbox';return r;};
+ACT.inbox=()=>{const s=mobile62();s.view='list';s.filter='week';st.tab='week';st.room=null;st.mailSelected=null;window.scrollTo(0,0);};
+
+function home7(){
+ if(st.agm56&&st.tab==='week')return agmView56();
+ const s=mobile62();
+ if(s.view==='gazette'&&gazette63())return paper7();
+ if(s.view==='message'){const m=st.mail.find(q=>q.id===st.mailSelected&&delivered61(q));if(m)return reader7(m);}
+ if(s.view==='mailbox')return mailbox7();
+ return hub7();
+}
+vWeek=home7;officeHTML=home7;
+
+/* Continue: the day turns, and what arrives is announced, not hidden. */
+const continue7=ACT.continue59;
+ACT.continue59=d=>{const before=new Set(items62('week').map(m=>m.id).concat(st.mail.filter(m=>m.status==='open'&&delivered61(m)).map(m=>m.id)));const r=continue7(d);
+ const now=items62('week').concat(st.mail.filter(m=>m.status==='open'&&delivered61(m)));st.fresh7=[...new Set(now.map(m=>m.id).filter(id=>!before.has(id)))];return r;};
+
+/* The action bar tells you what Continue will do. */
+const bar7=renderBar;
+renderBar=function(){bar7();const b=$('#bar');if(!b)return;const t=b.querySelector('.t'),go=b.querySelector('.go');
+ if(go&&go.dataset.a==='continue59'&&t){const c=calendar59(),waiting=dueMail59().length,next=c.day+1;t.innerHTML='<b>'+DAYN7[c.day]+'</b>'+(waiting?waiting+' waiting at the club':next>=5?'Next: matchday':'Next: '+DAYN7[next]);go.innerHTML=(waiting?'NEXT ▶':(next>=5?'TO SATURDAY ▶':DAYS7[next]+' ▶'));}
+ if(go&&go.dataset.a==='matchday'){go.textContent='MATCHDAY ▶';}
+ if(go&&go.dataset.a==='nextweek'&&t&&!st.agm56){t.innerHTML='<b>Sunday</b>'+(st.week>=31?'The season is over':'Week '+(st.week+1)+' awaits');}
+ const pg=b.querySelector('.pager62 [data-a="list62"]');if(pg)pg.textContent='This week';
+ b.classList.toggle('sat7',!!(go&&go.dataset.a==='matchday'));
+};
+
+/* The top bar: the club, the day and the money, and nothing else. */
+const top7=renderTop;
+renderTop=function(){top7();const d=$('#top .tb-d');if(d)d.textContent=DAYS7[day7()]+' · WK '+st.week+'/31 · '+st.year;$('#app').classList.add('v7');
+ const ib=$('#top .ib');if(ib){const n=st.mail.filter(m=>m.status==='open'&&delivered61(m)).length;ib.setAttribute('data-a','inbox');ib.innerHTML=icon('mail',18)+(n?'<i>'+n+'</i>':'');}};
+const nav7=renderNav;
+renderNav=function(){nav7();const n=$('#nav button[data-x="week"] span');if(n)n.textContent='Week';};
+
+/* ==========================================================================
+   SATURDAY — a matchday programme, then the match itself
+   ========================================================================== */
+const pre7=preMatch;
+preMatch=function(){
+ pre7();const m=st.match,o=m.o,mw=$('#mw');if(!mw)return;
+ const H=m.home?ME:o,A=m.home?o:ME,tag=o.id===RIVAL?'DERBY DAY':o.id==='CUP'?'COUNTY CUP':division().toUpperCase();
+ const S=sortTab(TAB),posL=id=>{const i=S.findIndex(t=>t.id===id);return i>=0&&o.id!=='CUP'?ord(i+1):'';};
+ const side=(c,form)=>`<div class="prog7-side">${badge(c,58)}<b>${e7(c.name)}</b><small>${posL(c.id)}</small>${formPips7(form)}</div>`;
+ const ours=st.form.map(x=>x.res),theirs=oppForm7(o);
+ const hero=`<div class="prog7"><div class="prog7-mast"><span>MATCHDAY PROGRAMME</span><span>WEEK ${m.f[0]} · ${st.year}</span></div><div class="prog7-tag">${e7(tag)}</div><div class="prog7-vs">${side(H,m.home?ours:theirs)}<span class="prog7-v">V</span>${side(A,m.home?theirs:ours)}</div><div class="prog7-foot"><span>${m.home?'Mill Lane · 2:15pm':'Away · 2:15pm'}</span><span>${m.home?'Expected crowd '+attendance():'Away support travelling'}</span></div></div>`;
+ mw.querySelector('.hero-k')?.remove();const board=mw.querySelector('.board');if(board)board.outerHTML=hero;else mw.insertAdjacentHTML('afterbegin',hero);
+ const stake=mw.querySelector('.prestake48 b');if(stake)stake.textContent=stakeLine48()||'Saturday football';
+ mw.classList.add('pre7');
+};
+
+const skip7=ACT.skip;ACT.skip=d=>{if(st.match)st.match.skip7=true;return skip7(d);};
+const live7=drawLive;
+drawLive=function(){
+ live7();const m=st.match;if(!m)return;const mw=$('#mw');if(mw){mw.classList.remove('pre7');mw.classList.add('live7');}
+ const now=m.us+'-'+m.them;
+ if(m._s7!==undefined&&m._s7!==now&&!m.skip7&&m.min<90){
+  const ours=m.us>Number(m._s7.split('-')[0]);const g=(m.evs||[]).filter(e=>e.t==='goal'&&e.m<=m.min&&e.s===(ours?'us':'them')).slice(-1)[0];
+  const host=$('#mscreen .mscreen');if(host){const el=document.createElement('div');el.className='goal7 '+(ours?'us':'them');el.innerHTML='<b>'+(ours?'GOAL!':'GOAL')+'</b><span>'+e7(g?.p||'')+(ours?'':' · '+e7(m.o.name))+'</span><small>'+(m.home?m.us+'–'+m.them:m.them+'–'+m.us)+' · '+(g?.m||m.min)+"'</small>";host.appendChild(el);setTimeout(()=>el.remove(),1700);}
+ }
+ m._s7=now;
+};
+
+/* ==========================================================================
+   SUNDAY — the Northmarch Gazette, written from what actually happened
+   ========================================================================== */
+function headline7(){
+ const L=st.last;if(!L)return 'NO MATCH THIS WEEK';
+ const o=clubShort7(L.o).toUpperCase(),rival=L.o.id===RIVAL,cup=L.o.id==='CUP',margin=L.us-L.them,mv=L.moves?.LHA||0,pos=posOf('LHA');
+ const tally={};for(const n of (L.scorers||[]))tally[n]=(tally[n]||0)+1;const star=Object.entries(tally).sort((a,b)=>b[1]-a[1])[0];
+ const hero=star?surname7(star[0]).toUpperCase():'';
+ if(L.res==='W'){
+  if(cup)return 'CUP JOY AGAINST '+o;
+  if(star&&star[1]>=3)return hero+' HAT-TRICK!';
+  if(rival)return star&&star[1]>=2?hero+' DOUBLE SINKS '+o:'DERBY DAY DELIGHT';
+  if(margin>=3)return 'TOWN RUN RIOT';
+  if(star&&star[1]>=2)return hero+' DOUBLE DOES IT';
+  if(mv>0&&pos<=2)return 'TOWN CLIMB INTO THE TOP TWO';
+  if(mv>0)return 'TOWN UP TO '+ord(pos).toUpperCase();
+  if(Object.keys(tally).length===1&&margin===1)return hero+' THE HERO';
+  return 'TOWN TAKE THE POINTS';
+ }
+ if(L.res==='D'){if(rival)return 'HONOURS EVEN IN THE DERBY';if(L.us===0)return L.home?'STALEMATE AT MILL LANE':'GOALLESS AWAY DAY';if(L.us>=3)return 'SIX-GOAL THRILLER';return 'POINTS SHARED';}
+ if(cup)return 'CUP DREAM ENDS';if(rival)return 'DERBY MISERY';if(margin<=-3)return 'TOWN HAMMERED';if(mv<0)return 'TOWN SLIP TO '+ord(pos).toUpperCase();return 'DEFEAT FOR TOWN';
+}
+function paper7(){
+ const L=st.last,o=L.o,H=L.home?ME:o,A=L.home?o:ME,hs=L.home?L.us:L.them,as=L.home?L.them:L.us,mv=L.moves?.LHA||0,pos=posOf('LHA');
+ const l=st.clubLedger.find(q=>q.year===st.year&&q.week===st.week),a=integrity53().entries.find(q=>q.year===st.year&&q.week===st.week);
+ const live=st.match&&st.match.done&&st.match.f?.[0]===st.week?st.match:null;
+ const goals=live?live.evs.filter(e=>e.t==='goal').map(e=>({s:e.s,n:e.s==='us'?(live.xi.find(p=>p.ln===e.p)?.n||e.p):e.p,m:e.m})):(L.scorers||[]).map(n=>({s:'us',n}));
+ const verb=L.res==='W'?(L.us-L.them>=3?'swept aside':'beat'):L.res==='L'?'lost to':'drew with';
+ const standfirst=`${ME.name} ${verb} ${o.name} ${L.us}–${L.them}${L.home?' at Mill Lane':' away from home'}.`+(o.id==='CUP'?'':mv>0?` The win lifts Town ${mv} place${mv>1?'s':''} to ${ord(pos)} in ${division()}.`:mv<0?` Town drop ${-mv} place${mv<-1?'s':''} to ${ord(pos)}.`:` Town stay ${ord(pos)} in ${division()}.`);
+ const because=(st.because||[]).filter(x=>x&&x[0]);
+ const news=st.mail.filter(m=>m.year===st.year&&m.week===st.week&&m.status==='news'&&material61(m)).slice(0,4);
+ const elsewhere=live&&live.o.id!=='CUP'?live.elsewhere:[];
+ const leagueNews=(league57().news||[]).filter(n=>n.year===st.year&&n.week===st.week).slice(0,3);
+ const next=nextFix(),no=next?oppOf(next):null;
+ let h=`<div class="paper7"><div class="p7-nav"><button data-a="list62">‹ Back to the club</button><span>Sunday edition</span></div><div class="p7-sheet">`;
+ h+=`<div class="p7-mast"><span class="p7-ear">No. ${st.week}<br>${st.year}</span><b>The Northmarch Gazette</b><span class="p7-ear">Sunday<br>20p</span></div><div class="p7-rule">FOOTBALL · ${e7(division().toUpperCase())}${o.id===RIVAL?' · DERBY SPECIAL':''}</div>`;
+ h+=`<h1 class="p7-head">${e7(headline7())}</h1><p class="p7-stand">${e7(standfirst)}</p>`;
+ h+=`<div class="p7-score">${badge(H,40)}<div><b>${hs}–${as}</b><small>FULL TIME</small></div>${badge(A,40)}</div>`;
+ if(goals.length)h+=`<div class="p7-goals">${goals.map(g=>`<span class="${g.s==='us'?'us':''}">⚽ ${e7(g.n)}${g.m?' '+g.m+'\'':''}</span>`).join('')}</div>`;
+ if(L.home&&l?.gate!=null)h+=`<p class="p7-small">Gate receipts ${money(l.gate)}.${L.ht?' '+e7(L.ht):''}</p>`;else if(L.ht)h+=`<p class="p7-small">${e7(L.ht)}</p>`;
+ if(because.length)h+=`<div class="p7-box"><div class="p7-kicker">THE CHAIRMAN'S HAND</div>${because.map(([c,e])=>`<p><b>${e7(c)}.</b> ${e7(e)}</p>`).join('')}</div>`;
+ if(o.id!=='CUP')h+=`<div class="p7-kicker">THE TABLE</div><div class="p7-table">${tableHTML(TAB,false,L.moves||{})}</div>`;
+ if(elsewhere.length||leagueNews.length){h+=`<div class="p7-kicker">AROUND THE LEAGUE</div>`;if(elsewhere.length)h+=`<div class="p7-results">${elsewhere.map(x=>`<span>${e7(C[x.h]?.name||x.h)}</span><b>${x.hg}–${x.ag}</b><span>${e7(C[x.a]?.name||x.a)}</span>`).join('')}</div>`;h+=leagueNews.map(n=>`<p class="p7-brief">${e7(n.text)}</p>`).join('');}
+ if(news.length)h+=`<div class="p7-kicker">CLUB NOTES</div>${news.map(m=>`<button class="p7-note" data-a="pick62" data-x="${m.id}"><b>${e7(m.title)}</b><span>${e7(hook7(m,80))}</span></button>`).join('')}`;
+ h+=`<div class="p7-kicker">THE LEDGER</div><div class="p7-ledger">${L.home?`<span>Gate</span><b>${l?.gate!=null?money(l.gate):'—'}</b>`:''}<span>Match-week cash</span><b>${l?.delta!=null?money(l.delta):'—'}</b>${a?`<span>Whole week</span><b class="${a.closing-a.opening<0?'neg':''}">${money(a.closing-a.opening)}</b>`:''}<span>In the bank</span><b>${money(st.cash)}</b></div>`;
+ if(no)h+=`<div class="p7-next">NEXT SATURDAY · ${next[2]==='H'?'Mill Lane':'away'} · <b>${e7(no.name)}</b>${next[1]===RIVAL?' · THE DERBY':''}</div>`;
+ return h+`</div><button class="link62" data-a="table59">Full league table ›</button></div>`;
+}
+
+/* ==========================================================================
+   CLUB — the ground you are building opens the Club tab
+   ========================================================================== */
+function built7(){
+ const out=[];for(const [k,v] of Object.entries(st.development||{})){if(DEV[k]&&v.state)out.push([DEV[k].n,v.state]);}
+ if(st.projects?.terrace?.state)out.push(['Terrace',st.projects.terrace.state]);
+ if(st.facility&&st.facility!=='none')out.push(['Academy centre',st.facility]);
+ return out;
+}
+const club7=vClub;
+vClub=function(){const h=club7();if(st.room)return h;const b=built7();
+ return `<section class="hero7 clubhero7"><div class="scene7">${scene7(day7())}</div><div class="hero7-top"><span class="when7">MILL LANE</span><span class="pos7">Capacity <b>${capacity()}</b></span></div></section><div class="built7">${b.length?b.map(([n,s])=>`<span class="${s==='open'?'on':'wip'}">${s==='open'?'✓':'⚒'} ${e7(n)}</span>`).join(''):'<span>Nothing built yet. What goes up here is your legacy.</span>'}</div>`+h;};
 
 /* ==== js/99-boot.js ==== */
 const loaded=loadGame();league57();sync57();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}

@@ -22,6 +22,7 @@
   "js/73-ui-sunday.js",
   "js/80-ui-shell.js",
   "js/98-wiring.js",
+  "js/90-v7-matchweek.js",
   "js/99-boot.js"
  ]
 }

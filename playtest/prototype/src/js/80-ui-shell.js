@@ -1,4 +1,3 @@
-var render=render__v4;
 var renderNav=renderNav__v1;
 var renderTop=renderTop__v2;
 var renderBar=renderBar__v1;
@@ -25,15 +24,12 @@ function showNotes(){
 }
 
 /* ============ router ============ */
-function render__v0(){
- BN=0;renderTop();renderNav();renderBar();
- $('#main').innerHTML=st.phase==='sun'&&st.tab==='week'?vSunday():{week:vWeek,team:vTeam,club:vClub,town:vTown,fam:vFam,office:officeHTML}[st.tab]();
-}
+
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const fn=ACT[el.dataset.a];if(!fn)return;const r=fn(el.dataset);if(r!=='nr')render();});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on');});
 var ACT_nextweek__v0=ACT.nextweek;function ACT_nextweek__v1(){if(st.week>=31)advanceSeason();else ACT_nextweek__v0();}
-function render__v1(){render__v0();saveGame();}
-function render__v2(){render__v1();if(st.tab==='office'){$('#main').innerHTML=officeHTML();}const el=$('#top');if(el&&typeof el.innerHTML==='string')el.innerHTML=el.innerHTML.replace('aria-label="Background news"','aria-label="Chairman’s inbox"').replace('</button><button class="notes-btn" data-a="savev2">','<span class="mailcount">'+unread()+'</span></button><button class="notes-btn" data-a="savev2">');}
+
+
 function ACT_nextweek__v2(){ACT_nextweek__v1();if(st.tab==='office')st.tab='week';}
 function renderNav__v1(){renderNav__v0();const n=$('#nav');if(n)n.innerHTML=n.innerHTML.replace(/<button class="([^"]*)" data-a="tab" data-x="week">([\s\S]*?)<\/button>/,(_,c,h)=>'<button class="'+(st.tab==='office'?'on':c)+'" data-a="tab" data-x="week">'+h.replace(/<i>\d+<\/i>/,'')+'</button>');}
 function renderTop__v1(){renderTop__v0();$('#top').innerHTML=$('#top').innerHTML.replace(/<button class="notes-btn" data-a="notes">Notes<\/button>/,'<button class="notes-btn" data-a="notes" aria-label="Game notes">?</button>');}
@@ -42,5 +38,13 @@ function renderTop__v2(){renderTop__v1();const b=$('#top [data-a="savev2"]');if(
 var ACT_notes__v0=ACT.notes;function ACT_notes__v1(d){const r=ACT_notes__v0?ACT_notes__v0(d):undefined;const s=$('#sheet .sh')||$('#sheet');if(s&&!s.innerHTML.includes('autosave48'))s.insertAdjacentHTML('afterbegin','<p class="small dim autosave48">Your game saves automatically in this browser.</p>');return r;}
 function ACT_nextweek__v3(d){if(st.week>=31&&st.phase==='sun'&&!st.agm56){st.agm56={v:verdict56(),choice:null};st.tab='week';window.scrollTo(0,0);return;}return ACT_nextweek__v2(d);}
 function renderBar__v1(){if(st.agm56){$('#bar').innerHTML='<div class="t"><b>Annual general meeting</b>'+(st.agm56.choice?PLANS[st.agm56.choice][0]:'Choose next season’s ambition')+'</div><button class="go" data-a="agmstart56"'+(st.agm56.choice?'':' style="opacity:.5"')+'>START '+(st.year+1)+'/'+String(st.year+2).slice(-2)+' ▶</button>';return;}renderBar__v0();}
-function render__v3(){render__v2();if(st.focus56){const t=st.focus56;st.focus56=null;const h=[...document.querySelectorAll('#main h2')].find(e=>e.textContent.toUpperCase().includes(t));if(h){const y=h.getBoundingClientRect().top+window.scrollY-120;window.scrollTo(0,Math.max(0,y));h.classList.add('focus56');}}}
-function render__v4(){render__v3();retext56($('#main'));retext56($('#bar'));}
+
+/* Draw the whole screen, autosave, then apply focus and wording. */
+function render(){
+ BN=0;renderTop();renderNav();renderBar();
+ $('#main').innerHTML=st.phase==='sun'&&st.tab==='week'?vSunday():{week:vWeek,team:vTeam,club:vClub,town:vTown,fam:vFam,office:officeHTML}[st.tab]();
+ saveGame();
+ const top=$('#top');if(top)top.innerHTML=top.innerHTML.replace('aria-label="Background news"','aria-label="Chairman’s inbox"');
+ if(st.focus56){const t=st.focus56;st.focus56=null;const h=[...document.querySelectorAll('#main h2')].find(e=>e.textContent.toUpperCase().includes(t));if(h){const y=h.getBoundingClientRect().top+window.scrollY-120;window.scrollTo(0,Math.max(0,y));h.classList.add('focus56');}}
+ retext56($('#main'));retext56($('#bar'));
+}

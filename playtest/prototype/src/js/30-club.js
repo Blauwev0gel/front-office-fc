@@ -1,4 +1,3 @@
-var staffWeek=staffWeek__v19;
 var hireRoom=hireRoom__v1;
 var upgradeStaff=upgradeStaff__v1;
 var init41=init41__v1;
@@ -9,7 +8,7 @@ var opportunities46=opportunities46__v2;
 var startDevelopment=startDevelopment__v1;
 
 /* ============ the club works: staff act on their own, every Monday ============ */
-function staffWeek__v0(){
+function departmentsWork(){
  const L=[],w=st.week,m=mgr(),youthMgr=st.manager==='rita';
  if(st.bank==='board'&&st.cash<3000){st.bank='none';L.push({who:'meg',did:'The loan could not close: the club lacks the £3,000 contribution.',say:'',tag:'money'});}
  if(st.bank==='board'){st.bank='loan';st.facility='building';st.facilityWeeks=8;st.cash-=3000;st.net-=110;
@@ -48,21 +47,32 @@ function staffWeek__v0(){
  if(st.bank==='asked')st.owner.push('bank');
  if(w===8&&!st.investor)st.owner.push('investor');
 }
+function staffRoutine(){for(const [k,job] of Object.entries(st.staff)){st.log.push({who:job.id,did:k==='rec'?'Scouted candidates under the recruitment mandate.':k==='com'?'Contacted local businesses.':k==='med'?'Ran recovery sessions.':k==='comm'?'Organised school and supporter outreach.':'Inspected ground and building work.',say:'',tag:'people'});}
+if(false){const cost=st.mandate.rec==='Sell for profit'?1600:2300;st.cash-=cost;st.net-=35;const n=['Ellis Reed','Owen Holt','Sam Bell','Jamie Moss','Alex Wood'][SQUAD.length%5];SQUAD.push({n,ln:n.split(' ')[1],pos:'FW',age:st.mandate.rec==='Sell for profit'?19:26,ab:54});st.because.push(['Your recruitment department',n+' signed for '+money(cost)+' and £35/wk.']);remember(n+' signed');}
+if(st.sponsorDue&&!--st.sponsorDue){if(Math.random()<(st.staff.com?.85:.65)){st.sponsor=level('com')>=3?280+Math.round(teamQuality37('com')/5):st.upgrades.com?230:st.staff.com?180:100;st.sponsorWeeks=26;st.net+=st.sponsor;st.log.push({who:'meg',did:'Secured a sponsor: '+money(st.sponsor)+'/wk for 26 weeks.',say:'',tag:'money'});st.because.push(['Your sponsor search','New income: '+money(st.sponsor)+'/wk.']);}else st.log.push({who:'meg',did:'Sponsor talks ended without a deal.',say:'We can try again.',tag:'money'});}
+if(false){st.grads++;st.net-=25;st.log.push({who:'lars',did:'Promoted another academy graduate to senior training.',say:'',tag:'amb'});st.because.push(['Your academy investment','Another graduate joins senior training.']);}}
+function closeSettledMail(){for(const m of st.mail){if(m.status!=='open')continue;if((m.kind==='bank'&&st.bank!=='asked')||(m.kind==='investor'&&st.investor)||(m.kind==='sponsor'&&(st.sponsorDue||st.sponsorWeeks))||(m.kind==='council'&&(st.terracePermit||dueKind('council')))||(m.kind==='coach'&&st.manager!=='joe')){m.status='answered';m.outcome='Resolved through your existing club actions.';m.read=true;}}}
+function volunteerWeek(){if(!st.staff.comm&&st.week%3===0){st.supporterBase+=1;st.log.push({who:'vol_comm',did:'Organised a school visit and local football session.',say:'One new regular supporter joined.',tag:'people'});}if(!st.staff.ops&&st.week%4===0)st.log.push({who:'vol_ops',did:'Prepared the pitch and checked matchday facilities.',say:'Volunteer work completed.',tag:'people'});if(!st.staff.med&&st.medicalCases.some(c=>c.left>0))st.log.push({who:'vol_med',did:'Reviewed '+st.medicalCases.filter(c=>c.left>0).length+' injured players.',say:'Basic recovery plan in place.',tag:'people'});if(!st.staff.com&&!st.sponsorWeeks&&!st.sponsorDue&&st.week%6===0){sponsorSearch();st.log.push({who:'vol_com',did:'Started talks with local businesses.',say:'A sponsor search is underway.',tag:'money'});}for(const p of allPlayers35()){const a=st.playerHistory[p.n].ability;if(a.at(-1)?.ab!==p.ab)a.push({year:st.year,week:st.week,ab:p.ab});}}
+function departmentRecords50(){const d=dept50();if(d.last===clock())return;d.last=clock();const o=init41(),x=support43(),tr=st.trainingReports[0],m=o.meetings[0];
+ record50('first',tr?'Training: '+tr.sessions+' sessions; '+(tr.improved.join(', ')||'no recorded ability change')+'.':'Preparing the squad for the next match.');
+ record50('rec',rec49().visits[0]?.week===st.week?rec49().visits[0].action+': '+rec49().visits[0].name+'.':rec49().blocked||'Existing watchlist retained.');
+ record50('acad',Object.values(st.youth.teams).map(t=>t.name+': '+t.roster.length+' players, '+(t.results[0]?.week===st.week?'played '+t.results[0].gf+'–'+t.results[0].ga:'training / development week')).join(' · '));
+ for(const k of ['com','comm','med','ops']){const r=o.results[k],last=x.history.find(e=>e.k===k&&e.year===st.year&&e.week===st.week);if(last)record50(k,last.t);else if(r?.week===st.week)record50(k,r.detail);}
+ record50('fin','Cash '+money(st.cash)+'; expected weekly movement '+money(forecast38())+'.');
+ if(m?.year===st.year&&m.week===st.week)record50('board',m.decision);
+}
 const roomHead=k=>k==='first'?st.manager:st.staff?.[k]?.id||ROOMS[k].head||('vol_'+k);
 function hireRoom__v0(k,id){if(st.staff[k])return toast('Already staffed.');const spec=STAFF[k];if(st.cash<1500||st.net-spec[1]<-800)return toast('Finance cannot support another salary.');const name=k==='rec'?(id==='bill'?'Bill Cotter':'Sandra Leigh'):spec[0],wage=k==='rec'?(id==='bill'?70:60):spec[1];const pid='staff_'+k;PEOPLE[pid]={id:pid,n:name,role:ROOMS[k].n+' lead',age:42,belief:spec[2],rel:60,wants:'Resources and time to deliver.'};st.staff[k]={id:pid,wage};st.net-=wage;remember(name+' joined the club');st.because.push(['Your appointment',name+' starts work at '+money(wage)+'/wk.']);toast(name+' appointed.');}
 function build(k){const p=PROJECTS[k];if(!p||st.projects[k])return;if(st.cash-p[1]<2000)return toast('Not enough cash: keep £2,000 in reserve.');st.cash-=p[1];st.projects[k]={left:p[2],state:'building'};remember('Started '+p[0]);st.because.push(['Your investment',p[0]+' construction begins.']);}
 function sponsorSearch(){if(st.sponsorDue||st.sponsorWeeks)return toast('A sponsor is already being pursued or active.');st.sponsorDue=st.upgrades.com?1:st.staff.com?2:5;remember('Commissioned a sponsor search');toast('Sponsor search started.');}
-function staffWeek__v1(){staffWeek__v0();for(const [k,job] of Object.entries(st.staff)){st.log.push({who:job.id,did:k==='rec'?'Scouted candidates under the recruitment mandate.':k==='com'?'Contacted local businesses.':k==='med'?'Ran recovery sessions.':k==='comm'?'Organised school and supporter outreach.':'Inspected ground and building work.',say:'',tag:'people'});}
-if(false){const cost=st.mandate.rec==='Sell for profit'?1600:2300;st.cash-=cost;st.net-=35;const n=['Ellis Reed','Owen Holt','Sam Bell','Jamie Moss','Alex Wood'][SQUAD.length%5];SQUAD.push({n,ln:n.split(' ')[1],pos:'FW',age:st.mandate.rec==='Sell for profit'?19:26,ab:54});st.because.push(['Your recruitment department',n+' signed for '+money(cost)+' and £35/wk.']);remember(n+' signed');}
-if(st.sponsorDue&&!--st.sponsorDue){if(Math.random()<(st.staff.com?.85:.65)){st.sponsor=level('com')>=3?280+Math.round(teamQuality37('com')/5):st.upgrades.com?230:st.staff.com?180:100;st.sponsorWeeks=26;st.net+=st.sponsor;st.log.push({who:'meg',did:'Secured a sponsor: '+money(st.sponsor)+'/wk for 26 weeks.',say:'',tag:'money'});st.because.push(['Your sponsor search','New income: '+money(st.sponsor)+'/wk.']);}else st.log.push({who:'meg',did:'Sponsor talks ended without a deal.',say:'We can try again.',tag:'money'});}
-if(false){st.grads++;st.net-=25;st.log.push({who:'lars',did:'Promoted another academy graduate to senior training.',say:'',tag:'amb'});st.because.push(['Your academy investment','Another graduate joins senior training.']);}}
+
 var ACT_appoint__v0=ACT.appoint;function ACT_appoint__v1(d){if(d.x==='rec')hireRoom(d.x,d.y);else if(st.manager!==d.y){const wage={joe:70,rita:85,bob:110,lars:0};const cost=st.manager==='joe'?1500:0;if(st.cash-cost<2000)return toast('Insufficient reserve.');st.net-=wage[d.y]-wage[st.manager];ACT_appoint__v0(d);remember('Appointed '+mgr().n);}}
 var ACT_fund__v0=ACT.fund;function ACT_fund__v1(d){if(d.x==='spon')return sponsorSearch();if(st.facility!=='none')return toast('Facility already underway.');if(d.x==='own'&&st.cash<11500)return toast('Club cannot cover its £11,500 share.');if(d.x==='bank'&&st.bank!=='none')return toast('Loan already requested.');ACT_fund__v0(d);}
 function ACT_buildv2__v1(d){return (build(d.x));}
 ACT.establish=d=>hireRoom(d.x);
-function staffWeek__v2(){expireMail();staffWeek__v1();generateMail();}
+
 function ACT_buildv2__v2(d){if(d.x==='terrace'&&!st.terracePermit){if(!hasOpen('council')&&!dueKind('council'))post('council','george','Planning permission required','Before building the terrace, submit a planning proposal for £500.',OPT.council,3);st.tab='office';st.mailFilter='open';return;}ACT_buildv2__v1(d);}
-function staffWeek__v3(){staffWeek__v2();for(const m of st.mail){if(m.status!=='open')continue;if((m.kind==='bank'&&st.bank!=='asked')||(m.kind==='investor'&&st.investor)||(m.kind==='sponsor'&&(st.sponsorDue||st.sponsorWeeks))||(m.kind==='council'&&(st.terracePermit||dueKind('council')))||(m.kind==='coach'&&st.manager!=='joe')){m.status='answered';m.outcome='Resolved through your existing club actions.';m.read=true;}}}
+
 function ACT_initiative__v2(d){
  const k=d.x;if(hasOpen(k)){const m=st.mail.find(m=>m.kind===k&&m.status==='open');st.mailSelected=m.id;m.read=true;st.mailFilter='open';return;}
  if(dueKind(k)||!flagReady('initiative-'+k,3))return toast('Already in progress or recently requested.');
@@ -78,7 +88,7 @@ function ACT_initiative__v2(d){
 function ACT_buildv2__v3(d){
  if(d.x==='terrace'&&!st.terracePermit){if(dueKind('council'))return toast('Planning application already pending.');if(st.cash<700)return toast('Not enough cash for the £500 planning fee.');st.cash-=500;scheduleFollow('council',3);remember('Terrace planning application submitted');for(const m of st.mail)if(m.kind==='council'&&m.status==='open'){m.status='answered';m.read=true;m.outcome='Planning application submitted directly.';}toast('£500 planning application submitted. No further approval required.');return;}ACT_buildv2__v2(d);
 }
-function staffWeek__v4(){st.weekEffects=[];processStoryFollow();const oldSponsor=st.sponsorWeeks;staffWeek__v3();if(!oldSponsor&&st.sponsorWeeks){st.sponsorContractId=(st.sponsorContractId||0)+1;effect('New sponsor',money(st.sponsor)+'/wk for '+st.sponsorWeeks+' weeks.');}storyTick();}
+
 const isOpen=k=>st.development[k]?.state==='open';
 function investRecord(name,cost){st.investmentLog.unshift({name,cost,year:st.year,week:st.week});st.investmentLog=st.investmentLog.slice(0,80);}
 function startDevelopment__v0(k){
@@ -105,13 +115,13 @@ function initDepartments(){
  if(!st.scouting)st.scouting={reports:[],nextId:0,history:[],lastSearch:0};
  st.trainingReports=st.trainingReports||[];st.medicalCases=st.medicalCases||[];st.transferLog=st.transferLog||[];
 }
-function staffWeek__v5(){initDepartments();staffWeek__v4();academyWeek();scoutWeek();footballWeek();}
+
 function initVolunteers(){for(const [k,[n,role,belief]] of Object.entries(VOL)){const id='vol_'+k;if(!PEOPLE[id])PEOPLE[id]={id,n,role,belief,age:44,rel:60,wants:'Help the local club grow.'};}}
-function staffWeek__v6(){initVolunteers();staffWeek__v5();ensureProfiles35();if(!st.staff.comm&&st.week%3===0){st.supporterBase+=1;st.log.push({who:'vol_comm',did:'Organised a school visit and local football session.',say:'One new regular supporter joined.',tag:'people'});}if(!st.staff.ops&&st.week%4===0)st.log.push({who:'vol_ops',did:'Prepared the pitch and checked matchday facilities.',say:'Volunteer work completed.',tag:'people'});if(!st.staff.med&&st.medicalCases.some(c=>c.left>0))st.log.push({who:'vol_med',did:'Reviewed '+st.medicalCases.filter(c=>c.left>0).length+' injured players.',say:'Basic recovery plan in place.',tag:'people'});if(!st.staff.com&&!st.sponsorWeeks&&!st.sponsorDue&&st.week%6===0){sponsorSearch();st.log.push({who:'vol_com',did:'Started talks with local businesses.',say:'A sponsor search is underway.',tag:'money'});}for(const p of allPlayers35()){const a=st.playerHistory[p.n].ability;if(a.at(-1)?.ab!==p.ab)a.push({year:st.year,week:st.week,ab:p.ab});}}
+
 const level=k=>st.staffLevels[k]||0;
 function hireRoom__v1(k,id){hireRoom__v0(k,id);if(st.staff[k]&&level(k)===0)st.staffLevels[k]=1;ensureCareers();}
 function upgradeStaff__v1(k){upgradeStaff__v0(k);if(st.upgrades[k]&&level(k)<2)st.staffLevels[k]=2;ensureCareers();}
-function staffWeek__v7(){staffWeek__v6();ensureCareers();careersWeek();for(const k of Object.keys(VOL)){const c=st.staffCareer[roomHead(k)];if(c)c.tenure++;}}
+
 function staffRecord37(id){if(!st.staffCareer[id])st.staffCareer[id]={skill:40+hsh(id)%35,ambition:35+hsh(id+'amb')%55,loyalty:40+hsh(id+'loy')%55,tenure:0};const c=st.staffCareer[id];if(!c.history)c.history=[];if(c.morale==null)c.morale=65;return c;}
 function teamQuality37(k){const ids=[roomHead(k),...(st.departmentPeople[k]||[])];return ids.reduce((n,id)=>n+staffRecord37(id).skill,0)/ids.length;}
 function staffMove37(k,id,destination){
@@ -134,8 +144,8 @@ function staffMobility37(){
  }
 }
 ACT.staff37=d=>{const p=PEOPLE[d.x],c=staffRecord37(d.x);sheet('<div class="rhead">'+face(p,56)+'<div class="grow"><h1>'+p.n+'</h1><div class="small dim">'+p.role+'</div></div></div><div class="panel kv"><span>Expertise</span><b>'+c.skill+'</b><span>Ambition</span><b>'+c.ambition+'</b><span>Loyalty</span><b>'+c.loyalty+'</b><span>Morale</span><b>'+c.morale+'</b><span>Weeks in post</span><b>'+c.tenure+'</b></div><h2>CAREER HISTORY</h2>'+c.history.map(e=>'<div class="panel small">'+e.year+' · '+e.event+'</div>').join('')+'<button class="btn" data-a="close">Back</button>');return 'nr';};
-function staffWeek__v8(){staffWeek__v7();staffMobility37();externalWeek37();relationshipWeek37();}
-function staffWeek__v9(){st.weekExpanded=false;staffWeek__v8();}
+
+
 function init39__v0(){
  if(!st.institution)st.institution={case:null,history:[],serial:0,nextReview:0,review:null,training:null,academy:null,allowance:900,spend:0,year:st.year};
  const d=st.institution;if(d.year!==st.year){d.year=st.year;d.spend=0;d.nextReview=0;}return d;
@@ -162,7 +172,7 @@ function institutionWeek39(){
  if(target&&windowOpen&&senior36().length<23){execute39(target,c,false);return;}
  if(clock()>=c.due){const reason=!windowOpen&&target?'Transfer window closed; shortlist retained.':reports.length&&!reports.some(r=>finance39(r.fee,r.wage).ok)?'Finance rejected available options.':'No suitable improvement at present.';d.review={title:'Selection plan update',detail:c.pos+': '+reason};close39(c,'deferred',reason);}
 }
-function staffWeek__v10(){init39();staffWeek__v9();institutionWeek39();}
+
 
 /* V4.0 — coordinated football assignments and evidence-led scouting. */
 function init39__v1(){const d=init39__v0();if(!d.cases)d.cases=d.case?[d.case]:[];d.plans=d.plans||{};d.minutes=d.minutes||[];d.cooldowns=d.cooldowns||{};return d;}
@@ -211,7 +221,7 @@ function meeting41__v0(){
  o.meetings.unshift({year:st.year,week:st.week,football:n.pos+' · '+n.quality+'/'+n.target,recruitment:n.expiring+' expiring contracts, '+n.older+' ageing players',academy:a+' prospects eligible for senior review',finance:money(f)+'/wk after operating allowances',decision:f<0?'Protect cash; no extra operating commitments.':'Maintain delegated budgets; continue scouting and youth work.'});o.meetings=o.meetings.slice(0,12);
  if(f< -60&&st.cash<reserve()+2500&&!hasOpen('operating-budget')&&o.lastEscalation!==st.year){o.lastEscalation=st.year;post('operating-budget','meg','Board: protect the cash reserve','The football departments need to continue work, but the forecast is '+money(f)+'/wk after operating allowances. Finance recommends a temporary spending reduction.',[['reduce','Reduce scouting and academy allowances'],['hold','Retain current operating allowances']],3);}
 }
-function staffWeek__v11(){const o=init41();o.weekSpend={rec:0,acad:0};staffWeek__v10();proactive41();meeting41();ensureCareers();}
+
 
 /* V4.2 — department capacity is a budgeted, human process. */
 
@@ -251,7 +261,7 @@ function meeting41__v1(){
  m.financeView=cash<0?'Reduce discretionary commitments.':'Existing commitments are affordable under the current forecast.';
  m.agreed=cash<0?'Protect reserves; continue only affordable work.':n.need>5?'Compare academy and market options before signing.':'Continue succession scouting and development.';
 }
-function staffWeek__v12(){staffWeek__v11();departmental42();competing42();}
+
 
 /* V4.3 — persistent non-football work, within existing operating allowances. */
 function support43(){const o=init41();return o.support||(o.support={partners:[{name:'Mill Lane Bakery',stage:'lead',progress:0,value:12},{name:'Harrow Motors',stage:'lead',progress:0,value:18},{name:'Station Inn',stage:'lead',progress:0,value:10}],ground:78,volunteers:6,community:[{name:'Local primary school',trust:20},{name:'Supporters association',trust:30}],medical:{},history:[],last:0});}
@@ -288,7 +298,7 @@ ACT.commission44=d=>{if(commission44(d.x))$('#sheet').classList.remove('on');};
 ACT.priority45=d=>{const p=INIT44[d.x];if(!p||!initiatives44().active.some(x=>x.key===d.x))return;const t=time45();if(t.priority[p.room]===d.x){delete t.priority[p.room];return;}t.priority[p.room]=d.x;toast('Department will prioritise this work next week.');};
 ACT.cancel45=d=>{const a=initiatives44(),x=a.active.find(x=>x.key===d.x);if(!x)return;x.ended=clock();x.result='Stopped by chairman; work completed so far remains.';a.history.unshift(x);a.active=a.active.filter(q=>q!==x);delete time45().priority[INIT44[x.key].room];};
 operating42=function(k,cost,fn){const o=init41();if(o.lastWork[k]===clock())return;o.lastWork[k]=clock();const before=st.cash;if(!spend41(k,cost)){o.results[k]={week:st.week,detail:'Deferred: department time or material budget unavailable.',cost:0};return;}o.results[k]={week:st.week,detail:fn(),cost:before-st.cash};};
-function staffWeek__v13(){const t=time45();for(const x of initiatives44().active)if(t.priority[INIT44[x.key].room]===x.key)step44(x);staffWeek__v12();run44();}
+
 
 /* V4.5 — gameplay reset: surface meaningful decisions, hide routine detail. */
 function opportunities46__v0(){const x=support43(),d=init39(),o=init41(),n=outlook41()[0],list=[];
@@ -353,21 +363,43 @@ supportWeek43=function(){
 };
 function available44__v2(k){if(['youth','squad','local','recovery'].includes(k))return 'This is a permanent department responsibility.';return available44__v1(k);}
 function opportunities46__v2(){return opportunities46__v1().filter(q=>['business','pitch'].includes(q.key));}
-function staffWeek__v14(){staffWeek__v13();const d=dept50();if(d.last===clock())return;d.last=clock();const o=init41(),x=support43(),tr=st.trainingReports[0],m=o.meetings[0];
- record50('first',tr?'Training: '+tr.sessions+' sessions; '+(tr.improved.join(', ')||'no recorded ability change')+'.':'Preparing the squad for the next match.');
- record50('rec',rec49().visits[0]?.week===st.week?rec49().visits[0].action+': '+rec49().visits[0].name+'.':rec49().blocked||'Existing watchlist retained.');
- record50('acad',Object.values(st.youth.teams).map(t=>t.name+': '+t.roster.length+' players, '+(t.results[0]?.week===st.week?'played '+t.results[0].gf+'–'+t.results[0].ga:'training / development week')).join(' · '));
- for(const k of ['com','comm','med','ops']){const r=o.results[k],last=x.history.find(e=>e.k===k&&e.year===st.year&&e.week===st.week);if(last)record50(k,last.t);else if(r?.week===st.week)record50(k,r.detail);}
- record50('fin','Cash '+money(st.cash)+'; expected weekly movement '+money(forecast38())+'.');
- if(m?.year===st.year&&m.week===st.week)record50('board',m.decision);
-}
-function staffWeek__v15(){staffWeek__v14();departmentNews51();}
-function staffWeek__v16(){staffWeek__v15();events52();}
-function staffWeek__v17(){const before=st.cash;staffWeek__v16();integrity53().opening={year:st.year,week:st.week,cash:before,after:st.cash,cost:Object.values(init41().weekSpend||{}).reduce((n,v)=>n+(Number(v)||0),0)};}
+
+
+
+
 function subject54(m){return m.context51?.player||m.context51?.id||m.department||m.who;}
-function staffWeek__v18(){staffWeek__v17();progress54();}
+
 function startDevelopment__v1(k){return cash55('Capital project',DEV[k]?.n||k,()=>startDevelopment__v0(k));}
-function staffWeek__v19(){staffWeek__v18();follow55();}
+/* The chairman's week, in order. Every department step lives in its own system function. */
+function staffWeek(){
+ const cashBefore=st.cash;
+ const t=time45();for(const x of initiatives44().active)if(t.priority[INIT44[x.key].room]===x.key)step44(x);
+ init41().weekSpend={rec:0,acad:0};
+ init39();st.weekExpanded=false;initVolunteers();initDepartments();
+ st.weekEffects=[];processStoryFollow();const oldSponsor=st.sponsorWeeks;
+ expireMail();
+ departmentsWork();
+ staffRoutine();
+ generateMail();
+ closeSettledMail();
+ if(!oldSponsor&&st.sponsorWeeks){st.sponsorContractId=(st.sponsorContractId||0)+1;effect('New sponsor',money(st.sponsor)+'/wk for '+st.sponsorWeeks+' weeks.');}
+ storyTick();
+ academyWeek();scoutWeek();footballWeek();
+ ensureProfiles35();volunteerWeek();
+ ensureCareers();careersWeek();for(const k of Object.keys(VOL)){const c=st.staffCareer[roomHead(k)];if(c)c.tenure++;}
+ staffMobility37();externalWeek37();relationshipWeek37();
+ institutionWeek39();
+ proactive41();meeting41();ensureCareers();
+ departmental42();competing42();
+ run44();
+ departmentRecords50();
+ departmentNews51();
+ events52();
+ integrity53().opening={year:st.year,week:st.week,cash:cashBefore,after:st.cash,cost:Object.values(init41().weekSpend||{}).reduce((n,v)=>n+(Number(v)||0),0)};
+ progress54();
+ follow55();
+}
+
 function centre56(){const sp=split56(),ok=st.wealth>=sp.own;
  let h='<h2>ACADEMY CENTRE <span>'+(st.facility==='open'?'open':st.facility==='building'?st.facilityWeeks+' weeks to go':'not built')+'</span></h2>';
  const fx='<div class="fx56"><div><small>Chance a boy improves</small><b>20% → 42%</b></div><div><small>Youth matches</small><b>every 3 → 2 wks</b></div><div><small>Academy work</small><b>+4 capacity</b></div><div><small>First contracts</small><b class="warn">£15 → £35/wk</b></div></div>';

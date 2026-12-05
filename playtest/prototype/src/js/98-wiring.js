@@ -1,15 +1,11 @@
 /* wiring: the effective version of every layered function */
-staffWeek=staffWeek__v19;
-settle=settle__v7;
 vRoom=vRoom__v24;
 vWeek=vWeek__v8;
 mapSVG=mapSVG__v2;
 vClub=vClub__v3;
 vSunday=vSunday__v7;
 vFam=vFam__v3;
-render=render__v4;
 resolveMail=resolveMail__v7;
-advanceSeason=advanceSeason__v6;
 vTeam=vTeam__v4;
 roomStatus=roomStatus__v2;
 youthHTML=youthHTML__v1;

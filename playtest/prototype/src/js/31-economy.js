@@ -1,7 +1,6 @@
-var settle=settle__v7;
 var forecast38=forecast38__v1;
 var spendExternal45=spendExternal45__v1;
-function settle__v0(){
+function settleMatch(){
  const m=st.match,f=m.f;const before={};sortTab(TAB).forEach((t,i)=>before[t.id]=i+1);
  const apply=(id,gf,ga)=>{const t=TAB.find(x=>x.id===id);if(!t)return;t.gf+=gf;t.ga+=ga;if(gf>ga)t.w++;else if(gf<ga)t.l++;else t.d++;};
  if(m.o.id!=='CUP'){apply('LHA',m.us,m.them);apply(m.o.id,m.them,m.us);}
@@ -21,19 +20,20 @@ function settle__v0(){
  if(st.facility==='building'){st.facilityWeeks--;if(st.facilityWeeks<=0){st.facility='open';st.because.push(['Your funding','The youth facility is open. Lars can register boys.']);remember('Youth facility opened');}}
  st.last={res:m.res,us:m.us,them:m.them,o:m.o,home:m.home,clarke,moves,ht:m.htRes,choice:m.choice,line:`${m.res==='W'?'Won':m.res==='L'?'Lost':'Drew'} ${m.us}–${m.them} vs ${m.o.name} · now ${ord(posOf('LHA'))}`};
 }
-function attendance(){return Math.min(st.projects.terrace?.state==='open'?1400:800,Math.round(300+st.fans*6+(st.projects.terrace?.state==='open'?180:0)));}
-function settle__v1(){const cash=st.cash;settle__v0();st.wealth+=380;if(st.staff.comm)st.fans+=1;for(const [k,p] of Object.entries(st.projects))if(p.state==='building'){p.left-=st.staff.ops&&st.week%3===0?2:1;if(p.left<=0){p.state='open';st.because.push(['Your investment',PROJECTS[k][0]+' is open. '+PROJECTS[k][3]]);remember(PROJECTS[k][0]+' opened');}}if(st.sponsorWeeks&&!--st.sponsorWeeks){st.net-=st.sponsor;st.sponsor=0;remember('Sponsor expired');}if(st.bank==='loan'&&++st.loanWeeks>=156){st.bank='paid';st.net+=110;}st.fans=clamp(st.fans,0,100);st.board=clamp(st.board,0,100);st.financials.push(st.cash-cash);st.financials=st.financials.slice(-10);if(st.last.choice==='frank')remember('Watched football with Frank');}
-function settle__v2(){settle__v1();if(st.academyOpening&&st.facility==='open'){st.academyOpening=false;st.fans=clamp(st.fans+4,0,100);rel('lars',3);post('report','lars','The academy opens its doors','Local schools attended the opening. Supporter confidence increased.');}if(st.match.htRes)st.because.push(['At the ground',st.match.htRes]);}
-function settle__v3(){const oldGames=st.clarkeGames;settle__v2();if(st.academyBonus>0)st.academyBonus--;st.form.push({year:st.year,week:st.week,res:st.last.res,us:st.last.us,them:st.last.them});st.form=st.form.slice(-8);st.lastOutcome=st.weekEffects.slice();}
-function capacity(){return 800+(st.projects.terrace?.state==='open'?600:0)+(isOpen('stand')?1000:0);}
-function crowdDemand(){return Math.max(120,Math.round(st.supporterBase*(.75+st.fans/100)+Math.max(0,st.tier)*65));}
-attendance=function(){return Math.min(capacity(),crowdDemand());};
-function reserve(){return Math.max(2000,Math.max(0,-st.net)*5);}
-function canSpend(cost){return st.cash-cost>=reserve();}
-function settle__v4(){
- const home=st.match.home,gate=home?gateReceipts38():0,prior=st.cash;
- const trading=home?Math.round((isOpen('clubhouse')?attendance()*.13:0)+(isOpen('shop')?attendance()*.17:0)):0;
- settle__v3();
+function recordAppearances(){
+ ensureCareers();for(const p of senior36()){const h=st.playerHistory[p.n];h.recent.push(st.match.xi.includes(p));h.recent=h.recent.slice(-6);}
+ ensureProfiles35();for(const p of st.match.xi)st.playerHistory[p.n].seniorApps++;for(const g of st.match.evs.filter(e=>e.t==='goal'&&e.s==='us')){const p=st.match.xi.find(p=>p.ln===g.p);if(p)st.playerHistory[p.n].seniorGoals++;}
+}
+function settleClubWeek(cash){
+ st.wealth+=380;if(st.staff.comm)st.fans+=1;for(const [k,p] of Object.entries(st.projects))if(p.state==='building'){p.left-=st.staff.ops&&st.week%3===0?2:1;if(p.left<=0){p.state='open';st.because.push(['Your investment',PROJECTS[k][0]+' is open. '+PROJECTS[k][3]]);remember(PROJECTS[k][0]+' opened');}}if(st.sponsorWeeks&&!--st.sponsorWeeks){st.net-=st.sponsor;st.sponsor=0;remember('Sponsor expired');}if(st.bank==='loan'&&++st.loanWeeks>=156){st.bank='paid';st.net+=110;}st.fans=clamp(st.fans,0,100);st.board=clamp(st.board,0,100);st.financials.push(st.cash-cash);st.financials=st.financials.slice(-10);if(st.last.choice==='frank')remember('Watched football with Frank');
+}
+function settleAcademyNews(){
+ if(st.academyOpening&&st.facility==='open'){st.academyOpening=false;st.fans=clamp(st.fans+4,0,100);rel('lars',3);post('report','lars','The academy opens its doors','Local schools attended the opening. Supporter confidence increased.');}if(st.match.htRes)st.because.push(['At the ground',st.match.htRes]);
+}
+function recordForm(){
+ if(st.academyBonus>0)st.academyBonus--;st.form.push({year:st.year,week:st.week,res:st.last.res,us:st.last.us,them:st.last.them});st.form=st.form.slice(-8);st.lastOutcome=st.weekEffects.slice();
+}
+function settleCommercial(gate,trading,prior){
  st.cash+=trading;
  if(st.last.res==='W')st.supporterBase+=4+Math.max(0,st.tier)*2;
  else if(st.last.res==='L')st.supporterBase=Math.max(180,st.supporterBase-2);
@@ -42,12 +42,37 @@ function settle__v4(){
  for(const [k,d] of Object.entries(st.development))if(d.state==='building'){d.left=Math.max(0,d.left-(level('ops')>=3?2:st.upgrades.ops&&st.week%2===0?2:1));if(!d.left){d.state='open';st.net-=DEV[k].upkeep;effect(DEV[k].n+' opened',DEV[k].benefit+' Upkeep '+money(DEV[k].upkeep)+'/wk.');post('report','meg',DEV[k].n+' is operational',DEV[k].benefit);}}
  st.clubLedger.push({year:st.year,week:st.week,gate,trading,delta:st.cash-prior});st.clubLedger=st.clubLedger.slice(-32);if(st.financials.length)st.financials[st.financials.length-1]=st.cash-prior;st.lastOutcome=st.weekEffects.slice();
 }
-function settle__v5(){ensureProfiles35();for(const p of st.match.xi)st.playerHistory[p.n].seniorApps++;for(const g of st.match.evs.filter(e=>e.t==='goal'&&e.s==='us')){const p=st.match.xi.find(p=>p.ln===g.p);if(p)st.playerHistory[p.n].seniorGoals++;}settle__v4();}
-function settle__v6(){ensureCareers();for(const p of senior36()){const h=st.playerHistory[p.n];h.recent.push(st.match.xi.includes(p));h.recent=h.recent.slice(-6);}settle__v5();}ACT.wage36=d=>{st.wageCeiling=Number(d.x);toast('Delegated wage ceiling updated.');};
+function chargeDivisionCosts(){
+ const cost=divisionCosts38();st.cash-=cost;const l=st.clubLedger.at(-1);if(l){l.delta-=cost;l.runningCost=cost;}if(st.financials.length)st.financials[st.financials.length-1]-=cost;
+}
+function attendance(){return Math.min(st.projects.terrace?.state==='open'?1400:800,Math.round(300+st.fans*6+(st.projects.terrace?.state==='open'?180:0)));}
+
+
+
+function capacity(){return 800+(st.projects.terrace?.state==='open'?600:0)+(isOpen('stand')?1000:0);}
+function crowdDemand(){return Math.max(120,Math.round(st.supporterBase*(.75+st.fans/100)+Math.max(0,st.tier)*65));}
+attendance=function(){return Math.min(capacity(),crowdDemand());};
+function reserve(){return Math.max(2000,Math.max(0,-st.net)*5);}
+function canSpend(cost){return st.cash-cost>=reserve();}
+
+
+ACT.wage36=d=>{st.wageCeiling=Number(d.x);toast('Delegated wage ceiling updated.');};
 function gateReceipts38(){return Math.round(attendance()*(.82+Math.max(-2,st.tier)*.08));}
 function forecast38__v0(){const income=Math.round(gateReceipts38()/2)+(isOpen('clubhouse')?Math.round(attendance()*.13/2):0)+(isOpen('shop')?Math.round(attendance()*.17/2):0);return st.net+income-divisionCosts38();}
 function divisionCosts38(){return 70+Math.max(0,st.tier)*35;}
-function settle__v7(){settle__v6();const cost=divisionCosts38();st.cash-=cost;const l=st.clubLedger.at(-1);if(l){l.delta-=cost;l.runningCost=cost;}if(st.financials.length)st.financials[st.financials.length-1]-=cost;}
+/* After the final whistle: table, money, people, projects. */
+function settle(){
+ recordAppearances();
+ const home=st.match.home,gate=home?gateReceipts38():0,prior=st.cash;
+ const trading=home?Math.round((isOpen('clubhouse')?attendance()*.13:0)+(isOpen('shop')?attendance()*.17:0)):0;
+ const cash=st.cash;
+ settleMatch();
+ settleClubWeek(cash);
+ settleAcademyNews();
+ recordForm();
+ settleCommercial(gate,trading,prior);
+ chargeDivisionCosts();
+}
 ACT.budget39=d=>{const x=Number(d.x);if([300,900,1800,3600].includes(x)){init39().allowance=x;toast('Season recruitment allowance updated.');}};
 function spend41(k,amount){const o=init41();if(o.weekSpend[k]+amount>o.budgets[k]||st.cash-amount<reserve()||forecast38()-amount< -180)return false;st.cash-=amount;o.weekSpend[k]+=amount;o.spent[k]+=amount;return true;}
 ACT.opbudget41=d=>{const k=d.x,n=Number(d.y);if(['rec','acad'].includes(k)&&[4,12,24,48].includes(n)){init41().budgets[k]=n;toast('Weekly operating allowance updated.');}};

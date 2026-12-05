@@ -1,13 +1,46 @@
-var advanceSeason=advanceSeason__v6;
 var planMet=planMet__v1;
 function planMet__v0(){return st.plan==='academy'?st.grads>=3:st.plan==='promotion'?posOf('LHA')<=2:st.plan==='community'?st.fans>=80:st.cash>st.seasonStartCash;}
-function advanceSeason__v0(){const pos=posOf('LHA'),old=st.tier;st.tier=clamp(st.tier+(pos<=2?1:pos>=15?-1:0),-2,4);const result=st.tier>old?'Promoted':st.tier<old?'Relegated':'Stayed in division';st.history.unshift({year:st.year,pos,result,cash:st.cash,met:planMet()});remember('Season finished: '+ord(pos)+', '+result);st.year++;st.week=1;st.phase='mon';st.tab='week';st.room=null;st.last=null;st.bid=null;st.because=[];st.seasonStartCash=st.cash;st.clarkeGames=0;st.vote=null;st.owner=[];for(const p of Object.values(PEOPLE))if(p.age)p.age++;for(const p of SQUAD)p.age++;TAB=Object.keys(C).map(id=>({id,w:0,d:0,l:0,gf:0,ga:0}));schedule(false);staffWeek();window.scrollTo(0,0);}
-function advanceSeason__v1(){const previous=st.tier;advanceSeason__v0();st.peakTier=Math.max(st.peakTier,st.tier);if(st.tier>previous){st.supporterBase+=100;effect('Promotion legacy','The club gains 100 regular supporters.');}else if(st.tier<previous)st.supporterBase=Math.max(180,st.supporterBase-60);}
-function advanceSeason__v2(){for(const t of Object.values(st.youth.teams))for(const p of t.roster)p.age++;const junior=st.youth.teams.u15,senior=st.youth.teams.u18;const moved=junior.roster.filter(p=>p.age>=16);junior.roster=junior.roster.filter(p=>p.age<16);senior.roster=senior.roster.filter(p=>p.age<=18).concat(moved);for(let i=junior.roster.length;i<13;i++)junior.roster.push(youthPlayer(40+i,14));for(let i=senior.roster.length;i<13;i++)senior.roster.push(youthPlayer(60+i,16));for(const t of [junior,senior])t.results=[];advanceSeason__v1();}
-function advanceSeason__v3(){st.seasonAudit.unshift({year:st.year,cash:st.cash,net:st.net,players:senior36().length,tier:st.tier});for(const p of st.careerMarket){p.age++;const e=st.externalStats[p.n];if(e){careerNote(p,'Season: '+e.seasonApps+' appearances, '+e.seasonGoals+' goals',p.club);e.seasonApps=0;e.seasonGoals=0;}if(p.age>=37){p.status='retired';careerNote(p,'Retired',p.club);}}advanceSeason__v2();}
-function advanceSeason__v4(){const previous=st.tier;for(const old of init39().cases.slice())if(old.status==='searching')close39(old,'deferred','Season ended; new requirements assessed.');advanceSeason__v3();const d=init39();if(st.tier!==previous){const n=needs39()[0],detail=division()+': squad target '+n.target+', priority '+n.pos+'. Forecast '+money(forecast38())+'/wk.';d.review={title:'New division, new football plan',detail};post('report','meg',d.review.title,detail);}}
-function advanceSeason__v5(){const o=init41();for(const [k,t] of Object.entries(st.youth.teams)){if(t.league)o.leagueArchive.unshift({year:st.year,team:k,table:t.league.table.map(x=>({...x})),round:t.league.round});}const before=new Set(Object.values(st.youth.teams).flatMap(t=>t.roster.map(p=>p.id)));advanceSeason__v4();for(const [k,t] of Object.entries(st.youth.teams))for(const p of t.roster)if(!before.has(p.id)){p.id='y-intake-'+st.year+'-'+(++st.scouting.nextId);p.n=YN[st.scouting.nextId%YN.length]+' '+st.scouting.nextId;init41().intake.unshift({n:p.n,team:k,year:st.year,week:1});}o.leagueArchive=o.leagueArchive.slice(0,12);}
-function advanceSeason__v6(){const o=init41();for(const t of Object.values(st.youth.teams)){const l=youthLeague41(t);if(l.round<14){/* Existing mid-season starts retain an honest shortened first season. */}}advanceSeason__v5();}
+function promoteOrRelegate(){
+ const pos=posOf('LHA'),old=st.tier;st.tier=clamp(st.tier+(pos<=2?1:pos>=15?-1:0),-2,4);const result=st.tier>old?'Promoted':st.tier<old?'Relegated':'Stayed in division';st.history.unshift({year:st.year,pos,result,cash:st.cash,met:planMet()});remember('Season finished: '+ord(pos)+', '+result);st.year++;st.week=1;st.phase='mon';st.tab='week';st.room=null;st.last=null;st.bid=null;st.because=[];st.seasonStartCash=st.cash;st.clarkeGames=0;st.vote=null;st.owner=[];for(const p of Object.values(PEOPLE))if(p.age)p.age++;for(const p of SQUAD)p.age++;TAB=Object.keys(C).map(id=>({id,w:0,d:0,l:0,gf:0,ga:0}));schedule(false);staffWeek();window.scrollTo(0,0);
+}
+function closeSeasonCases(){
+ for(const old of init39().cases.slice())if(old.status==='searching')close39(old,'deferred','Season ended; new requirements assessed.');
+}
+function seasonAudit(){
+ st.seasonAudit.unshift({year:st.year,cash:st.cash,net:st.net,players:senior36().length,tier:st.tier});for(const p of st.careerMarket){p.age++;const e=st.externalStats[p.n];if(e){careerNote(p,'Season: '+e.seasonApps+' appearances, '+e.seasonGoals+' goals',p.club);e.seasonApps=0;e.seasonGoals=0;}if(p.age>=37){p.status='retired';careerNote(p,'Retired',p.club);}}
+}
+function rollYouthTeams(){
+ for(const t of Object.values(st.youth.teams))for(const p of t.roster)p.age++;const junior=st.youth.teams.u15,senior=st.youth.teams.u18;const moved=junior.roster.filter(p=>p.age>=16);junior.roster=junior.roster.filter(p=>p.age<16);senior.roster=senior.roster.filter(p=>p.age<=18).concat(moved);for(let i=junior.roster.length;i<13;i++)junior.roster.push(youthPlayer(40+i,14));for(let i=senior.roster.length;i<13;i++)senior.roster.push(youthPlayer(60+i,16));for(const t of [junior,senior])t.results=[];
+}
+function promotionLegacy(previous){
+ st.peakTier=Math.max(st.peakTier,st.tier);if(st.tier>previous){st.supporterBase+=100;effect('Promotion legacy','The club gains 100 regular supporters.');}else if(st.tier<previous)st.supporterBase=Math.max(180,st.supporterBase-60);
+}
+function newDivisionPlan(previous){
+ const d=init39();if(st.tier!==previous){const n=needs39()[0],detail=division()+': squad target '+n.target+', priority '+n.pos+'. Forecast '+money(forecast38())+'/wk.';d.review={title:'New division, new football plan',detail};post('report','meg',d.review.title,detail);}
+}
+function registerIntake(before){
+ for(const [k,t] of Object.entries(st.youth.teams))for(const p of t.roster)if(!before.has(p.id)){p.id='y-intake-'+st.year+'-'+(++st.scouting.nextId);p.n=YN[st.scouting.nextId%YN.length]+' '+st.scouting.nextId;init41().intake.unshift({n:p.n,team:k,year:st.year,week:1});}
+}
+
+
+
+
+
+/* End of season: archive, age everyone, move divisions, plan the next one. */
+function advanceSeason(){
+ const o=init41();for(const t of Object.values(st.youth.teams))youthLeague41(t);
+ for(const [k,t] of Object.entries(st.youth.teams)){if(t.league)o.leagueArchive.unshift({year:st.year,team:k,table:t.league.table.map(x=>({...x})),round:t.league.round});}
+ const before=new Set(Object.values(st.youth.teams).flatMap(t=>t.roster.map(p=>p.id)));
+ const previous=st.tier;
+ closeSeasonCases();
+ seasonAudit();
+ rollYouthTeams();
+ promoteOrRelegate();
+ promotionLegacy(previous);
+ newDivisionPlan(previous);
+ registerIntake(before);
+ o.leagueArchive=o.leagueArchive.slice(0,12);
+}
 function goals56(){const base=st.goalBase56||{};return senior36().map(p=>({p,g:(st.playerHistory[p.n]?.seniorGoals||0)-(base[p.n]||0)})).sort((a,b)=>b.g-a.g)[0];}
 function verdict56(){
  const S=sortTab(TAB),me=TAB.find(t=>t.id==='LHA'),pos=S.indexOf(me)+1,last=S.length,met=planMet(),cashDelta=st.cash-st.seasonStartCash;

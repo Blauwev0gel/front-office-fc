@@ -1,10 +1,11 @@
 var vFam=vFam__v3;
 var vTeam=vTeam__v4;
 function vTeam__v0(){
- let h=subtabs('team',[['squad','Squad'],['table','Table'],['fix','Fixtures'],['trans','Transfers']]);
+ let h=subtabs('team',[['squad','Squad'],['table','Table'],['fix','Fixtures'],['scout','Scouting'],['trans','Transfers']]);
  const s=st.sub.team;
  if(s==='squad'){h+=`<div class="panel small dim">The manager picks the team. You decide who the manager is and what the first team is for. Manager: <b class="good">${mgr().n}</b> · mandate <b>${st.mandate.first}</b></div>`;
-  h+=`<div class="panel"><table>${SQUAD.filter(p=>p.n!=='Tommy Briggs'||st.briggs).map(p=>`<tr><td><span class="pos">${p.pos}</span>${p.n}${p.f==='acad'?' <span class="tag amb">ACADEMY</span>':''}${p.f==='top'?' <span class="tag">top scorer</span>':''}</td><td class="n dim">${p.age}</td><td class="n">${stars(p.ab)}</td></tr>`).join('')}</table></div>`;}
+  h+=`<div class="panel"><table>${SQUAD.filter(p=>p.n!=='Tommy Briggs'||st.briggs).map(p=>`<tr data-a="player35" data-x="${playerKey(p)}"><td><span class="pos">${p.pos}</span>${p.n}${p.f==='acad'?' <span class="tag amb">ACADEMY</span>':''}${p.f==='top'?' <span class="tag">top scorer</span>':''}</td><td class="n dim">${p.age}</td><td class="n">${stars(p.ab)}</td></tr>`).join('')}</table></div>`;}
+ if(s==='scout')h+=shortlist58();
  if(s==='table')h+=`<div class="panel">${tableHTML(TAB)}</div><div class="dim small">Top two promoted${st.tier>-2?' · bottom two relegated to '+theDiv57(st.tier-1):''} · tap a club to meet its chairman</div>`;
  if(s==='fix')h+=`<div class="panel"><table>${FIX.map(f=>{const o=oppOf(f);return `<tr class="${f[1]===RIVAL?'rv':''}"><td class="dim">Wk ${f[0]}</td><td>${o.name}${f[1]===RIVAL?' · DERBY':''}</td><td>${f[2]}</td><td class="n"><b>${f[3]||(f[0]===st.week?'SAT':'')}</b></td></tr>`;}).join('')}</table></div>`;
  if(s==='trans')h+=`<div class="panel"><b>Transfer window</b> <span class="${st.week<=6?'warn':'dim'}">${st.week<=6?'closes Friday':'closed · reopens week 24'}</span><div class="small dim">Transfers are staff work. With no Director of Football, the manager handles them part-time, under your Recruitment mandate: <b>${st.mandate.rec}</b>.</div><div class="btns"><button class="btn sm" data-a="room" data-x="rec">Recruitment ›</button></div></div>
@@ -41,5 +42,5 @@ function vFam__v2(){let h=vFam__v1();if(st.sub.fam==='family'&&st.commitments.so
 function vTeam__v1(){let h=vTeam__v0();h=h.replace("['trans','Transfers']","['trans','Transfers']");if(st.sub.team==='squad')h+='<div class="btns"><button class="btn" data-a="room" data-x="acad">Youth teams ›</button><button class="btn" data-a="room" data-x="first">Training reports ›</button></div>';if(st.sub.team==='trans')h=scoutingHTML();return h;}
 function vTeam__v2(){let h=vTeam__v1();if(st.sub.team==='squad')for(const p of SQUAD)h=h.replace('</span>'+p.n,'</span>'+playerLink(p));return h;}
 function vTeam__v3(){let h=vTeam__v2();if(st.sub.team==='trans'&&st.careerMarket.length)h+='<h2>FORMER PLAYERS</h2><div class="panel">'+st.careerMarket.map(p=>'<div class="mv-row">'+playerLink(p)+'<span class="small dim">'+p.club+'</span></div>').join('')+'</div>';return h;}
-function vTeam__v4(){let h=vTeam__v3();if(st.sub.team==='trans'&&!h.includes('class="subtabs"'))h=subtabs('team',[['squad','Squad'],['table','Table'],['fix','Fixtures'],['trans','Transfers']])+h;return h;}
+function vTeam__v4(){let h=vTeam__v3();if(st.sub.team==='trans'&&!h.includes('class="subtabs"'))h=subtabs('team',[['squad','Squad'],['table','Table'],['fix','Fixtures'],['scout','Scouting'],['trans','Transfers']])+h;return h;}
 function vFam__v3(){return vFam__v2().replace(/Frank \(12\)/g,'Frank ('+PEOPLE.frank.age+')').replace(/Frank is 12\./g,'Frank is '+PEOPLE.frank.age+'.');}

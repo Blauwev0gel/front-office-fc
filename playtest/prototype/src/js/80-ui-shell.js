@@ -47,4 +47,5 @@ function render(){
  const top=$('#top');if(top)top.innerHTML=top.innerHTML.replace('aria-label="Background news"','aria-label="Chairman’s inbox"');
  if(st.focus56){const t=st.focus56;st.focus56=null;const h=[...document.querySelectorAll('#main h2')].find(e=>e.textContent.toUpperCase().includes(t));if(h){const y=h.getBoundingClientRect().top+window.scrollY-120;window.scrollTo(0,Math.max(0,y));h.classList.add('focus56');}}
  retext56($('#main'));retext56($('#bar'));
+ linkify58($('#main'));
 }

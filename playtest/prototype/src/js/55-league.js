@@ -163,7 +163,7 @@ ACT.club57=d=>{const c=club57(d.x);if(!c||c.id==='LHA')return 'nr';const S=STYLE
   '<div class="panel"><b>Chairman: '+c.chair+'</b><div class="small">'+S.n+'. '+S.d+'</div><div class="say">“'+S.q[0]+'”</div></div>'+
   (news.length?'<h2>LATELY</h2>'+news.map(n=>'<div class="because small">'+(n.year===st.year?'Wk '+n.week:n.year+'/'+String(n.year+1).slice(-2))+'. '+n.text+'</div>').join(''):'')+
   (hist.length?'<h2>RECENT SEASONS</h2><div class="panel small">'+hist.map(x=>x.year+'/'+String(x.year+1).slice(-2)+': '+ord(x.pos)+' in '+divName57(x.tier)).join('<br>')+'</div>':'')+
-  '<button class="btn" data-a="close">Close</button>');return 'nr';};
+  '<button class="btn" data-a="close">Close</button>');linkify58($('#sheet'));return 'nr';};
 function aroundLeague57(){const L=league57(),items=L.news.filter(n=>n.year===st.year&&n.week===st.week).slice(0,3);if(!items.length)return '';
  return '<h2>AROUND THE LEAGUE</h2>'+items.map(n=>'<div class="because small" data-a="club57" data-x="'+n.id+'">'+n.text+'</div>').join('');}
 function opponentLine57(){const f=nextFix();if(!f||f[1]==='CUP')return '';const c=club57(f[1]);if(!c)return '';

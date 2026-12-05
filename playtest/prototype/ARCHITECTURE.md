@@ -54,3 +54,16 @@ Research: Sports Interactive FM24 UI manual https://community.sports-interactive
 - Home redesign must preserve routes to active work, opportunities, staff, inbox, ambitions and the match; no new gameplay engine.
 - Check fresh and migrated saves, zero/one/many matters, calendar advance, text/live match, cup, Sunday, AGM and phone widths 320/390/440. Verify source/bundle equality, browser replay and deployment before a release claim.
 - Browser replay not yet executed for this PR. No claim of balanced or fully validated simulation.
+
+## V7 Matchweek (presentation overhaul)
+`src/js/90-v7-matchweek.js` is listed in `modules.json` **after** `98-wiring.js`, so its assignments are the effective ones. It owns `vWeek`/`officeHTML` (`home7`: hub · reader · correspondence archive · Gazette), wraps `preMatch`, `drawLive`, `ACT.skip`, `ACT.continue59`, `ACT.list62`, `ACT.inbox`, `vClub` and the shell renderers. The styles are in the `V7 MATCHWEEK` block at the end of `game.css`.
+
+Contract: presentation only. It reads existing state and calls existing actions. It adds no executor, no random draw and no simulation rule. Evidence: seeded ACT‑driven runs of V6.2.2 and V7 produce identical saved state (seeds 7, 3 and 11, 30 weeks each).
+
+Home hierarchy (charter §6.1):
+1. What this week is about: the Mill Lane scene with day and position, the fixture countdown, the day rail and the stakes with form.
+2. What needs me: open decisions as gold voice cards.
+3. What the club did: correspondence as colour‑coded voice cards, plus the staff diary from `dept50().history`.
+4. How the ambition is doing, the season strip, and links to the full correspondence archive.
+
+Colour means who is speaking. Gold only ever means "needs you".

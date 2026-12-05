@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch V3.4 — Living Departments</title>
+<title>Northmarch V3.5 — From the Ground Up</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -200,6 +200,7 @@ tr.slide{animation:slide .9s ease-out}
 
 .mailbanner{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:11px;background:#263d30;color:var(--hi);border:1px solid #718c65;margin-bottom:12px;font:inherit}.mailbanner span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mailbanner small{color:var(--dim);font-size:13px}.mailrow{display:flex;align-items:center;gap:9px;background:none;color:inherit;border:0;padding:0;width:100%;text-align:left;font:inherit}.mailrow small{display:block;color:var(--dim);font-size:12px}.mailbody{margin:12px 0;font-size:16px;line-height:1.4}.mailchoices{display:flex;flex-direction:column;gap:7px;margin:10px 0}.mailchoices button{text-align:left;white-space:normal}.mailcount{font-size:11px;color:var(--hi);margin-left:3px}
 .progress33{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0}.progress33 span{display:flex;flex-direction:column;text-align:center;background:#172b22;padding:7px 2px}.progress33 b{font-size:19px;color:var(--hi)}.progress33 small{font-size:11px;color:var(--dim)}
+.playerlink35{border:0;background:none;color:var(--hi);font:inherit;text-decoration:underline;text-underline-offset:3px;padding:2px 0;text-align:left;cursor:pointer}
 </style>
 </head>
 <body>
@@ -307,7 +308,7 @@ function staffWeek(){
   L.push({who:'howard',did:'Bid £4,000 for Tommy Briggs, our top scorer.',say:'"Generous, for a County League striker."',other:['joe','Handles it under your Recruitment mandate ('+st.mandate.rec+'): he will '+plan+' by Friday.'],tag:'money',lever:['rec','Recruitment mandate']});
  }
  // 3. academy and finance report what they are doing
- if(st.facility==='none')L.push({who:'lars',did:'Found three good boys at Harrow Grammar, but cannot register them.',say:'"No youth facility, no registrations. My hands are tied."',tag:'amb',lever:['acad','Academy']});
+ if(st.facility==='none')L.push({who:'lars',did:'Volunteer coaches are running local youth sessions.',say:'A proper facility would improve the pathway, not create it from nothing.',tag:'amb',lever:['acad','Youth teams']});
  else if(st.facility==='building')L.push({who:'lars',did:'Is planning the first intake while the facility goes up ('+st.facilityWeeks+' weeks).',say:'"Three boys are waiting."',tag:'amb'});
  else L.push({who:'lars',did:'Coached the registered academy squads and reviewed the senior pathway.',say:'Youth results and prospects are filed in the academy.',tag:'amb',lever:['acad','Youth teams']});
  if(st.bank==='asked')L.push({who:'meg',did:'Met the bank on Thursday, as you asked.',say:'"They will lend £15,000 at 8%. It is your decision, and then the board\'s."',tag:'money'});
@@ -402,7 +403,7 @@ function movesHTML(){
  return `${m.length?`<div class="panel">${m.map(([a,b])=>`<div class="mv-row"><b>${a}</b><span class="dim small">${b}</span></div>`).join('')}</div>`:''}<div class="chips">${ideas.map(([k,l])=>`<button class="chip" data-a="${k==='town'?'tab':'room'}" data-x="${k}">${l} ›</button>`).join('')}</div>`;
 }
 const ROOMS={first:{n:'First Team',where:'Training ground'},rec:{n:'Recruitment',where:'Offices'},acad:{n:'Academy',where:'Academy hut',head:'lars'},med:{n:'Medical',where:'Training ground'},com:{n:'Commercial',where:'Main stand'},fin:{n:'Finance',where:'Clubhouse',head:'meg'},ops:{n:'Grounds & Ops',where:'Main stand'},comm:{n:'Community',where:'Clubhouse'},board:{n:'Boardroom',where:'Clubhouse',head:'cyril'}};
-const roomHead=k=>k==='first'?st.manager:st.staff?.[k]?.id||ROOMS[k].head;
+const roomHead=k=>k==='first'?st.manager:st.staff?.[k]?.id||ROOMS[k].head||('vol_'+k);
 function roomStatus(k){
  if(k==='ops'&&Object.values(st.projects).some(p=>p.state==='building'))return ['a','Construction underway'];
  if(st.staff[k])return ['g',PEOPLE[st.staff[k].id].n+' · active'];
@@ -423,7 +424,7 @@ function vWeek(){
  h+=`<h2>YOUR AMBITION <span>1992–1995</span></h2>`+ambitionCard();
  h+=`<h2>YOUR MOVES <span>you start these</span></h2>`+movesHTML();
  h+=`<h2>PEOPLE</h2><div class="people">${[st.manager==='lars'?'ann':st.manager,'lars','meg','nicola','cyril','laura'].map(pCard).join('')}</div>`;
- h+=`<p class="proto">Prototype V3.4 · Living Departments · local save · tap Notes for the design reasoning</p>`;
+ h+=`<p class="proto">Prototype V3.5 · From the Ground Up · local save · tap Notes for the design reasoning</p>`;
  return h;
 }
 function pCard(id){const p=PEOPLE[id];return `<button class="pp" data-a="person" data-x="${id}">${face(p,38)}<div><b>${p.n.split(' ')[0]}</b></div><small>${p.role}</small><div class="rel"><b style="width:${p.rel}%;background:${p.rel<40?'var(--bad)':p.rel<60?'var(--warn)':'var(--good)'}"></b></div></button>`;}
@@ -1079,31 +1080,31 @@ function academyActive(){return st.facility==='open';}
 function academyWeek(){
  const active=academyActive();
  for(const [key,t] of Object.entries(st.youth.teams)){
-  if(!active||st.week%2!==0||t.roster.length<11)continue;
+  if(st.week%(active?2:3)!==0||t.roster.length<11)continue;
   const avg=t.roster.reduce((n,p)=>n+p.ab,0)/t.roster.length;
   const opponent=CLUBS.filter(x=>x[0]!=='LHA')[(st.week+ (key==='u15'?3:7))%15][1];
   const gf=rpois(1.1+avg/65),ga=rpois(1.4);const lineup=t.roster.slice().sort((a,b)=>b.ab-a.ab).slice(0,11);
-  for(const p of lineup){p.apps++;if(Math.random()<.25&&p.ab<p.potential)p.ab++;}
+  for(const p of lineup){p.apps++;if(Math.random()<(active?.25:.12)&&p.ab<p.potential)p.ab++;}
   const attackers=lineup.filter(p=>p.pos!=='GK');for(let i=0;i<gf;i++)attackers[Math.floor(Math.random()*attackers.length)].goals++;
   t.results.unshift({year:st.year,week:st.week,opponent,gf,ga});t.results=t.results.slice(0,15);
  }
- if(!active){if(st.week%4===0&&st.youth.local.length<8){const i=st.youth.local.length;st.youth.local.push({n:YN[28+i],age:13+i%3,school:'Harrow Grammar',note:'Observed at school football; registration requires an academy.'});}return;}
- if(st.week%4===0){const t=st.youth.teams.u18;const candidate=t.roster.filter(p=>p.age>=17&&p.ab>=39).sort((a,b)=>b.ab-a.ab)[0];if(candidate&&SQUAD.length<24&&st.net>-650&&st.cash>reserve()){const wage=35;st.net-=wage;SQUAD.push({n:candidate.n,ln:candidate.n.split(' ')[1],pos:candidate.pos,age:candidate.age,ab:candidate.ab,f:'acad'});t.roster=t.roster.filter(p=>p.id!==candidate.id);st.youth.graduates.unshift({...candidate,year:st.year,week:st.week,wage});st.grads++;st.log.push({who:'lars',did:'Promoted '+candidate.n+' to the senior squad.',say:'First-team selection remains with the manager.',tag:'amb'});followNews('lars','A new academy graduate',candidate.n+' has signed a senior contract for '+money(wage)+'/wk.');}}
+ if(!active){if(st.week%4===0&&st.youth.local.length<8){const i=st.youth.local.length;st.youth.local.push({n:YN[28+i],age:13+i%3,school:'Harrow Grammar',note:'Observed at school football; available to the volunteer coaches.'});}}
+ if(st.week%(active?4:8)===0){const t=st.youth.teams.u18;const candidate=t.roster.filter(p=>p.age>=17&&p.ab>=39).sort((a,b)=>b.ab-a.ab)[0];if(candidate&&SQUAD.length<24&&st.net>-650&&st.cash>reserve()){const wage=active?35:15;st.net-=wage;SQUAD.push({...candidate,ln:candidate.n.split(' ').at(-1),f:'acad',wage,joined:st.year,seniorApps:0,seniorGoals:0});t.roster=t.roster.filter(p=>p.id!==candidate.id);st.youth.graduates.unshift({...candidate,year:st.year,week:st.week,wage});st.grads++;st.log.push({who:'lars',did:'Promoted '+candidate.n+' to the senior squad.',say:'First-team selection remains with the manager.',tag:'amb'});followNews('lars','A new academy graduate',candidate.n+' has signed a senior contract for '+money(wage)+'/wk.');}}
 }
 function squadNeeds(){const players=SQUAD.filter(p=>p.n!=='Tommy Briggs'||st.briggs);const needs=[['GK',2],['DF',5],['MF',5],['FW',4]].map(([pos,goal])=>{const ps=players.filter(p=>p.pos===pos),avg=ps.reduce((n,p)=>n+p.ab,0)/Math.max(1,ps.length);return {pos,count:ps.length,avg:Math.round(avg),score:(goal-ps.length)*10+(52-avg)};}).sort((a,b)=>b.score-a.score);return needs;}
 function scoutWeek(){
  const rec=st.staff.rec,interval=rec?(st.upgrades.rec?1:2):4;
  if(st.week%interval===0){
   const need=squadNeeds()[0],seq=++st.scouting.nextId,club=CLUBS.filter(x=>x[0]!=='LHA')[(seq*3)%15][1];
-  const age=st.mandate.rec==='Sell for profit'?18+seq%4:23+seq%8,ab=47+Math.floor(Math.random()*12),fee=900+Math.round((ab-45)*140/100)*100;
+  const age=st.mandate.rec==='Sell for profit'?18+seq%4:23+seq%8,ab=(rec?47:39)+Math.floor(Math.random()*12),fee=rec?900+Math.round((ab-45)*140/100)*100:0;
   const n=['Neil Foster','Gareth Lane','Paul Sutton','Martin Kerr','Ian Walsh','Chris Berry','Lee Morgan','Scott Hart','Andy Dale','Mark Palmer','Dean White','Rob Fisher','Jamie Shaw','Simon Cross','Alan Reed','Tony Green'][seq%16]+' '+String(seq);
   st.scouting.reports.unshift({id:seq,n,club,pos:need.pos,age,ab,fee,wage:25+Math.floor((ab-45)*2),confidence:rec?st.upgrades.rec?85:70:45,year:st.year,week:st.week,status:'observed'});
   st.scouting.reports=st.scouting.reports.slice(0,30);st.log.push({who:rec?.id||st.manager,did:'Scouted '+n+' ('+need.pos+') at '+club+'.',say:'Estimated fee '+money(fee)+'. Report filed in Recruitment.',tag:'people',lever:['rec','Scouting reports']});
  }
  const windowOpen=st.week<=6||st.week>=24&&st.week<=30;
- if(rec&&windowOpen&&st.week%3===0&&SQUAD.length<22){
-  const target=st.scouting.reports.find(r=>r.status==='observed'&&r.pos===squadNeeds()[0].pos&&r.confidence>=65&&r.fee<=st.departmentBudget*15&&canSpend(r.fee)&&st.net-r.wage>-650);
-  if(target){target.status='signed';st.cash-=target.fee;st.net-=target.wage;SQUAD.push({n:target.n,ln:target.n.split(' ')[1],pos:target.pos,age:target.age,ab:target.ab});st.transferLog.unshift({...target});followNews(rec.id,'Recruitment completed',target.n+' joined for '+money(target.fee)+' and '+money(target.wage)+'/wk under the recruitment budget.');}
+ if(windowOpen&&st.week%3===0&&SQUAD.length<22){
+  const target=st.scouting.reports.find(r=>r.status==='observed'&&r.pos===squadNeeds()[0].pos&&r.confidence>=(rec?65:45)&&r.fee<=(rec?st.departmentBudget*15:600)&&canSpend(r.fee)&&st.net-r.wage>-650);
+  if(target){target.status='signed';st.cash-=target.fee;st.net-=target.wage;SQUAD.push({n:target.n,ln:target.n.split(' ')[1],pos:target.pos,age:target.age,ab:target.ab,wage:target.wage,joined:st.year,origin:target.club});st.transferLog.unshift({...target});followNews(rec?.id||'vol_rec','Recruitment completed',target.n+' joined for '+money(target.fee)+' and '+money(target.wage)+'/wk under the recruitment budget.');}
  }
 }
 function footballWeek(){
@@ -1118,14 +1119,14 @@ function footballWeek(){
  st.teamPlan={needs:squadNeeds(),manager:mgr().n,week:st.week};
 }
 function youthHTML(){
- let h='<h2>YOUTH FOOTBALL</h2><div class="panel"><b>'+ (academyActive()?'Registered academy':'School & community pathway')+'</b><div class="small dim">'+(academyActive()?'Lars selects and trains both age groups. Fixtures run every other week.':'Local prospects are being monitored. Build the academy to register squads and play fixtures.')+'</div></div>';
- for(const t of Object.values(st.youth.teams)){h+='<h2>'+t.name+' <span>'+t.roster.length+' prospects</span></h2><div class="panel">'+(academyActive()&&t.results.length?'<div class="row"><b class="grow">'+t.results[0].opponent+'</b><b>'+t.results[0].gf+'–'+t.results[0].ga+'</b></div><div class="small dim">Last youth match · week '+t.results[0].week+'</div>':'<div class="small dim">'+(academyActive()?'Awaiting first fixture':'Not registered for fixtures')+'</div>')+'<table>'+t.roster.map(p=>'<tr><td><span class="pos">'+p.pos+'</span>'+p.n+'</td><td class="n dim">'+p.age+'</td><td class="n">'+stars(p.ab)+'</td><td class="n small">'+p.apps+' app</td></tr>').join('')+'</table></div>';}
+ let h='<h2>YOUTH FOOTBALL</h2><div class="panel"><b>'+ (academyActive()?'Registered academy':'Volunteer youth football')+'</b><div class="small dim">'+(academyActive()?'Lars selects and trains both age groups. Fixtures run every other week.':'Volunteer coaches run local friendly fixtures every third week. An academy improves coaching, fixture frequency and the senior pathway.')+'</div></div>';
+ for(const t of Object.values(st.youth.teams)){h+='<h2>'+t.name+' <span>'+t.roster.length+' prospects</span></h2><div class="panel">'+(t.results.length?'<div class="row"><b class="grow">'+t.results[0].opponent+'</b><b>'+t.results[0].gf+'–'+t.results[0].ga+'</b></div><div class="small dim">Last youth match · week '+t.results[0].week+'</div>':'<div class="small dim">'+'Awaiting next youth fixture'+'</div>')+'<table>'+t.roster.map(p=>'<tr><td><span class="pos">'+p.pos+'</span>'+p.n+'</td><td class="n dim">'+p.age+'</td><td class="n">'+stars(p.ab)+'</td><td class="n small">'+p.apps+' app</td></tr>').join('')+'</table></div>';}
  if(st.youth.graduates.length)h+='<h2>SENIOR PATHWAY</h2><div class="panel">'+st.youth.graduates.map(p=>'<div class="mv-row"><b>'+p.n+'</b><span class="small dim">'+p.year+' · W'+p.week+' · '+money(p.wage)+'/wk</span></div>').join('')+'</div>';
  if(st.youth.local.length)h+='<h2>LOCAL OBSERVATIONS</h2><div class="panel">'+st.youth.local.map(p=>'<div class="mv-row"><b>'+p.n+' · '+p.age+'</b><span class="small dim">'+p.school+'</span></div>').join('')+'</div>';
  return h;
 }
 function scoutingHTML(){
- let h='<h2>SCOUTING DESK</h2><div class="panel"><b>'+(st.staff.rec?'Director-led recruitment':'Manager-led part-time scouting')+'</b><div class="small dim">Mandate: '+st.mandate.rec+' · '+(st.staff.rec?'Autonomous fee ceiling '+money(st.departmentBudget*15):'Appoint a director to enable delegated signings.')+'</div></div><h2>SQUAD PLANNING</h2><div class="panel">'+squadNeeds().map(p=>'<div class="row"><span class="pos">'+p.pos+'</span><span class="grow">'+p.count+' players</span><b>'+p.avg+' ability</b></div>').join('')+'</div><h2>SCOUT REPORTS <span>'+st.scouting.reports.length+'</span></h2>';
+ let h='<h2>SCOUTING DESK</h2><div class="panel"><b>'+(st.staff.rec?'Director-led recruitment':'Volunteer scouting network')+'</b><div class="small dim">Mandate: '+st.mandate.rec+' · '+(st.staff.rec?'Autonomous fee ceiling '+money(st.departmentBudget*15):'Volunteers identify local free agents. The manager can sign within a £600 ceiling.')+'</div></div><h2>SQUAD PLANNING</h2><div class="panel">'+squadNeeds().map(p=>'<div class="row"><span class="pos">'+p.pos+'</span><span class="grow">'+p.count+' players</span><b>'+p.avg+' ability</b></div>').join('')+'</div><h2>SCOUT REPORTS <span>'+st.scouting.reports.length+'</span></h2>';
  h+=st.scouting.reports.length?st.scouting.reports.map(p=>'<div class="panel"><div class="row"><span class="pos">'+p.pos+'</span><div class="grow"><b>'+p.n+'</b><div class="small dim">'+p.age+' · '+p.club+'</div></div><b>'+stars(p.ab)+'</b></div><div class="small dim">'+money(p.fee)+' fee · '+money(p.wage)+'/wk · '+p.confidence+'% confidence · '+p.status+'</div></div>').join(''):'<div class="panel small dim">Scouts have not filed their first report yet.</div>';
  if(st.transferLog.length)h+='<h2>COMPLETED DEALS</h2><div class="panel">'+st.transferLog.map(p=>'<div class="mv-row"><b>'+p.n+'</b><span class="small dim">'+money(p.fee)+' · '+money(p.wage)+'/wk</span></div>').join('')+'</div>';
  if(st.staff.rec)h+='<h2>DELEGATED RECRUITMENT BUDGET</h2><div class="chips">'+[60,120,200].map(n=>'<button class="chip '+(st.departmentBudget===n?'on':'')+'" data-a="recbudget34" data-x="'+n+'">'+money(n*15)+'/deal</button>').join('')+'</div>';
@@ -1138,7 +1139,38 @@ const v34Team=vTeam;vTeam=function(){let h=v34Team();h=h.replace("['trans','Tran
 const v34Staff=staffWeek;staffWeek=function(){initDepartments();v34Staff();academyWeek();scoutWeek();footballWeek();};
 const v34Season=advanceSeason;advanceSeason=function(){for(const t of Object.values(st.youth.teams))for(const p of t.roster)p.age++;const junior=st.youth.teams.u15,senior=st.youth.teams.u18;const moved=junior.roster.filter(p=>p.age>=16);junior.roster=junior.roster.filter(p=>p.age<16);senior.roster=senior.roster.filter(p=>p.age<=18).concat(moved);for(let i=junior.roster.length;i<13;i++)junior.roster.push(youthPlayer(40+i,14));for(let i=senior.roster.length;i<13;i++)senior.roster.push(youthPlayer(60+i,16));for(const t of [junior,senior])t.results=[];v34Season();};
 ACT.recbudget34=d=>{st.departmentBudget=Number(d.x);toast('Delegated fee ceiling set to '+money(st.departmentBudget*15)+'.');};
-const loaded=loadGame();initDepartments();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);for(const c of st.commitments)if(c.type==='family'&&!c.kept)c.kept=true;if(!st.mail.length)generateMail();}
+
+/* V3.5 — amateur foundation and connected player profiles */
+const VOL={rec:['Ron Bennett','Volunteer scout','Local contacts and free agents.'],med:['Ellen Shaw','Volunteer physio','Basic injury assessment and recovery.'],com:['Martin Holt','Volunteer commercial lead','Local businesses and sponsor contacts.'],ops:['Alf Mercer','Volunteer groundsman','Pitch upkeep and match preparation.'],comm:['Jean Taylor','Volunteer community organiser','School visits and supporter relations.']};
+function initVolunteers(){for(const [k,[n,role,belief]] of Object.entries(VOL)){const id='vol_'+k;if(!PEOPLE[id])PEOPLE[id]={id,n,role,belief,age:44,rel:60,wants:'Help the local club grow.'};}}
+const oldStatus35=roomStatus;roomStatus=function(k){const r=oldStatus35(k);return VOL[k]&&!st.staff[k]?['g','Volunteer-led']:r;};
+ROOMDATA.acad=()=>({now:academyActive()?'Registered youth coaching and fixtures.':'Volunteer coaches run local youth football.',next:academyActive()?'Develop and promote the strongest prospects.':'Improve coaching and facilities when affordable.',mand:['Fast-track','Local roots','Sell on'],mk:'acad',mdesc:{'Fast-track':'Push the best prospects towards senior football.','Local roots':'Focus on the Harrow community.','Sell on':'Develop talent for the future.'},budget:[['Coaching','Volunteer-led'],['Facility',academyActive()?'Dedicated academy':'Shared community pitches']]});
+const volRoom35=vRoom;vRoom=function(k){let h=volRoom35(k);if(VOL[k]&&!st.staff[k]){h=h.replace(/<div class="panel nn">[\s\S]*?<\/div>/,'<div class="panel nn"><b>NOW</b><span>'+VOL[k][2]+'</span><b>NEXT</b><span>Continue within the volunteer remit.</span></div>');h=h.replace(/Establish \(/g,'Hire paid lead (');}return h;};
+let profileReturn=null;
+function playerKey(p){return encodeURIComponent(p.n);}
+function playerLink(p){return '<button class="playerlink35" data-a="player35" data-x="'+playerKey(p)+'">'+p.n+'</button>';}
+function allPlayers35(){return [...SQUAD,...Object.values(st.youth.teams).flatMap(t=>t.roster),...st.scouting.reports,...st.youth.graduates];}
+function findPlayer35(key){const n=decodeURIComponent(key);return allPlayers35().find(p=>p.n===n);}
+function ensureProfiles35(){
+ st.playerHistory=st.playerHistory||{};
+ for(const p of allPlayers35()){
+  const key=p.n;if(!st.playerHistory[key])st.playerHistory[key]={joined:p.joined||st.year,origin:p.origin||p.club||(p.f==='acad'||p.id?.toString().startsWith('y')?'Little Harrow youth':'Little Harrow Town'),seniorApps:p.seniorApps||0,seniorGoals:p.seniorGoals||0,ability:[{year:st.year,week:st.week,ab:p.ab}]};
+ }
+}
+function playerProfile35(p){
+ const h=st.playerHistory[p.n]||{},senior=SQUAD.includes(p),team=Object.values(st.youth.teams).find(t=>t.roster.includes(p)),inj=st.medicalCases.find(c=>c.n===p.n&&c.left>0);
+ const club=senior?'Little Harrow Town':team?'Little Harrow · '+team.name:p.club||h.origin;
+ const salary=p.wage!=null?money(p.wage)+'/wk':senior?'Existing contract (rate not recorded)':'No senior contract';
+ const portrait=face({id:p.n,age:p.age,shirt:'#1f7a4a'},56);
+ return '<div class="panel"><div class="rhead">'+portrait+'<div class="grow"><div class="small dim">'+club+'</div><h1>'+p.n+'</h1><b>'+p.pos+' · '+p.age+' years</b></div></div></div><h2>FOOTBALL</h2><div class="panel kv"><span>Current ability'+(!senior&&!team?' (scout estimate)':'')+'</span><b>'+stars(p.ab)+'</b><span>Potential</span><b>'+(p.potential!=null?stars(p.potential):'Not assessed')+'</b><span>Availability</span><b>'+(inj?inj.issue+' · '+inj.left+' wk':senior?'Available':team?'Youth squad':'External player')+'</b><span>Contract</span><b>'+salary+'</b></div><h2>CAREER RECORD</h2><div class="panel kv"><span>Origin</span><b>'+h.origin+'</b><span>First recorded</span><b>'+h.joined+'</b><span>Senior appearances</span><b>'+(h.seniorApps||0)+'</b><span>Senior goals</span><b>'+(h.seniorGoals||0)+'</b><span>Youth appearances</span><b>'+(p.apps||0)+'</b><span>Youth goals</span><b>'+(p.goals||0)+'</b></div>'+ (p.confidence!=null?'<h2>SCOUT ASSESSMENT</h2><div class="panel kv"><span>Confidence</span><b>'+p.confidence+'%</b><span>Estimated fee</span><b>'+money(p.fee)+'</b><span>Estimated wage</span><b>'+money(p.wage)+'/wk</b></div>':'')+'<h2>DEVELOPMENT</h2><div class="panel">'+(h.ability||[]).slice(-8).map(a=>'<div class="row"><span class="grow small dim">'+a.year+' · W'+a.week+'</span><b>'+stars(a.ab)+'</b></div>').join('')+'</div>';
+}
+const oldTeam35=vTeam;vTeam=function(){let h=oldTeam35();if(st.sub.team==='squad')for(const p of SQUAD)h=h.replace('</span>'+p.n,'</span>'+playerLink(p));return h;};
+const oldYouth35=youthHTML;youthHTML=function(){let h=oldYouth35();for(const t of Object.values(st.youth.teams))for(const p of t.roster)h=h.replace('</span>'+p.n+'</td>','</span>'+playerLink(p)+'</td>');for(const p of st.youth.graduates)h=h.replace('<b>'+p.n+'</b>',playerLink(p));return h;};
+const oldScout35=scoutingHTML;scoutingHTML=function(){let h=oldScout35();for(const p of st.scouting.reports)h=h.replace('<b>'+p.n+'</b>',playerLink(p));return h;};
+ACT.player35=d=>{const p=findPlayer35(d.x);if(!p)return;ensureProfiles35();sheet(playerProfile35(p)+'<button class="btn" data-a="close">Back</button>');return 'nr';};
+const oldStaff35=staffWeek;staffWeek=function(){initVolunteers();oldStaff35();ensureProfiles35();if(!st.staff.comm&&st.week%3===0){st.supporterBase+=1;st.log.push({who:'vol_comm',did:'Organised a school visit and local football session.',say:'One new regular supporter joined.',tag:'people'});}if(!st.staff.ops&&st.week%4===0)st.log.push({who:'vol_ops',did:'Prepared the pitch and checked matchday facilities.',say:'Volunteer work completed.',tag:'people'});if(!st.staff.med&&st.medicalCases.some(c=>c.left>0))st.log.push({who:'vol_med',did:'Reviewed '+st.medicalCases.filter(c=>c.left>0).length+' injured players.',say:'Basic recovery plan in place.',tag:'people'});if(!st.staff.com&&!st.sponsorWeeks&&!st.sponsorDue&&st.week%6===0){sponsorSearch();st.log.push({who:'vol_com',did:'Started talks with local businesses.',say:'A sponsor search is underway.',tag:'money'});}for(const p of allPlayers35()){const a=st.playerHistory[p.n].ability;if(a.at(-1)?.ab!==p.ab)a.push({year:st.year,week:st.week,ab:p.ab});}};
+const oldSettle35=settle;settle=function(){ensureProfiles35();for(const p of st.match.xi)st.playerHistory[p.n].seniorApps++;for(const g of st.match.evs.filter(e=>e.t==='goal'&&e.s==='us')){const p=st.match.xi.find(p=>p.ln===g.p);if(p)st.playerHistory[p.n].seniorGoals++;}oldSettle35();};
+const loaded=loadGame();initDepartments();initVolunteers();ensureProfiles35();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);for(const c of st.commitments)if(c.type==='family'&&!c.kept)c.kept=true;if(!st.mail.length)generateMail();}
 render();
 
  } catch (err) {

@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
+<title>Northmarch Week Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a retro football management game on a phone
+   IDEA a chairman's week — Monday desk, Saturday in the box, Sunday paper
+   PICTURE the live screen of play: match card, the ground as a map of rooms, the newspaper
+   COLOUR the game's own: deep green-black ground, warm paper ink, gold accent, club green
+   TYPE VT323 for scoreboard/clock + Barlow Semi Condensed for everything else
+   LAYOUT one phone column (max 440px) centred; top bar, season strip, content, action bar, five tabs */
+:root{color-scheme:dark;--bg:#12181a;--panel:#1d2628;--panel2:#263235;--line:#3d4b47;--hi:#d7bc77;--txt:#ece8da;--dim:#a8b3aa;--good:#9fd08a;--bad:#ef9a8c;--warn:#e8bf70;--go:#cfe39a;--c1:#1f7a4a;--c2:#ffffff;--paper:#efe6cf;--ink:#1d1a14;--f:'Barlow Semi Condensed','Arial Narrow',Arial,sans-serif;--vt:'VT323',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#0b1011;color:var(--txt);font:16px/1.4 var(--f);overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{max-width:440px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:150px;box-shadow:0 0 0 1px #000}
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:linear-gradient(var(--c1),#123a26);border-bottom:2px solid #000}
+.tb-n{font-weight:700;font-size:18px;line-height:1}
+.tb-d{font-family:var(--vt);font-size:18px;color:#d9e9dc;line-height:1}
+.tb-r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.cash{font-family:var(--vt);font-size:20px;background:#0006;padding:2px 8px;border:1px solid #0008}
+.ib{position:relative;background:#0005;border:1px solid #0008;width:40px;height:36px;display:grid;place-items:center}
+.ib i{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#000;font-style:normal;font-size:12px;font-weight:700;border-radius:9px;padding:0 5px}
+.notes-btn{background:var(--hi);color:#000;border:0;font-weight:700;font-size:13px;padding:0 8px;height:36px}
+#strip{padding:8px 16px 6px;background:#0e1415;border-bottom:1px solid var(--line)}
+.st-l{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
+.st-l b{color:var(--hi);font-weight:600}
+.st-bar{position:relative;height:14px;margin-top:4px;background:#1b2325;border:1px solid var(--line)}
+.st-fill{position:absolute;inset:0 auto 0 0;background:#2f4a3a}
+.st-m{position:absolute;top:-2px;width:3px;height:16px;background:var(--dim)}
+.st-m.big{background:var(--hi)}
+.st-now{position:absolute;top:-5px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--go);transform:translateX(-6px)}
+main{padding:12px 16px 0}
+h2{font-size:13px;letter-spacing:.06em;color:var(--hi);margin:18px 0 8px;font-weight:600;display:flex;justify-content:space-between}
+h2 span{color:var(--dim);letter-spacing:0;font-weight:400}
+.panel{background:var(--panel);border:1px solid var(--line);padding:12px;margin-bottom:10px}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1}
+.dim{color:var(--dim)}
+.small{font-size:14px}
+.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.btn{background:var(--panel2);border:1px solid var(--line);padding:9px 12px;font-weight:600;font-size:15px;min-height:42px}
+.btn:hover{border-color:var(--hi)}
+.btn.pri{background:var(--go);color:#111;border-color:#000}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{display:inline-block;font-size:12px;padding:1px 6px;border:1px solid var(--line);color:var(--dim);margin-right:4px}
+.tag.amb{border-color:var(--hi);color:var(--hi)}
+.tag.money{border-color:var(--warn);color:var(--warn)}
+/* match hero */
+.hero{background:linear-gradient(180deg,#24513a,#173326);border:2px solid #000;padding:14px;position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#ffffff07 0 22px,#0000 22px 44px);pointer-events:none}
+.hero-k{font-family:var(--vt);font-size:20px;color:#d9f0c8;display:flex;justify-content:space-between}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;margin:8px 0}
+.vs b{display:block;font-size:17px;margin-top:4px}
+.vs .v{font-family:var(--vt);font-size:34px;color:var(--hi)}
+.stakes{display:flex;flex-wrap:wrap;gap:6px;position:relative}
+.stake{background:#0006;border:1px solid #0009;padding:3px 8px;font-size:14px}
+.stake.d{background:#7a2318;border-color:#000}
+/* decision cards */
+.card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--hi);padding:12px;margin-bottom:10px}
+.card.done{border-left-color:var(--good);opacity:.92}
+.who{display:flex;gap:10px;align-items:flex-start}
+.who b{font-size:16px}
+.ask{font-size:17px;font-weight:600;margin:8px 0 4px;line-height:1.25}
+.views{margin:6px 0 0;padding:0;list-style:none;font-size:14px}
+.views li{padding:3px 0;border-top:1px dashed #ffffff18}
+.views li b{color:var(--hi);font-weight:600}
+.res{margin-top:8px;font-size:14px;color:var(--good)}
+/* ambition */
+.path{list-style:none;margin:8px 0 0;padding:0}
+.path li{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid #ffffff12;font-size:15px}
+.chk{width:18px;height:18px;border:2px solid var(--dim);flex:none;margin-top:2px;display:grid;place-items:center;font-size:12px}
+.chk.on{background:var(--good);border-color:var(--good);color:#000}
+.chk.block{border-color:var(--bad)}
+.lnk{color:var(--hi);text-decoration:underline;background:none;border:0;padding:0;font-size:14px}
+.bar{height:8px;background:#0006;border:1px solid var(--line);margin-top:6px}
+.bar>b{display:block;height:100%;background:var(--hi)}
+/* rooms strip */
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.room{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:8px;text-align:left}
+.room small{display:block;color:var(--dim);font-size:13px;line-height:1.15}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--dim)}
+.dot.g{background:var(--good)}.dot.a{background:var(--warn)}.dot.r{background:var(--bad)}.dot.n{background:#56605c}
+/* action bar + nav */
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(58px + env(safe-area-inset-bottom,0px));width:min(440px,100%);z-index:25;padding:8px 16px;background:#0e1415;border-top:2px solid #000;display:flex;gap:10px;align-items:center}
+#bar .t{flex:1;font-size:14px;line-height:1.2}
+#bar .t b{display:block;font-size:16px}
+.go{background:var(--go);color:#111;border:2px solid #000;font-weight:700;padding:10px 14px;font-size:16px;min-height:46px}
+.go.match{background:var(--hi)}
+#nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(440px,100%);z-index:25;display:grid;grid-template-columns:repeat(5,1fr);background:#151d1f;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+#nav button{background:none;border:0;border-top:3px solid transparent;padding:6px 0 8px;font-size:13px;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;position:relative}
+#nav button.on{color:var(--txt);border-top-color:var(--hi);background:#1f292b}
+#nav i{position:absolute;top:4px;right:22%;background:var(--bad);color:#000;font-style:normal;font-size:11px;font-weight:700;border-radius:8px;padding:0 4px}
+.ico{display:block}
+/* subtabs */
+.subtabs{display:flex;gap:4px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px}
+.subtabs button{background:var(--panel);border:1px solid var(--line);padding:6px 10px;font-size:14px;white-space:nowrap}
+.subtabs button.on{background:var(--hi);color:#000;border-color:#000;font-weight:700}
+/* tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{color:var(--dim);font-weight:500;text-align:left;padding:4px;border-bottom:1px solid var(--line)}
+td{padding:5px 4px;border-bottom:1px solid #ffffff10;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{background:#2d4a37;color:#fff;font-weight:600}
+tr.rv td{color:var(--bad)}
+.mv{display:inline-block;width:14px;text-align:center}
+.zone td:first-child{box-shadow:inset 3px 0 var(--good)}
+.zdown td:first-child{box-shadow:inset 3px 0 var(--bad)}
+.stars{color:var(--hi);letter-spacing:-1px}.stars i{color:#4a5552;font-style:normal}
+.pos{font-family:var(--vt);font-size:17px;display:inline-block;width:26px;text-align:center;background:#0005;margin-right:4px}
+/* club map */
+.map{background:#1b3a26;border:2px solid #000;position:relative}
+.map svg{display:block;width:100%;height:auto}
+.map .rm{cursor:pointer}
+.map .rm:hover rect.b{stroke:var(--hi);stroke-width:2}
+.map text{font-family:var(--f);font-size:12px;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:3px;font-weight:600}
+/* room page */
+.rhead{display:flex;gap:12px;align-items:center}
+.rhead h1{margin:0;font-size:24px;line-height:1.05}
+.belief{font-style:italic;color:var(--hi);font-size:15px;margin-top:2px}
+.nn{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:15px}
+.nn b{font-family:var(--vt);font-size:18px;color:var(--go);font-weight:400}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:15px}
+.kv b{text-align:right;white-space:nowrap}
+.back{background:none;border:0;color:var(--hi);padding:4px 0;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--panel2);border:1px solid var(--line);padding:5px 10px;font-size:14px}
+.chip.on{background:var(--hi);color:#000;border-color:#000;font-weight:700}
+.spark{display:flex;align-items:flex-end;gap:2px;height:44px;margin-top:6px}
+.spark i{flex:1;background:var(--good)}
+.spark i.neg{background:var(--bad)}
+/* people */
+.people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pp{background:var(--panel);border:1px solid var(--line);padding:8px 4px;text-align:center;font-size:14px}
+.pp small{display:block;color:var(--dim);font-size:12px;line-height:1.1}
+.rel{height:5px;background:#0006;margin:4px 6px 0}.rel b{display:block;height:100%;background:var(--good)}
+/* match screen */
+.mscreen{position:fixed;inset:0;z-index:50;background:#0b1011;overflow-y:auto}
+.mwrap{max-width:440px;margin:0 auto;min-height:100%;background:#101718;padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:40px}
+.board{background:#000;border:3px solid #333;padding:10px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;font-family:var(--vt)}
+.board .sc{font-size:56px;color:var(--hi);line-height:.9;letter-spacing:2px}
+.board .clk{font-size:24px;color:#ff7a5a}
+.board .tn{font-size:20px;color:#fff;line-height:1}
+.crowd{margin:10px 0 4px;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim)}
+.crowd .m{flex:1;height:12px;background:#222;border:1px solid #444;position:relative}
+.crowd .m b{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#2f6b45,#d7bc77,#ff7a5a);transition:width .4s}
+.stands{height:34px;background-image:radial-gradient(circle at 4px 6px,#d9d1bd 2px,#0000 3px),radial-gradient(circle at 10px 14px,var(--c1) 2px,#0000 3px);background-size:12px 18px;background-color:#26302f;border:1px solid #000;transition:filter .3s}
+.stands.roar{animation:roar .5s 4}
+@keyframes roar{50%{transform:translateY(-3px);filter:brightness(1.5)}}
+@media (prefers-reduced-motion:reduce){.stands.roar{animation:none}}
+.feed{margin-top:10px;max-height:230px;overflow-y:auto;border:1px solid var(--line);background:var(--panel)}
+.ev{padding:6px 10px;border-bottom:1px solid #ffffff10;font-size:15px}
+.ev b{font-family:var(--vt);font-size:18px;color:var(--dim);font-weight:400;margin-right:6px}
+.ev.goal{background:#2d4a37;font-weight:700}
+.ev.goal.them{background:#4a2a26}
+.ev.key{color:var(--hi)}
+.else{display:grid;grid-template-columns:1fr auto 1fr;gap:2px 8px;font-size:14px;margin-top:6px}
+.else span:nth-child(3n+2){font-family:var(--vt);font-size:18px;color:var(--hi);text-align:center}
+.else span:nth-child(3n){text-align:right}
+.overlay{background:var(--panel2);border:2px solid var(--hi);padding:12px;margin-top:10px}
+.big-res{font-family:var(--vt);font-size:44px;text-align:center;margin:10px 0 0;letter-spacing:2px}
+/* paper */
+.paper{background:var(--paper);color:var(--ink);padding:14px;border:2px solid #000;font-family:Georgia,'Times New Roman',serif}
+.paper .mast{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px double var(--ink);padding-bottom:4px}
+.paper .mast b{font-size:24px;letter-spacing:-.5px}
+.paper .mast span{font-family:var(--f);font-size:13px}
+.paper h1{font-size:30px;line-height:1.02;margin:10px 0 6px;letter-spacing:-.02em;text-transform:uppercase}
+.paper p{margin:6px 0;font-size:16px;line-height:1.35}
+.paper .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--ink);margin-top:8px;padding-top:6px}
+.paper h4{margin:0;font-size:16px;line-height:1.1}
+.paper .q{font-style:italic}
+.because{border-left:4px solid var(--hi);background:var(--panel);padding:10px 12px;margin-bottom:8px;font-size:15px}
+.because b{color:var(--hi)}
+.react{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #ffffff12}
+.react q{font-style:italic}
+tr.slide{animation:slide .9s ease-out}
+@keyframes slide{from{background:#d7bc7744}to{background:transparent}}
+/* sheets */
+#sheet{position:fixed;inset:0;z-index:60;display:none;background:#000a}
+#sheet.on{display:block}
+.sh{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:min(440px,100%);max-height:86vh;overflow-y:auto;background:var(--bg);border-top:3px solid var(--hi);padding:16px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.sh h3{margin:0 0 8px;font-size:20px}
+.note{background:#2a2614;border:1px solid #5c5126;padding:10px 12px;margin-bottom:8px;font-size:15px}
+.note b{color:var(--hi)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:140px;z-index:70;background:var(--hi);color:#000;font-weight:600;padding:8px 14px;border:2px solid #000;display:none;max-width:90%}
+.log{background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin-bottom:8px}
+.log .did{font-size:16px;font-weight:600;margin-top:4px;line-height:1.25}
+.log .say{font-style:italic;color:var(--dim);font-size:15px;margin-top:2px}
+.log .other{font-size:14px;margin-top:4px}
+.log .other b{color:var(--hi);font-weight:600}
+.log .lnk{margin-top:6px;display:inline-block}
+.mv-row{display:flex;flex-direction:column;padding:4px 0;border-top:1px solid #ffffff10}
+.mv-row:first-child{border-top:0}
+.proto{font-size:13px;color:var(--dim);text-align:center;margin:18px 0 0}
+</style>
+</head>
+<body>
+<div id="app"><header id="top"></header><div id="strip"></div><main id="main"><div style="padding:24px;color:#e7dfc8;background:#192b24"><h1>NORTHMARCH</h1><p>Loading Little Harrow Town…</p><p>If this screen remains visible, the preview has not executed the game script. Open the branch preview in Safari or Chrome.</p></div></main></div>
+<div id="bar"></div><nav id="nav"></nav>
+<div id="sheet"></div><div id="toast"></div>
+<div id="mscreen"></div>
+
+<script>
+try {
+
+/* ============ pixel art ============ */
+const ICONS={
+ house:['...##...','..####..','.######.','########','.#....#.','.#.##.#.','.#.##.#.','.######.'],
+ ball:['..####..','.##..##.','#..##..#','#.####.#','#.####.#','#..##..#','.##..##.','..####..'],
+ shirt:['##....##','###..###','########','.######.','.######.','.######.','.######.','........'],
+ crown:['#..##..#','##.##.##','########','########','.######.','.######.','........','........'],
+ star:['...##...','...##...','########','.######.','..####..','.##..##.','##....##','........'],
+ mail:['........','########','##....##','#.#..#.#','#..##..#','#......#','########','........']
+};
+const icon=(n,sz=16)=>{const m=ICONS[n];let r='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)if(m[y][x]==='#')r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`;return `<svg class="ico" viewBox="0 0 8 8" width="${sz}" height="${sz}" shape-rendering="crispEdges" fill="currentColor">${r}</svg>`;};
+let BN=0;
+function badge(c,sz=28){const [a,b]=c.col,id='bd'+(BN++),sh='M1 1H19V11C19 18 10 23 10 23C10 23 1 18 1 11Z';let pat=`<rect width="20" height="24" fill="${a}"/>`;
+ if(c.pat==='stripes')pat+=[3,8,13].map(x=>`<rect x="${x}" width="3" height="24" fill="${b}"/>`).join('');
+ else if(c.pat==='hoops')pat+=[4,10,16].map(y=>`<rect y="${y}" width="20" height="3" fill="${b}"/>`).join('');
+ else if(c.pat==='halves')pat+=`<rect x="10" width="10" height="24" fill="${b}"/>`;
+ else pat+=`<polygon points="0,4 4,0 20,18 20,24 16,24 0,8" fill="${b}"/>`;
+ return `<svg viewBox="0 0 20 24" width="${sz}" height="${sz*1.2}"><defs><clipPath id="${id}"><path d="${sh}"/></clipPath></defs><g clip-path="url(#${id})">${pat}<rect y="8" width="20" height="6" fill="#000" opacity=".35"/></g><path d="${sh}" fill="none" stroke="#000" stroke-width="1.2"/><text x="10" y="12.6" text-anchor="middle" font-size="5" font-family="monospace" font-weight="bold" fill="#fff">${c.short}</text></svg>`;}
+const hsh=s=>{let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
+function face(p,sz=44){const s=hsh(p.id);const r=k=>(hsh(s+k)%1000)/1000;const skins=['#f1c27d','#e0ac69','#c68642','#8d5524','#ffdbac','#f5cfa0'];const skin=skins[Math.floor(r('s')*skins.length)];const a=p.age||30;
+ let hair=['#2b1b0e','#5a3825','#a0522d','#d6b370','#111','#7b3f00'][Math.floor(r('h')*6)];if(a>58)hair='#d8d8d8';else if(a>46&&r('g')<.6)hair='#8a8a8a';
+ const R=[];const q=(x,y,w,h,c)=>R.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`);
+ q(0,0,12,14,'#1a2a2c');q(1,11,10,3,p.shirt||'#3a5a4a');q(5,10,2,1,skin);const kid=a<14;q(3,kid?4:3,6,kid?6:7,skin);q(2,6,1,2,skin);q(9,6,1,2,skin);
+ if(p.f){q(2,2,8,2,hair);q(2,4,1,6,hair);q(9,4,1,6,hair);q(3,4,2,1,hair);}else if(a>45&&r('b')<.45){q(2,4,1,3,hair);q(9,4,1,3,hair);}else{q(3,2,6,2,hair);q(2,3,1,3,hair);q(9,3,1,3,hair);}
+ if(r('gl')<.25&&!kid){q(3,6,2,1,'#9ab');q(7,6,2,1,'#9ab');}q(4,6,1,1,'#111');q(7,6,1,1,'#111');q(5,9,2,1,'#8a3b2e');if(!p.f&&!kid&&a>20&&r('m')<.3)q(4,8,4,1,hair);
+ return `<svg viewBox="0 0 12 14" width="${sz}" height="${Math.round(sz*14/12)}" shape-rendering="crispEdges">${R.join('')}</svg>`;}
+
+/* ============ the world (sample data) ============ */
+const ME={name:'Little Harrow Town',short:'LHA',col:['#1f7a4a','#ffffff'],pat:'stripes',id:'LHA'};
+const CLUBS=[['LHA','Little Harrow Town','#1f7a4a','#fff','stripes'],['HRV','Harrow Rovers','#b3202a','#fff','hoops'],['RED','Redmire Villa','#2a4fa8','#fff','stripes'],['ASH','Ashby Colliery','#222','#e8c547','halves'],['MIL','Millbrook','#6b2d8c','#fff','sash'],['STW','Stowe Wanderers','#e07b1f','#111','plain'],['KNT','Kingsnorth','#0f6c8c','#fff','hoops'],['BRC','Brackley Athletic','#8a1c3a','#9ad','halves'],['WEL','Wellsby Town','#2f2f8a','#e33','sash'],['FEN','Fenmoor United','#355e3b','#ff0','stripes'],['OAK','Oakhurst','#7a5a2a','#fff','plain'],['DUN','Dunford Albion','#c62','#fff','halves'],['CRO','Crossley','#555','#e33','stripes'],['TUR','Turnbridge','#1a8a8a','#000','hoops'],['PEL','Pelham Sports','#9c2','#000','plain'],['WHI','Whitcombe','#eee','#222','sash']];
+const C={};CLUBS.forEach(([id,name,a,b,pat])=>C[id]={id,name,short:id,col:[a,b],pat});
+const RIVAL='HRV';
+// table after 5 games: [id,w,d,l,gf,ga]
+let TAB=[['ASH',4,0,1,11,4],['MIL',3,2,0,9,4],['HRV',3,2,0,8,4],['LHA',3,1,1,9,5],['KNT',3,0,2,8,6],['STW',2,2,1,7,6],['BRC',2,2,1,6,5],['FEN',2,1,2,7,7],['WEL',2,1,2,5,6],['OAK',2,0,3,6,8],['DUN',1,3,1,5,6],['TUR',1,2,2,4,6],['CRO',1,2,2,5,8],['PEL',1,1,3,4,9],['WHI',0,3,2,3,7],['RED',0,2,3,3,9]].map(([id,w,d,l,gf,ga])=>({id,w,d,l,gf,ga}));
+const pts=t=>t.w*3+t.d;
+const sortTab=T=>T.slice().sort((a,b)=>pts(b)-pts(a)||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
+const posOf=(id,T=TAB)=>sortTab(T).findIndex(t=>t.id===id)+1;
+const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+const FIX=[[1,'OAK','H','2–0'],[2,'BRC','A','1–1'],[3,'WEL','H','3–1'],[4,'ASH','A','0–2'],[5,'TUR','H','3–1'],[6,'RED','H'],[7,'HRV','A'],[8,'KNT','H'],[9,'PEL','A'],[10,'CUP','A'],[11,'MIL','H'],[12,'FEN','A'],[13,'STW','H'],[14,'DUN','A']];
+const PEOPLE={
+ joe:{id:'joe',n:'Joe Ward',role:'Manager',age:44,belief:'Experience wins leagues.',rel:62,shirt:'#1f7a4a',wants:'A left-back and to pick his own team.'},
+ lars:{id:'lars',n:'Lars Hill',role:'Head of Academy',age:38,belief:'Fast-track graduates.',rel:70,shirt:'#1f7a4a',wants:'A real youth facility and minutes for his boys.'},
+ meg:{id:'meg',n:'Margaret Pike',role:'Treasurer (volunteer)',age:61,f:1,belief:'Never spend money we have not got.',rel:58,shirt:'#555',wants:'Two profitable seasons in a row.'},
+ cyril:{id:'cyril',n:'Cyril Dunn',role:'Director, 15%',age:67,belief:'The club belongs to the town.',rel:55,shirt:'#2c3e66',wants:'No debt, no big risks.'},
+ ann:{id:'ann',n:'Ann Booth',role:'Director, 15%',age:52,f:1,belief:'Ambition or nothing.',rel:64,shirt:'#2c3e66',wants:'Promotion within three seasons.'},
+ nicola:{id:'nicola',n:'Nicola Shaw',role:"Supporters' Trust",age:35,f:1,belief:'Cheap tickets, local lads.',rel:57,shirt:'#1f7a4a',wants:'Local players in the side and a covered terrace.'},
+ george:{id:'george',n:'George Pratt',role:'Mayor of Little Harrow',age:59,belief:'Whatever wins votes.',rel:50,shirt:'#444',wants:'A club the town can be proud of before the May election.'},
+ jimmy:{id:'jimmy',n:'Jimmy Cole',role:'Editor, the Gazette',age:47,belief:'A good story beats a true one.',rel:52,shirt:'#5a4a3a',wants:'Scoops.'},
+ howard:{id:'howard',n:'Howard Bright',role:'Chairman, Redmire Villa',age:56,belief:'Everything has a price.',rel:40,shirt:'#2a4fa8',wants:'Your striker, cheaply.'},
+ vic:{id:'vic',n:'Vic Rowe',role:'Chairman, Harrow Rovers',age:63,belief:'There is only one club in Harrow.',rel:22,shirt:'#b3202a',wants:'To see you fail.'},
+ laura:{id:'laura',n:'Laura Marsh',role:'Your partner',age:41,f:1,belief:'Family first.',rel:78,shirt:'#7a5a8a',wants:'Sundays without football talk.'},
+ frank:{id:'frank',n:'Frank Marsh',role:'Your son, 12',age:12,belief:'Wants to play for the club.',rel:80,shirt:'#1f7a4a',wants:'A trial with the under-13s.'},
+ joanne:{id:'joanne',n:'Joanne Marsh',role:'Your daughter, 9',age:9,f:1,belief:'Thinks football is boring.',rel:75,shirt:'#c84',wants:'A pony.'},
+ you:{id:'you',n:'Edward Marsh',role:'Chairman, 70%',age:43,belief:'Haulage owner, local boy.',rel:100,shirt:'#2c3e66'}
+};
+const SQUAD=[['GK','Alan Fry',29,52],['GK','Sam Price',21,41],['DF','Ray Hargreaves',31,55],['DF','Peter Clarke',19,50,'acad'],['DF','Neil Booth',26,51],['DF','Colin Webb',28,49],['DF','Gary Moss',23,46],['MF','Dean Lyle',25,56],['MF','Kevin Ashe',30,53],['MF','Lee Tranter',22,50],['MF','Mark Healy',27,48],['MF','Tony Ruddock',33,47],['FW','Tommy Briggs',27,58,'top'],['FW','Stuart Kerr',24,50],['FW','Paul Dacey',20,44],['FW','Ian Gould',29,45]].map(([p,n,a,ab,f])=>({pos:p,n,age:a,ab,f,ln:n.split(' ')[1]}));
+const RED_XI=['Barker','Hollis','Grant','Platt','Fenwick','Doyle','Marsh','Quinn','Sutton','Rigby','Hale'];
+const HRV_XI=['Crane','Lomax','Pugh','Starling','Birch','Riley','Wade','Coates','Mullen','Vance','Kirby'];
+
+/* ============ game state ============ */
+Object.assign(PEOPLE,{
+ rita:{id:'rita',n:'Rita Blake',role:'Manager',age:39,f:1,belief:'Young players deserve a chance.',rel:60,shirt:'#1f7a4a',wants:'Time, and boys from the academy.'},
+ bob:{id:'bob',n:'Bob Kettle',role:'Manager candidate',age:52,belief:'Results first, always.',rel:50,shirt:'#444',wants:'A bigger wage budget.'},
+ gordon:{id:'gordon',n:'Gordon Lyle',role:'Builder, local investor',age:48,belief:'Every brick should pay rent.',rel:50,shirt:'#7a5a2a',wants:'A seat on the board.'}
+});
+const st={week:6,phase:'mon',cash:11500,net:-102,fans:57,board:62,wealth:42000,
+ manager:'joe',joeMood:66,clarkeGames:2,clarkeStarts:false,briggs:true,bid:null,
+ bank:'none',cyrilTalked:false,facility:'none',facilityWeeks:0,grads:1,frank:null,investor:null,
+ mandate:{first:'Balance',rec:'Keep the core',acad:'Fast-track',fin:'Prudent'},legacy:null,
+ log:[],owner:[],because:[],tab:'week',sub:{team:'squad',club:'map',town:'board',fam:'family'},room:null,last:null,cleared:{},
+ inbox:[{t:'Ashby Colliery sign a striker from Wellsby',w:5},{t:'Vic Rowe: "Little Harrow are a hobby club."',w:5},{t:'County FA: cup draw in week 9',w:4},{t:'Pelham Sports in money trouble, says the Wire',w:4},{t:'League assembly votes on Sunday kick-offs in week 12',w:3}]};
+const mgr=()=>PEOPLE[st.manager];
+
+/* ============ the club works: staff act on their own, every Monday ============ */
+function staffWeek(){
+ const L=[],w=st.week,m=mgr(),youthMgr=st.manager==='rita';
+ if(st.bank==='board'&&st.cash<3000){st.bank='none';L.push({who:'meg',did:'The loan could not close: the club lacks the £3,000 contribution.',say:'',tag:'money'});}
+ if(st.bank==='board'){st.bank='loan';st.facility='building';st.facilityWeeks=8;st.cash-=3000;st.net-=110;
+  if(st.cyrilTalked)L.push({who:'cyril',did:'Abstained in Wednesday\'s board vote. Your loan passed unanimously.',say:'"I said I would not stand in your way."',other:['meg','Building starts Monday: 8 weeks. £110 a week in repayments.'],tag:'amb'});
+  else{PEOPLE.cyril.rel-=10;L.push({who:'cyril',did:'Voted against your loan. The proposal passed with your support.',say:'"I will say what I think in the Gazette."',other:['meg','Building starts Monday: 8 weeks. £110 a week in repayments.'],tag:'amb'});}}
+ // 1. team selection: the manager's call, shaped by belief and mandate
+ const mand=st.mandate.first;
+ st.clarkeStarts=youthMgr||mand==='Develop youth'||(mand==='Balance'&&Math.random()<.25);
+ if(st.clarkeStarts){
+  if(youthMgr)L.push({who:'rita',did:'Named Peter Clarke at centre-back again.',say:'"He learns by playing, not by watching."',tag:'amb'});
+  else if(mand==='Develop youth'){st.joeMood-=4;L.push({who:'joe',did:'Picked Peter Clarke, because the First Team mandate says Develop youth.',say:'"Your call, Chairman. If it goes wrong, it is my neck."',other:['lars','"Finally."'],tag:'amb',lever:['first','First Team mandate']});}
+  else L.push({who:'joe',did:'Gave Peter Clarke a start: Hargreaves has a tight hamstring.',say:'"Just this once, mind."',other:['lars','"Watch him. You will see."'],tag:'amb'});
+ }else{
+  L.push({who:st.manager,did:'Picked Ray Hargreaves over Peter Clarke at centre-back.',say:st.manager==='joe'?'"Redmire will put long balls in. I need experience."':'"Results first."',other:['lars','"Clarke has '+st.clarkeGames+' games. How does he ever become a graduate?"'],tag:'amb',lever:['first','First Team: mandate or manager']});
+ }
+ // 2. the world bids; recruitment answers under its mandate
+ if(w===6&&st.briggs){
+  const plan={'Keep the core':'refuse it','Balanced':'ask £7,000','Sell for profit':'accept it'}[st.mandate.rec];
+  st.bid={from:'howard',fee:4000};
+  L.push({who:'howard',did:'Bid £4,000 for Tommy Briggs, our top scorer.',say:'"Generous, for a County League striker."',other:['joe','Handles it under your Recruitment mandate ('+st.mandate.rec+'): he will '+plan+' by Friday.'],tag:'money',lever:['rec','Recruitment mandate']});
+ }
+ // 3. academy and finance report what they are doing
+ if(st.facility==='none')L.push({who:'lars',did:'Found three good boys at Harrow Grammar, but cannot register them.',say:'"No youth facility, no registrations. My hands are tied."',tag:'amb',lever:['acad','Academy']});
+ else if(st.facility==='building')L.push({who:'lars',did:'Is planning the first intake while the facility goes up ('+st.facilityWeeks+' weeks).',say:'"Three boys are waiting."',tag:'amb'});
+ else if(!st.cleared.tatt){st.cleared.tatt=1;st.grads++;st.net-=45;L.push({who:'lars',did:'Signed Dragan Tattersall (17) on a first professional contract: £45/wk, within his budget.',say:'"Kingsnorth were sniffing round. Not any more."',other:['meg','"Fits the academy budget."'],tag:'amb'});}
+ if(st.bank==='asked')L.push({who:'meg',did:'Met the bank on Thursday, as you asked.',say:'"They will lend £15,000 at 8%. It is your decision, and then the board\'s."',tag:'money'});
+ else if(st.cash<5000)L.push({who:'meg',did:'Froze non-essential spending.',say:'"Cash is under £5,000. I am not signing cheques for paint."',tag:'money',lever:['fin','Finance']});
+ else L.push({who:'meg',did:'Closed the weekly books: '+money(st.net)+' a week.',say:st.net<0?'"We are losing money slowly. A cup run or a sponsor would help."':'"We are paying our way."',tag:'money'});
+ // 4. people react to the chairman's structure
+ if(st.manager==='joe'&&st.joeMood<55&&!st.cleared.joePress){st.cleared.joePress=1;L.push({who:'joe',did:'Told the Gazette: "Some people upstairs think they know football."',say:'',other:['ann','"He is undermining you in public."'],tag:'people',lever:['first','First Team']});}
+ if(st.manager==='joe'&&st.joeMood<44&&!st.cleared.joeQuit){st.cleared.joeQuit=1;st.manager='lars';st.net+=70;L.push({who:'joe',did:'Resigned as manager. Lars Hill takes charge as caretaker.',say:'"I will not be a puppet."',other:['nicola','"What is going on at this club?"'],tag:'people',lever:['first','Appoint a manager']});st.fans-=5;}
+ if(w===7)L.push({who:'vic',did:'Has sold out the away end for Saturday\'s derby.',say:'"One club in Harrow. Always has been."',tag:'people'});
+ st.log=L;
+ // owner matters: only things that are genuinely the chairman's, started by the chairman or by the world approaching him
+ st.owner=[];
+ if(st.bank==='asked')st.owner.push('bank');
+ if(w===8&&!st.investor)st.owner.push('investor');
+}
+const OWNER={
+ bank:{who:'meg',title:'The bank\'s offer is on the table: £15,000 at 8%, about £110 a week for three years.',why:'You asked for it. Borrowing is the owner\'s call; then the board votes, because the articles say so.',opts:[['Put it to the board',()=>{st.bank='board';return 'Proposal sent. The board votes on Wednesday. Cyril is against; you could talk to him first.';}],['Turn it down',()=>{st.bank='none';return 'Declined. The facility needs another route: your own money, or a sponsor.';}]]},
+ investor:{who:'gordon',title:'Gordon Lyle, a local builder, offers £20,000 for 20% of the club.',why:'Shares are yours to sell, nobody else\'s. He wants a board seat; your stake would fall to 56%.',opts:[['Negotiate: 10% for £12,000',()=>{st.investor='yes';st.share=63;st.cash+=12000;PEOPLE.gordon.rel+=4;return 'Gordon takes 10% and a board seat. You keep 63%. Cyril eyes the newcomer warily.';}],['Accept 20% for £20,000',()=>{st.investor='yes';st.share=56;st.cash+=20000;st.board+=4;return 'Gordon joins the board with 20%. You are at 56%: still in control, for now.';}],['Not for sale',()=>{st.investor='no';PEOPLE.gordon.rel-=6;return 'Gordon shrugs. He will try Harrow Rovers next.';}]]}
+};
+
+/* ============ rendering helpers ============ */
+const $=s=>document.querySelector(s);
+const money=v=>(v<0?'-':'')+'£'+(Math.abs(v)>=1000?(Math.abs(v)/1000).toFixed(1)+'k':Math.abs(v));
+const stars=ab=>{const n=Math.max(1,Math.min(5,Math.round((ab-35)/5)));return `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(5-n)}</i></span>`;};
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800);}
+function nextFix(){return FIX.find(f=>f[0]>=st.week&&!f[3]);}
+const oppOf=f=>f[1]==='CUP'?{id:'CUP',name:'County Cup: Oakhurst',short:'OAK',col:['#7a5a2a','#fff'],pat:'plain'}:C[f[1]];
+
+function renderTop(){
+ $('#top').innerHTML=`${badge(ME,28)}<div><div class="tb-n">${ME.name}</div><div class="tb-d">${st.phase==='mon'?'MON':'SUN'} · WK ${st.week}/31</div></div>
+ <div class="tb-r"><span class="cash ${st.cash<0?'bad':''}">${money(st.cash)}</span><button class="ib" data-a="inbox" aria-label="Background news">${icon('mail',18)}</button><button class="notes-btn" data-a="savev2">Save</button><button class="notes-btn" data-a="notes">Notes</button></div>`;
+ const M=[[6,'Window shuts',0],[7,'Derby',1],[10,'Cup R1',1],[24,'Winter',0],[30,'Deadline day',1],[31,'Final day · AGM',1]];
+ const next=M.find(m=>m[0]>=st.week)||M[M.length-1];
+ $('#strip').innerHTML=`<div class="st-l"><span>Season ${st.year}/${String(st.year+1).slice(-2)} · <b>${ord(posOf('LHA'))}</b> in ${division()}</span><span>Next: <b>${next[1]}</b> wk ${next[0]}</span></div><div class="st-bar"><div class="st-fill" style="width:${st.week/31*100}%"></div>${M.map(m=>`<i class="st-m ${m[2]?'big':''}" style="left:${m[0]/31*100}%" title="${m[1]}"></i>`).join('')}<i class="st-now" style="left:${st.week/31*100}%"></i></div>`;
+}
+function renderNav(){
+ const tabs=[['week','Week','house',st.owner.length],['team','Team','ball',0],['club','Club','shirt',0],['town','Town','crown',0],['fam','Family','star',0]];
+ $('#nav').innerHTML=tabs.map(([k,n,ic,b])=>`<button class="${st.tab===k?'on':''}" data-a="tab" data-x="${k}">${icon(ic,16)}<span>${n}</span>${b?`<i>${b}</i>`:''}</button>`).join('');
+}
+function renderBar(){
+ if(st.phase==='sun'){$('#bar').innerHTML=`<div class="t"><b>Sunday</b>${st.last?st.last.line:''}</div><button class="go" data-a="nextweek">${st.week===31?'NEXT SEASON':'WEEK '+(st.week+1)} ▶</button>`;return;}
+ const f=nextFix(),o=oppOf(f);
+ $('#bar').innerHTML=`${badge(o,22)}<div class="t"><b>Saturday: ${o.name}</b>${f[2]==='H'?'Home, Mill Lane':'Away'}${f[1]===RIVAL?' · <span class="bad">DERBY</span>':''}</div><button class="go match" data-a="matchday">PLAY ▶</button>`;
+}
+
+/* ============ WEEK ============ */
+function heroCard(){
+ const f=nextFix(),o=oppOf(f),home=f[2]==='H',derby=f[1]===RIVAL;
+ const op=f[1]==='CUP'?null:posOf(f[1]),mp=posOf('LHA');
+ const stakes=[];
+ if(derby)stakes.push(['d','DERBY · Vic Rowe will be there']);
+ if(f[1]==='RED')stakes.push(['','A win could lift us to 2nd']);
+ if(f[1]==='RED')stakes.push(['','Howard Bright in the away box']);
+ stakes.push(['','Crowd forecast '+(derby?'1,400':home?'640':'—')]);
+ stakes.push(['',st.clarkeStarts?'Clarke starts ('+st.clarkeGames+'/5)':'Clarke on the bench']);
+ if(!st.briggs)stakes.push(['','Without Briggs']);
+ if(st.manager!=='joe')stakes.push(['','Manager: '+mgr().n]);
+ return `<div class="hero"><div class="hero-k"><span>SATURDAY 3PM</span><span>WEEK ${f[0]}</span></div>
+ <div class="vs"><div>${badge(home?ME:o,48)}<b>${home?ME.name:o.name}</b><small class="dim">${home?ord(mp):op?ord(op):''}</small></div><div class="v">V</div><div>${badge(home?o:ME,48)}<b>${home?o.name:ME.name}</b><small class="dim">${home?(op?ord(op):''):ord(mp)}</small></div></div>
+ <div class="stakes">${stakes.map(([c,t])=>`<span class="stake ${c}">${t}</span>`).join('')}</div></div>`;
+}
+function logHTML(e){
+ const p=PEOPLE[e.who];
+ return `<div class="log"><div class="who">${face(p,36)}<div class="grow"><b>${p.n}</b> <span class="dim small">${p.role}</span><div class="did">${e.did}</div>${e.say?`<div class="say">${e.say}</div>`:''}${e.other?`<div class="other"><b>${PEOPLE[e.other[0]].n.split(' ')[0]}:</b> ${e.other[1]}</div>`:''}${e.lever?`<button class="lnk" data-a="room" data-x="${e.lever[0]}">${e.lever[1]} ›</button>`:''}</div>${e.tag==='amb'?'<span class="tag amb">ambition</span>':''}</div></div>`;
+}
+function ownerHTML(k){
+ const o=OWNER[k],p=PEOPLE[o.who],done=st.cleared['o_'+k+st.week];
+ return `<div class="card"><div class="who">${face(p,40)}<div class="grow"><b>${p.n}</b><div class="dim small">${p.role}</div></div></div><div class="ask">${o.title}</div><div class="small dim">${o.why}</div>${done?`<div class="res">✔ ${done}</div>`:`<div class="btns">${o.opts.map((x,i)=>`<button class="btn sm ${i?'':'pri'}" data-a="own" data-x="${k}" data-y="${i}">${x[0]}</button>`).join('')}</div>`}</div>`;
+}
+function ambitionSteps(){
+ const fac=st.facility==='open'?'Youth facility open':st.facility==='building'?`Youth facility: building, ${st.facilityWeeks} wk left`:st.bank==='asked'?'Youth facility: the bank has made an offer':st.bank==='board'?'Youth facility: board votes Wednesday':'Youth facility (£18k): you need to find the money';
+ return [
+  [true,'Academy department set up',null],
+  [true,'Head of Academy: Lars Hill',null],
+  [st.facility!=='none',fac,st.facility==='none'&&st.bank==='none'?['fin','Bank, own money or sponsor']:null],
+  [st.clarkeGames>=5,`Peter Clarke: ${Math.min(5,st.clarkeGames)}/5 first-team games`,st.clarkeGames<5&&!st.clarkeStarts?['first','Who picks the team, and to what end?']:null],
+  [st.grads-1+(st.clarkeGames>=5?1:0)>=3,`Graduates with 5+ games: ${st.grads-1+(st.clarkeGames>=5?1:0)}/3`,st.facility==='open'?null:['acad','Needs the facility']]
+ ];
+}
+function ambitionCard(){
+ const s=ambitionSteps(),n=s.filter(x=>x[0]).length;
+ return `<div class="panel"><div class="row"><div class="grow"><b style="font-size:17px">Build an academy club</b><div class="dim small">Three-year plan · this season: three graduates become regulars</div></div><b class="warn">${n}/${s.length}</b></div><div class="bar"><b style="width:${n/s.length*100}%"></b></div>
+ <ul class="path">${s.map(([ok,t,lv])=>`<li><span class="chk ${ok?'on':lv?'block':''}">${ok?'✔':''}</span><span class="grow">${t}${lv?`<br><button class="lnk" data-a="room" data-x="${lv[0]}">${lv[1]} ›</button>`:''}</span></li>`).join('')}</ul></div>`;
+}
+function movesHTML(){
+ const m=[];
+ if(st.bank==='asked')m.push(['Loan for the youth facility','The bank has answered: see above.']);
+ if(st.bank==='board')m.push(['Loan for the youth facility','Board votes Wednesday.'+(st.cyrilTalked?' Cyril has heard you out.':' Cyril is against.')]);
+ if(st.facility==='building')m.push(['Youth facility',`Under construction: ${st.facilityWeeks} weeks left.`]);
+ if(st.frank==='trial')m.push(['Frank\'s trial','Lars is judging him like any other boy.']);
+ const ideas=[['fin','Fund the youth facility'],['first','Change what the first team is for'],['rec','Appoint a Director of Football'],['town','Make your case to the town']].filter(([k])=>!(k==='fin'&&st.facility!=='none'));
+ return `${m.length?`<div class="panel">${m.map(([a,b])=>`<div class="mv-row"><b>${a}</b><span class="dim small">${b}</span></div>`).join('')}</div>`:''}<div class="chips">${ideas.map(([k,l])=>`<button class="chip" data-a="${k==='town'?'tab':'room'}" data-x="${k}">${l} ›</button>`).join('')}</div>`;
+}
+const ROOMS={first:{n:'First Team',where:'Training ground'},rec:{n:'Recruitment',where:'Offices'},acad:{n:'Academy',where:'Academy hut',head:'lars'},med:{n:'Medical',where:'Training ground'},com:{n:'Commercial',where:'Main stand'},fin:{n:'Finance',where:'Clubhouse',head:'meg'},ops:{n:'Grounds & Ops',where:'Main stand'},comm:{n:'Community',where:'Clubhouse'},board:{n:'Boardroom',where:'Clubhouse',head:'cyril'}};
+const roomHead=k=>k==='first'?(st.manager==='lars'?null:st.manager):ROOMS[k].head;
+function roomStatus(k){
+ if(k==='ops'&&Object.values(st.projects).some(p=>p.state==='building'))return ['a','Construction underway'];
+ if(st.staff[k])return ['g',PEOPLE[st.staff[k].id].n+' · active'];
+ if(k==='first')return st.manager==='lars'?['r','No manager: Lars is caretaker']:st.manager==='joe'&&st.joeMood<55?['r','Joe is unhappy']:st.briggs?['g','Preparing for Saturday']:['a','No striker: Kerr leads the line'];
+ if(k==='acad')return st.facility==='open'?['g','Facility open: boys registered']:st.facility==='building'?['g','Facility being built']:['a','Blocked: no youth facility'];
+ if(k==='fin')return st.cash<3000?['r','Cash below £3k']:['g',money(st.net)+'/wk'];
+ if(k==='rec')return ['n','No director: the manager covers'];
+ if(k==='med')return ['n','Volunteer physio on Saturdays'];
+ if(k==='com')return ['n','Margaret runs the shirt deal'];
+ if(k==='ops')return st.facility==='building'?['g','Building the youth facility']:['g','Pitch 78% · 800 capacity'];
+ if(k==='comm')return ['n','Not established'];
+ if(k==='board')return ['g','Confidence '+st.board+'%'];
+}
+function vWeek(){
+ let h=heroCard();
+ if(st.owner.length)h+=`<h2>FOR YOU <span>only the owner can decide this</span></h2>`+st.owner.map(ownerHTML).join('');
+ h+=`<h2>THIS WEEK AT THE CLUB <span>what your people did</span></h2>`+st.log.map(logHTML).join('');
+ h+=`<h2>YOUR AMBITION <span>1992–1995</span></h2>`+ambitionCard();
+ h+=`<h2>YOUR MOVES <span>you start these</span></h2>`+movesHTML();
+ h+=`<h2>PEOPLE</h2><div class="people">${[st.manager==='lars'?'ann':st.manager,'lars','meg','nicola','cyril','laura'].map(pCard).join('')}</div>`;
+ h+=`<p class="proto">Prototype V2 · local save · tap Notes for the design reasoning</p>`;
+ return h;
+}
+function pCard(id){const p=PEOPLE[id];return `<button class="pp" data-a="person" data-x="${id}">${face(p,38)}<div><b>${p.n.split(' ')[0]}</b></div><small>${p.role}</small><div class="rel"><b style="width:${p.rel}%;background:${p.rel<40?'var(--bad)':p.rel<60?'var(--warn)':'var(--good)'}"></b></div></button>`;}
+
+/* ============ TEAM ============ */
+function subtabs(g,opts){return `<div class="subtabs">${opts.map(([k,n])=>`<button class="${st.sub[g]===k?'on':''}" data-a="sub" data-x="${g}" data-y="${k}">${n}</button>`).join('')}</div>`;}
+function tableHTML(T,full=true,moves={}){
+ const S=sortTab(T);const rows=full?S:S.filter((t,i)=>i<5||t.id==='LHA');
+ return `<div class="scroll"><table><tr><th>#</th><th>Club</th><th class="n">P</th>${full?'<th class="n">W</th><th class="n">D</th><th class="n">L</th>':''}<th class="n">GD</th><th class="n">Pts</th></tr>${rows.map(t=>{const i=S.indexOf(t)+1,m=moves[t.id];return `<tr class="${t.id==='LHA'?'me':''} ${t.id===RIVAL?'rv':''} ${i<=2?'zone':''} ${i>=15?'zdown':''} ${m?'slide':''}"><td>${i}${m?`<span class="mv ${m>0?'good':'bad'}">${m>0?'▲':'▼'}</span>`:''}</td><td>${C[t.id].name}</td><td class="n">${t.w+t.d+t.l}</td>${full?`<td class="n">${t.w}</td><td class="n">${t.d}</td><td class="n">${t.l}</td>`:''}<td class="n">${t.gf-t.ga>0?'+':''}${t.gf-t.ga}</td><td class="n"><b>${pts(t)}</b></td></tr>`;}).join('')}</table></div>`;
+}
+function vTeam(){
+ let h=subtabs('team',[['squad','Squad'],['table','Table'],['fix','Fixtures'],['trans','Transfers']]);
+ const s=st.sub.team;
+ if(s==='squad'){h+=`<div class="panel small dim">The manager picks the team. You decide who the manager is and what the first team is for. Manager: <b class="good">${mgr().n}</b> · mandate <b>${st.mandate.first}</b></div>`;
+  h+=`<div class="panel"><table>${SQUAD.filter(p=>p.n!=='Tommy Briggs'||st.briggs).map(p=>`<tr><td><span class="pos">${p.pos}</span>${p.n}${p.f==='acad'?' <span class="tag amb">ACADEMY</span>':''}${p.f==='top'?' <span class="tag">top scorer</span>':''}</td><td class="n dim">${p.age}</td><td class="n">${stars(p.ab)}</td></tr>`).join('')}${st.grads>=2?`<tr><td><span class="pos">MF</span>Dragan Tattersall <span class="tag amb">ACADEMY</span></td><td class="n dim">17</td><td class="n">${stars(47)}</td></tr>`:''}</table></div>`;}
+ if(s==='table')h+=`<div class="panel">${tableHTML(TAB)}</div><div class="dim small">Top two promoted · bottom two relegated to the District League</div>`;
+ if(s==='fix')h+=`<div class="panel"><table>${FIX.map(f=>{const o=oppOf(f);return `<tr class="${f[1]===RIVAL?'rv':''}"><td class="dim">Wk ${f[0]}</td><td>${o.name}${f[1]===RIVAL?' · DERBY':''}</td><td>${f[2]}</td><td class="n"><b>${f[3]||(f[0]===st.week?'SAT':'')}</b></td></tr>`;}).join('')}</table></div>`;
+ if(s==='trans')h+=`<div class="panel"><b>Transfer window</b> <span class="${st.week<=6?'warn':'dim'}">${st.week<=6?'closes Friday':'closed · reopens week 24'}</span><div class="small dim">Transfers are staff work. With no Director of Football, the manager handles them part-time, under your Recruitment mandate: <b>${st.mandate.rec}</b>.</div><div class="btns"><button class="btn sm" data-a="room" data-x="rec">Recruitment ›</button></div></div>
+ <h2>ACTIVITY</h2><div class="panel small">${st.bid?`Redmire Villa bid £4,000 for Tommy Briggs. ${st.bid.res||'Being handled: answer due Friday.'}`:'No bids.'}</div>
+ <h2>THE MANAGER'S WISH LIST</h2><div class="panel small"><div class="row"><span class="pos">DF</span><span class="grow">Left-back, experienced</span><span class="dim">~£2k</span></div><div class="row" style="margin-top:6px"><span class="pos">FW</span><span class="grow">Striker ${st.briggs?'(cover)':'(urgent: Briggs gone)'}</span><span class="dim">~£5k</span></div><div class="dim" style="margin-top:6px">Without a director, nobody is searching. That is a structure problem, not a click.</div></div>`;
+ return h;
+}
+
+/* ============ CLUB (the ground as a map of rooms) ============ */
+function mapSVG(){
+ const R=[['com',110,18,140,34,'Commercial'],['ops',110,58,140,22,'Grounds & Ops'],['fin',10,96,84,40,'Finance'],['board',10,142,84,32,'Boardroom'],['comm',10,180,84,32,'Community'],['first',272,96,80,46,'First Team'],['med',272,148,80,30,'Medical'],['acad',20,236,110,44,'Academy'],['rec',150,248,110,32,'Recruitment']];
+ const col={g:'#9fd08a',a:'#e8bf70',r:'#ef9a8c',n:'#6c7672'};
+ return `<svg viewBox="0 0 360 290" role="img" aria-label="Map of the ground">
+ <rect width="360" height="290" fill="#244d30"/>${Array.from({length:12},(_,i)=>`<rect x="0" y="${i*24}" width="360" height="12" fill="#ffffff06"/>`).join('')}
+ <rect x="104" y="86" width="152" height="150" fill="#2f7a3f" stroke="#e6f0d8" stroke-width="2"/><line x1="104" y1="161" x2="256" y2="161" stroke="#e6f0d8" stroke-width="2"/><circle cx="180" cy="161" r="20" fill="none" stroke="#e6f0d8" stroke-width="2"/><rect x="152" y="86" width="56" height="20" fill="none" stroke="#e6f0d8" stroke-width="2"/><rect x="152" y="216" width="56" height="20" fill="none" stroke="#e6f0d8" stroke-width="2"/>
+ <rect x="268" y="90" width="88" height="94" fill="#2a6a38" stroke="#000" stroke-dasharray="4 3"/>
+ ${R.map(([k,x,y,w,hh,l])=>{const [c]=roomStatus(k);const est=c!=='n';return `<g class="rm" data-a="room" data-x="${k}" tabindex="0"><rect class="b" x="${x}" y="${y}" width="${w}" height="${hh}" fill="${est?'#6b5a44':'#4a4f4c'}" stroke="#000" stroke-width="1.5"/><rect x="${x}" y="${y}" width="${w}" height="5" fill="${est?'#8f2f24':'#5d625f'}"/>${Array.from({length:Math.floor(w/16)},(_,i)=>`<rect x="${x+6+i*16}" y="${y+10}" width="7" height="6" fill="${est?'#f3d98a':'#2a2e2c'}"/>`).join('')}<circle cx="${x+w-8}" cy="${y+hh-8}" r="5" fill="${col[c]}" stroke="#000"/><text x="${x+5}" y="${y+hh-5}">${l}</text></g>`;}).join('')}
+ <text x="180" y="166" text-anchor="middle" style="font-size:11px;fill:#e6f0d8">Mill Lane · ${st.projects.terrace?.state==='open'?1400:800}</text></svg>`;
+}
+function vClub(){
+ if(st.room)return vRoom(st.room);
+ let h=`<div class="map">${mapSVG()}</div><div class="dim small" style="margin:6px 0 10px">Lit windows: a department with staff. Grey: volunteers cover it. Amber or red: something in its structure needs the chairman.</div>`;
+ h+=`<div class="rooms">${Object.keys(ROOMS).map(k=>{const [c,t]=roomStatus(k);return `<button class="room" data-a="room" data-x="${k}"><span class="dot ${c}"></span><span><b>${ROOMS[k].n}</b><small>${t}</small></span></button>`;}).join('')}</div>`;
+ h+=`<h2>CLUB AT A GLANCE</h2><div class="panel kv"><span>Cash</span><b>${money(st.cash)}</b><span>Weekly forecast</span><b class="${st.net<0?'bad':'good'}">${money(st.net)}/wk</b><span>Staff (non-playing)</span><b>3 + volunteers</b><span>Stature</span><b>Village club</b><span>Identity</span><b>Youth · Community</b></div>`;
+ return h;
+}
+const ROOMDATA={
+ first:()=>({now:st.clarkeStarts?'Clarke in the side; set pieces for Saturday.':'Hargreaves at the back; set pieces for Saturday.',next:st.briggs?'Wants a left-back.':'Wants a striker, urgently.',
+  mand:['Win now','Balance','Develop youth'],mk:'first',mdesc:{'Win now':'The manager picks his strongest side every week.','Balance':'Results first, youth when it fits.','Develop youth':'Academy players get minutes, even at a cost in results.'},
+  budget:[['Player wages','£380 / £420 per week'],['Manager',mgr().n+(st.manager==='joe'?' · belief: experience':st.manager==='rita'?' · belief: youth':' · caretaker')]],
+  cands:st.manager==='rita'?null:[['rita','Rita Blake','Young players deserve a chance.',6,'£85/wk'],['bob','Bob Kettle','Results first, always.',8,'£110/wk']],vac:st.manager==='lars'?'Manager':null,replace:st.manager==='joe'}),
+ acad:()=>({now:st.facility==='open'?'Coaching the first registered boys.':'Watching local schools. 3 prospects identified.',next:st.facility==='none'?'Cannot register anyone without a youth facility.':st.facility==='building'?'Registration opens with the facility.':'Wants an under-16 coach (£30/wk).',block:st.facility==='none'?'The youth facility (£18k) is missing. The money is the chairman\'s problem: Finance has the options.':null,
+  mand:['Fast-track','Local roots','Sell on'],mk:'acad',mdesc:{'Fast-track':'Push the best boys to the first team early.','Local roots':'Only Harrow boys; slower, loved by the town.','Sell on':'Develop and sell for profit.'},budget:[['Budget','£40 / £60 per week'],['Facility',st.facility==='open'?'Level 1':'None']],commit:['Season objective: 3 graduates with 5+ games']}),
+ fin:()=>({now:'Weekly books. Gate receipts average £410.',next:'Budget review at week 18.',
+  moves:st.facility==='none'?[['Ask the bank for a loan',st.bank!=='none'?'In hand.':'Margaret meets the bank; the offer comes to you next week.','bank'],['Put in £6,500 of my own money','Personal money, not the club\'s. Construction could start Monday.','own'],['Ask Margaret to find a sponsor','Slow without a Commercial department: a few weeks, no promises.','spon']]:null,
+  mand:['Prudent','Balanced','Ambitious'],mk:'fin',mdesc:{'Prudent':'Margaret refuses spending that risks cash.','Balanced':'Spends when the case is sound.','Ambitious':'Will run a deficit for growth.'},
+  budget:[['Cash',money(st.cash)],['Weekly',money(st.net)],['Loans',st.bank==='loan'?'£15k · £110/wk':'None'],['Your own wealth',money(st.wealth)+' (separate)']],spark:true,commit:['Profitable seasons: 0/2 (three-year plan)']}),
+ board:()=>({now:'Confidence '+st.board+'%. Cyril fears debt; Ann wants promotion.',next:st.bank==='board'?'Votes on your loan Wednesday.':'Quarterly review week 18.',budget:[['You',st.share+'%'],['Cyril Dunn','15%'],['Ann Booth','15%']],commit:['AGM week 31: plan and objectives reviewed']}),
+ rec:()=>({vac:'Director of Football',cands:[['bill','Bill Cotter','Proven pros, quick results.',7,'£70/wk'],['sandra','Sandra Leigh','Young players with sell-on value.',6,'£60/wk']],now:'The manager scouts part-time. No shortlist.',next:st.week<=6?'Window closes Friday.':'Window reopens week 24.',
+  mand:['Keep the core','Balanced','Sell for profit'],mk:'rec',mdesc:{'Keep the core':'Refuse bids for key players.','Balanced':'Sell only at a good price.','Sell for profit':'Accept fair offers; money first.'}}),
+ med:()=>({vac:'Head of Medical',vol:'A volunteer physio comes on Saturdays. Injuries take longer to heal.',cost:'£60/wk',now:'—',next:'—'}),
+ com:()=>({vac:'Commercial Director',vol:'Margaret handles the shirt deal herself. Nobody looks for new sponsors.',cost:'£50/wk',now:'Harrow Motors shirt deal: £2,500/season, ends week 20.',next:'Renewal from week 16.'}),
+ ops:()=>({vac:'Operations Manager',vol:'Groundsman Alf (volunteer) keeps the pitch.',cost:'£45/wk',now:st.facility==='building'?`Building the youth facility: ${st.facilityWeeks} weeks left.`:'Pitch 78%, capacity 800.',next:'The Trust wants a covered terrace.',build:true}),
+ comm:()=>({vac:'Community Officer',vol:'Nobody. School visits stopped.',cost:'£35/wk',now:'—',next:'—'})
+};
+function vRoom(k){
+ const R=ROOMS[k],D=ROOMDATA[k](),hid=roomHead(k),p=hid&&PEOPLE[hid];const [c]=roomStatus(k);
+ let h=`<button class="back" data-a="room" data-x="">‹ The ground</button><div class="panel"><div class="rhead">${p?face(p,56):`<div style="width:56px;height:65px;background:#2a302e;border:1px dashed var(--line);display:grid;place-items:center" class="dim">?</div>`}<div class="grow"><div class="dim small">${R.where}</div><h1>${R.n}</h1>${p?`<div><b>${p.n}</b> · ${p.role}</div><div class="belief">"${p.belief}"</div>`:`<div class="warn">No ${D.vac} yet</div>`}</div><span class="dot ${c}"></span></div></div>`;
+ if(D.block)h+=`<div class="panel" style="border-color:var(--bad)"><b class="bad">Blocked.</b> ${D.block} <div class="btns"><button class="btn sm pri" data-a="room" data-x="fin">Finance</button></div></div>`;
+ h+=`<div class="panel nn"><b>NOW</b><span>${D.now}</span><b>NEXT</b><span>${D.next}</span></div>`;
+ if(D.moves)h+=`<h2>FUND THE YOUTH FACILITY <span>your move</span></h2>${D.moves.map(([a,d,x])=>`<div class="panel row"><div class="grow"><b>${a}</b><div class="small dim">${d}</div></div>${x==='bank'&&st.bank!=='none'?'<span class="good small">in hand</span>':`<button class="btn sm" data-a="fund" data-x="${x}">Do it</button>`}</div>`).join('')}`;
+ if(D.mand)h+=`<h2>MANDATE <span>what this room is for</span></h2><div class="chips">${D.mand.map(m=>`<button class="chip ${st.mandate[D.mk]===m?'on':''}" data-a="mand" data-x="${D.mk}" data-y="${m}">${m}</button>`).join('')}</div><div class="small dim" style="margin:6px 0 4px">${D.mdesc[st.mandate[D.mk]]} Staff work to it from now on, and react to it.</div>`;
+ if(D.vol)h+=`<div class="panel" style="margin-top:10px"><div class="small">${D.vol}</div><div class="btns"><button class="btn sm pri" data-a="establish" data-x="${k}">Establish (${D.cost})</button></div></div>`;
+ if(D.cands)h+=`<h2>${D.replace?'REPLACE THE MANAGER':'APPOINT A '+D.vac.toUpperCase()}</h2>${D.replace?'<div class="small dim" style="margin-bottom:6px">Sacking Joe costs £1,500 compensation. The players like him.</div>':''}${D.cands.map(([id,n,b,sk,w])=>`<div class="panel row">${face(PEOPLE[id]||{id:n,age:45,f:n==='Sandra Leigh'},40)}<div class="grow"><b>${n}</b> · skill ${sk} · ${w}<div class="belief">"${b}"</div></div><button class="btn sm" data-a="appoint" data-x="${k}" data-y="${id}">Appoint</button></div>`).join('')}`;
+ if(D.budget)h+=`<h2>RESOURCES</h2><div class="panel kv">${D.budget.map(([a,b])=>`<span>${a}</span><b>${b}</b>`).join('')}</div>`;
+ if(D.spark)h+=`<div class="panel"><div class="small dim">Weekly result, last 10 weeks</div><div class="spark">${st.financials.map(v=>`<i class="${v<0?'neg':''}" style="height:${Math.min(100,Math.abs(v)/Math.max(1,...st.financials.map(Math.abs))*100)}%"></i>`).join('')}</div></div>`;
+ if(false&&D.build)h+=`<h2>BUILD</h2>${[['Youth facility','£18,000','Lets the Academy register boys.',st.facility],['Training ground','£9,000','Players improve faster.'],['Covered terrace','£30,000','Capacity +600, fans happier.']].map(([n,c,d,s])=>`<div class="panel row"><div class="grow"><b>${n}</b> · ${c}<div class="small dim">${d}</div></div>${s==='building'?'<span class="good small">building</span>':s==='open'?'<span class="good small">open</span>':`<button class="btn sm" data-a="room" data-x="fin">Fund it</button>`}</div>`).join('')}`;
+ if(D.commit&&D.commit.length)h+=`<h2>COMMITMENTS</h2><div class="panel small">${D.commit.map(x=>`<div>• ${x}</div>`).join('')}</div>`;
+ return h;
+}
+
+/* ============ TOWN ============ */
+function vTown(){
+ let h=subtabs('town',[['board','Board'],['fans','Supporters'],['council','Council'],['rivals','Rivals'],['league','League'],['press','Press']]);
+ const s=st.sub.town;
+ const block=(ids,meter,text)=>`${meter?`<div class="panel"><div class="row"><b class="grow">${meter[0]}</b><b>${meter[1]}%</b></div><div class="bar"><b style="width:${meter[1]}%"></b></div><div class="small dim" style="margin-top:6px">${text}</div></div>`:''}<div class="people">${ids.map(pCard).join('')}</div>`;
+ if(s==='board')h+=block(['cyril','ann','you'].concat(st.investor==='yes'?['gordon']:[]),['Board confidence',st.board],'Cyril fears debt. Ann wants promotion within three seasons. You can outvote them, but they remember how.');
+ if(s==='fans')h+=block(['nicola'],['Supporters',st.fans],'Average gate 610. The Trust wants local players and a covered terrace. They love a derby win.');
+ if(s==='council')h+=block(['george'],['Council goodwill',48],'The council owns the land behind Mill Lane. Any new stand needs planning permission. Election in May.');
+ if(s==='rivals')h+=`<div class="people">${['vic','howard'].map(pCard).join('')}</div><div class="panel small" style="margin-top:8px"><b class="bad">Harrow Rovers</b> · Vic Rowe calls you "a hobby club". <br><b>Redmire Villa</b> · Howard Bright wanted Briggs.</div>`;
+ if(s==='league')h+=`<div class="panel"><b>League assembly · week 12</b><div class="small dim">Vote: allow Sunday kick-offs? Every chairman votes; it is yours to cast.</div><div class="btns"><button class="btn sm" data-a="votev2" data-x="For">For</button><button class="btn sm" data-a="votev2" data-x="Against">Against</button><button class="btn sm" data-a="votev2" data-x="Abstain">Abstain</button></div></div>`;
+ if(s==='press')h+=`<div class="people">${pCard('jimmy')}</div><div class="panel small" style="margin-top:8px">You can give Jimmy Cole an interview whenever you like. What you say lands on the front page.<div class="btns"><button class="btn sm" data-a="pressv2" data-x="derby">Talk up the derby</button><button class="btn sm" data-a="pressv2" data-x="academy">Talk about the academy</button></div></div>`;
+ return h;
+}
+/* ============ FAMILY ============ */
+function vFam(){
+ let h=subtabs('fam',[['family','Family'],['wealth','Wealth'],['legacy','Legacy']]);
+ const s=st.sub.fam;
+ if(s==='family')h+=`<div class="people">${['you','laura','frank','joanne'].map(pCard).join('')}</div><div class="panel small" style="margin-top:8px"><b>Frank (12)</b> wants a trial with the club's under-13s. <b>Laura</b> wants Sundays without football. <b>Joanne</b> wants a pony.${st.frank?'':`<div class="btns"><button class="btn sm" data-a="frank" data-x="trial">Ask Lars to judge Frank fairly</button><button class="btn sm" data-a="frank" data-x="no">Not while I am chairman</button></div>`}${st.frank==='trial'?'<div class="res">Frank trains on Tuesdays. Lars: "Raw, but he listens."</div>':st.frank==='no'?'<div class="res">Frank sulks. Laura thinks you are right.</div>':''}</div>`;
+ if(s==='wealth')h+=`<div class="panel kv"><span>Personal wealth</span><b>${money(st.wealth)}</b><span>Marsh Haulage (3 lorries)</span><b>+£380/wk</b><span>Shares in the club</span><b>${st.share+'%'}</b><span>Home</span><b>Elm Road, owned</b></div><div class="small dim">Your money is not the club's money. Putting it in is your choice and your risk.</div>`;
+ if(s==='legacy')h+=`<div class="panel"><b>What will they remember you for?</b><div class="chips" style="margin-top:8px">${['The academy club','A league title','The new stadium','A family dynasty'].map(l=>`<button class="chip ${st.legacy===l?'on':''}" data-a="legacy" data-x="${l}">${l}</button>`).join('')}</div></div><div class="panel small"><b>Succession</b> · no heir named. Frank is 12.</div>`;
+ return h;
+}
+
+/* ============ MATCHDAY ============ */
+function resolveBid(){
+ if(!st.bid||st.bid.res)return;
+ const r=st.mandate.rec;let t;
+ if(r==='Keep the core')t='Refused, under your Keep the core mandate. Howard: "Your loss."';
+ else if(r==='Balanced'){if(Math.random()<.55){st.briggs=false;st.cash+=7000;t='The manager asked £7,000 and Howard paid. Briggs has gone.';}else t='The manager asked £7,000. Howard walked away.';}
+ else{st.briggs=false;st.cash+=4000;t='Accepted, under your Sell for profit mandate. +£4,000. The dressing room is stunned.';}
+ st.bid.res=t;st.because.push(['Your Recruitment mandate: '+r,t]);
+}
+function matchday(){
+ resolveBid();
+ if(st.manager==='rita'||st.mandate.first==='Develop youth')st.clarkeStarts=true;else if(st.mandate.first==='Win now'||st.manager==='bob')st.clarkeStarts=false;
+ const f=nextFix(),o=oppOf(f),home=f[2]==='H';
+ st.match={f,o,home,min:0,us:0,them:0,crowd:home?55:35,ev:[],choice:null,ht:false,done:false};
+ st.match.xi=SQUAD.filter(p=>p.pos!=='GK'||p.n==='Alan Fry').filter(p=>!(p.n==='Tommy Briggs'&&!st.briggs)).filter(p=>p.n!==(st.clarkeStarts?'Ray Hargreaves':'Peter Clarke')).slice(0,11);
+ $('#mscreen').innerHTML=`<div class="mscreen"><div class="mwrap" id="mw"></div></div>`;
+ preMatch();
+}
+function preMatch(){
+ const m=st.match,o=m.o;
+ $('#mw').innerHTML=`<div class="hero-k" style="color:var(--hi)"><span>${m.home?'MILL LANE':'AWAY'} · 2:15PM</span><span>WEEK ${m.f[0]}</span></div>
+ <div class="board" style="margin-top:8px"><div class="tn">${badge(m.home?ME:o,40)}<br>${m.home?ME.short:o.short}</div><div class="sc">–:–</div><div class="tn">${badge(m.home?o:ME,40)}<br>${m.home?o.short:ME.short}</div></div>
+ <div class="stands" style="margin-top:8px"></div>
+ <div class="panel" style="margin-top:10px"><b>${mgr().n}'s team</b><div class="small dim">${m.xi.map(p=>p.ln).join(' · ')}</div>${st.bid&&st.bid.res?`<div class="small warn">Briggs: ${st.bid.res}</div>`:''}</div>
+ <div class="panel"><b>Forty minutes to kick-off. Where are you?</b><div class="btns" style="flex-direction:column">
+ <button class="btn" data-a="pre" data-x="box">${o.id==='RED'?'Host Howard Bright in the boardroom':o.id===RIVAL?'Sit with Vic Rowe in the Rovers boardroom':'Join the chairmen in the boardroom'}</button>
+ <button class="btn" data-a="pre" data-x="fans">${m.home?'Walk round the terrace with the fans':'Stand with the travelling fans'}</button>
+ <button class="btn" data-a="pre" data-x="frank">Bring Frank to the game</button></div></div>`;
+}
+function rpois(l){let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random();}while(p>L);return k-1;}
+function kickoff(choice){
+ const m=st.match;m.choice=choice;
+ const lu=1.20+(st.projects.training?.state==='open'?.18:0)+(st.staff.rec?.08:0)-Math.max(0,st.tier)*.12+(m.home?.25:-.1)-(st.briggs?0:.35)-(st.manager==='lars'?.15:0),lt=1.25-(st.staff.med?.10:0)+Math.max(0,st.tier)*.12+(m.o.id===RIVAL?.25:0)+(st.clarkeStarts?.08:0);
+ const g=[];for(let i=0,n=rpois(lu);i<n;i++)g.push({m:1+Math.floor(Math.random()*90),s:'us'});for(let i=0,n=rpois(lt);i<n;i++)g.push({m:1+Math.floor(Math.random()*90),s:'them'});
+ const oppXI=m.o.id===RIVAL?HRV_XI:RED_XI;const fw=m.xi.filter(p=>p.pos==='MF'||p.pos==='FW');
+ const evs=g.map(x=>({m:x.m,t:'goal',s:x.s,p:x.s==='us'?fw[Math.floor(Math.random()*fw.length)].ln:oppXI[6+Math.floor(Math.random()*5)]}));
+ const misc=['%P shoots just wide.','Great save from the keeper!','%P goes into the book.','Corner. Cleared.','%P hits the bar!','A long ball, nobody there.','The crowd want a penalty. Nothing given.'];
+ for(let i=0;i<8;i++){const us=Math.random()<.55;evs.push({m:2+Math.floor(Math.random()*87),t:'misc',s:us?'us':'them',txt:misc[Math.floor(Math.random()*misc.length)].replace('%P',us?m.xi[1+Math.floor(Math.random()*10)].ln:oppXI[Math.floor(Math.random()*11)])});}
+ if(st.clarkeStarts)evs.push({m:30+Math.floor(Math.random()*50),t:'key',txt:'Clarke! A goal-line clearance from the nineteen-year-old. The ground is on its feet.'});
+ evs.sort((a,b)=>a.m-b.m);m.evs=evs;
+ m.elsewhere=[['ASH','MIL'],['HRV','KNT'],['STW','BRC']].filter(([h,a])=>h!==m.o.id&&a!==m.o.id).concat(m.o.id===RIVAL?[['FEN','WEL']]:[]).map(([h,a])=>({h,a,hg:rpois(1.4),ag:rpois(1.1)})).map(x=>({...x,gm:[...Array(x.hg).fill('h'),...Array(x.ag).fill('a')].map(s=>({s,m:1+Math.floor(Math.random()*90)}))}));
+ drawLive();m.timer=setInterval(tick,140);
+}
+function drawLive(){
+ const m=st.match,o=m.o;const H=m.home?ME:o,A=m.home?o:ME;const hs=m.home?m.us:m.them,as=m.home?m.them:m.us;
+ const eh=m.elsewhere.map(x=>{const hg=x.gm.filter(g=>g.s==='h'&&g.m<=m.min).length,ag=x.gm.filter(g=>g.s==='a'&&g.m<=m.min).length;return `<span>${C[x.h].name}</span><span>${hg}–${ag}</span><span>${C[x.a].name}</span>`;}).join('');
+ $('#mw').innerHTML=`<div class="board"><div class="tn">${badge(H,36)}<br>${H.short}</div><div><div class="sc">${hs}–${as}</div><div class="clk">${m.min>=90?'FT':m.ht&&m.min===45?'HT':m.min+"'"}</div></div><div class="tn">${badge(A,36)}<br>${A.short}</div></div>
+ <div class="stands" id="stands"></div>
+ <div class="crowd"><span>Crowd</span><span class="m"><b style="width:${m.crowd}%"></b></span><span>${m.home?String(attendance()):m.o.id===RIVAL?'1,412':'—'}</span></div>
+ ${m.over||''}
+ <div class="feed">${m.ev.slice().reverse().join('')||'<div class="ev dim">Kick-off.</div>'}</div>
+ <h2>ELSEWHERE</h2><div class="panel else">${eh}</div>
+ ${m.min<90&&!m.over?`<div class="btns"><button class="btn sm" data-a="speed" data-x="60">▶▶</button><button class="btn sm" data-a="speed" data-x="15">▶▶▶</button><button class="btn sm" data-a="skip">Skip to full time</button></div>`:''}${m.end||''}`;
+}
+function tick(){
+ const m=st.match;if(m.paused)return;m.min++;
+ for(const e of m.evs.filter(e=>e.m===m.min)){
+  if(e.t==='goal'){if(e.s==='us'){m.us++;m.crowd=Math.min(100,m.crowd+20);}else{m.them++;m.crowd=Math.max(5,m.crowd-15);}m.ev.push(`<div class="ev goal ${e.s==='them'?'them':''}"><b>${e.m}'</b>GOAL! ${e.p} ${e.s==='us'?'scores for Little Harrow!':'for '+m.o.name+'.'}</div>`);m.roar=e.s==='us';}
+  else if(e.t==='key'){m.ev.push(`<div class="ev key"><b>${e.m}'</b>${e.txt}</div>`);m.crowd=Math.min(100,m.crowd+10);m.roar=true;}
+  else {m.ev.push(`<div class="ev"><b>${e.m}'</b>${e.txt}</div>`);m.crowd=Math.max(5,Math.min(100,m.crowd+(e.s==='us'?3:-2)));}
+ }
+ if(m.min===45&&!m.ht){m.ht=true;m.paused=true;halftime();}
+ if(m.min>=90){clearInterval(m.timer);fullTime();return;}
+ drawLive();
+ if(m.roar){const s=$('#stands');if(s)s.classList.add('roar');m.roar=false;}
+}
+function halftime(){
+ const m=st.match,c=m.choice;
+ const T={box:m.o.id===RIVAL?['Vic Rowe pours you a small sherry: "Enjoy the view. This is the closest you will get to a proper club."',[['Smile and say nothing','Vic is disappointed you did not bite.'],['"See you in the league above, Vic."','Vic laughs, loudly. The Gazette will love it.']]]:['Howard Bright leans over the biscuits: "Lovely little ground. Shame about the facilities."',[['Laugh it off','Howard grins. You get on.'],['"Come back in five years."','Howard raises an eyebrow. "I might."']]],
+  fans:['On the terrace a man in a 1970s scarf grabs your arm: "Are we ever getting a proper youth team, Mr Marsh?"',[['"Yes. This season."','A cheer goes round the terrace. You have made a public promise.'],['"When we can afford it."','He nods. Honest, if not exciting.']]],
+  frank:['Frank tugs your sleeve: "Dad, can I be a ball boy next week? Please?"',[['"Ask Lars, not me."','Frank runs off to find Lars. He respects that you did not pull rank.'],['"Of course."','Frank beams. Two of the regular ball boys\' parents notice.']]]}[c];
+ m.over=`<div class="overlay"><b>HALF-TIME</b><p style="margin:6px 0">${T[0]}</p><div class="btns">${T[1].map((o,i)=>`<button class="btn sm ${i?'':'pri'}" data-a="ht" data-x="${i}">${o[0]}</button>`).join('')}</div></div>`;m.htT=T;drawLive();
+}
+function htChoice(i){
+ const m=st.match,r=m.htT[1][i][1];m.htRes=r;
+ if(m.choice==='box'){if(m.o.id===RIVAL)PEOPLE.vic.rel+=i?-4:2;else PEOPLE.howard.rel+=i?2:5;}
+ if(m.choice==='fans')st.fans+=i?1:4;
+ if(m.choice==='frank')PEOPLE.frank.rel+=i?6:3;
+ m.over='';m.ev.push(`<div class="ev key"><b>HT</b>${r}</div>`);m.paused=false;drawLive();
+}
+function fullTime(){
+ const m=st.match;m.min=90;const res=m.us>m.them?'W':m.us<m.them?'L':'D';m.res=res;
+ const gate=m.home?Math.round(attendance()*1.1):0;
+ m.end=`<div class="big-res ${res==='W'?'good':res==='L'?'bad':''}">${res==='W'?'VICTORY':res==='L'?'DEFEAT':'DRAW'}</div><div class="panel kv"><span>Attendance</span><b>${m.home?String(attendance()):m.o.id===RIVAL?'1,412':'—'}</b><span>Gate receipts</span><b>${gate?money(gate):'away'}</b></div><button class="go" style="width:100%" data-a="sunday">READ SUNDAY'S GAZETTE ▶</button>`;
+ drawLive();
+}
+function settle(){
+ const m=st.match,f=m.f;const before={};sortTab(TAB).forEach((t,i)=>before[t.id]=i+1);
+ const apply=(id,gf,ga)=>{const t=TAB.find(x=>x.id===id);if(!t)return;t.gf+=gf;t.ga+=ga;if(gf>ga)t.w++;else if(gf<ga)t.l++;else t.d++;};
+ if(m.o.id!=='CUP'){apply('LHA',m.us,m.them);apply(m.o.id,m.them,m.us);}
+ if(m.o.id!=='CUP')for(const x of m.elsewhere){apply(x.h,x.hg,x.ag);apply(x.a,x.ag,x.hg);}
+ const others=TAB.map(t=>t.id).filter(id=>!['LHA',m.o.id].includes(id)&&!m.elsewhere.some(x=>x.h===id||x.a===id));
+ for(let i=0;m.o.id!=='CUP'&&i+1<others.length;i+=2){const a=rpois(1.3),b=rpois(1.1);apply(others[i],a,b);apply(others[i+1],b,a);}
+ const moves={};sortTab(TAB).forEach((t,i)=>{const d=before[t.id]-(i+1);if(d)moves[t.id]=d;});
+ f[3]=m.home?m.us+'–'+m.them:m.them+'–'+m.us;
+ if(m.home)st.cash+=Math.round(attendance()*1.1);
+ st.cash+=st.net;
+ const clarke=st.clarkeStarts;if(clarke)st.clarkeGames++;
+ if(clarke){const why=st.manager==='rita'?'You appointed Rita Blake':st.mandate.first==='Develop youth'?'Your First Team mandate: Develop youth':'Joe\'s own call';st.because.push([why,'Clarke played 90 minutes'+(m.res!=='L'?', and his clearance mattered':'')+'. Pathway: '+st.clarkeGames+'/5 games.']);}
+ else st.because.push([mgr().n+' picked Hargreaves','Clarke stays on '+st.clarkeGames+'/5. If you want youth to play, that is a question of mandate or manager.']);
+ if(m.htRes)st.because.push(['Half-time',m.htRes]);
+ st.fans=Math.max(5,Math.min(100,st.fans+(m.res==='W'?4:m.res==='L'?-4:0)+(m.o.id===RIVAL?(m.res==='W'?6:m.res==='L'?-6:0):0)));
+ st.board+=m.res==='W'?2:m.res==='L'?-2:0;
+ if(st.facility==='building'){st.facilityWeeks--;if(st.facilityWeeks<=0){st.facility='open';st.because.push(['Your funding','The youth facility is open. Lars can register boys.']);remember('Youth facility opened');}}
+ st.last={res:m.res,us:m.us,them:m.them,o:m.o,home:m.home,clarke,moves,ht:m.htRes,choice:m.choice,line:`${m.res==='W'?'Won':m.res==='L'?'Lost':'Drew'} ${m.us}–${m.them} vs ${m.o.name} · now ${ord(posOf('LHA'))}`};
+}
+function vSunday(){
+ const L=st.last,o=L.o,pos=posOf('LHA');
+ const head=L.res==='W'?(o.id===RIVAL?'HARROW IS GREEN!':(L.clarke?'CLARKE THE ROCK AS TOWN WIN':'TOWN SEE OFF '+o.name.toUpperCase())):L.res==='L'?(o.id===RIVAL?'DERBY MISERY FOR MARSH':'TOWN FALL TO '+o.name.toUpperCase()):(o.id===RIVAL?'HONOURS EVEN IN HARROW':'STALEMATE AT MILL LANE');
+ const story=`${L.res==='W'?'A':L.res==='L'?'A painful':'A hard-fought'} ${L.us}–${L.them} ${L.res==='W'?'win':L.res==='L'?'defeat':'draw'} ${L.home?'at Mill Lane':'away'} leaves Little Harrow ${ord(pos)} in the County League.`;
+ const side=[];
+ if(L.clarke)side.push(['ACADEMY BOY IMPRESSES','Peter Clarke (19) played 90 minutes. "He will be a regular," says Lars Hill.']);
+ else side.push(['CLARKE BENCHED AGAIN','Supporters ask why the club\'s brightest prospect is not playing.']);
+ if(!st.briggs)side.push(['WHERE ARE THE GOALS?','Fans question the sale of Tommy Briggs.']);
+ if(L.choice==='box'&&o.id===RIVAL)side.push(['ROWE V MARSH',L.ht&&L.ht.includes('laughs')?'"See you in the league above," Marsh told Vic Rowe.':'A frosty afternoon in the Rovers boardroom.']);
+ else if(L.choice==='box')side.push(['BRIGHT ON MARSH','"A gentleman," says the Redmire chairman.']);
+ if(L.choice==='fans')side.push(['CHAIRMAN ON THE TERRACE','Edward Marsh watched the first half with supporters.'+(L.ht&&L.ht.includes('promise')?' "A youth team this season," he told them.':'')]);
+ if(L.choice==='frank')side.push(['FAMILY DAY','The chairman brought his son Frank (12) to the match.']);
+ if(st.facility==='building')side.push(['DIGGERS AT MILL LANE','Work on the youth facility: '+st.facilityWeeks+' weeks to go.']);
+ const re=[[st.manager==='lars'?'lars':st.manager,L.res==='W'?'Good lads. Now the next one.':L.res==='L'?'We need a striker, simple as.':'A point is a point.'],['nicola',L.res==='W'?'Best atmosphere in years.':'Fans want effort and local lads.'],['cyril',st.bank==='loan'?'I still say this debt is a mistake.':'Steady. That is how we like it.']];
+ const b=st.because;
+ return `<div class="paper"><div class="mast"><b>The Northmarch Gazette</b><span>SUNDAY · WK ${st.week}</span></div><h1>${head}</h1><p>${story}</p><div class="cols">${side.slice(0,2).map(([h,t])=>`<div><h4>${h}</h4><p style="font-size:14px">${t}</p></div>`).join('')}</div></div>
+ <h2>BECAUSE OF YOU</h2>${b.map(([c,e])=>`<div class="because"><b>${c}.</b> ${e}</div>`).join('')}
+ <h2>THE TABLE <span>${L.moves.LHA?(L.moves.LHA>0?'up '+L.moves.LHA:'down '+(-L.moves.LHA)):'no change'}</span></h2><div class="panel">${tableHTML(TAB,false,L.moves)}</div>
+ <h2>REACTIONS</h2><div class="panel">${re.map(([id,q])=>`<div class="react">${face(PEOPLE[id],34)}<div><b>${PEOPLE[id].n}</b> <span class="dim small">${PEOPLE[id].role}</span><br><q>${q}</q></div></div>`).join('')}</div>
+ <div class="panel kv"><span>Supporters</span><b>${st.fans}%</b><span>Board confidence</span><b>${st.board}%</b><span>Cash</span><b>${money(st.cash)}</b></div>`;
+}
+
+/* ============ notes (Dutch design reasoning) ============ */
+const NOTES={
+ week:[['Geen goedkeuringen','De maandag vraagt je niets goed te keuren. <b>Wat de club deed</b> laat zien wat je mensen zelf besloten binnen hun mandaat en overtuiging (Joe kiest het team, transfers lopen via het Recruitment-mandaat), en wie het er niet mee eens is.'],['Jouw zetten','Wil je dat iets anders gaat, dan verander je de <b>structuur</b>: mandaat, persoon, budget, faciliteit. De link onder een melding brengt je naar de plek waar dat kan. Je eigen projecten (bank, bouw) zie je vorderen.'],['Voor jou','Alleen zaken die echt van de eigenaar zijn: een lening die jij aanvroeg, aandelen, een investeerder die jou benadert. Meestal is dit blok leeg.'],['Engine','Staf-autonomie, Work-streams, mandates, dofWork en het bestaande proposal-model voeren uit; Home toont het resultaat. Seizoensbalk = SCHED/inWindow/cup.']],
+ match:[['Waarom','De zaterdag is de hartslag. De voorzitter coacht niet, maar <b>beleeft</b> de wedstrijd en kiest waar hij zelf is: bestuurskamer, tribune, of met zijn zoon. In de rust een moment met een persoon.'],['Engine','simMatch levert events, opstelling, xG, toeschouwers en recette.']],
+ sun:[['Waarom','Uitkomst eerst voelen (krant, stand, reacties), dan begrijpen: "Because of you" koppelt uitslagen aan jouw <b>structurele</b> keuzes (mandaat, aanstelling, financiering), niet aan losse goedkeuringen.'],['Engine','makeNewspaper + recap + sourceRef-attributie.']],
+ team:[['Waarom','Elftal en competitie op één plek. De manager kiest het team, de transfers zijn stafwerk onder jouw mandaat.']],
+ club:[['Waarom','De club is een plek: een plattegrond met ruimtes. Elke ruimte: hoofd + overtuiging, NOW/NEXT, mandaat, middelen, aanstellen. Een lampje betekent een structureel probleem (vacature, blokkade), geen taak om af te vinken.']],
+ town:[['Waarom','De mensen en machten buiten de club, met gezichten. Geen limiet op gesprekken: relaties groeien door wat je doet, niet door wekelijks klikken.']],
+ fam:[['Waarom','Je gezin leeft zijn eigen leven en raakt de club. Vermogen is gescheiden van clubgeld.']]
+};
+function showNotes(){
+ const key=$('#mscreen').innerHTML?'match':st.phase==='sun'&&st.tab==='week'?'sun':st.tab;
+ sheet(`<h3>Ontwerpnotities</h3><div class="dim small" style="margin-bottom:8px">Voor de eigenaar: waarom dit scherm zo is. Geen onderdeel van het spel.</div>${(NOTES[key]||NOTES.week).map(([t,b])=>`<div class="note"><b>${t}.</b> ${b}</div>`).join('')}<button class="btn" data-a="close">Sluiten</button>`);
+}
+function sheet(h){$('#sheet').innerHTML=`<div class="sh">${h}</div>`;$('#sheet').classList.add('on');}
+function personSheet(id){
+ const p=PEOPLE[id];
+ const talk=[['Ask what they want',`"${p.wants}"`]];
+ if(id==='cyril'&&st.bank==='board'&&!st.cyrilTalked)talk.push(['Make your case for the loan','cyril']);
+ if(id==='joe'&&st.manager==='joe'&&st.joeMood<60&&!st.cleared.joeTalk)talk.push(['Clear the air over lunch','joe']);
+ sheet(`<div class="rhead">${face(p,64)}<div><h3>${p.n}</h3><div class="dim">${p.role}${p.age?' · '+p.age:''}</div><div class="belief">"${p.belief}"</div></div></div>
+ <div class="panel kv" style="margin-top:10px"><span>Relationship</span><b>${p.rel}/100</b><span>Wants</span><b style="white-space:normal;text-align:right">${p.wants||'—'}</b></div>
+ ${id!=='you'?`<h2>TALK</h2>${talk.map(([a],i)=>`<button class="btn sm" style="width:100%;text-align:left;margin-bottom:6px" data-a="talk" data-x="${id}" data-y="${i}">${a}</button>`).join('')}<div id="tk" class="small good"></div>`:''}<button class="btn" data-a="close" style="margin-top:8px">Close</button>`);
+ sheet.talk=talk;
+}
+
+/* ============ router ============ */
+function render(){
+ BN=0;renderTop();renderNav();renderBar();
+ $('#main').innerHTML=st.phase==='sun'&&st.tab==='week'?vSunday():{week:vWeek,team:vTeam,club:vClub,town:vTown,fam:vFam}[st.tab]();
+}
+const ACT={
+ tab:d=>{st.tab=d.x;if(d.x!=='club')st.room=null;window.scrollTo(0,0);},
+ sub:d=>{st.sub[d.x]=d.y;},
+ room:d=>{st.tab='club';st.room=d.x||null;window.scrollTo(0,0);},
+ own:d=>{const o=OWNER[d.x];st.cleared['o_'+d.x+st.week]=o.opts[+d.y][1]();},
+ fund:d=>{
+  if(d.x==='bank'){st.bank='asked';toast('Margaret will see the bank on Thursday. Their offer comes to you next week.');}
+  if(d.x==='own'){if(st.wealth<6500){toast('You do not have that much.');return;}st.wealth-=6500;st.cash-=11500;st.facility='building';st.facilityWeeks=8;st.because.push(['You put in £6,500 of your own money','Construction starts Monday: 8 weeks. Laura raises an eyebrow.']);toast('Personal cheque written. Construction starts Monday.');}
+  if(d.x==='spon')toast('Margaret will try. Without a Commercial department, expect weeks, not days.');
+ },
+ mand:d=>{st.mandate[d.x]=d.y;if(d.x==='first'&&d.y==='Develop youth'&&st.manager==='joe')st.joeMood-=3;toast('Mandate: '+d.y+'. Staff work to it from now on.');},
+ appoint:d=>{
+  if(d.x==='first'){const wasJoe=st.manager==='joe';st.manager=d.y;PEOPLE[d.y].role='Manager';if(wasJoe){st.cash-=1500;st.fans-=3;st.because.push(['You sacked Joe Ward',PEOPLE[d.y].n+' takes over. £1,500 compensation; some players are upset.']);}toast(PEOPLE[d.y].n+' is the new manager. They pick the team from Saturday.');}
+  else toast('Appointed. First shortlist in about 2 weeks.');
+ },
+ matchday:()=>{matchday();return 'nr';},
+ pre:d=>{kickoff(d.x);return 'nr';},
+ speed:d=>{const m=st.match;clearInterval(m.timer);m.timer=setInterval(tick,+d.x);return 'nr';},
+ skip:()=>{const m=st.match;clearInterval(m.timer);while(m.min<89){tick();if(m.paused)return 'nr';}tick();return 'nr';},
+ ht:d=>{htChoice(+d.x);return 'nr';},
+ sunday:()=>{settle();st.match.done=true;$('#mscreen').innerHTML='';st.phase='sun';st.tab='week';window.scrollTo(0,0);},
+ nextweek:()=>{st.week++;st.phase='mon';st.because=[];st.bid=st.bid&&st.week<=6?st.bid:null;st.inbox.unshift({t:'Weekly round-up: '+st.last.line,w:st.week-1});staffWeek();window.scrollTo(0,0);},
+ frank:d=>{st.frank=d.x;if(d.x==='trial')PEOPLE.frank.rel+=6;else{PEOPLE.frank.rel-=10;PEOPLE.laura.rel+=3;}},
+ legacy:d=>{st.legacy=d.x;toast('Legacy: '+d.x);},
+ toast:d=>{toast(d.x);return 'nr';},
+ inbox:()=>{sheet(`<h3>Background news</h3><div class="dim small" style="margin-bottom:8px">Things that happen in the world. They don't need you.</div>${st.inbox.map(i=>`<div class="panel small"><span class="dim">Wk ${i.w}</span> · ${i.t}</div>`).join('')}<button class="btn" data-a="close">Close</button>`);return 'nr';},
+ notes:()=>{showNotes();return 'nr';},
+ person:d=>{personSheet(d.x);return 'nr';},
+ talk:d=>{const e=$('#tk'),[,r]=sheet.talk[+d.y];
+  if(r==='cyril'){st.cyrilTalked=true;PEOPLE.cyril.rel+=4;e.textContent='Cyril: "I still do not like debt. But I will not stand in your way."';}
+  else if(r==='joe'){st.cleared.joeTalk=1;st.joeMood+=8;e.textContent='A long lunch at the Crown. Joe feels heard, for now.';}
+  else e.textContent=r;return 'nr';},
+ close:()=>{$('#sheet').classList.remove('on');}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const fn=ACT[el.dataset.a];if(!fn)return;const r=fn(el.dataset);if(r!=='nr')render();});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on');});
+
+/* V2: persistent prototype, independent of main game */
+const KEY='northmarch-prototype-v2';
+const base=FIX.filter(f=>f[1]!=='CUP').map(f=>[f[1],f[2]]);
+for(const id of Object.keys(C))if(id!=='LHA'&&!base.some(f=>f[0]===id))base.push([id,'H']);
+function schedule(first){const games=[...base,...base.map(([id,ha])=>[id,ha==='H'?'A':'H'])].map(([id,ha],i)=>[i+1+(i>=9?1:0),id,ha]);games.splice(9,0,[10,'CUP','A']);if(first)for(const f of FIX.slice(0,5))games[f[0]-1][3]=f[3];FIX.splice(0,FIX.length,...games);}
+schedule(true);
+Object.assign(st,{year:1992,tier:0,history:[],staff:{},projects:{},sponsor:0,sponsorDue:0,sponsorWeeks:0,loanWeeks:0,financials:[],share:70,pressWeek:0,vote:null,memories:[],plan:'academy',seasonStartCash:11500});
+const PROJECTS={training:['Training ground',9000,6,'Better first-team preparation'],terrace:['Covered terrace',30000,12,'600 extra places and extra gate receipts']};
+const STAFF={med:['Ellen Shaw',60,'Recovery and injury prevention'],com:['Martin Holt',50,'Sponsor acquisition'],ops:['Alf Mercer',45,'Construction and ground upkeep'],comm:['Jean Taylor',35,'Local support'],rec:['Director of Football',60,'Scout and sign players']};
+const PLANS={academy:['Academy club','Develop three graduates'],promotion:['Promotion push','Finish in the top two'],community:['People’s club','Reach 80% supporter confidence'],balanced:['Stable club','Finish with more cash']};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function attendance(){return Math.min(st.projects.terrace?.state==='open'?1400:800,Math.round(300+st.fans*6+(st.projects.terrace?.state==='open'?180:0)));}
+function remember(t){st.memories.unshift({year:st.year,week:st.week,text:t});st.memories=st.memories.slice(0,60);}
+function saveGame(){try{const {match,...state}=st;localStorage.setItem(KEY,JSON.stringify({state,table:TAB,fixtures:FIX,people:PEOPLE,squad:SQUAD}));return true;}catch(e){return false;}}
+function loadGame(){try{const x=JSON.parse(localStorage.getItem(KEY));if(!x?.state||!x.fixtures||!x.table)return false;Object.assign(st,x.state);TAB=x.table;FIX.splice(0,FIX.length,...x.fixtures);Object.assign(PEOPLE,x.people);SQUAD.splice(0,SQUAD.length,...x.squad);return true;}catch(e){return false;}}
+function hireRoom(k,id){if(st.staff[k])return toast('Already staffed.');const spec=STAFF[k];if(st.cash<1500||st.net-spec[1]<-800)return toast('Finance cannot support another salary.');const name=k==='rec'?(id==='bill'?'Bill Cotter':'Sandra Leigh'):spec[0],wage=k==='rec'?(id==='bill'?70:60):spec[1];const pid='staff_'+k;PEOPLE[pid]={id:pid,n:name,role:ROOMS[k].n+' lead',age:42,belief:spec[2],rel:60,wants:'Resources and time to deliver.'};st.staff[k]={id:pid,wage};st.net-=wage;remember(name+' joined the club');st.because.push(['Your appointment',name+' starts work at '+money(wage)+'/wk.']);toast(name+' appointed.');}
+function build(k){const p=PROJECTS[k];if(!p||st.projects[k])return;if(st.cash-p[1]<2000)return toast('Not enough cash: keep £2,000 in reserve.');st.cash-=p[1];st.projects[k]={left:p[2],state:'building'};remember('Started '+p[0]);st.because.push(['Your investment',p[0]+' construction begins.']);}
+function sponsorSearch(){if(st.sponsorDue||st.sponsorWeeks)return toast('A sponsor is already being pursued or active.');st.sponsorDue=st.staff.com?2:5;remember('Commissioned a sponsor search');toast('Sponsor search started.');}
+function planMet(){return st.plan==='academy'?st.grads>=3:st.plan==='promotion'?posOf('LHA')<=2:st.plan==='community'?st.fans>=80:st.cash>st.seasonStartCash;}
+function division(){return ['District Two','District One','County League','Regional League','National League','League Two','League One'][st.tier+2];}
+function advanceSeason(){const pos=posOf('LHA'),old=st.tier;st.tier=clamp(st.tier+(pos<=2?1:pos>=15?-1:0),-2,4);const result=st.tier>old?'Promoted':st.tier<old?'Relegated':'Stayed in division';st.history.unshift({year:st.year,pos,result,cash:st.cash,met:planMet()});remember('Season finished: '+ord(pos)+', '+result);st.year++;st.week=1;st.phase='mon';st.tab='week';st.room=null;st.last=null;st.bid=null;st.because=[];st.seasonStartCash=st.cash;st.clarkeGames=0;st.vote=null;st.owner=[];for(const p of Object.values(PEOPLE))if(p.age)p.age++;for(const p of SQUAD)p.age++;TAB=Object.keys(C).map(id=>({id,w:0,d:0,l:0,gf:0,ga:0}));schedule(false);staffWeek();window.scrollTo(0,0);}
+const oldStaffWeek=staffWeek;staffWeek=function(){oldStaffWeek();for(const [k,job] of Object.entries(st.staff)){st.log.push({who:job.id,did:k==='rec'?'Scouted candidates under the recruitment mandate.':k==='com'?'Contacted local businesses.':k==='med'?'Ran recovery sessions.':k==='comm'?'Organised school and supporter outreach.':'Inspected ground and building work.',say:'',tag:'people'});}
+if(st.staff.rec&&(st.week<=6||st.week>=24&&st.week<=30)&&st.week%4===0&&st.cash>5000&&SQUAD.length<21){const cost=st.mandate.rec==='Sell for profit'?1600:2300;st.cash-=cost;st.net-=35;const n=['Ellis Reed','Owen Holt','Sam Bell','Jamie Moss','Alex Wood'][SQUAD.length%5];SQUAD.push({n,ln:n.split(' ')[1],pos:'FW',age:st.mandate.rec==='Sell for profit'?19:26,ab:54});st.because.push(['Your recruitment department',n+' signed for '+money(cost)+' and £35/wk.']);remember(n+' signed');}
+if(st.sponsorDue&&!--st.sponsorDue){if(Math.random()<(st.staff.com?.85:.65)){st.sponsor=st.staff.com?180:100;st.sponsorWeeks=26;st.net+=st.sponsor;st.log.push({who:'meg',did:'Secured a sponsor: '+money(st.sponsor)+'/wk for 26 weeks.',say:'',tag:'money'});st.because.push(['Your sponsor search','New income: '+money(st.sponsor)+'/wk.']);}else st.log.push({who:'meg',did:'Sponsor talks ended without a deal.',say:'We can try again.',tag:'money'});}
+if(st.facility==='open'&&st.grads<3&&st.week%5===0){st.grads++;st.net-=25;st.log.push({who:'lars',did:'Promoted another academy graduate to senior training.',say:'',tag:'amb'});st.because.push(['Your academy investment','Another graduate joins senior training.']);}};
+const oldSettle=settle;settle=function(){const cash=st.cash;oldSettle();st.wealth+=380;if(st.staff.comm)st.fans+=1;for(const [k,p] of Object.entries(st.projects))if(p.state==='building'){p.left-=st.staff.ops&&st.week%3===0?2:1;if(p.left<=0){p.state='open';st.because.push(['Your investment',PROJECTS[k][0]+' is open. '+PROJECTS[k][3]]);remember(PROJECTS[k][0]+' opened');}}if(st.sponsorWeeks&&!--st.sponsorWeeks){st.net-=st.sponsor;st.sponsor=0;remember('Sponsor expired');}if(st.bank==='loan'&&++st.loanWeeks>=156){st.bank='paid';st.net+=110;}st.fans=clamp(st.fans,0,100);st.board=clamp(st.board,0,100);st.financials.push(st.cash-cash);st.financials=st.financials.slice(-10);if(st.last.choice==='frank')remember('Watched football with Frank');};
+const oldRoomView=vRoom;vRoom=function(k){let h=oldRoomView(k);if(st.staff[k]){const p=PEOPLE[st.staff[k].id];h=h.replace(/No [^<]+ yet/,p.n+' · '+p.role);h=h.replace(/<button class="btn sm pri" data-a="establish"[^>]*>Establish[^<]*<\/button>/g,'<b class="good">Established</b>');if(k==='rec')h=h.replace(/<button class="btn sm" data-a="appoint"[^>]*>Appoint<\/button>/g,'');h+='<div class="panel"><b>'+p.n+'</b><div class="small dim">'+STAFF[k][2]+' · '+money(st.staff[k].wage)+'/wk</div></div>';}if(k==='ops'){h+='<h2>DEVELOP MILL LANE</h2><div class="panel row"><div class="grow"><b>Youth facility · £18k</b><div class="small dim">'+st.facility+'</div></div><button class="btn sm" data-a="room" data-x="fin">Finance ›</button></div>'+Object.entries(PROJECTS).map(([id,p])=>'<div class="panel row"><div class="grow"><b>'+p[0]+' · '+money(p[1])+'</b><div class="small dim">'+p[3]+'</div></div>'+ (st.projects[id]?'<b>'+ (st.projects[id].state==='open'?'Open':st.projects[id].left+' wk')+'</b>':'<button class="btn sm" data-a="buildv2" data-x="'+id+'">Build</button>')+'</div>').join('');}if(k==='fin'){h+='<div class="panel"><b>Commercial income</b><div class="small dim">'+(st.sponsorWeeks?money(st.sponsor)+'/wk · '+st.sponsorWeeks+' weeks remaining':st.sponsorDue?'Search · '+st.sponsorDue+' weeks remaining':'No additional sponsor')+'</div><button class="btn sm" data-a="sponsorv2">Find sponsor</button></div>';}return h;};
+const oldWeekView=vWeek;vWeek=function(){return oldWeekView().replace(ambitionCard(),'<div class="panel"><b>'+PLANS[st.plan][0]+'</b><div class="small dim">'+PLANS[st.plan][1]+' · '+(planMet()?'On track':'Work in progress')+'</div><div class="chips">'+Object.entries(PLANS).map(([id,p])=>'<button class="chip '+(id===st.plan?'on':'')+'" data-a="planv2" data-x="'+id+'">'+p[0]+'</button>').join('')+'</div></div>'+ (st.plan==='academy'?ambitionCard():''));};
+const oldMap=mapSVG;mapSVG=function(){let h=oldMap();const t=st.projects.terrace,a=st.facility,tr=st.projects.training;const blocks=(t?'<rect x="108" y="8" width="144" height="8" fill="'+(t.state==='open'?'#d5bf94':'#e8bf70')+'"/>':'')+(a!=='none'?'<rect x="23" y="220" width="104" height="12" fill="'+(a==='open'?'#9fd08a':'#e8bf70')+'"/>':'')+(tr?'<rect x="270" y="186" width="82" height="45" fill="'+(tr.state==='open'?'#39814b':'#8b7348')+'" stroke="#b8d0a8"/><text x="311" y="207" text-anchor="middle" style="font-size:9px;fill:white">Training '+(tr.state==='open'?'open':tr.left+' wk')+'</text>':'');return h.replace('</svg>',blocks+'</svg>');};
+const oldClubView=vClub;vClub=function(){let h=oldClubView();if(!st.room)h+='<h2>CLUB DEVELOPMENT</h2><div class="panel kv"><span>Capacity</span><b>'+(st.projects.terrace?.state==='open'?1400:800)+'</b><span>Departments staffed</span><b>'+(3+Object.keys(st.staff).length)+'/9</b><span>Training ground</span><b>'+(st.projects.training?.state||'Not built')+'</b><span>Academy</span><b>'+st.facility+'</b></div><button class="btn" data-a="room" data-x="ops">Develop facilities ›</button>';return h;};
+const oldSunday=vSunday;vSunday=function(){let h=oldSunday();const delta=st.financials.at(-1)||0;h+='<h2>WEEKLY FINANCES</h2><div class="panel kv"><span>Cash movement</span><b class="'+(delta<0?'bad':'good')+'">'+money(delta)+'</b><span>Personal income</span><b>£380</b></div>';if(st.week===31)h+='<h2>ANNUAL GENERAL MEETING</h2><div class="panel"><b>'+ord(posOf('LHA'))+' · '+division()+'</b><p>'+ (posOf('LHA')<=2?'Promotion secured':posOf('LHA')>=15?'Relegation':'Division retained')+' · Objective '+(planMet()?'met':'missed')+'</p><button class="go" data-a="nextweek">START NEXT SEASON ▶</button></div>';return h;};
+const oldFam=vFam;vFam=function(){return oldFam()+(st.sub.fam==='legacy'?'<h2>CLUB HISTORY</h2>'+st.history.map(h=>'<div class="panel">'+h.year+'/'+(h.year+1)+' · '+ord(h.pos)+' · '+h.result+' · '+money(h.cash)+'</div>').join('')+'<h2>FAMILY & CLUB MEMORIES</h2>'+st.memories.slice(0,12).map(m=>'<div class="panel small">'+m.year+' · wk '+m.week+' · '+m.text+'</div>').join(''):'');};
+const oldNext=ACT.nextweek;ACT.nextweek=()=>{if(st.week>=31)advanceSeason();else oldNext();};
+const oldAppoint=ACT.appoint;ACT.appoint=d=>{if(d.x==='rec')hireRoom(d.x,d.y);else if(st.manager!==d.y){const wage={joe:70,rita:85,bob:110,lars:0};const cost=st.manager==='joe'?1500:0;if(st.cash-cost<2000)return toast('Insufficient reserve.');st.net-=wage[d.y]-wage[st.manager];oldAppoint(d);remember('Appointed '+mgr().n);}};
+const oldFund=ACT.fund;ACT.fund=d=>{if(d.x==='spon')return sponsorSearch();if(st.facility!=='none')return toast('Facility already underway.');if(d.x==='own'&&st.cash<11500)return toast('Club cannot cover its £11,500 share.');if(d.x==='bank'&&st.bank!=='none')return toast('Loan already requested.');oldFund(d);};
+ACT.buildv2=d=>build(d.x);ACT.sponsorv2=()=>sponsorSearch();ACT.planv2=d=>{if(st.plan!==d.x){st.plan=d.x;remember('Set strategy: '+PLANS[d.x][0]);}};
+ACT.establish=d=>hireRoom(d.x);ACT.savev2=()=>toast(saveGame()?'Game saved in this browser.':'Browser blocked storage.');
+ACT.votev2=d=>{if(st.week>12||st.vote)return toast('Voting closed or already cast.');st.vote=d.x;PEOPLE.cyril.rel=clamp(PEOPLE.cyril.rel+(d.x==='Against'?4:-2),0,100);remember('League vote: '+d.x);toast('Vote recorded.');};
+ACT.pressv2=d=>{if(st.pressWeek===st.year*100+st.week)return toast('Interview already published this week.');st.pressWeek=st.year*100+st.week;st.fans=clamp(st.fans+2,0,100);if(d.x==='derby')PEOPLE.vic.rel-=3;else PEOPLE.lars.rel+=3;remember('Gazette interview: '+d.x);st.inbox.unshift({w:st.week,t:'Gazette: Chairman backs '+d.x});toast('Interview published.');};
+const oldRender=render;render=function(){oldRender();saveGame();};
+if(!loadGame())staffWeek();render();
+ } catch (err) {
+ var panel=document.getElementById('main');
+ if(panel){panel.innerHTML='<h1>Northmarch could not start</h1><p>Game startup error:</p><pre id="startup-error" style="white-space:pre-wrap"></pre><button onclick="try{localStorage.removeItem(\'northmarch-prototype-v2\')}catch(e){}location.reload()">Reset prototype save and retry</button>';document.getElementById('startup-error').textContent=String(err);}
+ console.error(err);
+}
+</script>
+</body>
+</html>

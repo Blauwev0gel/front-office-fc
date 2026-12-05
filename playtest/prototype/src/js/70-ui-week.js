@@ -142,3 +142,47 @@ function livingInbox61(){
  h+=inbox61Fixture()+'<div class="inbox61-shortcuts"><button class="btn sm" data-a="desk61">Club strategy & opportunities ›</button><button class="btn sm" data-a="tab" data-x="club">Departments ›</button></div></div>';return h;
 }
 ACT.desk61=()=>{sheet('<h1>Chairman’s desk</h1>'+ambitionCard()+opportunities46().slice(0,4).map(opportunityCard46).join('')+active46(null)+'<button class="btn" data-a="close">Back</button>');return 'nr';};
+
+/* V6.2 — portrait inbox. List is home; article is an explicit navigation state. */
+function mobile62(){return st.mobile62||(st.mobile62={view:'list',filter:'week',offset:0});}
+function items62(filter=mobile62().filter){
+ return st.mail.filter(m=>delivered61(m)&&(filter==='archive'?['archived','answered','expired'].includes(m.status):filter==='decisions'?m.status==='open':filter==='unread'?(!m.read&&['open','news'].includes(m.status)):filter==='all'?true:m.status==='open'||m.year===st.year&&m.week===st.week&&!['archived','expired'].includes(m.status))).sort((a,b)=>b.created-a.created||mailDay59(b)-mailDay59(a)||b.id-a.id);
+}
+function date62(m){return ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][mailDay59(m)]+' · Week '+m.week+' · '+m.year;}
+function row62(m){const p=PEOPLE[m.who]||PEOPLE.meg,open=m.status==='open';return '<button class="mail62 '+(!m.read?'unread':'')+(open?' decision':'')+'" data-a="pick62" data-x="'+m.id+'"><span class="mail62-dot" aria-label="'+(!m.read?'Unread':'Read')+'">'+(!m.read?'●':open?'!':'')+'</span><span class="mail62-face">'+face(p,30)+'</span><span class="mail62-text"><strong>'+esc57a(m.title)+'</strong><small>'+esc57a(p.n)+(open?' · <em>Decision</em>':m.status==='answered'?' · Answered':m.status==='expired'?' · Expired':'')+'</small></span><span class="mail62-arrow">›</span></button>';}
+function pick62(id){const m=st.mail.find(q=>q.id===Number(id));if(!m||!delivered61(m))return;const s=mobile62();if(!items62().some(q=>q.id===m.id))s.filter='all';s.view='message';st.mailSelected=m.id;m.read=true;st.tab=st.phase==='sun'?'office':'week';st.room=null;window.scrollTo(0,0);}
+ACT.pick62=d=>pick62(d.x);
+ACT.list62=d=>{const s=mobile62();s.view='list';if(d.x){s.filter=d.x;s.offset=0;}st.tab=st.phase==='sun'?'office':'week';st.room=null;window.scrollTo(0,0);};
+ACT.more62=()=>{mobile62().offset+=40;};
+ACT.move62=d=>{const a=items62(),i=a.findIndex(m=>m.id===st.mailSelected);if(a[i+Number(d.x)])pick62(a[i+Number(d.x)].id);};
+ACT.calendar62=()=>{sheet('<h1>Club calendar</h1>'+inboxCalendar61()+inbox61Fixture()+'<button class="btn" data-a="close">Back</button>');return 'nr';};
+ACT.evidence62=d=>{const p=findPlayer35(d.x);if(!p)return 'nr';sheet('<h1>Player evidence</h1>'+playerEvidence591(p)+'<button class="btn" data-a="close">Back to message</button>');return 'nr';};
+ACT.watch62=()=>{sheet('<h1>Recruitment watchlist</h1>'+watch581()+'<button class="btn" data-a="close">Back to message</button>');return 'nr';};
+function player62(p){
+ const h=st.playerHistory[p.n]||{},senior=senior36().some(q=>q.n===p.n),scouted=st.scouting.reports.includes(p)&&!senior,recent=h.recent||[],records=(h.matches591||[]).filter(r=>r.year===st.year),minutes=records.reduce((n,r)=>n+r.minutes,0),goals=records.reduce((n,r)=>n+r.goals,0);
+ const metrics=scouted?[['Estimated fee',p.fee==null?'—':money(p.fee)],['Wages / wk',p.wage==null?'—':money(p.wage)],['Confidence',knowledge58(p)+'%']]:[['Recent games',recent.length?recent.filter(Boolean).length+'/'+recent.length:'—'],['Recorded mins',records.length?minutes:'—'],['Morale',h.morale??'—']];
+ return '<div class="player62"><button class="player62-name" data-a="player35" data-x="'+esc57a(playerKey(p))+'">'+face({id:p.n,age:p.age,shirt:'#1f7a4a'},40)+'<span class="grow"><strong>'+esc57a(p.n)+'</strong><small>'+esc57a(p.age??'?')+' yrs · '+esc57a(p.pos)+' · '+starsFor58(p.ab,p.pos)+'</small></span><span>›</span></button><div class="stats62">'+metrics.map(([k,v])=>'<div><small>'+esc57a(k)+'</small><b>'+esc57a(v)+'</b></div>').join('')+'</div><button class="link62" data-a="evidence62" data-x="'+esc57a(playerKey(p))+'">Match record & context ›</button></div>';
+}
+function article62(m){
+ const p=PEOPLE[m.who]||PEOPLE.meg,open=m.status==='open',ps=playerMail591(m),thread=thread61(m);
+ let h='<article class="article62"><div class="meta62"><span class="'+(open?'warn':'')+'">'+(open?'DECISION':m.thread61?.length?'FOLLOW-UP':m.status==='news'?'NEWS':m.status.toUpperCase())+'</span><span>'+esc57a(m.department&&ROOMS[m.department]?ROOMS[m.department].n:p.role)+'</span></div><h1>'+esc57a(m.title)+'</h1><div class="sender62">'+face(p,32)+'<div><b>'+esc57a(p.n)+'</b><small>'+esc57a(date62(m))+'</small></div></div><p class="copy62">'+esc57a(m.body)+'</p>';
+ if(ps.length)h+=ps.slice(0,2).map(player62).join('')+(ps.length>2?'<details class="more62"><summary>Other players ('+(ps.length-2)+')</summary>'+ps.slice(2).map(player62).join('')+'</details>':'');
+ if(m.report58){const r=m.report58;h+='<div class="facts62">'+r.metrics.slice(0,4).map(([k,v])=>'<div><small>'+esc57a(k)+'</small><b>'+esc57a(v)+'</b></div>').join('')+'</div>';if(r.metrics.length>4)h+='<details class="more62"><summary>More report details</summary><div class="facts62">'+r.metrics.slice(4).map(([k,v])=>'<div><small>'+esc57a(k)+'</small><b>'+esc57a(v)+'</b></div>').join('')+'</div></details>';h+=r.links.map(l=>'<button class="link62" data-a="'+l.a+'" data-x="'+esc57a(l.x||'')+'" data-y="'+esc57a(l.y||'')+'">'+esc57a(l.label)+' ›</button>').join('');}
+ if(open)h+='<div class="response-title62">YOUR RESPONSE <small>Due W'+((m.due-1)%31+1)+'</small></div>'+m.opts.map(([id,label])=>'<button class="answer62" data-a="mailreply" data-x="'+m.id+'" data-y="'+esc57a(id)+'">'+esc57a(label)+' <span>›</span></button>').join('');
+ if(m.outcome)h+='<div class="event61-result"><b>Outcome</b><p>'+esc57a(m.outcome)+'</p></div>';
+ if(m.department==='rec'&&/^(Scouting:|Recruitment:)/.test(m.title))h+='<button class="link62" data-a="watch62">Recruitment watchlist ('+st.scouting.reports.filter(q=>q.status==='observed').length+') ›</button>';
+ if(thread.length)h+='<details class="more62"><summary>Previous developments ('+thread.length+')</summary>'+thread.map(q=>'<button class="link62" data-a="openmail48" data-x="'+q.id+'">W'+q.week+' · '+esc57a(q.title)+' ›</button>').join('')+'</details>';
+ if(m.department&&ROOMS[m.department])h+='<button class="link62" data-a="goto56" data-x="'+m.department+'" data-y="overview">Visit '+esc57a(ROOMS[m.department].n)+' ›</button>';
+ return h+'</article>';
+}
+function inbox62(){
+ if(st.agm56&&st.tab==='week')return agmView56();
+ const s=mobile62(),a=items62(),m=st.mail.find(q=>q.id===st.mailSelected&&delivered61(q));
+ if(s.view==='message'&&m)return '<div class="inbox62"><div class="readerhead62"><button data-a="list62">‹ Inbox</button><span>'+Math.max(1,a.indexOf(m)+1)+' / '+a.length+'</span><button data-a="calendar62">Calendar</button></div>'+article62(m)+'</div>';
+ const counts=[['week','This week',items62('week').length],['unread','Unread',items62('unread').length],['decisions','Decisions',items62('decisions').length],['all','All',null],['archive','Archive',null]];
+ let h='<div class="inbox62"><div class="inboxhead62"><h1>Inbox</h1><button class="calendarbtn62" data-a="calendar62">▦ Calendar</button></div><div class="filters62">'+counts.map(([k,n,c])=>'<button class="'+(s.filter===k?'on':'')+'" data-a="list62" data-x="'+k+'">'+n+(c==null?'':' '+c)+'</button>').join('')+'</div>';
+ let last='';for(const q of a.slice(0,40+s.offset)){const group=date62(q);if(group!==last){h+='<div class="date62">'+esc57a(group)+'</div>';last=group;}h+=row62(q);}
+ if(a.length>40+s.offset)h+='<button class="link62" data-a="more62">Older messages ›</button>';
+ if(!a.length)h+='<div class="empty62"><b>You’re up to date</b><p>Continue to the next club event.</p></div>';
+ return h+'</div>';
+}

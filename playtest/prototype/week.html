@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch V3.6 — People & Careers</title>
+<title>Northmarch V3.7 — A Living Football Club</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -425,7 +425,7 @@ function vWeek(){
  h+=`<h2>YOUR AMBITION <span>1992–1995</span></h2>`+ambitionCard();
  h+=`<h2>YOUR MOVES <span>you start these</span></h2>`+movesHTML();
  h+=`<h2>PEOPLE</h2><div class="people">${[st.manager==='lars'?'ann':st.manager,'lars','meg','nicola','cyril','laura'].map(pCard).join('')}</div>`;
- h+=`<p class="proto">Prototype V3.6 · People & Careers · local save · tap Notes for the design reasoning</p>`;
+ h+=`<p class="proto">Prototype V3.7 · A Living Football Club · local save · tap Notes for the design reasoning</p>`;
  return h;
 }
 function pCard(id){const p=PEOPLE[id];return `<button class="pp" data-a="person" data-x="${id}">${face(p,38)}<div><b>${p.n.split(' ')[0]}</b></div><small>${p.role}</small><div class="rel"><b style="width:${p.rel}%;background:${p.rel<40?'var(--bad)':p.rel<60?'var(--warn)':'var(--good)'}"></b></div></button>`;}
@@ -737,7 +737,7 @@ function division(){return ['District Two','District One','County League','Regio
 function advanceSeason(){const pos=posOf('LHA'),old=st.tier;st.tier=clamp(st.tier+(pos<=2?1:pos>=15?-1:0),-2,4);const result=st.tier>old?'Promoted':st.tier<old?'Relegated':'Stayed in division';st.history.unshift({year:st.year,pos,result,cash:st.cash,met:planMet()});remember('Season finished: '+ord(pos)+', '+result);st.year++;st.week=1;st.phase='mon';st.tab='week';st.room=null;st.last=null;st.bid=null;st.because=[];st.seasonStartCash=st.cash;st.clarkeGames=0;st.vote=null;st.owner=[];for(const p of Object.values(PEOPLE))if(p.age)p.age++;for(const p of SQUAD)p.age++;TAB=Object.keys(C).map(id=>({id,w:0,d:0,l:0,gf:0,ga:0}));schedule(false);staffWeek();window.scrollTo(0,0);}
 const oldStaffWeek=staffWeek;staffWeek=function(){oldStaffWeek();for(const [k,job] of Object.entries(st.staff)){st.log.push({who:job.id,did:k==='rec'?'Scouted candidates under the recruitment mandate.':k==='com'?'Contacted local businesses.':k==='med'?'Ran recovery sessions.':k==='comm'?'Organised school and supporter outreach.':'Inspected ground and building work.',say:'',tag:'people'});}
 if(false){const cost=st.mandate.rec==='Sell for profit'?1600:2300;st.cash-=cost;st.net-=35;const n=['Ellis Reed','Owen Holt','Sam Bell','Jamie Moss','Alex Wood'][SQUAD.length%5];SQUAD.push({n,ln:n.split(' ')[1],pos:'FW',age:st.mandate.rec==='Sell for profit'?19:26,ab:54});st.because.push(['Your recruitment department',n+' signed for '+money(cost)+' and £35/wk.']);remember(n+' signed');}
-if(st.sponsorDue&&!--st.sponsorDue){if(Math.random()<(st.staff.com?.85:.65)){st.sponsor=level('com')>=3?280:st.upgrades.com?230:st.staff.com?180:100;st.sponsorWeeks=26;st.net+=st.sponsor;st.log.push({who:'meg',did:'Secured a sponsor: '+money(st.sponsor)+'/wk for 26 weeks.',say:'',tag:'money'});st.because.push(['Your sponsor search','New income: '+money(st.sponsor)+'/wk.']);}else st.log.push({who:'meg',did:'Sponsor talks ended without a deal.',say:'We can try again.',tag:'money'});}
+if(st.sponsorDue&&!--st.sponsorDue){if(Math.random()<(st.staff.com?.85:.65)){st.sponsor=level('com')>=3?280+Math.round(teamQuality37('com')/5):st.upgrades.com?230:st.staff.com?180:100;st.sponsorWeeks=26;st.net+=st.sponsor;st.log.push({who:'meg',did:'Secured a sponsor: '+money(st.sponsor)+'/wk for 26 weeks.',say:'',tag:'money'});st.because.push(['Your sponsor search','New income: '+money(st.sponsor)+'/wk.']);}else st.log.push({who:'meg',did:'Sponsor talks ended without a deal.',say:'We can try again.',tag:'money'});}
 if(false){st.grads++;st.net-=25;st.log.push({who:'lars',did:'Promoted another academy graduate to senior training.',say:'',tag:'amb'});st.because.push(['Your academy investment','Another graduate joins senior training.']);}};
 const oldSettle=settle;settle=function(){const cash=st.cash;oldSettle();st.wealth+=380;if(st.staff.comm)st.fans+=1;for(const [k,p] of Object.entries(st.projects))if(p.state==='building'){p.left-=st.staff.ops&&st.week%3===0?2:1;if(p.left<=0){p.state='open';st.because.push(['Your investment',PROJECTS[k][0]+' is open. '+PROJECTS[k][3]]);remember(PROJECTS[k][0]+' opened');}}if(st.sponsorWeeks&&!--st.sponsorWeeks){st.net-=st.sponsor;st.sponsor=0;remember('Sponsor expired');}if(st.bank==='loan'&&++st.loanWeeks>=156){st.bank='paid';st.net+=110;}st.fans=clamp(st.fans,0,100);st.board=clamp(st.board,0,100);st.financials.push(st.cash-cash);st.financials=st.financials.slice(-10);if(st.last.choice==='frank')remember('Watched football with Frank');};
 const oldRoomView=vRoom;vRoom=function(k){let h=oldRoomView(k);if(st.staff[k]){const p=PEOPLE[st.staff[k].id];h=h.replace(/No [^<]+ yet/,p.n+' · '+p.role);h=h.replace(/<button class="btn sm pri" data-a="establish"[^>]*>Establish[^<]*<\/button>/g,'<b class="good">Established</b>');if(k==='rec')h=h.replace(/<button class="btn sm" data-a="appoint"[^>]*>Appoint<\/button>/g,'');h+='<div class="panel"><b>'+p.n+'</b><div class="small dim">'+STAFF[k][2]+' · '+money(st.staff[k].wage)+'/wk</div></div>';}if(k==='ops'){h+='<h2>DEVELOP MILL LANE</h2><div class="panel row"><div class="grow"><b>Youth facility · £18k</b><div class="small dim">'+st.facility+'</div></div><button class="btn sm" data-a="room" data-x="fin">Finance ›</button></div>'+Object.entries(PROJECTS).map(([id,p])=>'<div class="panel row"><div class="grow"><b>'+p[0]+' · '+money(p[1])+'</b><div class="small dim">'+p[3]+'</div></div>'+ (st.projects[id]?'<b>'+ (st.projects[id].state==='open'?'Open':st.projects[id].left+' wk')+'</b>':'<button class="btn sm" data-a="buildv2" data-x="'+id+'">Build</button>')+'</div>').join('');}if(k==='fin'){h+='<div class="panel"><b>Commercial income</b><div class="small dim">'+(st.sponsorWeeks?money(st.sponsor)+'/wk · '+st.sponsorWeeks+' weeks remaining':st.sponsorDue?'Search · '+st.sponsorDue+' weeks remaining':'No additional sponsor')+'</div><button class="btn sm" data-a="sponsorv2">Find sponsor</button></div>';}return h;};
@@ -1099,7 +1099,7 @@ function scoutWeek(){
   const need=squadNeeds()[0],seq=++st.scouting.nextId,club=CLUBS.filter(x=>x[0]!=='LHA')[(seq*3)%15][1];
   const age=st.mandate.rec==='Sell for profit'?18+seq%4:23+seq%8,ab=(rec?47:39)+Math.floor(Math.random()*12),fee=rec?900+Math.round((ab-45)*140/100)*100:0;
   const n=['Neil Foster','Gareth Lane','Paul Sutton','Martin Kerr','Ian Walsh','Chris Berry','Lee Morgan','Scott Hart','Andy Dale','Mark Palmer','Dean White','Rob Fisher','Jamie Shaw','Simon Cross','Alan Reed','Tony Green'][seq%16]+' '+String(seq);
-  st.scouting.reports.unshift({id:seq,n,club,pos:need.pos,age,ab,fee,wage:25+Math.floor((ab-45)*2),confidence:rec?Math.min(97,60+level('rec')*10):45,year:st.year,week:st.week,status:'observed'});
+  st.scouting.reports.unshift({id:seq,n,club,pos:need.pos,age,ab,fee,wage:25+Math.floor((ab-45)*2),confidence:rec?Math.min(97,55+level('rec')*8+Math.round(teamQuality37('rec')/5)):45,year:st.year,week:st.week,status:'observed'});
   st.scouting.reports=st.scouting.reports.slice(0,30);st.log.push({who:rec?.id||st.manager,did:'Scouted '+n+' ('+need.pos+') at '+club+'.',say:'Estimated fee '+money(fee)+'. Report filed in Recruitment.',tag:'people',lever:['rec','Scouting reports']});
  }
  const windowOpen=st.week<=6||st.week>=24&&st.week<=30;
@@ -1223,6 +1223,60 @@ const settle36=settle;settle=function(){ensureCareers();for(const p of senior36(
 const bid36=resolveBid;resolveBid=function(){const before=st.briggs;ensureCareers();bid36();if(before&&!st.briggs){const p=SQUAD.find(p=>p.n==='Tommy Briggs');if(p){const h=st.playerHistory[p.n];st.net+=h.contract?.wage||0;h.contract=null;careerNote(p,'Transferred to Redmire Villa','Redmire Villa');st.careerMarket.unshift({...p,club:'Redmire Villa',status:'departed'});SQUAD.splice(SQUAD.indexOf(p),1);}}};
 const team36=vTeam;vTeam=function(){let h=team36();if(st.sub.team==='trans'&&st.careerMarket.length)h+='<h2>FORMER PLAYERS</h2><div class="panel">'+st.careerMarket.map(p=>'<div class="mv-row">'+playerLink(p)+'<span class="small dim">'+p.club+'</span></div>').join('')+'</div>';return h;};
 ACT.expand36=d=>expand36(d.x);ACT.wage36=d=>{st.wageCeiling=Number(d.x);toast('Delegated wage ceiling updated.');};
+
+/* V3.7 — real department staff, staff mobility, and careers beyond Little Harrow. */
+Object.assign(st,{departmentPeople:{},staffAlumni:[],staffSerial:0,seasonAudit:[],relationships:{},externalStats:{},staffOfferFlags:{}});
+const JOBS={rec:['Regional scout','Youth scout','Recruitment analyst'],med:['Physiotherapist','Rehabilitation coach','Sports scientist'],com:['Partnership officer','Sales executive','Commercial analyst'],ops:['Groundskeeper','Facilities officer','Project supervisor'],comm:['Community coach','Supporter liaison','Outreach coordinator']};
+const STAFF_NAMES=['David Price','Helen West','Andrew Shaw','Sarah Ford','Michael Green','Rebecca Hill','James Nash','Susan Bell','Richard Lane','Emma Cole','Robert Dunn','Claire Moss','Stephen Webb','Jane Cook','Mark Wells','Lucy Grant'];
+function staffRecord37(id){if(!st.staffCareer[id])st.staffCareer[id]={skill:40+hsh(id)%35,ambition:35+hsh(id+'amb')%55,loyalty:40+hsh(id+'loy')%55,tenure:0};const c=st.staffCareer[id];if(!c.history)c.history=[];if(c.morale==null)c.morale=65;return c;}
+function syncTeams37(){
+ for(const k of Object.keys(VOL)){
+ const l=level(k),wanted=l>=4?3:l>=3?2:l>=2?1:0,team=st.departmentPeople[k]||(st.departmentPeople[k]=[]);
+ while(team.length<wanted){const serial=++st.staffSerial,id='team_'+k+'_'+serial,role=JOBS[k][team.length],n=STAFF_NAMES[(serial-1)%STAFF_NAMES.length]+(serial>STAFF_NAMES.length?' '+Math.floor(serial/STAFF_NAMES.length):'');PEOPLE[id]={id,n,role,age:27+serial%17,belief:'Deliver useful work within the department budget.',rel:65,wants:'A rewarding career in football.'};staffRecord37(id);team.push(id);}
+ staffRecord37(roomHead(k));
+ }
+}
+function teamQuality37(k){const ids=[roomHead(k),...(st.departmentPeople[k]||[])];return ids.reduce((n,id)=>n+staffRecord37(id).skill,0)/ids.length;}
+function staffMove37(k,id,destination){
+ const c=staffRecord37(id),p=PEOPLE[id];c.history.unshift({year:st.year,week:st.week,event:'Joined '+destination});st.staffAlumni.unshift({id,club:destination,role:p.role});st.staffAlumni=st.staffAlumni.slice(0,40);
+ if(id===roomHead(k)&&st.staff[k]){
+ // Preserve the funded post and team; promote an assistant or appoint an interim lead without extra wages.
+ const team=st.departmentPeople[k],replacement=team.shift();
+ if(replacement){st.staff[k].id=replacement;PEOPLE[replacement].role=ROOMS[k].n+' interim lead';staffRecord37(replacement).history.unshift({year:st.year,week:st.week,event:'Promoted to interim lead'});}
+ else{const newId='interim_'+k+'_'+(++st.staffSerial);PEOPLE[newId]={id:newId,n:STAFF_NAMES[st.staffSerial%STAFF_NAMES.length],role:ROOMS[k].n+' interim lead',age:38,belief:'Maintain continuity.',rel:55,wants:'Prove myself.'};st.staff[k].id=newId;staffRecord37(newId);}
+ }else{const team=st.departmentPeople[k];const idx=team.indexOf(id);if(idx>=0)team.splice(idx,1);}
+ followNews(roomHead(k),p.n+' has accepted another job',p.role+' moves to '+destination+'. The department continues under its existing resources.');syncTeams37();
+}
+function staffMobility37(){
+ for(const k of Object.keys(VOL)){
+ if(!st.staff[k])continue;
+ const ids=[roomHead(k),...(st.departmentPeople[k]||[])];
+ for(const id of ids){const c=staffRecord37(id);if(id!==roomHead(k))c.tenure++;if(st.week%6===0)c.skill=Math.min(95,c.skill+(Math.random()<.5?1:0));c.morale=clamp(c.morale+(st.cash<2000?-2:st.last?.res==='W'?1:0),0,100);
+ if(c.tenure>=16&&c.skill>=55&&c.ambition>65&&clock()-(st.staffOfferFlags[id]||0)>20&&st.week%6===0&&Math.random()<.12){st.staffOfferFlags[id]=clock();const dest=CLUBS.filter(x=>x[0]!=='LHA')[(hsh(id)+st.year)%15][1];if(c.ambition-c.loyalty/2+(65-c.morale)/2>35){staffMove37(k,id,dest);break;}else{c.history.unshift({year:st.year,week:st.week,event:'Declined approach from '+dest});post('report',id,PEOPLE[id].n+' stays',dest+' made an approach, but the employee chose to remain.');}}
+ }
+ }
+}
+function externalWeek37(){
+ for(const p of st.careerMarket){const h=st.playerHistory[p.n];if(!h)continue;let e=st.externalStats[p.n];if(!e)e=st.externalStats[p.n]={apps:0,goals:0,seasonApps:0,seasonGoals:0,lastClub:p.club};
+ if(p.status==='retired')continue;
+ if(p.club==='Free agent'){if(st.week%4===0&&Math.random()<.35){p.club=CLUBS.filter(x=>x[0]!=='LHA')[(hsh(p.n)+st.week)%15][1];careerNote(p,'Signed as free agent',p.club);e.lastClub=p.club;}continue;}
+ if(Math.random()<Math.min(.9,.4+p.ab/130)){e.apps++;e.seasonApps++;if(p.pos==='FW'&&Math.random()<.25||p.pos==='MF'&&Math.random()<.1){e.goals++;e.seasonGoals++;}}
+ if(p.age<24&&Math.random()<.1)p.ab=Math.min(80,p.ab+1);
+ if(h.ability.at(-1)?.ab!==p.ab)h.ability.push({year:st.year,week:st.week,ab:p.ab});
+ }
+}
+function relationshipWeek37(){
+ const ps=senior36(),manager=st.manager;for(const p of ps){const h=st.playerHistory[p.n];const mate=ps.find(x=>x!==p&&x.pos===p.pos);const mentor=ps.filter(x=>x!==p&&x.age>=29&&p.age<=23).sort((a,b)=>b.age-a.age)[0];let r=st.relationships[p.n]||(st.relationships[p.n]={});r.manager={id:manager,n:mgr().n,value:h.managerTrust};
+ if(mate){const key=mate.n;r[key]=r[key]||{n:key,value:55,type:'Teammate'};r[key].value=clamp(r[key].value+(h.recent.at(-1)&&st.playerHistory[key]?.recent.at(-1)?1:0),0,100);}
+ if(mentor){r[mentor.n]=r[mentor.n]||{n:mentor.n,value:60,type:'Mentor'};if(st.mandate.first==='Develop youth')r[mentor.n].value=clamp(r[mentor.n].value+1,0,100);if(r[mentor.n].value>=75&&st.week%6===0&&p.ab<65&&Math.random()<.35){p.ab++;careerNote(p,'Development through mentoring by '+mentor.n);}}
+ }
+}
+const careers37=ensureCareers;ensureCareers=function(){careers37();syncTeams37();};
+const room37=vRoom;vRoom=function(k){let h=room37(k);if(VOL[k]){const ids=[roomHead(k),...(st.departmentPeople[k]||[])];h+='<h2>DEPARTMENT TEAM <span>'+ids.length+' people</span></h2>'+ids.map(id=>{const p=PEOPLE[id],c=staffRecord37(id);return '<div class="panel row">'+face(p,34)+'<div class="grow"><button class="playerlink35" data-a="staff37" data-x="'+id+'">'+p.n+'</button><div class="small dim">'+p.role+' · '+c.skill+'/100</div></div></div>';}).join('');}return h;};
+ACT.staff37=d=>{const p=PEOPLE[d.x],c=staffRecord37(d.x);sheet('<div class="rhead">'+face(p,56)+'<div class="grow"><h1>'+p.n+'</h1><div class="small dim">'+p.role+'</div></div></div><div class="panel kv"><span>Expertise</span><b>'+c.skill+'</b><span>Ambition</span><b>'+c.ambition+'</b><span>Loyalty</span><b>'+c.loyalty+'</b><span>Morale</span><b>'+c.morale+'</b><span>Weeks in post</span><b>'+c.tenure+'</b></div><h2>CAREER HISTORY</h2>'+c.history.map(e=>'<div class="panel small">'+e.year+' · '+e.event+'</div>').join('')+'<button class="btn" data-a="close">Back</button>');return 'nr';};
+const prof37=playerProfile35;playerProfile35=function(p){let h=prof37(p);const r=st.relationships[p.n],e=st.externalStats[p.n];if(r)h+='<h2>FOOTBALL RELATIONSHIPS</h2><div class="panel">'+Object.values(r).map(x=>'<div class="mv-row"><b>'+x.n+'</b><span class="small dim">'+(x.type||'Manager')+' · '+x.value+'/100</span></div>').join('')+'</div>';if(e)h+='<h2>AFTER LITTLE HARROW</h2><div class="panel kv"><span>Current club</span><b>'+p.club+'</b><span>External appearances</span><b>'+e.apps+'</b><span>External goals</span><b>'+e.goals+'</b></div>';return h;};
+const week37=staffWeek;staffWeek=function(){week37();staffMobility37();externalWeek37();relationshipWeek37();};
+const season37=advanceSeason;advanceSeason=function(){st.seasonAudit.unshift({year:st.year,cash:st.cash,net:st.net,players:senior36().length,tier:st.tier});for(const p of st.careerMarket){p.age++;const e=st.externalStats[p.n];if(e){careerNote(p,'Season: '+e.seasonApps+' appearances, '+e.seasonGoals+' goals',p.club);e.seasonApps=0;e.seasonGoals=0;}if(p.age>=37){p.status='retired';careerNote(p,'Retired',p.club);}}season37();};
 const loaded=loadGame();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);for(const c of st.commitments)if(c.type==='family'&&!c.kept)c.kept=true;if(!st.mail.length)generateMail();}
 render();
 

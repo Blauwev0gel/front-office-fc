@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch V4.2 — Department Operations</title>
+<title>Northmarch V4.3 — Club Operations</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -426,7 +426,7 @@ function vWeek(){
  h+=`<h2>YOUR AMBITION <span>1992–1995</span></h2>`+ambitionCard();
  h+=`<h2>YOUR MOVES <span>you start these</span></h2>`+movesHTML();
  h+=`<h2>PEOPLE</h2><div class="people">${[st.manager==='lars'?'ann':st.manager,'lars','meg','nicola','cyril','laura'].map(pCard).join('')}</div>`;
- h+=`<p class="proto">Prototype V4.2 · Department Operations · local save · tap Notes for the design reasoning</p>`;
+ h+=`<p class="proto">Prototype V4.3 · Club Operations · local save · tap Notes for the design reasoning</p>`;
  return h;
 }
 function pCard(id){const p=PEOPLE[id];return `<button class="pp" data-a="person" data-x="${id}">${face(p,38)}<div><b>${p.n.split(' ')[0]}</b></div><small>${p.role}</small><div class="rel"><b style="width:${p.rel}%;background:${p.rel<40?'var(--bad)':p.rel<60?'var(--warn)':'var(--good)'}"></b></div></button>`;}
@@ -1519,6 +1519,26 @@ const room42=vRoom;vRoom=function(k){let h=room42(k),o=init41();if(['first','med
  if(k==='rec'&&o.marketEvents.length)h+='<h2>MARKET ACTIVITY</h2><div class="panel">'+o.marketEvents.slice(0,5).map(e=>'<div class="mv-row"><b>'+e.name+'</b><span class="small dim">'+e.detail+'</span></div>').join('')+'</div>';
  if(k==='board'&&o.meetings[0]?.managerView){const m=o.meetings[0];h+='<h2>DIFFERING VIEWS</h2><div class="panel"><div class="small">Manager: '+m.managerView+'</div><div class="small">Academy: '+m.academyView+'</div><div class="small">Finance: '+m.financeView+'</div><div class="good small">'+m.agreed+'</div></div>';}
  if(k==='fin')h+='<h2>ALL OPERATING ALLOWANCES</h2><div class="panel kv">'+Object.entries(o.budgets).map(([key,n])=>'<span>'+key.toUpperCase()+'</span><b>'+money(o.spent[key]||0)+' spent · '+money(n)+'/wk cap</b>').join('')+'</div>';return h;};
+
+/* V4.3 — persistent non-football work, within existing operating allowances. */
+function support43(){const o=init41();return o.support||(o.support={partners:[{name:'Mill Lane Bakery',stage:'lead',progress:0,value:12},{name:'Harrow Motors',stage:'lead',progress:0,value:18},{name:'Station Inn',stage:'lead',progress:0,value:10}],ground:78,volunteers:6,community:[{name:'Local primary school',trust:20},{name:'Supporters association',trust:30}],medical:{},history:[],last:0});}
+function note43(k,t){const x=support43();x.history.unshift({k,t,year:st.year,week:st.week});x.history=x.history.slice(0,40);return t;}
+function supportWeek43(){const x=support43();if(x.last===clock())return;x.last=clock();
+ for(const p of x.partners)if(p.stage==='active'&&clock()>=p.end){st.net-=p.value;p.stage='renewal';p.progress=0;note43('com',p.name+' contract expired.');}
+ if(st.week%2===0){const p=x.partners.find(p=>p.stage!=='active');if(p)operating42('com',4,()=>{p.progress+=st.staff.com?2:1;if(p.progress>=4){p.stage='active';p.end=clock()+26;st.net+=p.value;return note43('com',p.name+' signed for 26 weeks at '+money(p.value)+'/wk.');}p.stage='negotiating';return note43('com',p.name+' discussions '+p.progress+'/4.');});}
+ for(const c of st.medicalCases.filter(c=>c.left>0)){let r=x.medical[c.n]||(x.medical[c.n]={reviews:0,initial:c.left,remaining:c.left});r.remaining=c.left;}
+ if(st.medicalCases.some(c=>c.left>0))operating42('med',4,()=>{const c=st.medicalCases.find(c=>c.left>0),r=x.medical[c.n];r.reviews++;if(Math.random()<(st.staff.med?.55:.25))c.left=Math.max(0,c.left-1);r.remaining=c.left;return note43('med',c.n+' reviewed; '+c.left+' weeks remaining.');});
+ x.ground=Math.max(35,x.ground-1);
+ if(x.ground<85)operating42('ops',4,()=>{x.ground=Math.min(100,x.ground+(st.staff.ops?4:2));return note43('ops','Pitch and ground maintenance: condition '+x.ground+'%.');});
+ if(st.week%3===0)operating42('comm',4,()=>{const p=x.community.slice().sort((a,b)=>a.trust-b.trust)[0];p.trust=Math.min(100,p.trust+(st.staff.comm?12:7));if(p.trust>=50&& !p.joined){p.joined=true;x.volunteers+=2;st.supporterBase+=8;return note43('comm',p.name+' partnership established; two volunteers recruited.');}st.supporterBase+=st.staff.comm?3:1;return note43('comm',p.name+' outreach; relationship '+p.trust+'/100.');});
+}
+const dep43=departmental42;departmental42=function(){supportWeek43();dep43();};
+const odds43=matchOdds38;matchOdds38=function(m){const r=odds43(m),x=support43();if(m.home&&x.ground<65)r.lu*=.94;return r;};
+const room43=vRoom;vRoom=function(k){let h=room43(k),x=support43();if(k==='com')h+='<h2>LOCAL SPONSOR PORTFOLIO</h2><div class="panel">'+x.partners.map(p=>'<div class="mv-row"><b>'+p.name+'</b><span class="small dim">'+p.stage+' · '+money(p.value)+'/wk'+(p.stage==='active'?' · '+Math.max(0,p.end-clock())+' weeks left':' · '+p.progress+'/4')+'</span></div>').join('')+'</div>';
+if(k==='med')h+='<h2>RECOVERY CASEBOOK</h2><div class="panel">'+(Object.entries(x.medical).map(([n,r])=>'<div class="mv-row"><b>'+n+'</b><span class="small dim">'+r.reviews+' reviews · '+(st.medicalCases.find(c=>c.n===n&&c.left>0)?.left||0)+' weeks remaining</span></div>').join('')||'No active treatment history.')+'</div>';
+if(k==='ops')h+='<h2>GROUND CONDITION</h2><div class="panel"><b>'+x.ground+'%</b><div class="bar"><b style="width:'+x.ground+'%"></b></div><div class="small dim">Weekly wear and maintenance affect pitch condition. Poor conditions reduce home attacking performance.</div></div>';
+if(k==='comm')h+='<h2>LOCAL PARTNERS & VOLUNTEERS</h2><div class="panel"><b>'+x.volunteers+' volunteers</b>'+x.community.map(p=>'<div class="mv-row"><b>'+p.name+'</b><span class="small dim">'+p.trust+'/100 · '+(p.joined?'Partner':'Building relationship')+'</span></div>').join('')+'</div>';
+if(['com','med','ops','comm'].includes(k))h+='<h2>WORK HISTORY</h2><div class="panel">'+(x.history.filter(e=>e.k===k).slice(0,4).map(e=>'<div class="small">W'+e.week+' · '+e.t+'</div>').join('')||'No completed work yet.')+'</div>';return h;};
 const loaded=loadGame();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);for(const c of st.commitments)if(c.type==='family'&&!c.kept)c.kept=true;if(!st.mail.length)generateMail();}
 render();
 

@@ -222,3 +222,6 @@ function playerEvidence591(p){
 }
 const office591=officeHTML;
 officeHTML=function(){let html=office591();const m=st.mail.find(q=>q.id===st.mailSelected);if(!m)return html;const ps=playerMail591(m);if(!ps.length)return html;const evidence='<h2>PLAYER EVIDENCE · CURRENT</h2>'+ps.map(playerEvidence591).join('');const anchor='<div class="mailbody">';const i=html.indexOf(anchor);return i<0?html+evidence:html.slice(0,i)+evidence+html.slice(i);};
+
+/* V6.0 home entry point */
+vWeek=home60;

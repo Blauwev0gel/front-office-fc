@@ -1,7 +1,7 @@
 # NORTHMARCH — Van systemen naar een spel
 
 Owner-approved development brief, 4 December 2026 (replaces the earlier round-based brief of the same day).
-Progress: [Step 1 playtest](NORTHMARCH_PLAYABLE_STEP1_PLAYTEST.md) · [Step 2 loop design](NORTHMARCH_PLAYABLE_STEP2_LOOP_DESIGN.md) (approved; PR 1–5 implemented; three-year strategy candidate implemented; browser/human acceptance outstanding). Earlier round: [Round 1](NORTHMARCH_PLAYABLE_ROUND1.md).
+Progress: [Step 1 playtest](NORTHMARCH_PLAYABLE_STEP1_PLAYTEST.md) · [Step 2 loop design](NORTHMARCH_PLAYABLE_STEP2_LOOP_DESIGN.md) (approved; PR 1–5 implemented; three-year strategy candidate implemented; [transfer summer candidate](NORTHMARCH_TRANSFER_SUMMER_IMPLEMENTATION.md) implemented with headless evidence; browser/human acceptance outstanding). Earlier round: [Round 1](NORTHMARCH_PLAYABLE_ROUND1.md).
 
 ## De opdracht
 Northmarch heeft rijke engines (wereld, afdelingen, Work/meetings, projecten, financiën, personen, Circle,

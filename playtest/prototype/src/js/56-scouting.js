@@ -36,7 +36,7 @@ function tone58(v){return v>=16?'a4':v>=11?'a3':v>=6?'a2':'a1';}
 function potential58(p){const age=p.age||24,est=p.potential||Math.round(p.ab+Math.max(0,24-age)*1.4+hsh(p.n+'pa')%4);return age>=28?p.ab:age>=24?Math.min(est,p.ab+3):Math.max(p.ab,est);}
 function bestAt58(pos,except){return senior36().filter(q=>q.pos===pos&&q!==except).sort((a,b)=>b.ab-a.ab)[0];}
 function starsFor58(v,pos){const xs=senior36().filter(q=>q.pos===pos),avg=xs.length?xs.reduce((n,q)=>n+q.ab,0)/xs.length:50,s=clamp(Math.round((3+(v-avg)/4)*2)/2,.5,5);
- return '<span class="st58">'+'★'.repeat(Math.floor(s))+(s%1?'⯪':'')+'<span class="dim">'+'★'.repeat(5-Math.ceil(s))+'</span></span>';}
+ return '<span class="st58">'+'★'.repeat(Math.floor(s))+(s%1?'<span class="half58">★</span>':'')+'<span class="dim">'+'★'.repeat(5-Math.ceil(s))+'</span></span>';}
 function value58(p){return Math.max(0,Math.round(((p.ab-38)*170+Math.max(0,24-(p.age||24))*120)*(1+Math.max(0,st.tier)*.3)/50)*50);}
 function grade58(p){const b=bestAt58(p.pos,p),d=p.ab-(b?b.ab:45);return d>=4?['A','Would be a key player for us']:d>=1?['B','Would walk into the starting eleven']:d>=-3?['C','Useful squad depth']:['D','Not good enough for the first team'];}
 function personality58(p){const h=st.playerHistory[p.n]||{},a=h.ambition??50,l=h.loyalty??50,m=h.morale??60;

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch Week Prototype</title>
+<title>Northmarch V3 — Chairman’s Office</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -197,6 +197,8 @@ tr.slide{animation:slide .9s ease-out}
 .mv-row{display:flex;flex-direction:column;padding:4px 0;border-top:1px solid #ffffff10}
 .mv-row:first-child{border-top:0}
 .proto{font-size:13px;color:var(--dim);text-align:center;margin:18px 0 0}
+
+.mailbanner{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:11px;background:#263d30;color:var(--hi);border:1px solid #718c65;margin-bottom:12px;font:inherit}.mailbanner span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mailbanner small{color:var(--dim);font-size:13px}.mailrow{display:flex;align-items:center;gap:9px;background:none;color:inherit;border:0;padding:0;width:100%;text-align:left;font:inherit}.mailrow small{display:block;color:var(--dim);font-size:12px}.mailbody{margin:12px 0;font-size:16px;line-height:1.4}.mailchoices{display:flex;flex-direction:column;gap:7px;margin:10px 0}.mailchoices button{text-align:left;white-space:normal}.mailcount{font-size:11px;color:var(--hi);margin-left:3px}
 </style>
 </head>
 <body>
@@ -420,7 +422,7 @@ function vWeek(){
  h+=`<h2>YOUR AMBITION <span>1992–1995</span></h2>`+ambitionCard();
  h+=`<h2>YOUR MOVES <span>you start these</span></h2>`+movesHTML();
  h+=`<h2>PEOPLE</h2><div class="people">${[st.manager==='lars'?'ann':st.manager,'lars','meg','nicola','cyril','laura'].map(pCard).join('')}</div>`;
- h+=`<p class="proto">Prototype V2 · local save · tap Notes for the design reasoning</p>`;
+ h+=`<p class="proto">Prototype V3 · Chairman’s Office · local save · tap Notes for the design reasoning</p>`;
  return h;
 }
 function pCard(id){const p=PEOPLE[id];return `<button class="pp" data-a="person" data-x="${id}">${face(p,38)}<div><b>${p.n.split(' ')[0]}</b></div><small>${p.role}</small><div class="rel"><b style="width:${p.rel}%;background:${p.rel<40?'var(--bad)':p.rel<60?'var(--warn)':'var(--good)'}"></b></div></button>`;}
@@ -677,7 +679,7 @@ function personSheet(id){
 /* ============ router ============ */
 function render(){
  BN=0;renderTop();renderNav();renderBar();
- $('#main').innerHTML=st.phase==='sun'&&st.tab==='week'?vSunday():{week:vWeek,team:vTeam,club:vClub,town:vTown,fam:vFam}[st.tab]();
+ $('#main').innerHTML=st.phase==='sun'&&st.tab==='week'?vSunday():{week:vWeek,team:vTeam,club:vClub,town:vTown,fam:vFam,office:officeHTML}[st.tab]();
 }
 const ACT={
  tab:d=>{st.tab=d.x;if(d.x!=='club')st.room=null;window.scrollTo(0,0);},
@@ -756,7 +758,137 @@ ACT.establish=d=>hireRoom(d.x);ACT.savev2=()=>toast(saveGame()?'Game saved in th
 ACT.votev2=d=>{if(st.week>12||st.vote)return toast('Voting closed or already cast.');st.vote=d.x;PEOPLE.cyril.rel=clamp(PEOPLE.cyril.rel+(d.x==='Against'?4:-2),0,100);remember('League vote: '+d.x);toast('Vote recorded.');};
 ACT.pressv2=d=>{if(st.pressWeek===st.year*100+st.week)return toast('Interview already published this week.');st.pressWeek=st.year*100+st.week;st.fans=clamp(st.fans+2,0,100);if(d.x==='derby')PEOPLE.vic.rel-=3;else PEOPLE.lars.rel+=3;remember('Gazette interview: '+d.x);st.inbox.unshift({w:st.week,t:'Gazette: Chairman backs '+d.x});toast('Interview published.');};
 const oldRender=render;render=function(){oldRender();saveGame();};
-if(!loadGame())staffWeek();render();
+
+/* V3 — Chairman's office. Decisions are persistent, optional and context-driven. */
+Object.assign(st,{mail:[],mailSeq:0,mailFlags:{},commitments:[],mailFilter:'open',mailSelected:null});
+const clock=()=>st.year*31+st.week;
+const rel=(id,delta)=>{PEOPLE[id].rel=clamp(PEOPLE[id].rel+delta,0,100);};
+function post(kind,who,title,body,opts=[],days=2,key=null){
+ if(key&&st.mailFlags[key])return null;
+ if(key)st.mailFlags[key]=true;
+ const m={id:++st.mailSeq,kind,who,title,body,opts,created:clock(),year:st.year,week:st.week,due:clock()+days,read:false,status:opts.length?'open':'news'};
+ st.mail.unshift(m);return m;
+}
+function pending(){return st.mail.filter(m=>m.status==='open').length;}
+function unread(){return st.mail.filter(m=>!m.read).length;}
+function scheduleFollow(type,delay,detail={}){st.commitments.push({type,due:clock()+delay,...detail});}
+function hasOpen(kind){return st.mail.some(m=>m.kind===kind&&m.status==='open');}
+function dueKind(kind){return st.commitments.some(c=>c.type===kind);}
+function flagReady(key,gap){return !st.mailFlags[key]||clock()-st.mailFlags[key]>=gap;}
+function trigger(key,gap,fn){if(flagReady(key,gap)){st.mailFlags[key]=clock();fn();}}
+const OPT={
+ coach:[['results','Back the manager: results first'],['youth','Stand behind the academy'],['talk','Bring Joe and Lars together'],['wait','Leave selection to the manager']],
+ sponsor:[['meet','Meet the sponsor personally'],['delegate','Let Margaret negotiate'],['reject','Decline the approach']],
+ family:[['promise','Protect next Sunday for the family'],['invite','Invite them to the next home match'],['work','The club needs my time']],
+ council:[['prepare','Commission a £500 planning proposal'],['wait','Keep the option open']],
+ fans:[['local','Commit to a local youth pathway'],['listen','Meet the supporters’ trust'],['no','Make no promises']],
+ finance:[['freeze','Set a prudent finance mandate'],['cash','Inject £2,000 personal capital'],['risk','Continue with the current budget']],
+ board:[['review','Meet the board and review the plan'],['hold','Stand by the current strategy']],
+ rival:[['meet','Open talks with the rival chairman'],['ignore','Keep our distance']],
+ recruit:[['brief','Ask for a recruitment report'],['no','Keep current recruitment arrangements']]
+};
+function syncOwnerMail(){
+ for(const k of st.owner){if((k==='bank'&&st.bank!=='asked')||(k==='investor'&&st.investor))continue;
+ if(!hasOpen(k)){const o=OWNER[k];post(k,o.who,k==='bank'?'The bank has made an offer':'An investor wants a stake',o.title+' '+o.why,o.opts.map((x,i)=>[String(i),x[0]]),2);}}
+}
+function generateMail(){
+ syncOwnerMail();
+ for(const c of st.commitments.filter(c=>c.due<=clock())){
+  if(c.type==='coach'){const compatible=st.manager==='joe'&&st.mandate.first==='Balance';if(compatible){st.joeMood=clamp(st.joeMood+6,0,100);rel('lars',4);}post('report','lars','The meeting is over',compatible?'Joe agreed to give Clarke opportunities when the match allows. He retains selection authority.':'The manager and academy could not agree on the pathway. Your current mandate remains in force.');}
+  if(c.type==='sponsor'){post('report','meg','Sponsor meeting update',st.sponsorWeeks?'A contract is active at '+money(st.sponsor)+'/wk.':st.sponsorDue?'Negotiations are still in progress.':'Talks have ended without a signed contract.');}
+  if(c.type==='family'){const kept=c.kept===true;rel('laura',kept?6:-7);post('report','laura',kept?'Thank you for Sunday':'We were waiting for you',kept?'It was good to have a day together.':'You promised us time. Please do not make promises you cannot keep.');}
+  if(c.type==='council'){st.terracePermit=true;rel('george',5);post('report','george','Planning permission granted','The council approved the terrace proposal. Construction can begin once funding is available.');}
+  if(c.type==='fans'){const success=st.mandate.acad==='Local roots'||c.mode==='listen';st.fans=clamp(st.fans+(success?4:-4),0,100);post('report','nicola','Supporters’ trust follow-up',success?'The trust welcomes your approach.':'We have seen little evidence of your commitment to local talent.');}
+  if(c.type==='board'){const gain=st.cash>=c.cash||st.board>=c.board;st.board=clamp(st.board+(gain?4:-4),0,100);post('report','cyril','Board review',gain?'The board accepts the current direction for now.':'The board wants results, not another promise.');}
+  if(c.type==='rival'){const ok=PEOPLE.vic.rel>=30;post('report','vic','Talks with Rovers',ok?'We can explore a shared youth tournament.':'No agreement. Rovers will pursue their own plans.');if(ok){st.fans=clamp(st.fans+3,0,100);rel('vic',3);}}
+  if(c.type==='recruit'){post('report',st.staff.rec?.id||st.manager,'Recruitment report',st.staff.rec?'The shortlist is being monitored under your mandate. Existing funds and transfer windows still apply.':'Without a director, the manager can only scout part-time. A dedicated appointment is the next step.');}
+ }
+ st.commitments=st.commitments.filter(c=>c.due>clock());
+ if(st.manager==='joe'&&!hasOpen('coach')&&!dueKind('coach')&&(st.joeMood<60||st.plan==='academy'&&st.week===6))trigger('coach',6,()=>post('coach','joe','I need your backing','Lars wants academy players in the side. I am accountable for results. What are we trying to achieve?',OPT.coach,2));
+ if(!hasOpen('sponsor')&&!st.sponsorDue&&!st.sponsorWeeks&&st.cash<18000)trigger('sponsor',9,()=>post('sponsor','meg','A local business wants a meeting','Harrow Motors is considering supporting the club. They would like to know the chairman’s plans.',OPT.sponsor,2));
+ if(!hasOpen('family')&&!dueKind('family')&&(PEOPLE.laura.rel<70||st.week===7||st.week%9===0))trigger('family',7,()=>post('family','laura','We need some time together','The club is taking up our weekends. Can we agree how next Sunday will work?',OPT.family,2));
+ if(!hasOpen('council')&&!st.terracePermit&&!dueKind('council')&&st.fans>=60&&st.cash>=3000)trigger('council',10,()=>post('council','george','The land behind Mill Lane','The council is open to a covered terrace. A planning proposal would cost £500. No commitment to build yet.',OPT.council,3));
+ if(!hasOpen('fans')&&!dueKind('fans')&&(st.fans<55||st.plan==='community'))trigger('fans',6,()=>post('fans','nicola','What sort of club are we building?','Supporters want to see local players and a club that listens to them.',OPT.fans,2));
+ if(!hasOpen('finance')&&st.cash<4500)trigger('finance',4,()=>post('finance','meg','Cash is becoming tight','We have '+money(st.cash)+' in the bank and a weekly forecast of '+money(st.net)+'. We need a financial direction, not approval for individual bills.',OPT.finance,1));
+ if(!hasOpen('board')&&!dueKind('board')&&st.board<48)trigger('board',5,()=>post('board','cyril','The board is losing confidence','Results and finances are raising questions about the current strategy.',OPT.board,2));
+ if(!hasOpen('rival')&&!dueKind('rival')&&st.week===7)trigger('rival',10,()=>post('rival','vic','A word before the derby','We disagree on plenty, but the town might benefit if the clubs can talk.',OPT.rival,1));
+ if(st.last)post('news','jimmy','The Gazette: '+st.last.line,'The latest result and reactions are in your Sunday Gazette.',[],0,'result-'+st.year+'-'+st.week);
+ if(st.mail.length>160)st.mail=st.mail.filter(m=>m.status==='open').concat(st.mail.filter(m=>m.status!=='open').slice(0,100));
+}
+function resolveMail(m,choice,expired=false){
+ if(m.status!=='open')return;
+ if(!expired&&!m.opts.some(x=>x[0]===choice))return;
+ let outcome='';
+ if(expired){
+  if(m.kind==='bank'&&st.bank==='asked'){st.bank='none';outcome='The bank withdrew its offer.';}
+  else if(m.kind==='investor'&&!st.investor){st.investor='no';outcome='The investor moved on.';}
+  else if(m.kind==='coach'){st.joeMood=clamp(st.joeMood-3,0,100);outcome='Joe continued with his current approach.';}
+  else if(m.kind==='family'){rel('laura',-3);outcome='Laura made her own plans.';}
+  else if(m.kind==='board'){st.board=clamp(st.board-3,0,100);outcome='The board remains concerned.';}
+  else outcome='The opportunity passed; staff continued their existing work.';
+ }else if(m.kind==='bank'||m.kind==='investor'){
+  if((m.kind==='bank'&&st.bank!=='asked')||(m.kind==='investor'&&st.investor))outcome='This matter has already been settled.';
+  else{outcome=OWNER[m.kind].opts[Number(choice)][1]();st.cleared['o_'+m.kind+st.week]=outcome;}
+ }else if(m.kind==='coach'){
+  if(st.manager!=='joe')outcome='Joe is no longer manager; the issue is closed.';
+  else if(choice==='results'){st.mandate.first='Win now';st.joeMood+=10;rel('joe',6);rel('lars',-6);outcome='Joe has your backing; the academy pathway loses priority.';}
+  else if(choice==='youth'){st.mandate.first='Develop youth';st.joeMood-=8;rel('lars',6);rel('joe',-5);outcome='The youth mandate stands. Joe is unhappy.';}
+  else if(choice==='talk'){st.mandate.first='Balance';scheduleFollow('coach',2);outcome='A meeting is arranged. Expect a report in two weeks.';}
+  else{outcome='The manager retains the existing mandate.';}
+ }else if(m.kind==='sponsor'){
+  if(choice==='reject')outcome='The opportunity was declined.';
+  else if(st.sponsorWeeks||st.sponsorDue)outcome='A sponsor process is already active.';
+  else{sponsorSearch();if(choice==='meet'){st.sponsorDue=Math.max(1,st.sponsorDue-1);rel('meg',3);}scheduleFollow('sponsor',st.sponsorDue+1);outcome='Negotiations started. '+(choice==='meet'?'Your introduction shortened the search.':'Margaret will lead the talks.');}
+ }else if(m.kind==='family'){
+  if(choice==='promise'){scheduleFollow('family',2,{kept:false});outcome='Sunday promised. Use Family → Keep Sunday free before the review.';}
+  else if(choice==='invite'){rel('frank',4);rel('laura',2);outcome='The family will join you at the next home match.';}
+  else{rel('laura',-5);outcome='Laura understands the pressure, but is disappointed.';}
+ }else if(m.kind==='council'){
+  if(choice==='prepare'){if(st.cash<700)return toast('Not enough cash for planning.');st.cash-=500;scheduleFollow('council',3);outcome='Planning proposal commissioned for £500.';}else outcome='The council will revisit the matter later.';
+ }else if(m.kind==='fans'){
+  if(choice==='local'){st.mandate.acad='Local roots';scheduleFollow('fans',3,{mode:'local'});outcome='A local youth pathway is now part of the academy mandate.';}
+  else if(choice==='listen'){scheduleFollow('fans',2,{mode:'listen'});rel('nicola',4);outcome='A meeting with the trust is arranged.';}else outcome='No commitment was made.';
+ }else if(m.kind==='finance'){
+  if(choice==='freeze'){st.mandate.fin='Prudent';outcome='Prudent finance mandate set.';}
+  else if(choice==='cash'){if(st.wealth<2000)return toast('Not enough personal funds.');st.wealth-=2000;st.cash+=2000;outcome='£2,000 transferred from your personal funds.';}else outcome='The existing budget continues.';
+ }else if(m.kind==='board'){
+  if(choice==='review'){scheduleFollow('board',3,{cash:st.cash,board:st.board});outcome='A review is scheduled for three weeks from now.';}else{rel('cyril',-3);outcome='You stand by your strategy; Cyril remains unconvinced.';}
+ }else if(m.kind==='rival'){
+  if(choice==='meet'){rel('vic',8);scheduleFollow('rival',2);outcome='Talks arranged with Rovers.';}else outcome='No talks will take place.';
+ }else if(m.kind==='recruit'){
+  if(choice==='brief'){scheduleFollow('recruit',2);outcome='A report has been commissioned.';}else outcome='Current arrangements retained.';
+ }
+ st.joeMood=clamp(st.joeMood,0,100);m.status=expired?'expired':'answered';m.read=true;m.outcome=outcome;m.answer=choice;
+ if(!expired){remember(m.title+': '+outcome);st.because.push([m.title,outcome]);}
+}
+function expireMail(){for(const m of st.mail)if(m.status==='open'&&m.due<=clock())resolveMail(m,null,true);}
+function officeHTML(){
+ const list=st.mail.filter(m=>st.mailFilter==='all'||(st.mailFilter==='open'?m.status==='open':st.mailFilter==='news'?m.status==='news':m.status==='answered'||m.status==='expired'));
+ let h='<h2>CHAIRMAN’S INBOX <span>'+pending()+' open · '+unread()+' unread</span></h2><div class="chips">'+[['open','Open'],['news','News'],['closed','Archive'],['all','All']].map(([k,n])=>'<button class="chip '+(st.mailFilter===k?'on':'')+'" data-a="mailfilter" data-x="'+k+'">'+n+'</button>').join('')+'</div>';
+ if(!list.length)h+='<div class="panel small dim">Nothing here. Your staff are working; you can make your own moves or go to the match.</div>';
+ for(const m of list){const p=PEOPLE[m.who]||PEOPLE.meg;const expanded=st.mailSelected===m.id;
+ h+='<div class="panel"><button class="mailrow" data-a="mailopen" data-x="'+m.id+'">'+face(p,34)+'<span class="grow"><b>'+(!m.read?'● ':'')+m.title+'</b><small>'+p.n+' · '+p.role+' · W'+m.week+'</small></span><span class="small '+(m.status==='open'?'warn':'dim')+'">'+(m.status==='open'?'DECISION':m.status==='news'?'NEWS':m.status.toUpperCase())+'</span></button>';
+ if(expanded){h+='<div class="mailbody">'+m.body+'</div>';if(m.status==='open')h+='<div class="small dim">Reply by week '+((m.due-1)%31+1)+'</div><div class="mailchoices">'+m.opts.map(([id,label])=>'<button class="btn sm" data-a="mailreply" data-x="'+m.id+'" data-y="'+id+'">'+label+'</button>').join('')+'</div>';if(m.outcome)h+='<div class="res">'+m.outcome+'</div>';}
+ h+='</div>';}
+ h+='<h2>YOUR INITIATIVES</h2><div class="chips"><button class="chip" data-a="initiative" data-x="recruit">Request recruitment report</button><button class="chip" data-a="initiative" data-x="fans">Meet supporters</button><button class="chip" data-a="initiative" data-x="sponsor">Explore sponsorship</button><button class="chip" data-a="initiative" data-x="board">Arrange board review</button></div>';
+ if(st.commitments.length)h+='<h2>FOLLOW-UPS</h2><div class="panel">'+st.commitments.map(c=>'<div class="mv-row"><b>'+c.type.charAt(0).toUpperCase()+c.type.slice(1)+'</b><span class="small dim">Review in '+Math.max(0,c.due-clock())+' weeks</span></div>').join('')+'</div>';
+ return h;
+}
+const v3Week=vWeek;vWeek=function(){let h=v3Week();const lead='<button class="mailbanner" data-a="inbox"><span>'+icon('mail',22)+' <b>Chairman’s Inbox</b><small>'+pending()+' decisions · '+unread()+' unread</small></span><b>›</b></button>';return lead+h.replace(/<h2>FOR YOU <span>only the owner can decide this<\/span><\/h2>[\s\S]*?(?=<h2>THIS WEEK)/,'');};
+const v3Family=vFam;vFam=function(){let h=v3Family();if(st.sub.fam==='family'&&st.commitments.some(c=>c.type==='family'&&!c.kept))h+='<div class="panel"><b>Your promise to Laura</b><p class="small">Keep this Sunday free of club business.</p><button class="btn sm" data-a="familyday">Keep Sunday free</button></div>';return h;};
+const v3Render=render;render=function(){v3Render();if(st.tab==='office'){$('#main').innerHTML=officeHTML();}const el=$('#top');if(el&&typeof el.innerHTML==='string')el.innerHTML=el.innerHTML.replace('aria-label="Background news"','aria-label="Chairman’s inbox"').replace('</button><button class="notes-btn" data-a="savev2">','<span class="mailcount">'+unread()+'</span></button><button class="notes-btn" data-a="savev2">');};
+const v3Staff=staffWeek;staffWeek=function(){expireMail();v3Staff();generateMail();};
+const v3Next=ACT.nextweek;ACT.nextweek=()=>{v3Next();if(st.tab==='office')st.tab='week';};
+ACT.inbox=()=>{st.tab='office';st.room=null;window.scrollTo(0,0);};
+ACT.mailfilter=d=>{st.mailFilter=d.x;st.mailSelected=null;};
+ACT.mailopen=d=>{const m=st.mail.find(x=>x.id===Number(d.x));if(m){m.read=true;st.mailSelected=st.mailSelected===m.id?null:m.id;}};
+ACT.mailreply=d=>{const m=st.mail.find(x=>x.id===Number(d.x));if(m){resolveMail(m,d.y);if(m.status!=='open'){st.mailFilter='all';st.mailSelected=m.id;}}};
+ACT.familyday=()=>{if(st.phase!=='sun')return toast('Keep your promise on Sunday, after the match.');const c=st.commitments.find(x=>x.type==='family'&&!x.kept);if(c){c.kept=true;remember('Kept Sunday free for the family');toast('Sunday reserved for family.');}};
+ACT.initiative=d=>{const k=d.x;if(hasOpen(k)||dueKind(k)||!flagReady('initiative-'+k,3))return toast('Already in progress or recently requested.');if(k==='sponsor'&&(st.sponsorDue||st.sponsorWeeks))return toast('Sponsor search or contract already active.');st.mailFlags['initiative-'+k]=clock();const p={recruit:[st.staff.rec?.id||st.manager,'Review recruitment','You requested a review of recruitment needs.'],fans:['nicola','Talk to the trust','You asked the supporters’ trust for a meeting.'],sponsor:['meg','Explore local sponsorship','You asked Margaret about commercial opportunities.'],board:['cyril','Review the club’s direction','You called for a review of the strategy.']}[k];const m=post(k,p[0],p[1],p[2],OPT[k],3);st.mailFilter='open';st.mailSelected=m.id;m.read=true;};
+const v3Build=ACT.buildv2;ACT.buildv2=d=>{if(d.x==='terrace'&&!st.terracePermit){if(!hasOpen('council')&&!dueKind('council'))post('council','george','Planning permission required','Before building the terrace, submit a planning proposal for £500.',OPT.council,3);st.tab='office';st.mailFilter='open';return;}v3Build(d);};
+const loaded=loadGame();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';if(!st.mail.length)generateMail();}
+render();
+
  } catch (err) {
  var panel=document.getElementById('main');
  if(panel){panel.innerHTML='<h1>Northmarch could not start</h1><p>Game startup error:</p><pre id="startup-error" style="white-space:pre-wrap"></pre><button onclick="try{localStorage.removeItem(\'northmarch-prototype-v2\')}catch(e){}location.reload()">Reset prototype save and retry</button>';document.getElementById('startup-error').textContent=String(err);}

@@ -235,3 +235,6 @@ ACT.continue59=()=>{const c=calendar59();let m=dueMail59()[0];while(!m&&c.day<5)
 const reply61=ACT.mailreply;ACT.mailreply=d=>{const r=reply61(d);inbox61State().list=false;return r;};
 const review61=review51;review51=function(r){const seq=st.mailSeq,prev=st.mail.find(m=>m.id===r.id);review61(r);if(st.mailSeq>seq)linkThread61(st.mail.find(m=>m.id===st.mailSeq),prev);};
 const report61=report58a;report58a=function(k,key,title,body,metrics,links,gap){const previous=st.mail.find(m=>m.topic61===key),seq=st.mailSeq;report61(k,key,title,body,metrics,links,gap);if(st.mailSeq>seq){const m=st.mail.find(q=>q.id===st.mailSeq);if(m){m.topic61=key;linkThread61(m,previous);}}};
+
+const agm61=ACT.agmstart56;ACT.agmstart56=d=>{const before=st.year,r=agm61(d);if(st.year!==before){inbox61State().filter='week';inbox61State().list=false;st.mailSelected=null;}return r;};
+const top61=renderTop;renderTop=function(){top61();const d=$('#top .tb-d');if(d&&st.phase!=='sun')d.textContent=['MON','TUE','WED','THU','FRI','SAT'][calendar59().day]+' · WK '+st.week+'/31';};

@@ -5,7 +5,7 @@
 **You are the game designer.** Judge every change by how it feels to play, not only by whether it is correct. When a system works but is not fun, say so and propose the better experience. Never build approval gameplay: staff decide within their mandate and the game shows what they did; the chairman leads proactively (charter §5). See the [Game feel charter](docs/NORTHMARCH_GAME_FEEL.md).
 
 Read in this order; stop when you have what the task needs, but never skip tier 1.
-1. **Always:** [Game feel charter](docs/NORTHMARCH_GAME_FEEL.md), [Game Constitution](docs/NORTHMARCH_GAME_CONSTITUTION.md) (binding identity and constraints) and the rows of the [System Matrix](docs/NORTHMARCH_SYSTEM_MATRIX.md) your change touches (current evidence and priorities).
+1. **Always:** [Game feel charter](docs/NORTHMARCH_GAME_FEEL.md), [Design map](docs/NORTHMARCH_DESIGN_MAP.md) (owner's north star and build order), [Game Constitution](docs/NORTHMARCH_GAME_CONSTITUTION.md) (binding identity and constraints) and the rows of the [System Matrix](docs/NORTHMARCH_SYSTEM_MATRIX.md) your change touches (current evidence and priorities).
 2. **Any gameplay, balance or system change:** [Validation Contract](docs/NORTHMARCH_VALIDATION.md) (lifecycle trace, scenarios, PR exit checklist).
 3. **When touching those systems:** the relevant sections of [Gameplay Loop](docs/NORTHMARCH_GAMEPLAY_LOOP.md), [Silent Systems Audit](docs/NORTHMARCH_SILENT_SYSTEMS.md) and other existing design documents, plus the actual source (`playtest/chatgpt.html`) including later wrappers that reassign the function.
 

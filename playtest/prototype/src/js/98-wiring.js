@@ -253,3 +253,8 @@ const bar62=renderBar;renderBar=function(){bar62();const isInbox=(st.tab==='week
 const top62=renderTop;renderTop=function(){top62();const isInbox=(st.tab==='week'&&st.phase!=='sun'&&!st.agm56)||st.tab==='office';$('#app').classList.toggle('mode62',isInbox);};
 
 const reply62=ACT.mailreply;ACT.mailreply=d=>{const r=reply62(d);if(!items62().some(q=>q.id===st.mailSelected))mobile62().filter='all';return r;};
+
+/* V6.2.1: Sunday navigation always returns to inbox; settlement still runs once. */
+vWeek=inbox63;officeHTML=inbox63;
+const sunday63=ACT.sunday;ACT.sunday=d=>{const before=st.phase,r=sunday63(d);if(before!=='sun'&&st.phase==='sun'){st.mobile62={view:'list',filter:'week',offset:0};st.mailSelected=null;st.tab='week';window.scrollTo(0,0);}return r;};
+const top63=renderTop;renderTop=function(){top63();$('#app').classList.toggle('mode62',(st.tab==='week'&&!st.agm56)||st.tab==='office');};

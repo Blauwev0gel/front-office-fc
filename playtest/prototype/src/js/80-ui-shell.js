@@ -42,7 +42,7 @@ function renderBar__v1(){if(st.agm56){$('#bar').innerHTML='<div class="t"><b>Ann
 /* Draw the whole screen, autosave, then apply focus and wording. */
 function render(){
  BN=0;renderTop();renderNav();renderBar();
- $('#main').innerHTML=st.phase==='sun'&&st.tab==='week'?vSunday():{week:vWeek,team:vTeam,club:vClub,town:vTown,fam:vFam,office:officeHTML}[st.tab]();
+ $('#main').innerHTML={week:vWeek,team:vTeam,club:vClub,town:vTown,fam:vFam,office:officeHTML}[st.tab]();
  saveGame();
  const top=$('#top');if(top)top.innerHTML=top.innerHTML.replace('aria-label="Background news"','aria-label="Chairman’s inbox"');
  if(st.focus56){const t=st.focus56;st.focus56=null;const h=[...document.querySelectorAll('#main h2')].find(e=>e.textContent.toUpperCase().includes(t));if(h){const y=h.getBoundingClientRect().top+window.scrollY-120;window.scrollTo(0,Math.max(0,y));h.classList.add('focus56');}}

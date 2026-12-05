@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch V5.7a — Department Desk</title>
+<title>Northmarch V5.8 — Contextual Reports</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -1349,11 +1349,7 @@ function resolveMail__v5(m,choice,expired=false){
 function review51__v1(r){if(r.key==='player52'){const h=st.playerHistory[r.person],p=senior36().find(p=>p.n===r.person);highlight51('first','Review: '+r.person,p&&h?'Current morale '+h.morale+'/100; manager trust '+h.managerTrust+'/100. Selection remains delegated.':'The player has left the club.','review51-'+r.id);return;}if(r.key==='staff52'){const h=st.staffCareer[r.person];highlight51(r.k,'Review: department leadership',h?'Current morale '+h.morale+'/100; loyalty '+h.loyalty+'/100.':'The previous employee is no longer in post.','review51-'+r.id);return;}return review51__v0(r);}
 function events52(){
  const a=people52();if(a.last===clock())return;a.last=clock();const x=support43(),rec=rec49(),ps=senior36(),n=outlook41()[0];
- const visits=rec.visits.filter(v=>v.year===st.year&&v.week===st.week);
- if(visits.length){const v=visits[0];update52('rec','watch','Recruitment: '+v.name,v.action+' in '+v.pos+'; '+v.confidence+'% confidence. '+st.scouting.reports.filter(q=>q.status==='observed').length+' players on the watchlist.',3);}
- for(const t of Object.values(st.youth.teams)){const f=t.results[0];if(f?.year===st.year&&f.week===st.week)update52('acad','youth-'+t.name,t.name+' against '+f.opponent,'The youth side finished '+f.gf+'–'+f.ga+'. '+t.roster.length+' players in the group.',3);}
- const work=x.history.filter(e=>e.year===st.year&&e.week===st.week);
- for(const k of ['com','comm','ops','med']){const e=work.find(e=>e.k===k);if(e)update52(k,'work-'+k,ROOMS[k].n+' update',e.t,4);}
+ reports58a(x,rec);
  const tr=st.trainingReports[0];if(tr?.improved?.length)update52('first','training','Progress on the training ground',tr.improved.join(', ')+' · recorded improvement in the latest training report.',3);
  const exp=ps.filter(p=>{const h=st.playerHistory[p.n];return h?.contract&&h.contract.expires-clock()<=8;});
  if(exp.length>=2)update52('rec','contracts','Contracts coming up',exp.map(p=>p.n).join(', ')+'. Recruitment is reviewing renewals within the wage ceiling of '+money(st.wageCeiling)+'/wk.',6);
@@ -2673,6 +2669,59 @@ vRoom=function(k){let h=baseRoom57a(k);if(deptTab48(k)!=='people'||!VOL[k])retur
  const ids=[roomHead(k),...(st.departmentPeople[k]||[])];
  return h+'<h2>DEPARTMENT CAPABILITY</h2><div class="panel"><div class="kv"><span>Weekly work capacity</span><b>'+capacity45(k)+' hours</b><span>Team expertise</span><b>'+Math.round(teamQuality37(k))+'/100</b><span>Staffing</span><b>'+esc57a(LEVELS[level(k)]||LEVELS[0])+'</b></div><div class="small dim">Paid posts and additional volunteers increase available work capacity.</div>'+ids.filter(id=>PEOPLE[id]).map(id=>{const p=PEOPLE[id],a=staffRecord37(id);return '<button class="foryou48" data-a="staff37" data-x="'+id+'">'+face(p,34)+'<span class="grow"><b>'+esc57a(p.n)+'</b><small>Expertise '+a.skill+' · Morale '+a.morale+' · Loyalty '+a.loyalty+' · Ambition '+a.ambition+'</small></span>›</button>';}).join('')+'</div>';
 };
+
+
+/* V5.8: immutable report snapshots; routine work stays in department history. */
+function report58a(k,key,title,body,metrics,links,gap=3){
+ const seq=st.mailSeq;update52(k,key,title,body,gap);
+ if(st.mailSeq===seq)return;
+ const m=st.mail.find(q=>q.id===st.mailSeq);if(m)m.report58={metrics,links};
+}
+function reports58a(x,rec){
+ const visits=rec.visits.filter(v=>v.year===st.year&&v.week===st.week);
+ for(const v of visits.slice(0,1)){
+  const p=st.scouting.reports.find(q=>q.n===v.name);if(!p)continue;
+  const n=outlook41().find(q=>q.pos===p.pos),obs=(p.observations||[]).length;
+  report58a('rec','watch-'+p.n,'Scouting: '+p.n,
+   (n?(n.gap?'We have a depth shortage in '+p.pos:n.expiring?'Contracts are expiring in '+p.pos:'This is an option for our '+p.pos+' group')+'. ':'')+
+   'This is a scouting estimate, not a signing recommendation. Recruitment continues under '+rec.focus+'.',
+   [['Position',p.pos],['Age',p.age??'Unknown'],['Club',p.club||'Not recorded'],['Confidence',v.confidence+'%'],['Observations',obs],['Estimated ability',p.ab??'Unknown'],['Senior players in position',n?.count??'Unknown']],
+   [{a:'player35',x:playerKey(p),label:'Player profile'},{a:'scoutdb58',label:'Scouting shortlist'}],3);
+ }
+ for(const t of Object.values(st.youth.teams)){
+  const f=t.results[0];if(f?.year!==st.year||f.week!==st.week)continue;
+  const prospects=t.roster.slice().sort((a,b)=>b.potential-a.potential).slice(0,2);
+  if(!prospects.length)continue;
+  report58a('acad','youth-'+t.name,t.name+' development report',
+   'Against '+f.opponent+': '+f.gf+'–'+f.ga+'. The players below are the highest estimated potential in this group, not necessarily the best performers in this match. Coaching continues '+(academyActive()?'at the academy centre.':'on shared pitches.'),
+   [['Squad size',t.roster.length],...prospects.map(p=>[p.n,p.age+' yrs · '+p.pos+' · '+p.apps+' apps · '+p.goals+' goals'])],
+   [...prospects.map(p=>({a:'player35',x:playerKey(p),label:p.n})),{a:'goto56',x:'acad',y:'work',label:'Youth teams'}],6);
+ }
+ const work=x.history.filter(e=>e.year===st.year&&e.week===st.week);
+ const commercial=work.find(e=>e.k==='com');
+ if(commercial){const p=x.partners.find(p=>commercial.t.startsWith(p.name));if(p){
+  const target=st.mandate.com==='Revenue growth'?5:4;
+  const stage=p.stage==='active'?'Signed':p.stage==='renewal'?'Renewal':p.progress<=1?'Initial discussions':'Negotiating terms';
+  report58a('com','partner-'+p.name,p.name+' · '+stage,
+   p.stage==='active'?'The agreement is active and contributes to weekly club income.':'This is potential income, not secured revenue. Commercial continues discussions within its mandate.',
+   [['Stage',stage],['Weekly value',money(p.value)],['Status',p.stage==='active'?'Secured':'Not signed'],...(p.stage==='active'?[['Weeks remaining',Math.max(0,p.end-clock())]]:[])],
+   [{a:'goto56',x:'com',y:'work',label:'Commercial pipeline'}],2);
+ }}
+ const ops=work.find(e=>e.k==='ops');
+ if(ops&&x.ground<65)report58a('ops','ground-risk','Ground condition needs attention','Maintenance is being recorded, but the ground remains below 65%. Review the facilities and operating resources before changing policy.',[['Condition',x.ground+'%'],['Work recorded',ops.t]], [{a:'goto56',x:'ops',y:'overview',label:'Ground & facilities'}],4);
+ const comm=work.find(e=>e.k==='comm'&&/partnership established|volunteers recruited/.test(e.t));
+ if(comm)report58a('comm','community-result','Community partnership',comm.t,[['Volunteers',x.volunteers],['Supporter base',st.supporterBase]],[{a:'goto56',x:'comm',y:'work',label:'Community relationships'}],2);
+ const med=work.find(e=>e.k==='med'&&/reviewed/.test(e.t));
+ if(med){const p=st.medicalCases.find(p=>med.t.startsWith(p.n));if(p&&p.left===0)report58a('med','recovery-'+p.n,p.n+' · recovery completed','The medical record now shows no remaining recovery weeks. Selection remains the manager’s responsibility.',[['Recovery remaining','0 weeks']],[{a:'goto56',x:'med',y:'work',label:'Medical cases'}],2);}
+}
+function reportHTML58a(m){
+ const r=m.report58;if(!r)return '';
+ return '<div class="panel kv">'+r.metrics.map(([k,v])=>'<span>'+esc57a(k)+'</span><b>'+esc57a(v)+'</b>').join('')+'</div><div class="mailchoices">'+r.links.map(l=>'<button class="btn sm" data-a="'+l.a+'" data-x="'+esc57a(l.x||'')+'" data-y="'+esc57a(l.y||'')+'">'+esc57a(l.label)+' ›</button>').join('')+'</div>';
+}
+const office58a=officeHTML;
+officeHTML=function(){let h=office58a();const m=st.mail.find(q=>q.id===st.mailSelected);if(m?.report58)h=h.replace('<div class="mailbody">'+m.body+'</div>','<div class="mailbody">'+esc57a(m.body)+'</div>'+reportHTML58a(m));return h;};
+// No duplicate raw routine reports on the home screen.
+vWeek=baseWeek57a;
 
 /* ==== js/99-boot.js ==== */
 const loaded=loadGame();league57();sync57();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}

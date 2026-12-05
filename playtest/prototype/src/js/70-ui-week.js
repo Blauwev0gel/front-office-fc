@@ -103,3 +103,42 @@ function home60(){
  h+=desk60Fold('Club leadership','People & resources','<div class="quick47"><button class="btn" data-a="room" data-x="first">Football</button><button class="btn" data-a="tab" data-x="club">Departments</button><button class="btn" data-a="room" data-x="fin">Finance</button></div>'+newSeasonDesk57());
  return h+'<p class="proto">Prototype V6.0 · Chairman’s desk</p></div>';
 }
+
+/* V6.1 Living Inbox: one event, one shared mail store, existing executors. */
+function inbox61State(){return st.inbox61||(st.inbox61={list:false,filter:'week'});}
+function delivered61(m){return m.year<st.year||m.year===st.year&&(m.week<st.week||m.week===st.week&&(st.phase==='sun'||mailDay59(m)<=calendar59().day));}
+function material61(m){return m.status==='open'||m.status==='news'&&(!!m.report58||!!m.thread61||m.kind!=='department-report'||/review|four weeks later|what happened next|signed|joined|left town|milestone|reaches|injury|promotion|relegation|opened|completed|secured/i.test(m.title));}
+function inbox61Items(filter='week'){return st.mail.filter(m=>delivered61(m)&&(filter==='archive'?['archived','answered','expired'].includes(m.status):filter==='decisions'?m.status==='open':filter==='all'?true:m.status==='open'||m.year===st.year&&m.week===st.week&&(material61(m)||m.status==='answered'))).sort((a,b)=>a.created-b.created||a.id-b.id);}
+function select61(id){const m=st.mail.find(q=>q.id===Number(id));if(!m||!delivered61(m))return;st.mailSelected=m.id;m.read=true;inbox61State().list=false;st.tab='week';st.room=null;}
+ACT.pick61=d=>{select61(d.x);if(st.phase==='sun')st.tab='office';window.scrollTo(0,0);};
+ACT.list61=d=>{const s=inbox61State();s.list=true;s.filter=d.x||'week';if(st.phase==='sun')st.tab='office';else st.tab='week';window.scrollTo(0,0);};
+ACT.move61=d=>{const a=inbox61Items(inbox61State().filter),i=a.findIndex(m=>m.id===st.mailSelected),j=i+Number(d.x);if(a[j])ACT.pick61({x:a[j].id});};
+ACT.inbox=()=>ACT.list61({x:'week'});
+ACT.openmail48=d=>{const m=st.mail.find(q=>q.id===Number(d.x));if(!m||!delivered61(m))return;inbox61State().filter=inbox61Items('week').some(q=>q.id===m.id)?'week':'all';ACT.pick61(d);};
+ACT.mailfilter=d=>ACT.list61({x:({open:'decisions',news:'week',closed:'archive',all:'all'})[d.x]||'week'});
+function thread61(m){const ids=m.thread61||[];return ids.map(id=>st.mail.find(q=>q.id===id)).filter(Boolean);}
+function linkThread61(m,previous){if(m&&previous&&m.id!==previous.id){m.thread61=[...new Set([...(previous.thread61||[]),previous.id])].slice(-8);}}
+function inboxCalendar61(){const day=st.phase==='sun'?6:calendar59().day,days=['MON','TUE','WED','THU','FRI','SAT','SUN'];return '<div class="cal61">'+days.map((d,i)=>'<div class="'+(i===day?'today':'')+(i<day?' past':'')+'"><small>'+d+'</small><b>'+(i===5?'⚽':i===6?'▤':i<day?'✓':i===day?'●':'·')+'</b></div>').join('')+'</div>';}
+function inbox61Fixture(){const f=nextFix(),o=f?oppOf(f):null;return o?'<div class="fixture61">'+badge(o,25)+'<span class="grow"><b>Saturday · '+esc57a(o.name)+'</b><small>'+(f[2]==='H'?'Mill Lane · Home':'Away')+' · '+esc57a(division())+'</small></span><span>'+esc57a(stakeLine48()||'')+'</span></div>':'';}
+function inbox61Article(m){
+ const p=PEOPLE[m.who]||PEOPLE.meg,category=m.status==='open'?'DECISION':m.thread61?.length?'FOLLOW-UP':m.status==='news'?'CLUB NEWS':m.status.toUpperCase(),ps=playerMail591(m),thread=thread61(m);
+ let h='<article class="event61 '+(m.status==='open'?'decision':'')+'"><div class="event61-type">'+category+'<span>'+esc57a(m.department&&ROOMS[m.department]?ROOMS[m.department].n:p.role)+'</span></div><div class="event61-sender">'+face(p,42)+'<div><b>'+esc57a(p.n)+'</b><small>'+esc57a(p.role)+' · Week '+m.week+'</small></div></div><h1>'+esc57a(m.title)+'</h1><p class="event61-copy">'+esc57a(m.body)+'</p>';
+ if(thread.length)h+='<details class="desk60-fold"><summary><b>Previously in this story</b><span>'+thread.length+'</span></summary><div class="desk60-body">'+thread.map(q=>'<button class="desk60-link" data-a="openmail48" data-x="'+q.id+'">W'+q.week+' · '+esc57a(q.title)+' ›</button>').join('')+'</div></details>';
+ if(m.report58)h+=reportHTML58a(m);
+ if(ps.length)h+=ps.map(playerEvidence591).join('');
+ if(m.department==='rec'&&/^(Scouting:|Recruitment:)/.test(m.title))h+=watch581();
+ if(m.status==='open')h+='<div class="event61-response"><small>YOUR RESPONSE · DUE WEEK '+((m.due-1)%31+1)+'</small>'+m.opts.map(([id,label])=>'<button class="response61" data-a="mailreply" data-x="'+m.id+'" data-y="'+esc57a(id)+'">'+esc57a(label)+' <span>›</span></button>').join('')+'</div>';
+ if(m.outcome)h+='<div class="event61-result"><b>YOUR DECISION</b><p>'+esc57a(m.outcome)+'</p></div>';
+ if(m.department&&ROOMS[m.department])h+='<button class="desk60-link" data-a="goto56" data-x="'+m.department+'" data-y="overview">Visit '+esc57a(ROOMS[m.department].n)+' ›</button>';
+ return h+'</article>';
+}
+function livingInbox61(){
+ if(st.agm56&&st.tab==='week')return agmView56();
+ const state=inbox61State(),items=inbox61Items(state.filter),selected=items.find(m=>m.id===st.mailSelected),m=selected||items.find(q=>!q.read)||items.at(-1);
+ let h='<div class="inbox61">'+inboxCalendar61()+'<div class="inbox61-head"><b>INBOX</b><span>'+inbox61Items('week').filter(q=>!q.read).length+' unread · '+pending()+' decisions</span><button class="btn sm" data-a="list61" data-x="week">All mail</button></div>';
+ if(state.list){h+='<div class="chips">'+[['week','This week'],['decisions','Decisions'],['archive','Archive'],['all','All']].map(([k,n])=>'<button class="chip '+(state.filter===k?'on':'')+'" data-a="list61" data-x="'+k+'">'+n+'</button>').join('')+'</div>'+ (items.length?items.map(q=>desk60Mail(q).replace('data-a="openmail48"','data-a="pick61"')).join(''):'<div class="panel">No messages in this view.</div>');}
+ else if(m){st.mailSelected=m.id;m.read=true;const i=items.indexOf(m);h+='<div class="inbox61-pager"><button class="btn sm" data-a="move61" data-x="-1" '+(i===0?'disabled':'')+'>◀ Previous</button><span>'+(i+1)+' / '+items.length+'</span><button class="btn sm" data-a="move61" data-x="1" '+(i===items.length-1?'disabled':'')+'>Next ›</button></div>'+inbox61Article(m);}
+ else h+='<div class="quiet61"><div class="quiet61-mark">✉</div><h1>All quiet at the club</h1><p>Your staff are working. Continue to the next development or take the initiative yourself.</p></div>';
+ h+=inbox61Fixture()+'<div class="inbox61-shortcuts"><button class="btn sm" data-a="desk61">Club strategy & opportunities ›</button><button class="btn sm" data-a="tab" data-x="club">Departments ›</button></div></div>';return h;
+}
+ACT.desk61=()=>{sheet('<h1>Chairman’s desk</h1>'+ambitionCard()+opportunities46().slice(0,4).map(opportunityCard46).join('')+active46(null)+'<button class="btn" data-a="close">Back</button>');return 'nr';};

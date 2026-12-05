@@ -1729,7 +1729,7 @@ function feed48(){const all=st.log.filter(e=>PEOPLE[e.who]),key=all.filter(e=>!R
 function moves48(){const opps=opportunities46().slice(0,2);let h='<h2>YOUR MOVES <span>you start these</span></h2>'+active46(null).replace('<h2>WORK YOU STARTED</h2>','');
  if(opps.length)h+=opps.map(opportunityCard46).join('');return h+movesHTML();}
 function people48(){const ids=[st.manager==='lars'?'ann':st.manager,'lars','meg','nicola','cyril','laura'].filter(id=>PEOPLE[id]);return '<h2>PEOPLE <span>how they feel about you</span></h2><div class="people">'+ids.map(pCard).join('')+'</div>';}
-vWeek=function(){return heroCard()+forYou48()+feed48()+'<h2>YOUR AMBITION <span>'+st.year+'–'+(st.year+3)+'</span></h2>'+ambitionCard()+moves48()+people48()+'<p class="proto">Prototype V5.2 · People & Decisions</p>';};
+vWeek=function(){return heroCard()+forYou48()+feed48()+'<h2>YOUR AMBITION <span>'+st.year+'–'+(st.year+3)+'</span></h2>'+ambitionCard()+moves48()+people48()+'<p class="proto">Prototype V5.3 · Integrity & Living Week</p>';};
 // A department is a room: head and belief, NOW / NEXT, one or two moves. No hour meter.
 const room48=vRoom;vRoom=function(k){const h=room48(k);if(deptTab48(k)!=='overview')return h;const i=h.indexOf('<div class="deptstat47">');if(i<0)return h;
  const id=roomHead(k),p=PEOPLE[id],[a,b]=roomSummary46(k),D=ROOMDATA[k]?ROOMDATA[k]():{},dir=D.mk?st.mandate[D.mk]:k==='board'?(PLANS[st.plan]?.[0]||st.plan):'',deferred=time45().deferred?.[k]||0,act=initiatives44().active.filter(x=>INIT44[x.key].room===k),opps=opportunities46().filter(q=>INIT44[q.key].room===k);
@@ -1960,6 +1960,44 @@ feed48=function(){const a=leadership51(),items=a.highlights.map(id=>st.mail.find
  const meaningful=st.log.filter(e=>PEOPLE[e.who]&&!ROUTINE48.test(e.did)&&!/Picked Ray Hargreaves|Picked Peter Clarke|Named Peter Clarke|Gave Peter Clarke/i.test(e.did));if(meaningful.length)h+='<h2>AROUND THE CLUB</h2>'+meaningful.slice(0,st.weekExpanded?meaningful.length:2).map(logHTML).join('');
  return h;};
 const office52=officeHTML;officeHTML=function(){return office52().replace('Decisions first. Club news when you need it.','Decisions, staff advice and results from your club.').replace('>Open</button>','>Decisions</button>').replace('>News</button>','>Updates</button>');};
+
+/* V5.3: reconcile actual cash phases; persistent owner matters; event-based Gazette. */
+function integrity53(){return st.integrity53||(st.integrity53={opening:null,entries:[],issues:{}});}
+function signature53(k,key,data){const x=support43(),h=st.playerHistory[data.player];switch(key){
+case 'player52':return [data.player,Math.floor((h?.morale||0)/25)];
+case 'network52':return [st.tier,!!st.staff.rec,rec49().focus];
+case 'staff52':return [data.id,level(k),Math.floor(staffRecord37(data.id).morale/25)];
+case 'crowd52':return [capacity(),!!st.terracePermit,Math.floor(attendance()/capacity()*4)];
+case 'squad52':return [st.wageCeiling,st.mandate.rec];
+case 'ground-budget':return [init41().budgets.ops,direction50('ops'),Math.floor(x.ground/15)];
+case 'medical52':return [!!st.staff.med,direction50('med'),Math.floor(st.medicalCases.filter(c=>c.left>0).length/2)];
+case 'academy52':case 'football-direction':return [st.manager,st.mandate.first,st.youth.graduates.length];
+default:return [!!st.staff[k],direction50(k),st.tier];}}
+const issue53=issue51;issue51=function(k,key,title,body,opts,data={}){
+ const id=key+'|'+(data.player||data.id||k),a=integrity53(),sig=JSON.stringify(signature53(k,key,data)),old=a.issues[id];
+ if(old?.sig===sig)return;const seq=st.mailSeq;issue53(k,key,title,body,opts,data);if(st.mailSeq>seq)a.issues[id]={sig,mail:st.mailSeq,week:clock()};
+};
+const staff53=staffWeek;staffWeek=function(){const before=st.cash;staff53();integrity53().opening={year:st.year,week:st.week,cash:before,after:st.cash,cost:Object.values(init41().weekSpend||{}).reduce((n,v)=>n+(Number(v)||0),0)};};
+const forecast53=forecast38;forecast38=function(){const a=integrity53().entries.slice(-8);return Math.round(forecast53()-(a.length?a.reduce((n,e)=>n+e.staffCost,0)/a.length:0));};
+const match53=matchday;matchday=function(){const before=st.cash;match53();st.match.opening53=before;st.match.kickoffCash53=st.cash;};
+const sunday53=ACT.sunday;ACT.sunday=function(d){
+ if(!st.match||st.match.done||st.match.min<90)return;const m=st.match,a=integrity53(),pre=st.cash,net=st.net,opening=a.opening?.year===st.year&&a.opening.week===st.week?a.opening:null;
+ const players=m.xi.map(p=>({n:p.n,age:p.age,academy:p.f==='acad',apps:st.playerHistory[p.n]?.seniorApps||0}));sunday53(d);
+ const l=st.clubLedger.at(-1);if(l){l.delta=st.cash-pre;l.recurring=net;l.otherMatch=l.delta-(l.gate||0)-(l.trading||0)-net+(l.runningCost||0);if(st.financials.length)st.financials[st.financials.length-1]=l.delta;
+ const start=opening?.cash??pre,staffDelta=opening?opening.after-opening.cash:0,between=opening?pre-opening.after:0;
+ a.entries.push({year:st.year,week:st.week,opening:start,closing:st.cash,staffDelta,staffCost:opening?.cost||0,between,matchDelta:l.delta,residual:st.cash-start-staffDelta-between-l.delta});a.entries=a.entries.slice(-64);}
+ st.last.participants=players;st.last.scorers=m.evs.filter(e=>e.t==='goal'&&e.s==='us').map(e=>m.xi.find(p=>p.ln===e.p)?.n||e.p);
+};
+const hero53=heroCard;heroCard=function(){return hero53().replace(/<span[^>]*>[^<>]*(?:Clarke pathway:|Without Briggs)[^<>]*<\/span>/g,'');};
+vSunday=function(){const L=st.last,o=L.o,pos=posOf('LHA'),a=integrity53().entries.at(-1),l=st.clubLedger.at(-1),win=L.res==='W',draw=L.res==='D',head=o.id===RIVAL?(win?'HARROW IS GREEN!':draw?'DERBY ENDS LEVEL':'DERBY DEFEAT'):(win?'TOWN BEAT ':draw?'TOWN DRAW WITH ':'TOWN FALL TO ')+o.name.toUpperCase();
+ const news=st.mail.filter(m=>m.year===st.year&&m.week===st.week&&m.status==='news'&&m.department),young=(L.participants||[]).filter(p=>p.academy&&p.apps===0);
+ let stories=young.map(p=>['A SENIOR DEBUT',p.n+', '+p.age+', made a first senior appearance for Town.']);if(L.scorers?.length)stories.push(['ON THE SCORESHEET',L.scorers.join(', ')]);for(const m of news)stories.push([m.title,m.body]);
+ let h='<div class="paper"><div class="mast"><b>The Northmarch Gazette</b><span>SUNDAY · WK '+st.week+'</span></div><h1>'+head+'</h1><p>'+L.us+'–'+L.them+' '+(win?'victory':draw?'draw':'defeat')+' '+(L.home?'at Mill Lane':'away')+'. '+ord(pos)+' in '+division()+'.</p><div class="cols">'+stories.slice(0,3).map(([t,b])=>'<div><h4>'+t+'</h4><p>'+b+'</p></div>').join('')+'</div></div>';
+ const causes=st.because.filter(e=>!/Clarke played 90 minutes|Clarke stays on/.test(e[1]||''));if(causes.length)h+='<h2>BECAUSE OF YOUR LEADERSHIP</h2>'+causes.slice(-5).map(([t,b])=>'<div class="because"><b>'+t+'.</b> '+b+'</div>').join('');
+ h+='<h2>THE TABLE</h2><div class="panel">'+tableHTML(TAB,false,L.moves)+'</div>';
+ if(l)h+='<h2>CLUB ACCOUNTS</h2><div class="panel kv"><span>Gate receipts</span><b>'+money(l.gate)+'</b><span>Trading</span><b>'+money(l.trading)+'</b><span>Recurring commitments (net)</span><b>'+money(l.recurring??st.net)+'</b><span>Division costs</span><b>'+money(l.runningCost||0)+'</b><span>Other match movements</span><b>'+money(l.otherMatch||0)+'</b><span>Match cash movement</span><b>'+money(l.delta)+'</b>'+(a&&a.week===st.week&&a.year===st.year?'<span>Staff-period movement</span><b>'+money(a.staffDelta)+'</b><span>Between staff and match</span><b>'+money(a.between)+'</b><span>Opening cash</span><b>'+money(a.opening)+'</b><span>Closing cash</span><b>'+money(a.closing)+'</b>':'')+'</div>';return h;};
+const room53=vRoom;vRoom=function(k){let h=room53(k);if(k==='fin'||k==='first')h=h.replace(/£380 \/ £420 per week/g,money(senior36().reduce((n,p)=>n+(p.wage||0),0))+'/wk recorded player wages');return h;};
+const office53=officeHTML;officeHTML=function(){return office53().replace(/<h2>YOUR INITIATIVES<\/h2>[\s\S]*?(?=<h2>|$)/,'');};
 const loaded=loadGame();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);for(const c of st.commitments)if(c.type==='family'&&!c.kept)c.kept=true;if(!st.mail.length)generateMail();}
 retire51();render();
 

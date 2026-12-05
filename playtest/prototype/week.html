@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch V3.8 — Playability & Balance</title>
+<title>Northmarch V3.9 — Institutional Development</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -426,7 +426,7 @@ function vWeek(){
  h+=`<h2>YOUR AMBITION <span>1992–1995</span></h2>`+ambitionCard();
  h+=`<h2>YOUR MOVES <span>you start these</span></h2>`+movesHTML();
  h+=`<h2>PEOPLE</h2><div class="people">${[st.manager==='lars'?'ann':st.manager,'lars','meg','nicola','cyril','laura'].map(pCard).join('')}</div>`;
- h+=`<p class="proto">Prototype V3.8 · Playability & Balance · local save · tap Notes for the design reasoning</p>`;
+ h+=`<p class="proto">Prototype V3.9 · Institutional Development · local save · tap Notes for the design reasoning</p>`;
  return h;
 }
 function pCard(id){const p=PEOPLE[id];return `<button class="pp" data-a="person" data-x="${id}">${face(p,38)}<div><b>${p.n.split(' ')[0]}</b></div><small>${p.role}</small><div class="rel"><b style="width:${p.rel}%;background:${p.rel<40?'var(--bad)':p.rel<60?'var(--warn)':'var(--good)'}"></b></div></button>`;}
@@ -1091,20 +1091,20 @@ function academyWeek(){
   t.results.unshift({year:st.year,week:st.week,opponent,gf,ga});t.results=t.results.slice(0,15);
  }
  if(!active){if(st.week%4===0&&st.youth.local.length<8){const i=st.youth.local.length;st.youth.local.push({n:YN[28+i],age:13+i%3,school:'Harrow Grammar',note:'Observed at school football; available to the volunteer coaches.'});}}
- if(st.week%(active?4:8)===0){const t=st.youth.teams.u18;const candidate=t.roster.filter(p=>p.age>=17&&p.ab>=39).sort((a,b)=>b.ab-a.ab)[0];if(candidate&&SQUAD.length<24&&st.net>-650&&st.cash>reserve()){const wage=active?35:15;st.net-=wage;SQUAD.push({...candidate,ln:candidate.n.split(' ').at(-1),f:'acad',wage,joined:st.year,seniorApps:0,seniorGoals:0});t.roster=t.roster.filter(p=>p.id!==candidate.id);st.youth.graduates.unshift({...candidate,year:st.year,week:st.week,wage});st.grads++;st.log.push({who:'lars',did:'Promoted '+candidate.n+' to the senior squad.',say:'First-team selection remains with the manager.',tag:'amb'});followNews('lars','A new academy graduate',candidate.n+' has signed a senior contract for '+money(wage)+'/wk.');}}
+ if(false){const t=st.youth.teams.u18;const candidate=t.roster.filter(p=>p.age>=17&&p.ab>=39).sort((a,b)=>b.ab-a.ab)[0];if(candidate&&SQUAD.length<24&&st.net>-650&&st.cash>reserve()){const wage=active?35:15;st.net-=wage;SQUAD.push({...candidate,ln:candidate.n.split(' ').at(-1),f:'acad',wage,joined:st.year,seniorApps:0,seniorGoals:0});t.roster=t.roster.filter(p=>p.id!==candidate.id);st.youth.graduates.unshift({...candidate,year:st.year,week:st.week,wage});st.grads++;st.log.push({who:'lars',did:'Promoted '+candidate.n+' to the senior squad.',say:'First-team selection remains with the manager.',tag:'amb'});followNews('lars','A new academy graduate',candidate.n+' has signed a senior contract for '+money(wage)+'/wk.');}}
 }
 function squadNeeds(){const players=SQUAD.filter(p=>p.n!=='Tommy Briggs'||st.briggs);const needs=[['GK',2],['DF',5],['MF',5],['FW',4]].map(([pos,goal])=>{const ps=players.filter(p=>p.pos===pos),avg=ps.reduce((n,p)=>n+p.ab,0)/Math.max(1,ps.length);return {pos,count:ps.length,avg:Math.round(avg),score:(goal-ps.length)*10+(52-avg)};}).sort((a,b)=>b.score-a.score);return needs;}
 function scoutWeek(){
  const rec=st.staff.rec,interval=rec?(level('rec')>=2?1:2):4;
  if(st.week%interval===0){
-  const need=squadNeeds()[0],seq=++st.scouting.nextId,club=CLUBS.filter(x=>x[0]!=='LHA')[(seq*3)%15][1];
+  const need=st.institution?.case?.status==='searching'?{pos:st.institution.case.pos}:squadNeeds()[0],seq=++st.scouting.nextId,club=CLUBS.filter(x=>x[0]!=='LHA')[(seq*3)%15][1];
   const age=st.mandate.rec==='Sell for profit'?18+seq%4:23+seq%8,ab=(rec?47:39)+Math.floor(Math.random()*12),fee=rec?900+Math.round((ab-45)*140/100)*100:0;
   const n=['Neil Foster','Gareth Lane','Paul Sutton','Martin Kerr','Ian Walsh','Chris Berry','Lee Morgan','Scott Hart','Andy Dale','Mark Palmer','Dean White','Rob Fisher','Jamie Shaw','Simon Cross','Alan Reed','Tony Green'][seq%16]+' '+String(seq);
   st.scouting.reports.unshift({id:seq,n,club,pos:need.pos,age,ab,fee,wage:25+Math.floor((ab-45)*2),confidence:rec?Math.min(97,55+level('rec')*8+Math.round(teamQuality37('rec')/5)):45,year:st.year,week:st.week,status:'observed'});
   st.scouting.reports=st.scouting.reports.slice(0,30);st.log.push({who:rec?.id||st.manager,did:'Scouted '+n+' ('+need.pos+') at '+club+'.',say:'Estimated fee '+money(fee)+'. Report filed in Recruitment.',tag:'people',lever:['rec','Scouting reports']});
  }
  const windowOpen=st.week<=6||st.week>=24&&st.week<=30;
- if(windowOpen&&st.week%3===0&&SQUAD.length<22){
+ if(false){
   const target=st.scouting.reports.find(r=>r.status==='observed'&&r.pos===squadNeeds()[0].pos&&r.confidence>=(rec?65:45)&&r.fee<=(rec?st.departmentBudget*15:600)&&canSpend(r.fee)&&r.wage<=st.wageCeiling&&st.net-r.wage>-650);
   if(target){target.status='signed';st.cash-=target.fee;st.net-=target.wage;SQUAD.push({n:target.n,ln:target.n.split(' ')[1],pos:target.pos,age:target.age,ab:target.ab,wage:target.wage,joined:st.year,origin:target.club});st.transferLog.unshift({...target});followNews(rec?.id||'vol_rec','Recruitment completed',target.n+' joined for '+money(target.fee)+' and '+money(target.wage)+'/wk under the recruitment budget.');}
  }
@@ -1308,7 +1308,70 @@ ACT.expandlog38=()=>{st.weekExpanded=!st.weekExpanded;};
 const sunday38=vSunday;vSunday=function(){let h=sunday38();const l=st.clubLedger.at(-1);if(l)h+='<div class="panel kv"><span>Match & league operating costs</span><b>'+money(l.runningCost||0)+'</b><span>Net cash movement</span><b class="'+(l.delta<0?'bad':'good')+'">'+money(l.delta)+'</b></div>';return h;};
 const room38=vRoom;vRoom=function(k){let h=room38(k);if(k==='fin')h+='<div class="panel kv"><span>Estimated total weekly cash movement</span><b class="'+(forecast38()<0?'bad':'good')+'">'+money(forecast38())+'</b><span>League & match costs / wk</span><b>'+money(divisionCosts38())+'</b></div>';return h;};
 const render38=renderNav;renderNav=function(){render38();const n=$('#nav');if(n)n.innerHTML=n.innerHTML.replace(/<button class="([^"]*)" data-a="tab" data-x="week">([\s\S]*?)<\/button>/,(_,c,h)=>'<button class="'+(st.tab==='office'?'on':c)+'" data-a="tab" data-x="week">'+h.replace(/<i>\d+<\/i>/,'')+'</button>');};
-const loaded=loadGame();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);for(const c of st.commitments)if(c.type==='family'&&!c.kept)c.kept=true;if(!st.mail.length)generateMail();}
+
+/* V3.9: institutional workflow uses existing squad, scout, academy and cash records. */
+st.institution=null;
+function init39(){
+ if(!st.institution)st.institution={case:null,history:[],serial:0,nextReview:0,review:null,training:null,academy:null,allowance:900,spend:0,year:st.year};
+ const d=st.institution;if(d.year!==st.year){d.year=st.year;d.spend=0;d.nextReview=0;}return d;
+}
+function needs39(){
+ const target=51+st.tier*5,players=senior36(),unavailable=new Set(st.medicalCases.filter(c=>c.left>0).map(c=>c.n));
+ return [['GK',2,1],['DF',5,4],['MF',5,4],['FW',3,2]].map(([pos,count,xi])=>{
+ const all=players.filter(p=>p.pos===pos),fit=all.filter(p=>!unavailable.has(p.n)).sort((a,b)=>b.ab-a.ab),best=fit.slice(0,xi),quality=best.length?Math.round(best.reduce((n,p)=>n+p.ab,0)/best.length):0,gap=Math.max(0,count-all.length);
+ return {pos,count:all.length,fit:fit.length,quality,target,gap,need:gap*12+Math.max(0,target-quality)+(fit.length<xi?12:0)};
+ }).sort((a,b)=>b.need-a.need);
+}
+function finance39(fee=0,wage=0){
+ const d=init39(),weekly=forecast38()-wage,projected=st.cash-fee+Math.min(0,weekly)*8,remaining=Math.max(0,d.allowance-d.spend);
+ return {weekly,projected,remaining,ok:fee<=remaining&&fee<=(st.staff.rec?st.departmentBudget*15:600)&&wage<=st.wageCeiling&&projected>=reserve()};
+}
+function close39(c,status,detail){const d=init39();c.status=status;c.result=detail;d.history.unshift({...c});d.history=d.history.slice(0,16);d.case=null;d.nextReview=clock()+3;}
+function start39(){
+ const d=init39(),n=needs39()[0];if(d.case||clock()<d.nextReview||n.need<3)return;
+ d.case={id:++d.serial,pos:n.pos,reason:n.gap?'Squad depth':'First-team quality',baseline:n.quality,status:'searching',requested:clock(),due:clock()+6,observations:[]};
+ st.log.push({who:st.manager,did:'Agreed '+n.pos+' as squad priority with academy and recruitment.',say:'Finance will review proposals before committing funds.',tag:'people'});
+}
+function execute39(p,c,academy){
+ const d=init39(),wage=academy?(academyActive()?35:15):p.wage,fee=academy?0:p.fee;
+ st.cash-=fee;st.net-=wage;d.spend+=fee;
+ if(academy){const t=st.youth.teams.u18;SQUAD.push({...p,ln:p.n.split(' ').at(-1),f:'acad',wage,joined:st.year,seniorApps:0,seniorGoals:0});t.roster=t.roster.filter(x=>x.id!==p.id);st.youth.graduates.unshift({...p,year:st.year,week:st.week,wage});st.grads++;}
+ else{p.status='signed';SQUAD.push({n:p.n,ln:p.n.split(' ')[1],pos:p.pos,age:p.age,ab:p.ab,wage,joined:st.year,origin:p.club});st.transferLog.unshift({...p});}
+ c.player=p.n;c.fee=fee;c.wage=wage;c.route=academy?'Academy':'Recruitment';c.status='reviewing';c.due=clock()+4;c.startApps=0;
+ ensureCareers();followNews(academy?'lars':st.staff.rec?.id||'vol_rec','Joint football plan completed',p.n+' joins the senior squad via '+c.route+'. '+money(fee)+' fee, '+money(wage)+'/wk. Finance approved within delegated limits.');
+}
+function institutionWeek39(){
+ const d=init39(),ns=needs39(),n=ns[0],tr=st.trainingReports[0];
+ d.training={focus:n.pos==='FW'?'Finishing':n.pos==='DF'?'Defensive organisation':n.pos==='GK'?'Goalkeeping':'Ball retention',sessions:tr?.sessions||3,improved:tr?.improved||[]};
+ const ready=st.youth.teams.u18.roster.filter(p=>p.age>=17&&p.ab>=39).sort((a,b)=>b.ab-a.ab);
+ d.academy={ready:ready.map(p=>p.n),matching:ready.filter(p=>p.pos===n.pos).map(p=>p.n)};
+ if(!d.case){start39();return;}
+ const c=d.case,need=ns.find(x=>x.pos===c.pos);
+ if(c.status==='reviewing'&&clock()>=c.due){const apps=Math.max(0,st.playerHistory[c.player]?.seniorApps||0),detail=c.player+': '+apps+' senior appearances; position quality '+c.baseline+' → '+need.quality+'. '+money(c.fee)+' fee, '+money(c.wage)+'/wk. Forecast '+money(forecast38())+'/wk.';d.review={title:'Four-week football review',detail};followNews('meg',d.review.title,detail);close39(c,'completed',detail);return;}
+ if(c.status!=='searching')return;
+ const youth=ready.find(p=>p.pos===c.pos),reports=st.scouting.reports.filter(r=>r.pos===c.pos&&r.status==='observed'&&r.confidence>=(st.staff.rec?65:45));
+ c.observations=reports.slice(0,5).map(r=>r.n);
+ const target=reports.filter(r=>finance39(r.fee,r.wage).ok&&(r.ab>=need.quality+1||need.gap>0)).sort((a,b)=>b.ab-a.ab)[0];
+ const windowOpen=st.week<=6||st.week>=24&&st.week<=30;
+ if(youth&&finance39(0,academyActive()?35:15).ok&&senior36().length<24&&(need.gap>0||st.mandate.first==='Develop youth'||youth.ab>=need.quality-4)&&(!target||st.plan==='academy'||youth.ab>=target.ab-5)){execute39(youth,c,true);return;}
+ if(target&&windowOpen&&senior36().length<23){execute39(target,c,false);return;}
+ if(clock()>=c.due){const reason=!windowOpen&&target?'Transfer window closed; shortlist retained.':reports.length&&!reports.some(r=>finance39(r.fee,r.wage).ok)?'Finance rejected available options.':'No suitable improvement at present.';d.review={title:'Selection plan update',detail:c.pos+': '+reason};close39(c,'deferred',reason);}
+}
+function card39(k){
+ const d=init39(),c=d.case,n=needs39()[0],title={first:'Football plan',rec:'Shared recruitment assignment',acad:'Senior pathway plan',fin:'Football budget & forecast'}[k];
+ let h='<h2>'+title.toUpperCase()+'</h2><div class="panel">';
+ h+=c?'<div class="row"><div class="grow"><b>'+c.pos+' · '+c.reason+'</b><div class="small dim">'+(c.status==='reviewing'?c.player+' · '+c.route+' · review in '+Math.max(0,c.due-clock())+' weeks':'First team → Academy / Recruitment → Finance')+'</div></div><b class="good">'+(c.status==='reviewing'?'IN REVIEW':'SEARCHING')+'</b></div>':'<b>No active assignment</b><div class="small dim">Next priority: '+n.pos+' · '+n.quality+' / '+n.target+'</div>';
+ if(k==='first'&&d.training)h+='<div class="small dim">Training focus: '+d.training.focus+' · '+d.training.sessions+' sessions. '+(d.training.improved.join(', ')||'No recorded improvement this week.')+'</div>';
+ if(k==='rec'&&c)h+='<div class="small dim">Shortlist: '+(c.observations.join(', ')||'Awaiting observations')+'</div>';
+ if(k==='acad'&&d.academy)h+='<div class="small dim">Ready: '+(d.academy.ready.join(', ')||'None')+'. Matching priority: '+(d.academy.matching.join(', ')||'None')+'</div>';
+ if(k==='fin'){const f=finance39();h+='<div class="panel kv"><span>Season recruitment allowance</span><b>'+money(d.allowance)+'</b><span>Remaining</span><b>'+money(f.remaining)+'</b><span>8-week downside forecast</span><b>'+money(f.projected)+'</b></div><div class="chips">'+[300,900,1800,3600].map(x=>'<button class="chip '+(d.allowance===x?'on':'')+'" data-a="budget39" data-x="'+x+'">'+money(x)+'</button>').join('')+'</div><div class="small dim">Allowance sets limits, not spending. Fee and wage ceilings still apply.</div>';}
+ h+='</div>';if(d.review)h+='<div class="panel"><b>'+d.review.title+'</b><div class="small dim">'+d.review.detail+'</div></div>';return h;
+}
+ACT.budget39=d=>{const x=Number(d.x);if([300,900,1800,3600].includes(x)){init39().allowance=x;toast('Season recruitment allowance updated.');}};
+const room39=vRoom;vRoom=function(k){let h=room39(k);if(['first','rec','acad','fin'].includes(k)){const i=h.indexOf('<div class="panel nn">');h=i>=0?h.slice(0,i)+card39(k)+h.slice(i):h+card39(k);}return h;};
+const staff39=staffWeek;staffWeek=function(){init39();staff39();institutionWeek39();};
+const season39=advanceSeason;advanceSeason=function(){const previous=st.tier,old=init39().case;if(old&&old.status==='searching')close39(old,'deferred','Season ended; new requirements assessed.');season39();const d=init39();if(st.tier!==previous){const n=needs39()[0],detail=division()+': squad target '+n.target+', priority '+n.pos+'. Forecast '+money(forecast38())+'/wk.';d.review={title:'New division, new football plan',detail};post('report','meg',d.review.title,detail);}};
+const loaded=loadGame();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);for(const c of st.commitments)if(c.type==='family'&&!c.kept)c.kept=true;if(!st.mail.length)generateMail();}
 render();
 
  } catch (err) {

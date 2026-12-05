@@ -133,7 +133,7 @@ function inbox61Article(m){
  return h+'</article>';
 }
 function livingInbox61(){
- if(st.agm56)return agmView56();
+ if(st.agm56&&st.tab==='week')return agmView56();
  const state=inbox61State(),items=inbox61Items(state.filter),selected=items.find(m=>m.id===st.mailSelected),m=selected||items.find(q=>!q.read)||items.at(-1);
  let h='<div class="inbox61">'+inboxCalendar61()+'<div class="inbox61-head"><b>INBOX</b><span>'+inbox61Items('week').filter(q=>!q.read).length+' unread · '+pending()+' decisions</span><button class="btn sm" data-a="list61" data-x="week">All mail</button></div>';
  if(state.list){h+='<div class="chips">'+[['week','This week'],['decisions','Decisions'],['archive','Archive'],['all','All']].map(([k,n])=>'<button class="chip '+(state.filter===k?'on':'')+'" data-a="list61" data-x="'+k+'">'+n+'</button>').join('')+'</div>'+ (items.length?items.map(q=>desk60Mail(q).replace('data-a="openmail48"','data-a="pick61"')).join(''):'<div class="panel">No messages in this view.</div>');}

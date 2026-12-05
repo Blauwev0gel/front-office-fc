@@ -1,0 +1,56 @@
+# Northmarch prototype — architecture and game flow
+Baseline: V5.9.1, main commit 1dc101e. Home redesign target: V6.0. This is an implementation map, not a replacement for the owner-approved [Design Map](../../docs/NORTHMARCH_DESIGN_MAP.md) or [Constitution](../../docs/NORTHMARCH_GAME_CONSTITUTION.md).
+
+## Identity
+Chairman / football dynasty / institutional strategy. Football is the heartbeat; leadership changes the trajectory, staff do routine work, and rivals act independently. Four player verbs: Direct, Build, Influence, Decide. No compulsory approvals or individual team selection.
+
+## Authoritative architecture
+| Layer | State and entry point | Output / consumer |
+|---|---|---|
+| World | 10-world, 55-league: C, TAB, FIX, league57(), chairmen57Week() | Fixtures, competing clubs, league news, promotion/relegation |
+| Clock / persistence | 20-state, 80-ui-shell, 98-wiring: st, clock(), calendar59(), ACT.continue59, saveGame/loadGame | Weekly simulation clock; day cursor for presentation; shared autosave |
+| Institution | 30-club, 35-people: staffWeek(), mandates, people, capacity45, time45, initiatives44, staff careers | Autonomous work, commitments, projects, staff changes |
+| Football | 40-football, 56-scouting: academyWeek, proactive41, squad, scouting reports, select54 | Youth development, scouting, team selection |
+| Finance | 31-economy: spend41, reserve, forecast38, settle | Cash, commitments, match receipts, club ledger |
+| Communication | 45-office, 98-wiring: post, issue51, events52, reports58a, matters54, progress54 | News, decisions, context snapshots, review and links |
+| Matchday | 50-match, 55-league: matchday, kickoff, tick, fullTime, ACT.sunday | Same simulation for text and scores; live table is a copy; settle once |
+| Season | 60-season: advanceSeason, AGM, ambition, promotion | Next season and institutional continuity |
+| Presentation | 70–73 UI modules, 80 shell, 98 effective wiring | Week / Team / Club / Town / Family, office, match, Gazette |
+| Build | src/modules.json + template + CSS + JS → tools/build.cjs → week.html | Pages verifies exact build equality before publishing |
+
+## Actual weekly pipeline
+```
+New week / new save
+  staffWeek() [weekly mutation, once per advancement]
+    time / budgets / initiatives / departments
+    expire old mail / autonomous work / commitments / stories
+    academy / football / volunteers / careers / external world
+    rival chairmen / institution / proactive scouting / meetings
+    departmental work / competing priorities / projects
+    records / news / owner matters / financial opening / follow-up
+  calendar59() [presentation cursor, NOT daily simulation]
+    MON -> CONTINUE -> next unread relevant item -> ... -> SAT
+    read evidence / optional intervention / proactive leadership
+  matchday() -> preview -> TEXT MATCH or LIVE SCORES
+    kickoff -> tick -> optional contextual half-time encounter -> FT
+    ACT.sunday -> settle() once -> appearances / league / cash / projects
+  SUN Gazette -> nextweek
+  Week 31 -> AGM -> advanceSeason -> new year
+```
+Day assignments currently distribute already-generated weekly outputs. Do not describe this as a daily work scheduler. No new clock or parallel executor in the home PR.
+
+## Matter lifecycle
+State-driven trigger -> actor -> evidence (including player identity and recorded performance where available) -> authority/decision -> existing executor -> persistent outcome -> later review. Routine work belongs in department rooms/Gazette. Material news can interrupt calendar processing under the later owner instruction. No quota for messages. Historical decisions must not be rewritten with invented facts. The current player-evidence view is explicitly current data, not a historical snapshot.
+
+## Home design: one round, not a dashboard
+First viewport answers: where am I in the week, what is the next fixture, what requires me now? Then show the chosen season ambition, opportunities and work already commissioned. Every item routes to its existing dossier. Routine logs, full staff roster, accounts, squad and detailed work history stay in their rooms. Keep existing five tabs and sticky action bar; avoid extra full-width CTAs competing with Continue. Gold = decision, green = football, neutral = information.
+
+Research: Sports Interactive FM24 UI manual https://community.sports-interactive.com/sigames-manual/football-manager-2024/the-user-interface-r4951/ and Touch inbox manual https://community.sports-interactive.com/sigames-manual/football-manager-2024-touch-and-console/your-inbox-your-home-r4973/ support a calendar/Continue rhythm and context-sensitive interruption. FM21 introduction https://community.sports-interactive.com/sigames-manual/football-manager-2021/introduction-to-football-manager%E2%84%A2-2021-r4289/ describes incremental time and paused investigation. Adapt the pacing, not manager-level responsibilities. The club-building/fast progression principle comes from the approved Design Map's Football Chairman Pro reference.
+
+## Validation / known gaps
+- Calendar day is currently presentation scheduling, not daily autonomous execution.
+- Player minutes are 90 per selected starter; no substitution engine or complete performance ratings. Detailed records are prospective.
+- Legacy wrappers in 98-wiring remain technical debt; inspect effective functions before editing.
+- Home redesign must preserve routes to active work, opportunities, staff, inbox, ambitions and the match; no new gameplay engine.
+- Check fresh and migrated saves, zero/one/many matters, calendar advance, text/live match, cup, Sunday, AGM and phone widths 320/390/440. Verify source/bundle equality, browser replay and deployment before a release claim.
+- Browser replay not yet executed for this PR. No claim of balanced or fully validated simulation.

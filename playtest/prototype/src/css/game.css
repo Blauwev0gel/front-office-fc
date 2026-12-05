@@ -255,3 +255,4 @@ h2.focus56{animation:goal48 1s ease-out 2}
 .dbr58{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer}.dbr58:last-child{border:0}.dbx58{text-align:right}
 .dlink58{text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 details.more58{margin:12px 0}details.more58 summary{cursor:pointer;opacity:.8;padding:8px 0}
+.half58{background:linear-gradient(90deg,#e8c547 50%,rgba(255,255,255,.25) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}

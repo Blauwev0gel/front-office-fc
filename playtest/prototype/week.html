@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch V5.9.1 — Player evidence</title>
+<title>Northmarch V6.0 — Chairman’s desk</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -265,6 +265,9 @@ h2.focus56{animation:goal48 1s ease-out 2}
 .dlink58{text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 details.more58{margin:12px 0}details.more58 summary{cursor:pointer;opacity:.8;padding:8px 0}
 .half58{background:linear-gradient(90deg,#e8c547 50%,rgba(255,255,255,.25) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* V6.0 chairman desk — existing palette and fonts, compact football rhythm */
+.desk60 .panel{margin-bottom:7px}.desk60-kicker{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--vt);font-size:19px;color:var(--hi);line-height:1.15;margin-bottom:8px}.desk60-kicker span{font-family:var(--f);font-size:13px;color:var(--dim);text-align:right}.desk60-match{padding:10px 12px;background:#1a3529;border:1px solid #536c53;margin-bottom:12px}.desk60-versus{display:grid;grid-template-columns:1fr 24px 1fr;align-items:center;text-align:center;gap:4px}.desk60-versus>div{display:flex;align-items:center;flex-direction:column;gap:4px}.desk60-versus b{font-size:16px;line-height:1.15}.desk60-versus>span{font:26px var(--vt);color:var(--hi)}.desk60-matchfoot{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;color:var(--dim);font-size:13px}.desk60-matchfoot>span:last-child{white-space:nowrap}.form60{font:14px var(--vt);display:inline-block;padding:2px 4px;margin-left:2px;background:#3d4b47;color:var(--txt)}.form60.W{background:#365b3c}.form60.L{background:#6b3932}.desk60-section,.desk60-amb{margin:12px 0}.desk60-mail{display:flex;width:100%;text-align:left;align-items:center;gap:9px;padding:9px;background:var(--panel);border:1px solid var(--line);margin:0 0 5px;min-height:54px}.desk60-mail.decision{border-left:3px solid var(--hi);background:#29291f}.desk60-mail b,.desk60-mail small{display:block;overflow-wrap:anywhere;line-height:1.2}.desk60-mail small{color:var(--dim);font-size:13px;margin-top:3px}.desk60-clear{padding:10px 12px;background:var(--panel);border:1px solid var(--line);margin-bottom:5px}.desk60-clear span{display:block;color:var(--dim);font-size:14px}.desk60-link{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;text-align:left;padding:9px 10px;background:var(--panel2);border:1px solid var(--line);min-height:42px}.desk60-link span{color:var(--hi);font-size:13px}.desk60-fold{margin:7px 0;border:1px solid var(--line);background:var(--panel)}.desk60-fold summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 11px;min-height:44px}.desk60-fold summary:before{content:'+';color:var(--hi);font-size:18px}.desk60-fold[open] summary:before{content:'−'}.desk60-fold summary span{margin-left:auto;color:var(--dim);font-size:13px}.desk60-body{padding:0 8px 8px}.desk60-body .panel{margin-bottom:5px}.desk60 .desk60-amb .panel{margin-bottom:0}
 
 </style>
 </head>
@@ -2331,6 +2334,28 @@ ambitionSteps=function(){const head=PEOPLE[roomHead('acad')],regs=academyRegular
 function ambitionCard__v2(){if(st.plan!=='academy')return ambitionCard__v1();const s=ambitionSteps(),n=s.filter(x=>x[0]).length;
  return '<div class="panel"><div class="row"><div class="grow"><b style="font-size:17px">Build an academy club</b><div class="dim small">This season: three academy players become regulars</div></div><b class="warn">'+n+'/'+s.length+'</b></div><div class="bar"><b style="width:'+n/s.length*100+'%"></b></div><ul class="path">'+s.map(([ok,t,lv])=>'<li><span class="chk '+(ok?'on':lv?'block':'')+'">'+(ok?'✔':'')+'</span><span class="grow">'+t+(lv?'<br><button class="lnk" '+(lv[0]==='office'?'data-a="tab" data-x="office"':'data-a="goto56" data-x="'+lv[0]+'" data-y="'+lv[1]+'"'+(lv[0]==='acad'&&lv[1]==='overview'?' data-z="ACADEMY CENTRE"':''))+'>'+lv[2]+' ›</button>':'')+'</span></li>').join('')+'</ul></div>';}
 
+/* V6.0 — chairman's desk: one round, with progressive disclosure. */
+function desk60Mail(m){const p=PEOPLE[m.who]||PEOPLE.meg;const deadline=m.status==='open'?Math.max(0,m.due-clock()):null;return '<button class="desk60-mail '+(m.status==='open'?'decision':'')+'" data-a="openmail48" data-x="'+m.id+'">'+face(p,34)+'<span class="grow"><b>'+esc57a(m.title)+'</b><small>'+esc57a(p.n)+' · '+(deadline===null?'Update':deadline===0?'Due now':'Due in '+deadline+' wk')+'</small></span><span aria-hidden="true">›</span></button>';}
+function desk60Fold(title,count,html,open=false){return '<details class="desk60-fold"'+(open?' open':'')+'><summary><b>'+esc57a(title)+'</b><span>'+esc57a(count)+'</span></summary><div class="desk60-body">'+html+'</div></details>';}
+function home60(){
+ if(st.agm56)return agmView56();
+ const c=calendar59(),open=st.mail.filter(m=>m.status==='open').sort((a,b)=>a.due-b.due||a.id-b.id),news=st.mail.filter(m=>m.year===st.year&&m.week===st.week&&m.status==='news'&&mailDay59(m)<=c.day),unread=news.filter(m=>!m.read),matters=Object.values(matters54()).filter(q=>q.stage==='monitoring'),work=initiatives44().active,opps=opportunities46().slice(0,2);
+ const f=nextFix(),o=f?oppOf(f):null,home=f?.[2]==='H',me=TAB.find(t=>t.id==='LHA'),form=st.form.slice(-5);
+ const match=o?'<div class="desk60-match"><div class="desk60-kicker">NEXT FIXTURE <span>SATURDAY · '+(f[1]==='CUP'?'CUP':'LEAGUE')+'</span></div><div class="desk60-versus"><div>'+badge(home?ME:o,38)+'<b>'+esc57a(home?ME.name:o.name)+'</b></div><span>V</span><div>'+badge(home?o:ME,38)+'<b>'+esc57a(home?o.name:ME.name)+'</b></div></div><div class="desk60-matchfoot"><span>'+esc57a(home?'Mill Lane':'Away')+' · '+esc57a(stakeLine48()||'Next match')+'</span><span>'+form.map(x=>'<i class="form60 '+x.res+'">'+x.res+'</i>').join('')+'</span></div></div>':'';
+ let h='<div class="desk60">'+calendarHTML59()+match;
+ h+='<div class="desk60-section"><div class="desk60-kicker">CHAIRMAN’S DESK <span>'+open.length+' decisions · '+unread.length+' unread</span></div>';
+ if(open.length){h+=open.slice(0,2).map(desk60Mail).join('');if(open.length>2)h+=desk60Fold('More decisions',open.length-2,open.slice(2).map(desk60Mail).join(''));}
+ else h+='<div class="desk60-clear"><b>No decision required</b><span>Your staff are working within their mandates.</span></div>';
+ if(unread.length)h+=unread.slice(0,1).map(desk60Mail).join('')+(unread.length>1?desk60Fold('More unread updates',unread.length-1,unread.slice(1).map(desk60Mail).join('')):'');
+ h+='<button class="desk60-link" data-a="inbox">Open inbox <span>›</span></button></div>';
+ h+='<div class="desk60-amb"><div class="desk60-kicker">SEASON AMBITION <span>'+esc57a(division())+'</span></div>'+ambitionCard()+'</div>';
+ if(opps.length)h+=desk60Fold('Opportunities to pursue',opps.length,opps.map(opportunityCard46).join(''),true);
+ if(work.length||matters.length)h+=desk60Fold('Work & commitments',work.length+matters.length,active46(null)+matters.map(q=>'<button class="desk60-link" data-a="openmail48" data-x="'+q.mail+'">'+esc57a(q.title)+'<span>Review in '+Math.max(0,q.due-clock())+' wk ›</span></button>').join(''));
+ if(news.some(m=>m.read))h+=desk60Fold('Earlier this week',news.filter(m=>m.read).length,news.filter(m=>m.read).map(desk60Mail).join(''));
+ h+=desk60Fold('Club leadership','People & resources','<div class="quick47"><button class="btn" data-a="room" data-x="first">Football</button><button class="btn" data-a="tab" data-x="club">Departments</button><button class="btn" data-a="room" data-x="fin">Finance</button></div>'+newSeasonDesk57());
+ return h+'<p class="proto">Prototype V6.0 · Chairman’s desk</p></div>';
+}
+
 /* ==== js/71-ui-club.js ==== */
 var vRoom=vRoom__v24;
 var mapSVG=mapSVG__v2;
@@ -2807,6 +2832,9 @@ function playerEvidence591(p){
 }
 const office591=officeHTML;
 officeHTML=function(){let html=office591();const m=st.mail.find(q=>q.id===st.mailSelected);if(!m)return html;const ps=playerMail591(m);if(!ps.length)return html;const evidence='<h2>PLAYER EVIDENCE · CURRENT</h2>'+ps.map(playerEvidence591).join('');const anchor='<div class="mailbody">';const i=html.indexOf(anchor);return i<0?html+evidence:html.slice(0,i)+evidence+html.slice(i);};
+
+/* V6.0 home entry point */
+vWeek=home60;
 
 /* ==== js/99-boot.js ==== */
 const loaded=loadGame();league57();sync57();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}

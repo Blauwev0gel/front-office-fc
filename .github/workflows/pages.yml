@@ -50,6 +50,8 @@ jobs:
           cp playtest-source/playtest/index.html site/playtest/index.html
           mkdir -p site/chatgpt
           cp playtest-source/playtest/chatgpt.html site/chatgpt/index.html
+          mkdir -p site/prototype
+          cp playtest-source/playtest/prototype/week.html site/prototype/index.html
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

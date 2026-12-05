@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch V6.0 — Chairman’s desk</title>
+<title>Northmarch V6.1 — Living Inbox</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -268,6 +268,9 @@ details.more58{margin:12px 0}details.more58 summary{cursor:pointer;opacity:.8;pa
 
 /* V6.0 chairman desk — existing palette and fonts, compact football rhythm */
 .desk60 .panel{margin-bottom:7px}.desk60-kicker{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--vt);font-size:19px;color:var(--hi);line-height:1.15;margin-bottom:8px}.desk60-kicker span{font-family:var(--f);font-size:13px;color:var(--dim);text-align:right}.desk60-match{padding:10px 12px;background:#1a3529;border:1px solid #536c53;margin-bottom:12px}.desk60-versus{display:grid;grid-template-columns:1fr 24px 1fr;align-items:center;text-align:center;gap:4px}.desk60-versus>div{display:flex;align-items:center;flex-direction:column;gap:4px}.desk60-versus b{font-size:16px;line-height:1.15}.desk60-versus>span{font:26px var(--vt);color:var(--hi)}.desk60-matchfoot{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;color:var(--dim);font-size:13px}.desk60-matchfoot>span:last-child{white-space:nowrap}.form60{font:14px var(--vt);display:inline-block;padding:2px 4px;margin-left:2px;background:#3d4b47;color:var(--txt)}.form60.W{background:#365b3c}.form60.L{background:#6b3932}.desk60-section,.desk60-amb{margin:12px 0}.desk60-mail{display:flex;width:100%;text-align:left;align-items:center;gap:9px;padding:9px;background:var(--panel);border:1px solid var(--line);margin:0 0 5px;min-height:54px}.desk60-mail.decision{border-left:3px solid var(--hi);background:#29291f}.desk60-mail b,.desk60-mail small{display:block;overflow-wrap:anywhere;line-height:1.2}.desk60-mail small{color:var(--dim);font-size:13px;margin-top:3px}.desk60-clear{padding:10px 12px;background:var(--panel);border:1px solid var(--line);margin-bottom:5px}.desk60-clear span{display:block;color:var(--dim);font-size:14px}.desk60-link{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;text-align:left;padding:9px 10px;background:var(--panel2);border:1px solid var(--line);min-height:42px}.desk60-link span{color:var(--hi);font-size:13px}.desk60-fold{margin:7px 0;border:1px solid var(--line);background:var(--panel)}.desk60-fold summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 11px;min-height:44px}.desk60-fold summary:before{content:'+';color:var(--hi);font-size:18px}.desk60-fold[open] summary:before{content:'−'}.desk60-fold summary span{margin-left:auto;color:var(--dim);font-size:13px}.desk60-body{padding:0 8px 8px}.desk60-body .panel{margin-bottom:5px}.desk60 .desk60-amb .panel{margin-bottom:0}
+
+/* V6.1 — an event reader, not a dashboard */
+.cal61{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;background:#101819;padding:6px;margin-bottom:8px}.cal61>div{text-align:center;padding:5px 0;border-bottom:2px solid var(--line);color:var(--dim)}.cal61 small,.cal61 b{display:block}.cal61 small{font-size:12px}.cal61 b{font-size:17px;line-height:1.2}.cal61 .today{background:#374331;border-color:var(--hi);color:var(--hi)}.cal61 .past{opacity:.65}.inbox61-head,.inbox61-pager{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 0}.inbox61-head>b{font:25px var(--vt);color:var(--hi)}.inbox61-head>span,.inbox61-pager>span{font-size:13px;color:var(--dim)}.event61{background:var(--panel);border:1px solid var(--line);padding:13px;margin:6px 0 12px}.event61.decision{border-top:3px solid var(--hi)}.event61-type{display:flex;justify-content:space-between;gap:8px;font:18px var(--vt);color:var(--hi);margin-bottom:12px}.event61-type span{font:13px var(--f);color:var(--dim)}.event61-sender{display:flex;align-items:center;gap:10px}.event61-sender small{display:block;color:var(--dim);font-size:13px}.event61 h1{font:700 25px/1.12 var(--f);margin:14px 0 8px;overflow-wrap:anywhere}.event61-copy{font:16px/1.45 var(--f);margin:0 0 15px;white-space:pre-line}.event61-response{margin-top:14px}.event61-response>small{display:block;color:var(--hi);font:17px var(--vt);margin-bottom:6px}.response61{display:flex;justify-content:space-between;gap:8px;text-align:left;width:100%;background:#324137;border:1px solid #596953;padding:12px;margin-bottom:6px;min-height:44px;font-weight:600}.response61 span{color:var(--hi)}.event61-result{background:#24392d;border-left:3px solid var(--good);padding:10px;margin:12px 0}.event61-result p{margin:5px 0}.quiet61{padding:34px 15px;text-align:center;background:#1b2b25;border:1px solid var(--line);margin:10px 0}.quiet61 h1{font-size:24px}.quiet61-mark{font-size:42px;color:var(--hi)}.quiet61 p{color:var(--dim)}.fixture61{display:flex;gap:8px;align-items:center;background:#183327;border:1px solid var(--line);padding:10px;margin:10px 0}.fixture61 small{display:block;color:var(--dim)}.fixture61>span:last-child{font-size:12px;text-align:right;max-width:35%;color:var(--dim)}.inbox61-shortcuts{display:flex;gap:5px;flex-wrap:wrap}.inbox61-shortcuts button{flex:1}.inbox61-pager button:disabled{opacity:.35;cursor:default}
 
 </style>
 </head>
@@ -2356,6 +2359,45 @@ function home60(){
  return h+'<p class="proto">Prototype V6.0 · Chairman’s desk</p></div>';
 }
 
+/* V6.1 Living Inbox: one event, one shared mail store, existing executors. */
+function inbox61State(){return st.inbox61||(st.inbox61={list:false,filter:'week'});}
+function delivered61(m){return m.year<st.year||m.year===st.year&&(m.week<st.week||m.week===st.week&&(st.phase==='sun'||mailDay59(m)<=calendar59().day));}
+function material61(m){return m.status==='open'||m.status==='news'&&(!!m.report58||!!m.thread61||m.kind!=='department-report'||/review|four weeks later|what happened next|signed|joined|left town|milestone|reaches|injury|promotion|relegation|opened|completed|secured/i.test(m.title));}
+function inbox61Items(filter='week'){return st.mail.filter(m=>delivered61(m)&&(filter==='archive'?['archived','answered','expired'].includes(m.status):filter==='decisions'?m.status==='open':filter==='all'?true:m.status==='open'||m.year===st.year&&m.week===st.week&&(material61(m)||m.status==='answered'))).sort((a,b)=>a.created-b.created||a.id-b.id);}
+function select61(id){const m=st.mail.find(q=>q.id===Number(id));if(!m||!delivered61(m))return;st.mailSelected=m.id;m.read=true;inbox61State().list=false;st.tab='week';st.room=null;}
+ACT.pick61=d=>{select61(d.x);if(st.phase==='sun')st.tab='office';window.scrollTo(0,0);};
+ACT.list61=d=>{const s=inbox61State();s.list=true;s.filter=d.x||'week';if(st.phase==='sun')st.tab='office';else st.tab='week';window.scrollTo(0,0);};
+ACT.move61=d=>{const a=inbox61Items(inbox61State().filter),i=a.findIndex(m=>m.id===st.mailSelected),j=i+Number(d.x);if(a[j])ACT.pick61({x:a[j].id});};
+ACT.inbox=()=>ACT.list61({x:'week'});
+ACT.openmail48=d=>{const m=st.mail.find(q=>q.id===Number(d.x));if(!m||!delivered61(m))return;inbox61State().filter=inbox61Items('week').some(q=>q.id===m.id)?'week':'all';ACT.pick61(d);};
+ACT.mailfilter=d=>ACT.list61({x:({open:'decisions',news:'week',closed:'archive',all:'all'})[d.x]||'week'});
+function thread61(m){const ids=m.thread61||[];return ids.map(id=>st.mail.find(q=>q.id===id)).filter(Boolean);}
+function linkThread61(m,previous){if(m&&previous&&m.id!==previous.id){m.thread61=[...new Set([...(previous.thread61||[]),previous.id])].slice(-8);}}
+function inboxCalendar61(){const day=st.phase==='sun'?6:calendar59().day,days=['MON','TUE','WED','THU','FRI','SAT','SUN'];return '<div class="cal61">'+days.map((d,i)=>'<div class="'+(i===day?'today':'')+(i<day?' past':'')+'"><small>'+d+'</small><b>'+(i===5?'⚽':i===6?'▤':i<day?'✓':i===day?'●':'·')+'</b></div>').join('')+'</div>';}
+function inbox61Fixture(){const f=nextFix(),o=f?oppOf(f):null;return o?'<div class="fixture61">'+badge(o,25)+'<span class="grow"><b>Saturday · '+esc57a(o.name)+'</b><small>'+(f[2]==='H'?'Mill Lane · Home':'Away')+' · '+esc57a(division())+'</small></span><span>'+esc57a(stakeLine48()||'')+'</span></div>':'';}
+function inbox61Article(m){
+ const p=PEOPLE[m.who]||PEOPLE.meg,category=m.status==='open'?'DECISION':m.thread61?.length?'FOLLOW-UP':m.status==='news'?'CLUB NEWS':m.status.toUpperCase(),ps=playerMail591(m),thread=thread61(m);
+ let h='<article class="event61 '+(m.status==='open'?'decision':'')+'"><div class="event61-type">'+category+'<span>'+esc57a(m.department&&ROOMS[m.department]?ROOMS[m.department].n:p.role)+'</span></div><div class="event61-sender">'+face(p,42)+'<div><b>'+esc57a(p.n)+'</b><small>'+esc57a(p.role)+' · Week '+m.week+'</small></div></div><h1>'+esc57a(m.title)+'</h1><p class="event61-copy">'+esc57a(m.body)+'</p>';
+ if(thread.length)h+='<details class="desk60-fold"><summary><b>Previously in this story</b><span>'+thread.length+'</span></summary><div class="desk60-body">'+thread.map(q=>'<button class="desk60-link" data-a="openmail48" data-x="'+q.id+'">W'+q.week+' · '+esc57a(q.title)+' ›</button>').join('')+'</div></details>';
+ if(m.report58)h+=reportHTML58a(m);
+ if(ps.length)h+=ps.map(playerEvidence591).join('');
+ if(m.department==='rec'&&/^(Scouting:|Recruitment:)/.test(m.title))h+=watch581();
+ if(m.status==='open')h+='<div class="event61-response"><small>YOUR RESPONSE · DUE WEEK '+((m.due-1)%31+1)+'</small>'+m.opts.map(([id,label])=>'<button class="response61" data-a="mailreply" data-x="'+m.id+'" data-y="'+esc57a(id)+'">'+esc57a(label)+' <span>›</span></button>').join('')+'</div>';
+ if(m.outcome)h+='<div class="event61-result"><b>YOUR DECISION</b><p>'+esc57a(m.outcome)+'</p></div>';
+ if(m.department&&ROOMS[m.department])h+='<button class="desk60-link" data-a="goto56" data-x="'+m.department+'" data-y="overview">Visit '+esc57a(ROOMS[m.department].n)+' ›</button>';
+ return h+'</article>';
+}
+function livingInbox61(){
+ if(st.agm56)return agmView56();
+ const state=inbox61State(),items=inbox61Items(state.filter),selected=items.find(m=>m.id===st.mailSelected),m=selected||items.find(q=>!q.read)||items.at(-1);
+ let h='<div class="inbox61">'+inboxCalendar61()+'<div class="inbox61-head"><b>INBOX</b><span>'+inbox61Items('week').filter(q=>!q.read).length+' unread · '+pending()+' decisions</span><button class="btn sm" data-a="list61" data-x="week">All mail</button></div>';
+ if(state.list){h+='<div class="chips">'+[['week','This week'],['decisions','Decisions'],['archive','Archive'],['all','All']].map(([k,n])=>'<button class="chip '+(state.filter===k?'on':'')+'" data-a="list61" data-x="'+k+'">'+n+'</button>').join('')+'</div>'+ (items.length?items.map(q=>desk60Mail(q).replace('data-a="openmail48"','data-a="pick61"')).join(''):'<div class="panel">No messages in this view.</div>');}
+ else if(m){st.mailSelected=m.id;m.read=true;const i=items.indexOf(m);h+='<div class="inbox61-pager"><button class="btn sm" data-a="move61" data-x="-1" '+(i===0?'disabled':'')+'>◀ Previous</button><span>'+(i+1)+' / '+items.length+'</span><button class="btn sm" data-a="move61" data-x="1" '+(i===items.length-1?'disabled':'')+'>Next ›</button></div>'+inbox61Article(m);}
+ else h+='<div class="quiet61"><div class="quiet61-mark">✉</div><h1>All quiet at the club</h1><p>Your staff are working. Continue to the next development or take the initiative yourself.</p></div>';
+ h+=inbox61Fixture()+'<div class="inbox61-shortcuts"><button class="btn sm" data-a="desk61">Club strategy & opportunities ›</button><button class="btn sm" data-a="tab" data-x="club">Departments ›</button></div></div>';return h;
+}
+ACT.desk61=()=>{sheet('<h1>Chairman’s desk</h1>'+ambitionCard()+opportunities46().slice(0,4).map(opportunityCard46).join('')+active46(null)+'<button class="btn" data-a="close">Back</button>');return 'nr';};
+
 /* ==== js/71-ui-club.js ==== */
 var vRoom=vRoom__v24;
 var mapSVG=mapSVG__v2;
@@ -2835,6 +2877,16 @@ officeHTML=function(){let html=office591();const m=st.mail.find(q=>q.id===st.mai
 
 /* V6.0 home entry point */
 vWeek=home60;
+
+/* V6.1 active routing: inbox and home are the same renderer. */
+vWeek=livingInbox61;officeHTML=livingInbox61;
+const nav61=renderNav;renderNav=function(){nav61();const n=$('#nav button[data-x="week"] span');if(n)n.textContent='Inbox';};
+const next61=ACT.nextweek;ACT.nextweek=d=>{const r=next61(d);inbox61State().filter='week';inbox61State().list=false;st.mailSelected=null;return r;};
+dueMail59=function(){const c=calendar59();return st.mail.filter(m=>m.year===st.year&&m.week===st.week&&['open','news'].includes(m.status)&&!c.seen.includes(m.id)&&!m.read&&material61(m)&&mailDay59(m)<=c.day).sort((a,b)=>Number(b.status==='open')-Number(a.status==='open')||a.id-b.id);};
+ACT.continue59=()=>{const c=calendar59();let m=dueMail59()[0];while(!m&&c.day<5){c.day++;m=dueMail59()[0];}inbox61State().filter='week';inbox61State().list=false;if(m){c.seen.push(m.id);select61(m.id);}else{st.tab='week';st.room=null;}window.scrollTo(0,0);};
+const reply61=ACT.mailreply;ACT.mailreply=d=>{const r=reply61(d);inbox61State().list=false;return r;};
+const review61=review51;review51=function(r){const seq=st.mailSeq,prev=st.mail.find(m=>m.id===r.id);review61(r);if(st.mailSeq>seq)linkThread61(st.mail.find(m=>m.id===st.mailSeq),prev);};
+const report61=report58a;report58a=function(k,key,title,body,metrics,links,gap){const previous=st.mail.find(m=>m.topic61===key),seq=st.mailSeq;report61(k,key,title,body,metrics,links,gap);if(st.mailSeq>seq){const m=st.mail.find(q=>q.id===st.mailSeq);if(m){m.topic61=key;linkThread61(m,previous);}}};
 
 /* ==== js/99-boot.js ==== */
 const loaded=loadGame();league57();sync57();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}

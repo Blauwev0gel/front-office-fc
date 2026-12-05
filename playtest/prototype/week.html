@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch V5.6 — A Season With an Ending</title>
+<title>Northmarch V5.7a — Department Desk</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -2314,7 +2314,7 @@ function heroCard__v2(){return heroCard__v1().replace(/<span[^>]*>[^<>]*(?:Clark
 function liveWeek54(){const open=st.mail.filter(m=>m.status==='open'),today=st.mail.filter(m=>m.year===st.year&&m.week===st.week&&m.status==='news'),ongoing=Object.values(matters54()).filter(q=>q.stage==='monitoring');const recent=st.form.slice(-3);let headline=open.length?open[0].title:today.length?today[0].title:recent.length===3&&recent.every(x=>x.res==='W')?'Momentum at Mill Lane': 'Preparing for '+oppOf(nextFix()).name;
  return '<div class="panel"><div class="small dim">WEEK '+st.week+' · '+st.year+'</div><h1 style="font-size:22px;margin:4px 0">'+headline+'</h1><div class="small dim">'+open.length+' decisions · '+today.length+' new reports · '+ongoing.length+' matters being followed</div></div>'+heroCard()+opponentLine57()+newSeasonDesk57()+forYou48()+feed48()+(ongoing.length?'<h2>WHAT HAPPENS NEXT</h2><div class="panel">'+ongoing.slice(0,3).map(q=>'<div class="mv-row"><b>'+q.title+'</b><small class="dim">Review in '+Math.max(0,q.due-clock())+' weeks</small></div>').join('')+'</div>':'')+'<h2>YOUR AMBITION</h2>'+ambitionCard()+'<h2>LEAD YOUR CLUB</h2><div class="quick47"><button class="btn" data-a="room" data-x="first">Football</button><button class="btn" data-a="tab" data-x="club">Departments</button><button class="btn" data-a="room" data-x="fin">Finance</button></div>'+people48()+'<p class="proto">Prototype V5.4 · Living Week</p>';
 }
-function vWeek__v7(){let h=liveWeek54();const a=initiatives44().active,opps=opportunities46().slice(0,2);const section='<h2>YOUR ACTIVE WORK</h2>'+active46(null).replace('<h2>WORK YOU STARTED</h2>','')+(opps.length?opps.map(opportunityCard46).join(''):'');return h.replace('<h2>LEAD YOUR CLUB</h2>',section+'<h2>LEAD YOUR CLUB</h2>').replace('Prototype V5.4 · Living Week','Prototype V5.6 · A season with an ending');}
+function vWeek__v7(){let h=liveWeek54();const a=initiatives44().active,opps=opportunities46().slice(0,2);const section='<h2>YOUR ACTIVE WORK</h2>'+active46(null).replace('<h2>WORK YOU STARTED</h2>','')+(opps.length?opps.map(opportunityCard46).join(''):'');return h.replace('<h2>LEAD YOUR CLUB</h2>',section+'<h2>LEAD YOUR CLUB</h2>').replace('Prototype V5.4 · Living Week','Prototype V5.7a · Department desk');}
 function vWeek__v8(){if(st.agm56)return agmView56();return vWeek__v7().replace('<h2>YOUR ACTIVE WORK</h2><h2>','<h2>');}
 function stakeLine48__v1(){const me=TAB.find(t=>t.id==='LHA');if(me&&me.w+me.d+me.l===0&&nextFix()?.[1]!=='CUP')return 'First match of the season';return stakeLine48__v0();}
 // One ambition: the card follows the club's chosen plan, with real progress and a route for each step.
@@ -2650,6 +2650,29 @@ ACT.room=ACT_room__v2;
 ACT.sunday=ACT_sunday__v2;
 ACT.openmail48=ACT_openmail48__v2;
 ACT.notes=ACT_notes__v1;
+
+
+/* V5.7a: weekly department desk, existing records only. */
+function esc57a(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function desk57a(){
+ const history=dept50().history,o=init41(),rows=[];
+ for(const k of ['rec','acad','com','comm','ops','med','first','fin']){
+  const e=history[k]?.[0],result=o.results[k],blocked=result?.week===st.week&&/deferred/i.test(result.detail||'');
+  if(!blocked&&(!e||e.year!==st.year||e.week!==st.week))continue;
+  rows.push({k,p:PEOPLE[roomHead(k)],detail:blocked?result.detail:e.detail,blocked});
+ }
+ rows.sort((a,b)=>Number(b.blocked)-Number(a.blocked));
+ if(!rows.length)return '';
+ const card=q=>'<button class="foryou48" data-a="goto56" data-x="'+q.k+'" data-y="overview">'+(q.p?face(q.p,34):'')+'<span class="grow"><small>'+esc57a(ROOMS[q.k].n)+(q.blocked?' · Resources needed':' · Work report')+'</small><b>'+esc57a(q.detail)+'</b></span>›</button>';
+ return '<h2>FROM YOUR DEPARTMENTS</h2>'+rows.slice(0,2).map(card).join('')+(rows.length>2?'<details class="fold47"><summary>'+ (rows.length-2)+' more department reports</summary>'+rows.slice(2).map(card).join('')+'</details>':'');
+}
+const baseWeek57a=vWeek;
+vWeek=function(){const h=baseWeek57a();return st.agm56?h:h.replace('<h2>LEAD YOUR CLUB</h2>',desk57a()+'<h2>LEAD YOUR CLUB</h2>');};
+const baseRoom57a=vRoom;
+vRoom=function(k){let h=baseRoom57a(k);if(deptTab48(k)!=='people'||!VOL[k])return h;
+ const ids=[roomHead(k),...(st.departmentPeople[k]||[])];
+ return h+'<h2>DEPARTMENT CAPABILITY</h2><div class="panel"><div class="kv"><span>Weekly work capacity</span><b>'+capacity45(k)+' hours</b><span>Team expertise</span><b>'+Math.round(teamQuality37(k))+'/100</b><span>Staffing</span><b>'+esc57a(LEVELS[level(k)]||LEVELS[0])+'</b></div><div class="small dim">Paid posts and additional volunteers increase available work capacity.</div>'+ids.filter(id=>PEOPLE[id]).map(id=>{const p=PEOPLE[id],a=staffRecord37(id);return '<button class="foryou48" data-a="staff37" data-x="'+id+'">'+face(p,34)+'<span class="grow"><b>'+esc57a(p.n)+'</b><small>Expertise '+a.skill+' · Morale '+a.morale+' · Loyalty '+a.loyalty+' · Ambition '+a.ambition+'</small></span>›</button>';}).join('')+'</div>';
+};
 
 /* ==== js/99-boot.js ==== */
 const loaded=loadGame();league57();sync57();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}

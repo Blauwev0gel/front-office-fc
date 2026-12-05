@@ -238,3 +238,16 @@ const report61=report58a;report58a=function(k,key,title,body,metrics,links,gap){
 
 const agm61=ACT.agmstart56;ACT.agmstart56=d=>{const before=st.year,r=agm61(d);if(st.year!==before){inbox61State().filter='week';inbox61State().list=false;st.mailSelected=null;}return r;};
 const top61=renderTop;renderTop=function(){top61();const d=$('#top .tb-d');if(d&&st.phase!=='sun')d.textContent=['MON','TUE','WED','THU','FRI','SAT'][calendar59().day]+' · WK '+st.week+'/31';};
+
+/* V6.2 — effective mobile routing. Continue delivers an event without reading it. */
+vWeek=inbox62;officeHTML=inbox62;
+ACT.inbox=()=>ACT.list62({x:'week'});
+ACT.openmail48=d=>pick62(d.x);
+ACT.pick61=d=>pick62(d.x);
+ACT.list61=d=>ACT.list62(d);
+ACT.mailfilter=d=>ACT.list62({x:({open:'decisions',news:'week',closed:'archive',all:'all'})[d.x]||'week'});
+const tab62=ACT.tab;ACT.tab=d=>{const r=tab62(d);if(d.x==='week'){mobile62().view='list';mobile62().filter='week';mobile62().offset=0;}return r;};
+const next62=ACT.nextweek;ACT.nextweek=d=>{const r=next62(d);st.mobile62={view:'list',filter:'week',offset:0};st.mailSelected=null;return r;};
+ACT.continue59=()=>{const c=calendar59();let m=dueMail59()[0];while(!m&&c.day<5){c.day++;m=dueMail59()[0];}if(m)c.seen.push(m.id);st.mobile62={view:'list',filter:'week',offset:0};st.tab='week';st.room=null;st.mailSelected=null;window.scrollTo(0,0);};
+const bar62=renderBar;renderBar=function(){bar62();const isInbox=(st.tab==='week'&&st.phase!=='sun'&&!st.agm56)||st.tab==='office';if(!isInbox||mobile62().view!=='message')return;const a=items62(),i=a.findIndex(q=>q.id===st.mailSelected),bar=$('#bar');if(i<0||!bar)return;const dock=document.createElement('div');dock.className='pager62';dock.innerHTML='<button data-a="move62" data-x="-1" aria-label="Previous message" '+(i===0?'disabled':'')+'>‹</button><button data-a="list62" aria-label="Back to inbox">Inbox</button><button data-a="move62" data-x="1" aria-label="Next message" '+(i===a.length-1?'disabled':'')+'>›</button>';const old=bar.querySelector('.t');if(old)old.replaceWith(dock);};
+const top62=renderTop;renderTop=function(){top62();const isInbox=(st.tab==='week'&&st.phase!=='sun'&&!st.agm56)||st.tab==='office';$('#app').classList.toggle('mode62',isInbox);};

@@ -92,7 +92,7 @@ function resolveMail__v0(m,choice,expired=false){
 }
 function expireMail(){for(const m of st.mail)if(m.status==='open'&&m.due<=clock())resolveMail(m,null,true);}
 function officeHTML__v0(){
- const list=st.mail.filter(m=>st.mailFilter==='all'||(st.mailFilter==='open'?m.status==='open':st.mailFilter==='news'?m.status==='news':m.status==='answered'||m.status==='expired'));
+ const list=st.mail.filter(m=>st.mailFilter==='all'||(st.mailFilter==='open'?m.status==='open':st.mailFilter==='news'?m.status==='news':m.status==='answered'||m.status==='expired'||m.status==='archived'));
  let h='<h2>CHAIRMAN’S INBOX <span>'+pending()+' open · '+unread()+' unread</span></h2><div class="chips">'+[['open','Open'],['news','News'],['closed','Archive'],['all','All']].map(([k,n])=>'<button class="chip '+(st.mailFilter===k?'on':'')+'" data-a="mailfilter" data-x="'+k+'">'+n+'</button>').join('')+'</div>';
  if(!list.length)h+='<div class="panel small dim">Nothing here. Your staff are working; you can make your own moves or go to the match.</div>';
  for(const m of list){const p=PEOPLE[m.who]||PEOPLE.meg;const expanded=st.mailSelected===m.id;
@@ -264,11 +264,7 @@ function resolveMail__v5(m,choice,expired=false){
 function review51__v1(r){if(r.key==='player52'){const h=st.playerHistory[r.person],p=senior36().find(p=>p.n===r.person);highlight51('first','Review: '+r.person,p&&h?'Current morale '+h.morale+'/100; manager trust '+h.managerTrust+'/100. Selection remains delegated.':'The player has left the club.','review51-'+r.id);return;}if(r.key==='staff52'){const h=st.staffCareer[r.person];highlight51(r.k,'Review: department leadership',h?'Current morale '+h.morale+'/100; loyalty '+h.loyalty+'/100.':'The previous employee is no longer in post.','review51-'+r.id);return;}return review51__v0(r);}
 function events52(){
  const a=people52();if(a.last===clock())return;a.last=clock();const x=support43(),rec=rec49(),ps=senior36(),n=outlook41()[0];
- const visits=rec.visits.filter(v=>v.year===st.year&&v.week===st.week);
- if(visits.length){const v=visits[0];update52('rec','watch','Recruitment: '+v.name,v.action+' in '+v.pos+'; '+v.confidence+'% confidence. '+st.scouting.reports.filter(q=>q.status==='observed').length+' players on the watchlist.',3);}
- for(const t of Object.values(st.youth.teams)){const f=t.results[0];if(f?.year===st.year&&f.week===st.week)update52('acad','youth-'+t.name,t.name+' against '+f.opponent,'The youth side finished '+f.gf+'–'+f.ga+'. '+t.roster.length+' players in the group.',3);}
- const work=x.history.filter(e=>e.year===st.year&&e.week===st.week);
- for(const k of ['com','comm','ops','med']){const e=work.find(e=>e.k===k);if(e)update52(k,'work-'+k,ROOMS[k].n+' update',e.t,4);}
+ reports58a(x,rec);
  const tr=st.trainingReports[0];if(tr?.improved?.length)update52('first','training','Progress on the training ground',tr.improved.join(', ')+' · recorded improvement in the latest training report.',3);
  const exp=ps.filter(p=>{const h=st.playerHistory[p.n];return h?.contract&&h.contract.expires-clock()<=8;});
  if(exp.length>=2)update52('rec','contracts','Contracts coming up',exp.map(p=>p.n).join(', ')+'. Recruitment is reviewing renewals within the wage ceiling of '+money(st.wageCeiling)+'/wk.',6);

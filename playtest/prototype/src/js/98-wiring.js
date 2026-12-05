@@ -61,3 +61,115 @@ ACT.room=ACT_room__v2;
 ACT.sunday=ACT_sunday__v2;
 ACT.openmail48=ACT_openmail48__v2;
 ACT.notes=ACT_notes__v1;
+
+
+/* V5.7a: weekly department desk, existing records only. */
+function esc57a(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function desk57a(){
+ const history=dept50().history,o=init41(),rows=[];
+ for(const k of ['rec','acad','com','comm','ops','med','first','fin']){
+  const e=history[k]?.[0],result=o.results[k],blocked=result?.week===st.week&&/deferred/i.test(result.detail||'');
+  if(!blocked&&(!e||e.year!==st.year||e.week!==st.week))continue;
+  rows.push({k,p:PEOPLE[roomHead(k)],detail:blocked?result.detail:e.detail,blocked});
+ }
+ rows.sort((a,b)=>Number(b.blocked)-Number(a.blocked));
+ if(!rows.length)return '';
+ const card=q=>'<button class="foryou48" data-a="goto56" data-x="'+q.k+'" data-y="overview">'+(q.p?face(q.p,34):'')+'<span class="grow"><small>'+esc57a(ROOMS[q.k].n)+(q.blocked?' · Resources needed':' · Work report')+'</small><b>'+esc57a(q.detail)+'</b></span>›</button>';
+ return '<h2>FROM YOUR DEPARTMENTS</h2>'+rows.slice(0,2).map(card).join('')+(rows.length>2?'<details class="fold47"><summary>'+ (rows.length-2)+' more department reports</summary>'+rows.slice(2).map(card).join('')+'</details>':'');
+}
+const baseWeek57a=vWeek;
+vWeek=function(){const h=baseWeek57a();return st.agm56?h:h.replace('<h2>LEAD YOUR CLUB</h2>',desk57a()+'<h2>LEAD YOUR CLUB</h2>');};
+const baseRoom57a=vRoom;
+vRoom=function(k){let h=baseRoom57a(k);if(deptTab48(k)!=='people'||!VOL[k])return h;
+ const ids=[roomHead(k),...(st.departmentPeople[k]||[])];
+ return h+'<h2>DEPARTMENT CAPABILITY</h2><div class="panel"><div class="kv"><span>Weekly work capacity</span><b>'+capacity45(k)+' hours</b><span>Team expertise</span><b>'+Math.round(teamQuality37(k))+'/100</b><span>Staffing</span><b>'+esc57a(LEVELS[level(k)]||LEVELS[0])+'</b></div><div class="small dim">Paid posts and additional volunteers increase available work capacity.</div>'+ids.filter(id=>PEOPLE[id]).map(id=>{const p=PEOPLE[id],a=staffRecord37(id);return '<button class="foryou48" data-a="staff37" data-x="'+id+'">'+face(p,34)+'<span class="grow"><b>'+esc57a(p.n)+'</b><small>Expertise '+a.skill+' · Morale '+a.morale+' · Loyalty '+a.loyalty+' · Ambition '+a.ambition+'</small></span>›</button>';}).join('')+'</div>';
+};
+
+
+/* V5.8: immutable report snapshots; routine work stays in department history. */
+function report58a(k,key,title,body,metrics,links,gap=3){
+ const seq=st.mailSeq;update52(k,key,title,body,gap);
+ if(st.mailSeq===seq)return;
+ const m=st.mail.find(q=>q.id===st.mailSeq);if(m)m.report58={metrics,links};
+}
+function reports58a(x,rec){
+ const visits=rec.visits.filter(v=>v.year===st.year&&v.week===st.week);
+ for(const v of visits.slice(0,1)){
+  const p=st.scouting.reports.find(q=>q.n===v.name);if(!p)continue;
+  const n=outlook41().find(q=>q.pos===p.pos),obs=(p.observations||[]).length;
+  report58a('rec','watch-'+p.n,'Scouting: '+p.n,
+   (n?(n.gap?'We have a depth shortage in '+p.pos:n.expiring?'Contracts are expiring in '+p.pos:'This is an option for our '+p.pos+' group')+'. ':'')+
+   'This is a scouting estimate, not a signing recommendation. Recruitment continues under '+rec.focus+'.',
+   [['Position',p.pos],['Age',p.age??'Unknown'],['Club',p.club||'Not recorded'],['Confidence',v.confidence+'%'],['Observations',obs],['Estimated ability',p.ab??'Unknown'],['Senior players in position',n?.count??'Unknown']],
+   [{a:'player35',x:playerKey(p),label:'Player profile'},{a:'scoutdb58',label:'Scouting shortlist'}],3);
+ }
+ for(const t of Object.values(st.youth.teams)){
+  const f=t.results[0];if(f?.year!==st.year||f.week!==st.week)continue;
+  const prospects=t.roster.slice().sort((a,b)=>b.potential-a.potential).slice(0,2);
+  if(!prospects.length)continue;
+  report58a('acad','youth-'+t.name,t.name+' development report',
+   'Against '+f.opponent+': '+f.gf+'–'+f.ga+'. The players below are the highest estimated potential in this group, not necessarily the best performers in this match. Coaching continues '+(academyActive()?'at the academy centre.':'on shared pitches.'),
+   [['Squad size',t.roster.length],['Match goalscorers',f.players?f.players.filter(p=>p.goals).map(p=>p.n+' ('+p.goals+')').join(', ')||'None':'Not recorded'],...prospects.map(p=>[p.n,p.age+' yrs · '+p.pos+' · '+p.apps+' apps · '+p.goals+' goals'])],
+   [...prospects.map(p=>({a:'player35',x:playerKey(p),label:p.n})),{a:'goto56',x:'acad',y:'work',label:'Youth teams'}],6);
+ }
+ const work=x.history.filter(e=>e.year===st.year&&e.week===st.week);
+ const commercial=work.find(e=>e.k==='com');
+ if(commercial){const p=x.partners.find(p=>commercial.t.startsWith(p.name));if(p){
+  const target=direction50('com')==='Revenue growth'?5:4;
+  const stage=p.stage==='active'?'Signed':p.stage==='renewal'?'Renewal':p.progress<=1?'Initial discussions':'Negotiating terms';
+  report58a('com','partner-'+p.name,p.name+' · '+stage,
+   p.stage==='active'?'The agreement is active and contributes to weekly club income.':'This is potential income, not secured revenue. Commercial continues discussions within its mandate.',
+   [['Stage',stage],['Weekly value',money(p.value)],['Status',p.stage==='active'?'Secured':'Not signed'],['Negotiation progress',p.stage==='active'?'Complete':p.progress+' of '+target],...(p.stage==='active'?[['Weeks remaining',Math.max(0,p.end-clock())]]:[])],
+   [{a:'goto56',x:'com',y:'work',label:'Commercial pipeline'}],2);
+ }}
+ const ops=work.find(e=>e.k==='ops');
+ if(ops&&x.ground<65)report58a('ops','ground-risk','Ground condition needs attention','Maintenance is being recorded, but the ground remains below 65%. Review the facilities and operating resources before changing policy.',[['Condition',x.ground+'%'],['Previous condition',ops.before==null?'Not recorded':ops.before+'%'],['Weekly change',ops.before==null?'Not recorded':(ops.after-ops.before)+' pp'],['Maintenance cost',ops.cost==null?'Not recorded':money(ops.cost)]], [{a:'goto56',x:'ops',y:'overview',label:'Ground & facilities'}],4);
+ const comm=work.find(e=>e.k==='comm'&&/partnership established|volunteers recruited/.test(e.t));
+ if(comm)report58a('comm','community-result','Community partnership',comm.t,[['Volunteers',x.volunteers],['Supporter base',st.supporterBase]],[{a:'goto56',x:'comm',y:'work',label:'Community relationships'}],2);
+ const med=work.find(e=>e.k==='med'&&/reviewed/.test(e.t));
+ if(med){const p=st.medicalCases.find(p=>med.t.startsWith(p.n));if(p&&p.left===0)report58a('med','recovery-'+p.n,p.n+' · recovery completed','The medical record now shows no remaining recovery weeks. Selection remains the manager’s responsibility.',[['Recovery remaining','0 weeks']],[{a:'goto56',x:'med',y:'work',label:'Medical cases'}],2);}
+}
+function reportHTML58a(m){
+ const r=m.report58;if(!r)return '';
+ return '<div class="panel kv">'+r.metrics.map(([k,v])=>'<span>'+esc57a(k)+'</span><b>'+esc57a(v)+'</b>').join('')+'</div><div class="mailchoices">'+r.links.map(l=>'<button class="btn sm" data-a="'+l.a+'" data-x="'+esc57a(l.x||'')+'" data-y="'+esc57a(l.y||'')+'">'+esc57a(l.label)+' ›</button>').join('')+'</div>';
+}
+function legacy58(m){return m.kind==='department-report'&&!m.report58&&m.status==='news'&&(/^(Recruitment: |Commercial update$|Grounds & Ops update$|Under-\d+ against )/.test(m.title));}
+function migrate58(){for(const m of st.mail||[])if(legacy58(m)){m.status='archived';m.read=true;}}
+const office58a=officeHTML;
+officeHTML=function(){let h=office58a();const m=st.mail.find(q=>q.id===st.mailSelected);if(m?.report58)h=h.replace('<div class="mailbody">'+m.body+'</div>','<div class="mailbody">'+esc57a(m.body)+'</div>'+reportHTML58a(m));return h;};
+// No duplicate raw routine reports on the home screen.
+vWeek=baseWeek57a;
+
+
+/* Context for existing owner matters, recorded at the moment of delivery. */
+const post58b=post;
+post=function(kind,who,title,body,opts=[],days=2,key=null){
+ const m=post58b(kind,who,title,body,opts,days,key);if(!m?.id||m.report58)return m;
+ const person=PEOPLE[who],relationship=person?.rel;
+ const family=kind==='family'||who==='laura',board=kind==='board'||who==='cyril',fans=kind==='fans'||who==='nicola',rival=kind==='rival'||who==='vic',council=kind==='council'||who==='george';
+ let metrics=[],links=[];
+ const link=(x,label)=>({a:'tab',x,label});
+ if(family){metrics=[['Relationship',relationship??'Not recorded'],['Existing family commitment',st.commitments.some(q=>q.type==='family')?'Scheduled':'None scheduled']];links=[link('fam','Family')];}
+ else if(board){metrics=[['Board confidence',st.board+'/100'],['Cash',money(st.cash)],['Weekly forecast',money(forecast38())],['Recent form',st.form.slice(-5).map(q=>q.res).join(' ')||'No matches']];links=[{a:'goto56',x:'board',y:'work',label:'Board meetings'},{a:'goto56',x:'fin',y:'work',label:'Accounts'}];}
+ else if(fans){metrics=[['Supporter approval',st.fans+'/100'],['Supporter base',st.supporterBase],['Academy mandate',st.mandate.acad]];links=[{a:'goto56',x:'comm',y:'work',label:'Community'}];}
+ else if(council){metrics=[['Planning permission',st.terracePermit?'Granted':'Not granted'],['Club cash',money(st.cash)]];links=[{a:'goto56',x:'ops',y:'overview',label:'Facilities'},link('town','Town')];}
+ else if(rival){metrics=[['Relationship with chairman',relationship??'Not recorded'],['Supporter approval',st.fans+'/100']];links=[link('town','Local relationships')];}
+ if(metrics.length)m.report58={metrics,links};
+ return m;
+};
+
+
+/* V5.8.1: actionable scouting dossier in incoming reports and recruitment. */
+function scoutActions581(p){
+ const id=esc57a(playerKey(p));return '<div class="mailchoices"><button class="btn sm" data-a="player35" data-x="'+id+'">Profile ›</button><button class="btn sm" data-a="priority581" data-x="'+id+'">'+(p.priority581?'Cancel follow-up':'Request follow-up')+'</button><button class="btn sm" data-a="dismiss581" data-x="'+id+'">Remove from watchlist</button></div>';
+}
+ACT.priority581=d=>{const p=st.scouting.reports.find(q=>playerKey(q)===d.x&&q.status==='observed');if(!p)return;p.priority581=!p.priority581;toast(p.priority581?'Scout will prioritise this player at the next available observation.':'Follow-up priority removed.');};
+ACT.dismiss581=d=>{const p=st.scouting.reports.find(q=>playerKey(q)===d.x&&q.status==='observed');if(!p)return;p.status='dismissed';p.watch=false;p.priority581=false;toast('Removed from active watchlist. Historical reports retained.');};
+function watch581(){
+ const rs=st.scouting.reports.filter(p=>p.status==='observed');
+ return '<h2>ACTIVE WATCHLIST <span>'+rs.length+'</span></h2>'+ (rs.length?rs.map(p=>{const best=bestAt58(p.pos,p);return '<div class="panel"><div class="row"><span class="pos">'+esc57a(p.pos)+'</span><div class="grow"><b>'+esc57a(p.n)+'</b><div class="small dim">'+esc57a(p.age??'?')+' yrs · '+esc57a(p.club||'Unknown club')+'</div></div><b>'+starsFor58(p.ab,p.pos)+'</b></div><div class="kv"><span>Scout confidence</span><b>'+knowledge58(p)+'%</b><span>Estimated fee / wages</span><b>'+money(p.fee||0)+' / '+money(p.wage||0)+'/wk</b><span>Current best in position</span><b>'+(best?esc57a(best.n)+' '+starsFor58(best.ab,p.pos):'No senior player')+'</b></div><div class="small">'+esc57a(grade58(p)[1])+' · '+(p.priority581?'Follow-up requested':knowledge58(p)<75?'Further observations advised':'Review financial and squad fit')+'</div>'+scoutActions581(p)+'</div>';}).join(''):'<div class="panel small dim">No active prospects. Scouts continue their standing work.</div>')+'<button class="btn sm" data-a="scoutdb58">Full scouting database ›</button>';
+}
+const office581=officeHTML;
+officeHTML=function(){let h=office581();const m=st.mail.find(q=>q.id===st.mailSelected);if(m&&m.department==='rec'&&/^(Scouting:|Recruitment:)/.test(m.title))h+=watch581();return h;};
+const scoutRoom581=vRoom;
+vRoom=function(k){const h=scoutRoom581(k);return k==='rec'&&deptTab48(k)==='work'?h+watch581():h;};

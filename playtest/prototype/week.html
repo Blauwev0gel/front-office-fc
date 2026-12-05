@@ -1744,7 +1744,7 @@ academyWeek=function(){
  const interval=2;if(st.week%interval!==0||l.round>=14)continue;
  const pairs=youthPairings41(l.round),apply=(id,gf,ga)=>{const r=l.table.find(x=>x.id===id);r.gf+=gf;r.ga+=ga;if(gf>ga)r.w++;else if(gf<ga)r.l++;else r.d++;};
  for(const [h,a] of pairs){const ours=h==='LHA'||a==='LHA',opp=h==='LHA'?a:h;let hg=rpois(1.4),ag=rpois(1.2);
- if(ours){const lineup=[];for(const [pos,n] of [['GK',1],['DF',4],['MF',4],['FW',2]])lineup.push(...t.roster.filter(p=>p.pos===pos).sort((a,b)=>b.ab-a.ab).slice(0,n));for(const p of t.roster)if(lineup.length<11&&!lineup.includes(p))lineup.push(p);const avg=lineup.reduce((n,p)=>n+p.ab,0)/lineup.length,gf=rpois(Math.max(.4,1.25+(avg-38)/22)),ga=rpois(Math.max(.5,1.35-(avg-38)/30));if(h==='LHA'){hg=gf;ag=ga;}else{hg=ga;ag=gf;}for(const p of lineup)p.apps++;const scorers=lineup.filter(p=>p.pos!=='GK');for(let i=0;i<gf;i++)scorers[Math.floor(Math.random()*scorers.length)].goals++;t.results.unshift({year:st.year,week:st.week,opponent:C[opp].name,gf,ga});t.results=t.results.slice(0,15);}
+ if(ours){const lineup=[];for(const [pos,n] of [['GK',1],['DF',4],['MF',4],['FW',2]])lineup.push(...t.roster.filter(p=>p.pos===pos).sort((a,b)=>b.ab-a.ab).slice(0,n));for(const p of t.roster)if(lineup.length<11&&!lineup.includes(p))lineup.push(p);const avg=lineup.reduce((n,p)=>n+p.ab,0)/lineup.length,gf=rpois(Math.max(.4,1.25+(avg-38)/22)),ga=rpois(Math.max(.5,1.35-(avg-38)/30));if(h==='LHA'){hg=gf;ag=ga;}else{hg=ga;ag=gf;}const matchPlayers=lineup.map(p=>({n:p.n,pos:p.pos,goals:0}));for(const p of lineup)p.apps++;const scorers=lineup.filter(p=>p.pos!=='GK');for(let i=0;i<gf;i++){const p=scorers[Math.floor(Math.random()*scorers.length)];p.goals++;matchPlayers.find(q=>q.n===p.n).goals++;}t.results.unshift({year:st.year,week:st.week,opponent:C[opp].name,gf,ga,players:matchPlayers});t.results=t.results.slice(0,15);}
  apply(h,hg,ag);apply(a,ag,hg);l.fixtures.push({round:l.round+1,h,a,hg,ag});}
  l.round++;l.lastClock=clock();
  }
@@ -2186,8 +2186,8 @@ supportWeek43=function(){
  const injuries=st.medicalCases.filter(c=>c.left>0);
  if(injuries.length)operating42('med',4,()=>{const c=injuries.slice().sort((a,b)=>b.left-a.left)[0],r=x.medical[c.n];r.reviews++;if(Math.random()<(st.staff.med?.25+quality51('med')/200:.25)+(med==='Recovery'?.12:0))c.left=Math.max(0,c.left-1);r.remaining=c.left;return note43('med',c.n+' reviewed; '+c.left+' weeks remaining.');});
  else if(med==='Prevention'||st.week%2===0)operating42('med',4,()=>{x.prevention50=clock();return note43('med','Fitness and injury prevention review completed; no active injuries.');});
- x.ground=Math.max(35,x.ground-1);const target=ops==='Ground quality'?95:ops==='Protect cash'?70:85;
- if(x.ground<target)operating42('ops',ops==='Ground quality'?6:4,()=>{x.ground=Math.min(100,x.ground+(st.staff.ops?4:2));return note43('ops','Ground maintenance completed; condition '+x.ground+'%.');});
+ const groundBefore58=x.ground;x.ground=Math.max(35,x.ground-1);const target=ops==='Ground quality'?95:ops==='Protect cash'?70:85;
+ if(x.ground<target)operating42('ops',ops==='Ground quality'?6:4,()=>{x.ground=Math.min(100,x.ground+(st.staff.ops?4:2));const detail=note43('ops','Ground maintenance completed; condition '+x.ground+'%.');Object.assign(x.history[0],{before:groundBefore58,after:x.ground,cost:ops==='Ground quality'?6:4});return detail;});
  if(st.week%2===0)operating42('comm',4,()=>{
   let p=x.community.slice().sort((a,b)=>comm==='Volunteer network'?Number(a.joined)-Number(b.joined)||a.trust-b.trust:comm==='Supporter growth'?Number(b.name.includes('Supporters'))-Number(a.name.includes('Supporters'))||a.trust-b.trust:a.trust-b.trust)[0];
   if(p.trust>=85&&x.community.length<(st.staff.comm?8:4)){const names=['Harrow youth club','Local sports association','Market traders group','Neighbourhood association'];p={name:names[(x.community.length-2)%names.length],trust:15};x.community.push(p);}
@@ -2694,21 +2694,21 @@ function reports58a(x,rec){
   if(!prospects.length)continue;
   report58a('acad','youth-'+t.name,t.name+' development report',
    'Against '+f.opponent+': '+f.gf+'–'+f.ga+'. The players below are the highest estimated potential in this group, not necessarily the best performers in this match. Coaching continues '+(academyActive()?'at the academy centre.':'on shared pitches.'),
-   [['Squad size',t.roster.length],...prospects.map(p=>[p.n,p.age+' yrs · '+p.pos+' · '+p.apps+' apps · '+p.goals+' goals'])],
+   [['Squad size',t.roster.length],['Match goalscorers',f.players?f.players.filter(p=>p.goals).map(p=>p.n+' ('+p.goals+')').join(', ')||'None':'Not recorded'],...prospects.map(p=>[p.n,p.age+' yrs · '+p.pos+' · '+p.apps+' apps · '+p.goals+' goals'])],
    [...prospects.map(p=>({a:'player35',x:playerKey(p),label:p.n})),{a:'goto56',x:'acad',y:'work',label:'Youth teams'}],6);
  }
  const work=x.history.filter(e=>e.year===st.year&&e.week===st.week);
  const commercial=work.find(e=>e.k==='com');
  if(commercial){const p=x.partners.find(p=>commercial.t.startsWith(p.name));if(p){
-  const target=st.mandate.com==='Revenue growth'?5:4;
+  const target=direction50('com')==='Revenue growth'?5:4;
   const stage=p.stage==='active'?'Signed':p.stage==='renewal'?'Renewal':p.progress<=1?'Initial discussions':'Negotiating terms';
   report58a('com','partner-'+p.name,p.name+' · '+stage,
    p.stage==='active'?'The agreement is active and contributes to weekly club income.':'This is potential income, not secured revenue. Commercial continues discussions within its mandate.',
-   [['Stage',stage],['Weekly value',money(p.value)],['Status',p.stage==='active'?'Secured':'Not signed'],...(p.stage==='active'?[['Weeks remaining',Math.max(0,p.end-clock())]]:[])],
+   [['Stage',stage],['Weekly value',money(p.value)],['Status',p.stage==='active'?'Secured':'Not signed'],['Negotiation progress',p.stage==='active'?'Complete':p.progress+' of '+target],...(p.stage==='active'?[['Weeks remaining',Math.max(0,p.end-clock())]]:[])],
    [{a:'goto56',x:'com',y:'work',label:'Commercial pipeline'}],2);
  }}
  const ops=work.find(e=>e.k==='ops');
- if(ops&&x.ground<65)report58a('ops','ground-risk','Ground condition needs attention','Maintenance is being recorded, but the ground remains below 65%. Review the facilities and operating resources before changing policy.',[['Condition',x.ground+'%'],['Work recorded',ops.t]], [{a:'goto56',x:'ops',y:'overview',label:'Ground & facilities'}],4);
+ if(ops&&x.ground<65)report58a('ops','ground-risk','Ground condition needs attention','Maintenance is being recorded, but the ground remains below 65%. Review the facilities and operating resources before changing policy.',[['Condition',x.ground+'%'],['Previous condition',ops.before==null?'Not recorded':ops.before+'%'],['Weekly change',ops.before==null?'Not recorded':(ops.after-ops.before)+' pp'],['Maintenance cost',ops.cost==null?'Not recorded':money(ops.cost)]], [{a:'goto56',x:'ops',y:'overview',label:'Ground & facilities'}],4);
  const comm=work.find(e=>e.k==='comm'&&/partnership established|volunteers recruited/.test(e.t));
  if(comm)report58a('comm','community-result','Community partnership',comm.t,[['Volunteers',x.volunteers],['Supporter base',st.supporterBase]],[{a:'goto56',x:'comm',y:'work',label:'Community relationships'}],2);
  const med=work.find(e=>e.k==='med'&&/reviewed/.test(e.t));
@@ -2718,6 +2718,8 @@ function reportHTML58a(m){
  const r=m.report58;if(!r)return '';
  return '<div class="panel kv">'+r.metrics.map(([k,v])=>'<span>'+esc57a(k)+'</span><b>'+esc57a(v)+'</b>').join('')+'</div><div class="mailchoices">'+r.links.map(l=>'<button class="btn sm" data-a="'+l.a+'" data-x="'+esc57a(l.x||'')+'" data-y="'+esc57a(l.y||'')+'">'+esc57a(l.label)+' ›</button>').join('')+'</div>';
 }
+function legacy58(m){return m.kind==='department-report'&&!m.report58&&m.status==='news'&&(/^(Recruitment: |Commercial update$|Grounds & Ops update$|Under-\d+ against )/.test(m.title));}
+function migrate58(){for(const m of st.mail||[])if(legacy58(m)){m.status='archived';m.read=true;}}
 const office58a=officeHTML;
 officeHTML=function(){let h=office58a();const m=st.mail.find(q=>q.id===st.mailSelected);if(m?.report58)h=h.replace('<div class="mailbody">'+m.body+'</div>','<div class="mailbody">'+esc57a(m.body)+'</div>'+reportHTML58a(m));return h;};
 // No duplicate raw routine reports on the home screen.
@@ -2725,7 +2727,7 @@ vWeek=baseWeek57a;
 
 /* ==== js/99-boot.js ==== */
 const loaded=loadGame();league57();sync57();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}
-retire51();render();
+migrate58();retire51();render();
 
  
 

@@ -1,30 +1,4 @@
 var vSunday=vSunday__v7;
-function vSunday__v0(){
- const L=st.last,o=L.o,pos=posOf('LHA');
- const head=L.res==='W'?(o.id===RIVAL?'HARROW IS GREEN!':(L.clarke?'CLARKE THE ROCK AS TOWN WIN':'TOWN SEE OFF '+o.name.toUpperCase())):L.res==='L'?(o.id===RIVAL?'DERBY MISERY FOR MARSH':'TOWN FALL TO '+o.name.toUpperCase()):(o.id===RIVAL?'HONOURS EVEN IN HARROW':'STALEMATE AT MILL LANE');
- const story=`${L.res==='W'?'A':L.res==='L'?'A painful':'A hard-fought'} ${L.us}–${L.them} ${L.res==='W'?'win':L.res==='L'?'defeat':'draw'} ${L.home?'at Mill Lane':'away'} leaves Little Harrow ${ord(pos)} in the ${division()}.`;
- const side=[];
- if(L.clarke)side.push(['ACADEMY BOY IMPRESSES','Peter Clarke (19) played 90 minutes. "He will be a regular," says Lars Hill.']);
- else side.push(['CLARKE BENCHED AGAIN','Supporters ask why the club\'s brightest prospect is not playing.']);
- if(!st.briggs)side.push(['WHERE ARE THE GOALS?','Fans question the sale of Tommy Briggs.']);
- if(L.choice==='box'&&o.id===RIVAL)side.push(['ROWE V MARSH',L.ht&&L.ht.includes('laughs')?'"See you in the league above," Marsh told Vic Rowe.':'A frosty afternoon in the Rovers boardroom.']);
- else if(L.choice==='box')side.push(['BRIGHT ON MARSH','"A gentleman," says the Redmire chairman.']);
- if(L.choice==='fans')side.push(['CHAIRMAN ON THE TERRACE','Edward Marsh watched the first half with supporters.'+(L.ht&&L.ht.includes('promise')?' "A youth team this season," he told them.':'')]);
- if(L.choice==='frank')side.push(['FAMILY DAY','The chairman brought his son Frank (12) to the match.']);
- if(st.facility==='building')side.push(['DIGGERS AT MILL LANE','Work on the youth facility: '+st.facilityWeeks+' weeks to go.']);
- const re=[[st.manager==='lars'?'lars':st.manager,L.res==='W'?'Good lads. Now the next one.':L.res==='L'?'We need a striker, simple as.':'A point is a point.'],['nicola',L.res==='W'?'Best atmosphere in years.':'Fans want effort and local lads.'],['cyril',st.bank==='loan'?'I still say this debt is a mistake.':'Steady. That is how we like it.']];
- const b=st.because;
- return `<div class="paper"><div class="mast"><b>The Northmarch Gazette</b><span>SUNDAY · WK ${st.week}</span></div><h1>${head}</h1><p>${story}</p><div class="cols">${side.slice(0,2).map(([h,t])=>`<div><h4>${h}</h4><p style="font-size:14px">${t}</p></div>`).join('')}</div></div>
- <h2>BECAUSE OF YOU</h2>${b.map(([c,e])=>`<div class="because"><b>${c}.</b> ${e}</div>`).join('')}
- <h2>THE TABLE <span>${L.moves.LHA?(L.moves.LHA>0?'up '+L.moves.LHA:'down '+(-L.moves.LHA)):'no change'}</span></h2><div class="panel">${tableHTML(TAB,false,L.moves)}</div>
- <h2>REACTIONS</h2><div class="panel">${re.map(([id,q])=>`<div class="react">${face(PEOPLE[id],34)}<div><b>${PEOPLE[id].n}</b> <span class="dim small">${PEOPLE[id].role}</span><br><q>${q}</q></div></div>`).join('')}</div>
- <div class="panel kv"><span>Supporters</span><b>${st.fans}%</b><span>Board confidence</span><b>${st.board}%</b><span>Cash</span><b>${money(st.cash)}</b></div>`;
-}
-function vSunday__v1(){let h=vSunday__v0();const delta=st.financials.at(-1)||0;h+='<h2>WEEKLY FINANCES</h2><div class="panel kv"><span>Cash movement</span><b class="'+(delta<0?'bad':'good')+'">'+money(delta)+'</b><span>Personal income</span><b>£380</b></div>';if(st.week===31)h+='<h2>ANNUAL GENERAL MEETING</h2><div class="panel"><b>'+ord(posOf('LHA'))+' · '+division()+'</b><p>'+ (posOf('LHA')<=2?'Promotion secured':posOf('LHA')>=15?'Relegation':'Division retained')+' · Objective '+(planMet()?'met':'missed')+'</p><button class="go" data-a="nextweek">START NEXT SEASON ▶</button></div>';return h;}
-function vSunday__v2(){let h=vSunday__v1();const items=st.lastOutcome||[];if(items.length){const block='<h2>CLUB PROGRESS</h2>'+items.map(x=>'<div class="panel"><b>'+x.title+'</b><div class="small dim">'+x.detail+'</div></div>').join('');h=h.replace('<h2>THE TABLE',block+'<h2>THE TABLE');}return h;}
-function vSunday__v3(){let h=vSunday__v2();const l=st.clubLedger.at(-1);if(l)h+='<h2>MATCHDAY BUSINESS</h2><div class="panel kv"><span>Gate receipts</span><b>'+money(l.gate)+'</b><span>Trading income</span><b>'+money(l.trading)+'</b><span>Regular supporters</span><b>'+Math.round(st.supporterBase)+'</b></div>';return h;}
-function vSunday__v4(){let h=vSunday__v3();const l=st.clubLedger.at(-1);if(l)h+='<div class="panel kv"><span>Match & league operating costs</span><b>'+money(l.runningCost||0)+'</b><span>Net cash movement</span><b class="'+(l.delta<0?'bad':'good')+'">'+money(l.delta)+'</b></div>';return h;}
-function vSunday__v5(){let h=vSunday__v4(),a=initiatives44();const recent=a.history.filter(x=>clock()-x.ended<=1);if(recent.length)h+='<h2>YOUR INITIATIVES</h2>'+recent.map(x=>'<div class="panel"><b>'+INIT44[x.key].title+'</b><div class="small">'+x.result+'</div></div>').join('');return h;}
 function vSunday__v6(){const L=st.last,o=L.o,pos=posOf('LHA'),a=integrity53().entries.at(-1),l=st.clubLedger.at(-1),win=L.res==='W',draw=L.res==='D',head=o.id===RIVAL?(win?'HARROW IS GREEN!':draw?'DERBY ENDS LEVEL':'DERBY DEFEAT'):(win?'TOWN BEAT ':draw?'TOWN DRAW WITH ':'TOWN FALL TO ')+o.name.toUpperCase();
  const news=st.mail.filter(m=>m.year===st.year&&m.week===st.week&&m.status==='news'&&m.department),young=(L.participants||[]).filter(p=>p.academy&&p.apps===0);
  let stories=young.map(p=>['A SENIOR DEBUT',p.n+', '+p.age+', made a first senior appearance for Town.']);if(L.scorers?.length)stories.push(['ON THE SCORESHEET',L.scorers.join(', ')]);for(const m of news)stories.push([m.title,m.body]);

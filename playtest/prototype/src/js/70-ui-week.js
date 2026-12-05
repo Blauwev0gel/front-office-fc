@@ -150,7 +150,7 @@ function items62(filter=mobile62().filter){
 }
 function date62(m){return ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][mailDay59(m)]+' · Week '+m.week+' · '+m.year;}
 function row62(m){const p=PEOPLE[m.who]||PEOPLE.meg,open=m.status==='open';return '<button class="mail62 '+(!m.read?'unread':'')+(open?' decision':'')+'" data-a="pick62" data-x="'+m.id+'"><span class="mail62-dot" aria-label="'+(!m.read?'Unread':'Read')+'">'+(!m.read?'●':open?'!':'')+'</span><span class="mail62-face">'+face(p,30)+'</span><span class="mail62-text"><strong>'+esc57a(m.title)+'</strong><small>'+esc57a(p.n)+(open?' · <em>Decision</em>':m.status==='answered'?' · Answered':m.status==='expired'?' · Expired':'')+'</small></span><span class="mail62-arrow">›</span></button>';}
-function pick62(id){const m=st.mail.find(q=>q.id===Number(id));if(!m||!delivered61(m))return;const s=mobile62();if(!items62().some(q=>q.id===m.id))s.filter='all';s.view='message';st.mailSelected=m.id;m.read=true;st.tab=st.phase==='sun'?'office':'week';st.room=null;window.scrollTo(0,0);}
+function pick62(id){const m=st.mail.find(q=>q.id===Number(id));if(!m||!delivered61(m))return;const s=mobile62();if(!items62().some(q=>q.id===m.id))s.filter='all';s.view='message';st.mailSelected=m.id;if(s.filter==='unread')s.filter='week';if(!items62().some(q=>q.id===m.id))s.filter='all';m.read=true;st.tab=st.phase==='sun'?'office':'week';st.room=null;window.scrollTo(0,0);}
 ACT.pick62=d=>pick62(d.x);
 ACT.list62=d=>{const s=mobile62();s.view='list';if(d.x){s.filter=d.x;s.offset=0;}st.tab=st.phase==='sun'?'office':'week';st.room=null;window.scrollTo(0,0);};
 ACT.more62=()=>{mobile62().offset+=40;};

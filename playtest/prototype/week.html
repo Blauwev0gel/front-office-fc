@@ -815,7 +815,7 @@ function syncOwnerMail(){
 function generateMail(){
  syncOwnerMail();
  for(const c of st.commitments.filter(c=>c.due<=clock())){
-  if(c.type==='coach'){const compatible=st.manager==='joe'&&st.mandate.first==='Balance';if(compatible){st.joeMood=clamp(st.joeMood+6,0,100);rel('lars',4);}post('report','lars','The meeting is over',compatible?'Joe agreed to give Clarke opportunities when the match allows. He retains selection authority.':'The manager and academy could not agree on the pathway. Your current mandate remains in force.');}
+  if(c.type==='coach'){const compatible=st.manager==='joe'&&st.mandate.first==='Balance';if(compatible){st.joeMood=clamp(st.joeMood+6,0,100);rel('lars',4);}post('report','lars','The meeting is over',compatible?'Joe agreed to consider young players when the match allows. He retains selection authority.':'The manager and academy could not agree on the pathway. Your current mandate remains in force.');}
   if(c.type==='sponsor'){post('report','meg','Sponsor meeting update',st.sponsorWeeks?'A contract is active at '+money(st.sponsor)+'/wk.':st.sponsorDue?'Negotiations are still in progress.':'Talks have ended without a signed contract.');}
   if(c.type==='family'){const kept=c.kept===true;rel('laura',kept?6:-7);post('report','laura',kept?'Thank you for Sunday':'We were waiting for you',kept?'It was good to have a day together.':'You promised us time. Please do not make promises you cannot keep.');}
   if(c.type==='council'){st.terracePermit=true;rel('george',5);post('report','george','Planning permission granted','The council approved the terrace proposal. Construction can begin once funding is available.');}
@@ -2050,7 +2050,42 @@ function liveWeek54(){const open=st.mail.filter(m=>m.status==='open'),today=st.m
  return '<div class="panel"><div class="small dim">WEEK '+st.week+' · '+st.year+'</div><h1 style="font-size:22px;margin:4px 0">'+headline+'</h1><div class="small dim">'+open.length+' decisions · '+today.length+' new reports · '+ongoing.length+' matters being followed</div></div>'+heroCard()+forYou48()+feed48()+(ongoing.length?'<h2>WHAT HAPPENS NEXT</h2><div class="panel">'+ongoing.slice(0,3).map(q=>'<div class="mv-row"><b>'+q.title+'</b><small class="dim">Review in '+Math.max(0,q.due-clock())+' weeks</small></div>').join('')+'</div>':'')+'<h2>YOUR AMBITION</h2>'+ambitionCard()+'<h2>LEAD YOUR CLUB</h2><div class="quick47"><button class="btn" data-a="room" data-x="first">Football</button><button class="btn" data-a="tab" data-x="club">Departments</button><button class="btn" data-a="room" data-x="fin">Finance</button></div>'+people48()+'<p class="proto">Prototype V5.4 · Living Week</p>';
 }
 vWeek=liveWeek54;
-const loaded=loadGame();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);for(const c of st.commitments)if(c.type==='family'&&!c.kept)c.kept=true;if(!st.mail.length)generateMail();}
+
+/* V5.5 acceptance candidate: actual work, durable follow-through, transaction evidence. */
+function journal55(){return integrity53().journal55||(integrity53().journal55={entries:[],seq:0,last:null});}
+function cash55(kind,subject,fn){const before=st.cash,r=fn(),delta=st.cash-before;if(delta){const j=journal55();j.entries.push({id:++j.seq,year:st.year,week:st.week,kind,subject,delta,before,after:st.cash});j.entries=j.entries.slice(-300);}return r;}
+const spend55=spendExternal45;spendExternal45=function(k,n){return cash55('Department materials',k,()=>spend55(k,n));};
+const execute55=execute39;execute39=function(p,c,academy){return cash55('Recruitment fee',p.n,()=>execute55(p,c,academy));};
+const release55=release36;release36=function(p,reason,destination,fee=0){return cash55('Player departure',p.n,()=>release55(p,reason,destination,fee));};
+const build55=startDevelopment;startDevelopment=function(k){return cash55('Capital project',DEV[k]?.n||k,()=>build55(k));};
+const reply55=resolveMail;resolveMail=function(m,choice,expired=false){return cash55('Owner decision',m.title,()=>reply55(m,choice,expired));};
+function stories55(){return integrity53().stories55||(integrity53().stories55={last:0,players:{},milestones:{}});}
+function chapter55(k,id,title,body){highlight51(k,title,body,'chapter55-'+id);}
+function follow55(){
+ const a=stories55();if(a.last===clock())return;a.last=clock();
+ for(const q of Object.values(matters54())){
+ if(q.stage!=='reviewed'||q.follow55===q.mail)continue;
+ q.follow55=q.mail;const m=st.mail.find(x=>x.id===q.mail);if(!m)continue;const c=m.context51||{};
+ if(c.key==='player52'){
+ const h=st.playerHistory[c.player],p=senior36().find(x=>x.n===c.player);
+ if(!p||!h)continue;
+ if(h.morale<30&&h.recent.filter(Boolean).length<=1){
+  const old=a.players[p.n];if(old&&old.contract===h.contract?.expires)continue;
+  if(h.contract){a.players[p.n]={contract:h.contract.expires,week:clock(),apps:h.seniorApps};careerNote(p,'Considering departure after limited senior opportunities');chapter55('rec','career-'+q.mail,p.n+' is considering his future','The player remains unhappy after the earlier discussion. Recruitment will review his existing contract and alternatives; no playing-time promise has been made.');}
+ }else if(h.seniorApps>(q.before.apps||0))chapter55('first','path-'+q.mail,p.n+' finds a way back',h.seniorApps-(q.before.apps||0)+' further senior appearances since the original discussion. The manager remains responsible for selection.');
+ }else if(c.key==='crowd52'&&st.terracePermit&&!st.projects.terrace&&!st.development.stand){
+ chapter55('ops','permit-'+q.mail,'Planning secured: the next step is yours','Permission is available. Construction remains an owner decision; visit Grounds & Ops to compare cost and reserves.');
+ }else if(c.key==='network52'&&st.staff.rec){
+ chapter55('rec','network-'+q.mail,'The new recruitment structure is working','A paid lead is in post. '+rec49().visits.length+' observations are currently recorded. Review the current watchlist before committing more resources.');
+ }}
+ // An unresolved career concern influences the existing renewal decision, not a parallel transfer executor.
+ for(const [name,x] of Object.entries(a.players)){const p=senior36().find(z=>z.n===name),h=st.playerHistory[name];if(!p||!h){if(!x.closed){x.closed=true;chapter55('rec','left-'+name+'-'+x.week,name+' has left Town','The earlier career concern is now closed. Recruitment must assess the resulting squad needs.');}continue;}if(!x.closed&&h.contract?.expires!==x.contract){x.closed=true;chapter55('rec','contract-'+name+'-'+x.week,name+' remains at Town','The contract position has changed since the earlier discussion. Current senior appearances: '+h.seniorApps+'.');}if(!x.closed&&h.morale>=45){x.closed=true;chapter55('first','recovered-'+name+'-'+x.week,name+' settles back in','Morale has recovered to '+h.morale+'/100.');}}
+ for(const p of senior36()){const h=st.playerHistory[p.n];if(!h)continue;for(const n of [10,50,100])if(h.seniorApps>=n&&h.seniorApps<n+2&&!a.milestones[p.n+'-'+n]){a.milestones[p.n+'-'+n]=true;chapter55('first','apps-'+p.n+'-'+n,p.n+' reaches '+n+' appearances','A real milestone in the club career of the '+p.age+'-year-old '+p.pos+'.');}}
+}
+const staff55=staffWeek;staffWeek=function(){staff55();follow55();};
+const week55=vWeek;vWeek=function(){let h=week55();const a=initiatives44().active,opps=opportunities46().slice(0,2);const section='<h2>YOUR ACTIVE WORK</h2>'+active46(null).replace('<h2>WORK YOU STARTED</h2>','')+(opps.length?opps.map(opportunityCard46).join(''):'');return h.replace('<h2>LEAD YOUR CLUB</h2>',section+'<h2>LEAD YOUR CLUB</h2>').replace('Prototype V5.4 · Living Week','Prototype V5.5 · Acceptance candidate');};
+const room55=vRoom;vRoom=function(k){let h=room55(k);if(k==='fin'&&deptTab48(k)==='work'){const j=journal55().entries.slice(-12).reverse();h+='<h2>RECORDED TRANSACTIONS</h2><div class="panel">'+(j.length?j.map(e=>'<div class="mv-row"><div><b>'+e.subject+'</b><div class="small dim">'+e.kind+' · W'+e.week+'</div></div><b class="'+(e.delta<0?'bad':'good')+'">'+money(e.delta)+'</b></div>').join(''):'<div class="small dim">No new recorded transactions.</div>')+'</div>';}return h;};
+const loaded=loadGame();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}
 retire51();render();
 
  } catch (err) {

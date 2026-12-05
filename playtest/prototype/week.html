@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch V4.8 — The Week Is the Game</title>
+<title>Northmarch V5.0 — Living Departments</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -1729,7 +1729,7 @@ function feed48(){const all=st.log.filter(e=>PEOPLE[e.who]),key=all.filter(e=>!R
 function moves48(){const opps=opportunities46().slice(0,2);let h='<h2>YOUR MOVES <span>you start these</span></h2>'+active46(null).replace('<h2>WORK YOU STARTED</h2>','');
  if(opps.length)h+=opps.map(opportunityCard46).join('');return h+movesHTML();}
 function people48(){const ids=[st.manager==='lars'?'ann':st.manager,'lars','meg','nicola','cyril','laura'].filter(id=>PEOPLE[id]);return '<h2>PEOPLE <span>how they feel about you</span></h2><div class="people">'+ids.map(pCard).join('')+'</div>';}
-vWeek=function(){return heroCard()+forYou48()+feed48()+'<h2>YOUR AMBITION <span>'+st.year+'–'+(st.year+3)+'</span></h2>'+ambitionCard()+moves48()+people48()+'<p class="proto">Prototype V4.9 · Recruitment Desk</p>';};
+vWeek=function(){return heroCard()+forYou48()+feed48()+'<h2>YOUR AMBITION <span>'+st.year+'–'+(st.year+3)+'</span></h2>'+ambitionCard()+moves48()+people48()+'<p class="proto">Prototype V5.0 · Living Departments</p>';};
 // A department is a room: head and belief, NOW / NEXT, one or two moves. No hour meter.
 const room48=vRoom;vRoom=function(k){const h=room48(k);if(deptTab48(k)!=='overview')return h;const i=h.indexOf('<div class="deptstat47">');if(i<0)return h;
  const id=roomHead(k),p=PEOPLE[id],[a,b]=roomSummary46(k),D=ROOMDATA[k]?ROOMDATA[k]():{},dir=D.mk?st.mandate[D.mk]:k==='board'?(PLANS[st.plan]?.[0]||st.plan):'',deferred=time45().deferred?.[k]||0,act=initiatives44().active.filter(x=>INIT44[x.key].room===k),opps=opportunities46().filter(q=>INIT44[q.key].room===k);
@@ -1765,6 +1765,72 @@ function scout49(){const r=rec49(),rs=st.scouting.reports.filter(p=>p.status==='
 const room49=vRoom;vRoom=function(k){if(k!=='rec')return room49(k);const tab=deptTab48(k),p=PEOPLE[roomHead(k)],r=rec49();if(tab==='people'||tab==='policy'){let h=room49(k);const a=h.indexOf('<div class="depttabs48">'),b=h.indexOf('</div>',a);if(a>=0)h=h.slice(0,a)+recNav49()+h.slice(b+6);if(tab==='policy')h+='<h2>SCOUTING DIRECTION</h2><div class="panel policy48">'+Object.entries(FOCUS49).map(([key,label])=>'<button class="btn '+(r.focus===key?'pri':'')+'" data-a="recfocus49" data-x="'+key+'">'+key+'<div class="small">'+label+'</div></button>').join('')+'</div>';return h;}
  const h='<button class="back" data-a="room" data-x="">‹ Club ground</button><div class="dept48"><div class="rhead">'+face(p,46)+'<div class="grow"><h1>Recruitment</h1><div class="small dim">'+p.n+' · '+p.role+'</div></div></div></div>'+recNav49();
  if(tab==='work')return h+scout49();if(tab==='squad49')return h+squad49();const n=outlook41()[0],v=r.visits[0];return h+'<div class="belief48"><div class="grow"><q>'+p.belief+'</q><div class="small">Direction: <b>'+r.focus+'</b></div></div></div><div class="nownext48"><div><small>NOW</small><b>'+st.scouting.reports.filter(p=>p.status==='observed').length+' prospects</b><span>'+(v?v.action+': '+v.name:'First report due next week')+'</span></div><div><small>NEXT</small><b>'+n.pos+' succession watch</b><span>Continuous market coverage</span></div></div>'+(r.blocked?'<div class="panel small warn">'+r.blocked+'</div>':'')+'<h2>YOUR MOVES</h2><div class="quick47 two47"><button class="btn" data-a="depttab48" data-x="rec" data-y="policy">Set direction ›</button><button class="btn" data-a="depttab48" data-x="rec" data-y="people">Develop staff ›</button></div><div class="quick47 two47"><button class="btn" data-a="depttab48" data-x="rec" data-y="squad49">Squad plan ›</button><button class="btn" data-a="depttab48" data-x="rec" data-y="work">Scout reports ›</button></div>';};
+
+/* V5.0: standing direction, autonomous responsibilities, evidence on return. */
+const DIR50={
+ com:{'Balanced':'Maintain existing partners and develop new business.','Local relationships':'Prioritise local partners, longer relationships and renewals.','Revenue growth':'Pursue larger deals; negotiations take longer.'},
+ comm:{'Balanced':'Develop schools and supporters together.','Volunteer network':'Prioritise recruitment and retention of volunteers.','Supporter growth':'Prioritise outreach that builds the crowd.'},
+ ops:{'Balanced':'Maintain a safe, usable ground.','Ground quality':'Prioritise a higher pitch condition, within the materials budget.','Protect cash':'Maintain essential standards; defer nonessential work.'},
+ med:{'Balanced':'Balance injury reviews and prevention.','Prevention':'Prioritise preventative work when no urgent injury needs care.','Recovery':'Prioritise rehabilitation of current injuries.'}
+};
+function dept50(){const o=init41();return o.dept50||(o.dept50={direction:{com:'Balanced',comm:'Balanced',ops:'Balanced',med:'Balanced'},last:0,history:{},serial:0});}
+function direction50(k){return dept50().direction[k]||'Balanced';}
+ACT.direction50=d=>{if(!DIR50[d.x]?.[d.y])return;dept50().direction[d.x]=d.y;remember(ROOMS[d.x].n+' direction: '+d.y);toast('Standing direction updated. Staff will continue under it.');};
+const finance50=finance39;finance39=function(fee=0,wage=0){const f=finance50(fee,wage),extra=st.mandate.fin==='Prudent'?1000:st.mandate.fin==='Ambitious'?0:400;return {...f,ok:f.ok&&f.projected>=reserve()+extra};};
+const youth50=chooseYouth42;chooseYouth42=function(k,ps){const m=st.mandate.acad;if(m==='Fast-track'){const a=ps.filter(p=>p.age>=17);if(a.length)ps=a;}if(m==='Sell on'){const a=ps.filter(p=>p.potential>=Math.max(...ps.map(q=>q.potential))-3);if(a.length)ps=a;}return youth50(k,ps);};
+const football50=footballWeek;footballWeek=function(){const x=support43(),before=new Set(st.medicalCases.filter(c=>c.left>0).map(c=>c.n));football50();if(direction50('med')==='Prevention'&&x.prevention50===clock()-1){const fresh=st.medicalCases.find(c=>c.left>0&&!before.has(c.n)&&c.week===st.week);if(fresh&&Math.random()<.30){fresh.left=Math.max(0,fresh.left-1);note43('med',fresh.n+' benefited from preventative conditioning; estimated absence shortened.');}}};
+function record50(k,detail){const d=dept50(),a=d.history[k]||(d.history[k]=[]);a.unshift({year:st.year,week:st.week,detail});d.history[k]=a.slice(0,31);}
+supportWeek43=function(){
+ const x=support43();if(x.last===clock())return;x.last=clock();
+ const com=direction50('com'),comm=direction50('comm'),ops=direction50('ops'),med=direction50('med');
+ for(const p of x.partners)if(p.stage==='active'&&clock()>=p.end){st.net-=p.value;p.stage='renewal';p.progress=0;note43('com',p.name+' contract expired; renewal under review.');}
+ if(st.week%2===0){
+  operating42('com',4,()=>{
+   let leads=x.partners.filter(p=>p.stage!=='active'),p=leads.sort((a,b)=>com==='Revenue growth'?b.value-a.value:com==='Local relationships'?Number(b.stage==='renewal')-Number(a.stage==='renewal'):b.progress-a.progress)[0];
+   const limit=st.staff.com?Math.min(12,4+level('com')*2):4;
+   if(!p&&x.partners.length<limit){const id=++dept50().serial;const names=['Harrow Hardware','Market Street Grocer','County Printing','Elm Road Garage','Harrow Engineering','Station Florist'];p={name:names[(id-1)%names.length]+' '+id,stage:'lead',progress:0,value:com==='Revenue growth'?24:com==='Local relationships'?12:18};x.partners.push(p);return note43('com','New contact established with '+p.name+'.');}
+   if(!p)return note43('com','Existing sponsors reviewed; portfolio at current staff capacity.');
+   p.progress+=st.staff.com?2:1;const target=com==='Revenue growth'?5:4;
+   if(p.progress>=target){p.stage='active';p.end=clock()+(com==='Local relationships'?39:26);st.net+=p.value;return note43('com',p.name+' signed at '+money(p.value)+'/wk for '+(p.end-clock())+' weeks.');}
+   p.stage='negotiating';return note43('com',p.name+' negotiations: '+p.progress+'/'+target+'.');
+  });
+ }
+ for(const c of st.medicalCases.filter(c=>c.left>0)){let r=x.medical[c.n]||(x.medical[c.n]={reviews:0,initial:c.left,remaining:c.left});r.remaining=c.left;}
+ const injuries=st.medicalCases.filter(c=>c.left>0);
+ if(injuries.length)operating42('med',4,()=>{const c=injuries.slice().sort((a,b)=>b.left-a.left)[0],r=x.medical[c.n];r.reviews++;if(Math.random()<(st.staff.med?.55:.25)+(med==='Recovery'?.12:0))c.left=Math.max(0,c.left-1);r.remaining=c.left;return note43('med',c.n+' reviewed; '+c.left+' weeks remaining.');});
+ else if(med==='Prevention'||st.week%2===0)operating42('med',4,()=>{x.prevention50=clock();return note43('med','Fitness and injury prevention review completed; no active injuries.');});
+ x.ground=Math.max(35,x.ground-1);const target=ops==='Ground quality'?95:ops==='Protect cash'?70:85;
+ if(x.ground<target)operating42('ops',ops==='Ground quality'?6:4,()=>{x.ground=Math.min(100,x.ground+(st.staff.ops?4:2));return note43('ops','Ground maintenance completed; condition '+x.ground+'%.');});
+ if(st.week%2===0)operating42('comm',4,()=>{
+  let p=x.community.slice().sort((a,b)=>comm==='Volunteer network'?Number(a.joined)-Number(b.joined)||a.trust-b.trust:comm==='Supporter growth'?Number(b.name.includes('Supporters'))-Number(a.name.includes('Supporters'))||a.trust-b.trust:a.trust-b.trust)[0];
+  if(p.trust>=85&&x.community.length<(st.staff.comm?8:4)){const names=['Harrow youth club','Local sports association','Market traders group','Neighbourhood association'];p={name:names[(x.community.length-2)%names.length],trust:15};x.community.push(p);}
+  p.trust=Math.min(100,p.trust+(st.staff.comm?12:7));if(p.trust>=50&&!p.joined){p.joined=true;const volunteers=comm==='Volunteer network'?3:2;x.volunteers+=volunteers;st.supporterBase+=8;return note43('comm',p.name+' partnership established; '+volunteers+' volunteers joined.');}
+  const gain=comm==='Supporter growth'?3:st.staff.comm?3:1;st.supporterBase+=gain;return note43('comm',p.name+' outreach; '+gain+' new regular supporters.');
+ });
+};
+const avail50=available44;available44=function(k){if(['youth','squad','local','recovery'].includes(k))return 'This is a permanent department responsibility.';return avail50(k);};
+const opp50=opportunities46;opportunities46=function(){return opp50().filter(q=>['business','pitch'].includes(q.key));};
+const staff50=staffWeek;staffWeek=function(){staff50();const d=dept50();if(d.last===clock())return;d.last=clock();const o=init41(),x=support43(),tr=st.trainingReports[0],m=o.meetings[0];
+ record50('first',tr?'Training: '+tr.sessions+' sessions; '+(tr.improved.join(', ')||'no recorded ability change')+'.':'Preparing the squad for the next match.');
+ record50('rec',rec49().visits[0]?.week===st.week?rec49().visits[0].action+': '+rec49().visits[0].name+'.':rec49().blocked||'Existing watchlist retained.');
+ record50('acad',Object.values(st.youth.teams).map(t=>t.name+': '+t.roster.length+' players, '+(t.results[0]?.week===st.week?'played '+t.results[0].gf+'–'+t.results[0].ga:'training / development week')).join(' · '));
+ for(const k of ['com','comm','med','ops']){const r=o.results[k],last=x.history.find(e=>e.k===k&&e.year===st.year&&e.week===st.week);if(last)record50(k,last.t);else if(r?.week===st.week)record50(k,r.detail);}
+ record50('fin','Cash '+money(st.cash)+'; expected weekly movement '+money(forecast38())+'.');
+ if(m?.year===st.year&&m.week===st.week)record50('board',m.decision);
+};
+function stats50(k){const x=support43(),o=init41(),d=init39(),n=outlook41()[0],tr=st.trainingReports[0],inj=st.medicalCases.filter(c=>c.left>0),active=x.partners.filter(p=>p.stage==='active'),pending=x.partners.filter(p=>p.stage!=='active');switch(k){
+ case 'first':return {m:[['League',ord(posOf('LHA'))],['Available',senior36().length-inj.length],['Sessions',tr?.sessions||0]],next:'Prepare for '+oppOf(nextFix()).name,detail:'Manager selects and trains the squad; '+n.pos+' is the current planning priority.'};
+ case 'acad':return {m:[['U15',st.youth.teams.u15.roster.length],['U18',st.youth.teams.u18.roster.length],['Graduates',st.youth.graduates.length]],next:'Develop both youth teams',detail:'Coaches train and play fixtures, with senior readiness reviewed against the squad plan.'};
+ case 'com':return {m:[['Contracts',active.length+(st.sponsorWeeks?1:0)],['Income / wk',money(active.reduce((n,p)=>n+p.value,0)+(st.sponsorWeeks?st.sponsor:0))],['Leads',pending.length]],next:pending.length?'Continue sponsor negotiations':'Maintain partners and find new business',detail:pending.length?pending[0].name+' · '+pending[0].stage:'Lead pursues contacts within current capacity.'};
+ case 'comm':return {m:[['Volunteers',x.volunteers],['Supporters',st.supporterBase],['Partners',x.community.filter(p=>p.joined).length]],next:'Maintain local relationships',detail:'Schools, supporter groups and local organisations are approached autonomously.'};
+ case 'ops':return {m:[['Condition',x.ground+'%'],['Capacity',capacity()],['Projects',Object.values(st.development).filter(p=>p.state==='building').length+Object.values(st.projects).filter(p=>p.state==='building').length+(st.facility==='building'?1:0)]],next:'Maintain Mill Lane',detail:'Ground staff inspect the pitch and manage existing construction.'};
+ case 'med':return {m:[['Injured',inj.length],['Available',senior36().length-inj.length],['Reviews',Object.values(x.medical).reduce((n,r)=>n+r.reviews,0)]],next:inj.length?'Treat current injuries':'Monitor fitness and prevention',detail:inj.length?inj.map(c=>c.n+' · '+c.left+' wk').join(' · '):'No active injury cases.'};
+ case 'fin':return {m:[['Cash',money(st.cash)],['Forecast / wk',money(forecast38())],['Reserve',money(reserve())]],next:'Review affordability and cash',detail:'Finance monitors cash, existing commitments and proposed investments.'};
+ case 'board':return {m:[['Confidence',st.board+'%'],['Your shares',st.share+'%'],['Review',o.meetings.length? 'W'+o.meetings[0].week:'Pending']],next:'Review club strategy',detail:'Next football committee review in '+Math.max(0,o.nextMeeting-clock())+' weeks.'};
+ }}
+function history50(k){const a=dept50().history[k]||[],legacy=support43().history.filter(e=>e.k===k);return '<h2>RESULTS <span>Latest club work</span></h2><div class="panel">'+(a.length?a.slice(0,3).map(e=>'<div class="mv-row"><small class="dim">'+e.year+' · W'+e.week+'</small><b>'+e.detail+'</b></div>').join(''):legacy.length?legacy.slice(0,3).map(e=>'<div class="mv-row"><small class="dim">W'+e.week+'</small><b>'+e.t+'</b></div>').join(''):'<div class="small dim">No new report filed yet. Existing work continues next week.</div>')+'</div>';}
+function controls50(k){const p=PEOPLE[roomHead(k)],D=ROOMDATA[k](),dir=DIR50[k]?direction50(k):D.mk?st.mandate[D.mk]:k==='board'?(PLANS[st.plan]?.[0]||st.plan):'';return '<h2>YOUR DIRECTION</h2><div class="panel"><b>'+ (dir||'Existing club strategy')+'</b><div class="small dim">Standing instructions remain in force until you change them.</div><div class="quick47 two47"><button class="btn" data-a="depttab48" data-x="'+k+'" data-y="policy">Change direction ›</button><button class="btn" data-a="depttab48" data-x="'+k+'" data-y="people">Develop staff ›</button></div></div>';}
+const room50=vRoom;vRoom=function(k){if(k==='rec')return room50(k);const tab=deptTab48(k),h=room50(k);if(tab==='policy'){let out=h;if(DIR50[k])out+='<h2>STANDING INSTRUCTIONS</h2><div class="panel policy48">'+Object.entries(DIR50[k]).map(([key,desc])=>'<button class="btn '+(direction50(k)===key?'pri':'')+'" data-a="direction50" data-x="'+k+'" data-y="'+key+'">'+key+'<div class="small">'+desc+'</div></button>').join('')+'</div>';if(k==='board')out+='<h2>CLUB STRATEGY</h2>'+ambitionCard();return out;}if(tab!=='overview')return h;const i=h.indexOf('<div class="belief48">'),a=stats50(k);if(i<0||!a)return h;return h.slice(0,i)+'<div class="metrics46">'+a.m.map(([label,value])=>'<div><small>'+label.toUpperCase()+'</small><b>'+value+'</b></div>').join('')+'</div><h2>CURRENT RESPONSIBILITY</h2><div class="panel"><b>'+a.next+'</b><div class="small dim">'+a.detail+'</div><button class="lnk" data-a="depttab48" data-x="'+k+'" data-y="work">'+DEPT48[k][0][1]+' ›</button></div>'+history50(k)+controls50(k)+(k==='ops'?'<button class="btn" data-a="depttab48" data-x="ops" data-y="work">Invest in facilities ›</button>':k==='com'&&!available44('business')?'<button class="btn" data-a="preview44" data-x="business">Introduce a business contact ›</button>':'')+(time45().deferred[k]?'<div class="panel small warn">'+time45().deferred[k]+' work activities deferred. Review staffing or resources.</div>':'');};
 const loaded=loadGame();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);for(const c of st.commitments)if(c.type==='family'&&!c.kept)c.kept=true;if(!st.mail.length)generateMail();}
 render();
 

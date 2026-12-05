@@ -173,3 +173,36 @@ const office581=officeHTML;
 officeHTML=function(){let h=office581();const m=st.mail.find(q=>q.id===st.mailSelected);if(m&&m.department==='rec'&&/^(Scouting:|Recruitment:)/.test(m.title))h+=watch581();return h;};
 const scoutRoom581=vRoom;
 vRoom=function(k){const h=scoutRoom581(k);return k==='rec'&&deptTab48(k)==='work'?h+watch581():h;};
+
+/* V5.9 — calendar beats and two presentations of the same match simulation. */
+function calendar59(){
+ const key=clock();if(!st.calendar59||st.calendar59.key!==key)st.calendar59={key,day:0,seen:[]};
+ return st.calendar59;
+}
+function mailDay59(m){if(m.status==='open')return 0;return m.department==='rec'||m.department==='acad'?1:m.department==='com'||m.department==='ops'?2:3;}
+function dueMail59(){const c=calendar59();return st.mail.filter(m=>m.year===st.year&&m.week===st.week&&['open','news'].includes(m.status)&&!c.seen.includes(m.id)&&!m.read&&mailDay59(m)<=c.day).sort((a,b)=>Number(b.status==='open')-Number(a.status==='open')||a.id-b.id);}
+function calendarHTML59(){
+ const c=calendar59(),day=st.phase==='sun'?6:c.day,days=['MON','TUE','WED','THU','FRI','SAT','SUN'],f=nextFix(),o=oppOf(f);
+ return '<div class="panel"><div class="row"><b class="grow">WEEK '+st.week+' · '+st.year+'</b><span class="small dim">'+days[day]+'</span></div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:9px 0">'+days.map((d,i)=>'<div style="text-align:center;padding:7px 0;border:1px solid '+(i===day?'var(--hi)':'var(--line,#444)')+';opacity:'+(i<day?'.55':'1')+'"><small>'+d+'</small><div style="font-size:17px">'+(i===5?'⚽':i===6?'▤':st.mail.filter(m=>m.year===st.year&&m.week===st.week&&['open','news'].includes(m.status)&&mailDay59(m)===i).length||'·')+'</div></div>').join('')+'</div><div class="small dim">Saturday · '+esc57a(o.name)+' · '+(f[2]==='H'?'Home':'Away')+'</div></div>';
+}
+const week59=vWeek;
+vWeek=function(){return st.agm56?week59():calendarHTML59()+week59().replace(/Prototype V5\.7a · Department desk/,'Prototype V5.9 · Calendar & Matchday');};
+const bar59=renderBar;
+renderBar=function(){if(st.phase==='sun'||st.agm56)return bar59();const c=calendar59();if(c.day>=5)return bar59();$('#bar').innerHTML='<div class="t"><b>'+['Monday','Tuesday','Wednesday','Thursday','Friday'][c.day]+'</b>Club calendar · week '+st.week+'</div><button class="go" data-a="continue59">CONTINUE ▶</button>';};
+ACT.continue59=()=>{const c=calendar59();let m=dueMail59()[0];while(!m&&c.day<5){c.day++;m=dueMail59()[0];}if(m){c.seen.push(m.id);st.tab='office';st.mailFilter=m.status==='open'?'open':'news';st.mailSelected=m.id;m.read=true;}else{st.tab='week';st.room=null;}window.scrollTo(0,0);};
+const preview59=preMatch;
+preMatch=function(){preview59();const dock=$('#mw .matchdock47');if(dock)dock.innerHTML='<div class="btns"><button class="go" data-a="pre" data-x="routine">TEXT MATCH ▶</button><button class="btn" data-a="pre" data-x="scores59">LIVE SCORES ▶</button></div>';};
+const elsewhere59=elsewhere57;
+elsewhere57=function(m){const r=round57();return r&&m.o.id!=='CUP'?r.filter(([h,a])=>h!=='LHA'&&a!=='LHA').map(([h,a])=>{const [hg,ag]=score57(h,a);return {h,a,hg,ag};}):elsewhere59(m);};
+const start59=ACT.pre;
+ACT.pre=d=>{const m=st.match;if(!m||m.timer||m.min>0)return 'nr';m.mode59=d.x==='scores59'?'scores':'text';const result=start59({x:'routine'});if(m.mode59==='scores'){clearInterval(m.timer);m.timer=setInterval(tick,55);}return result;};
+function scores59(m){return [{h:m.home?'LHA':m.o.id,a:m.home?m.o.id:'LHA',hg:m.home?m.us:m.them,ag:m.home?m.them:m.us},...m.elsewhere.map(x=>({h:x.h,a:x.a,hg:x.gm.filter(g=>g.s==='h'&&g.m<=m.min).length,ag:x.gm.filter(g=>g.s==='a'&&g.m<=m.min).length}))];}
+function liveTable59(m,rows){const table=TAB.map(t=>({...t}));if(m.o.id==='CUP')return table;for(const x of rows){for(const [id,gf,ga] of [[x.h,x.hg,x.ag],[x.a,x.ag,x.hg]]){const t=table.find(t=>t.id===id);if(!t)continue;t.gf+=gf;t.ga+=ga;if(gf>ga)t.w++;else if(gf<ga)t.l++;else t.d++;}}return table;}
+const live59=drawLive;
+drawLive=function(){const m=st.match;if(m.mode59!=='scores')return live59();const rows=scores59(m),minute=m.min>=90?'FT':m.min===45?'HT':m.min+"'";const name=id=>id==='LHA'?ME.name:id===m.o.id?m.o.name:C[id]?.name||id;
+ $('#mw').innerHTML='<div class="hero-k"><span>LIVE SCORES · '+esc57a(division())+'</span><b>'+minute+'</b></div><div class="panel">'+rows.map((x,i)=>'<div style="display:grid;grid-template-columns:1fr 54px 1fr;gap:6px;align-items:center;padding:10px 0;border-bottom:1px solid #ffffff20;'+(!i?'color:var(--hi);font-weight:bold':'')+'"><span>'+esc57a(name(x.h))+'</span><b style="text-align:center;font-size:20px">'+x.hg+'–'+x.ag+'</b><span style="text-align:right">'+esc57a(name(x.a))+'</span></div>').join('')+'</div>'+(m.over||'')+'<h2>'+(m.o.id==='CUP'?'LEAGUE TABLE · unchanged':'LIVE TABLE · provisional')+'</h2><div class="panel">'+tableHTML(liveTable59(m,rows))+'</div>'+(m.min>=90?(m.end||''):m.over?'':'<div class="matchdock47"><button class="btn" data-a="skip">FULL TIME ▶</button></div>');
+};
+const sunday59=vSunday;
+vSunday=function(){if(st.agm56||!st.last)return sunday59();const L=st.last,l=st.clubLedger.at(-1),a=integrity53().entries.at(-1);const news=st.mail.filter(m=>m.year===st.year&&m.week===st.week&&m.status==='news'&&m.report58).slice(0,3);
+ return calendarHTML59()+'<div class="paper"><div class="mast"><b>The Northmarch Gazette</b><span>SUNDAY · WK '+st.week+'</span></div><h1>'+esc57a(L.res==='W'?'TOWN TAKE THE POINTS':L.res==='L'?'DEFEAT FOR TOWN':'POINTS SHARED')+'</h1><p>'+esc57a(L.line)+'</p>'+(L.scorers?.length?'<p><b>Goals:</b> '+esc57a(L.scorers.join(', '))+'</p>':'')+(L.ht?'<p>'+esc57a(L.ht)+'</p>':'')+'</div><h2>CLUB HEADLINES</h2>'+news.map(m=>'<button class="foryou48" data-a="openmail48" data-x="'+m.id+'"><span class="grow"><b>'+esc57a(m.title)+'</b></span>›</button>').join('')+'<h2>FINANCE</h2><div class="panel kv"><span>Gate receipts</span><b>'+money(l?.gate||0)+'</b><span>Match cash movement</span><b>'+money(l?.delta||0)+'</b><span>Club cash</span><b>'+money(st.cash)+'</b>'+(a?.week===st.week&&a?.year===st.year?'<span>Full week movement</span><b>'+money(a.closing-a.opening)+'</b>':'')+'</div><button class="btn" data-a="tab" data-x="team">League results & table ›</button>';
+};

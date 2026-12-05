@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch V5.8 — Contextual Reports</title>
+<title>Northmarch V5.8.1 — Recruitment dossiers</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -2161,10 +2161,10 @@ proactive41=function(){const r=rec49(),o=init41(),paid=!!st.staff.rec;if(r.last=
  const cost=paid&&r.focus!=='Local network'&&st.cash-8>=reserve()&&(o.weekSpend.rec||0)+8<=o.budgets.rec?8:0;
  if(!use45('rec',2,'Market observation')){r.blocked='Not enough scout time. More hands would help.';break;}
  if(cost&&!spendExternal45('rec',cost))break;
- let q=reports.find(x=>x.pos===pos&&x.status==='observed'&&(x.observations||[]).length<3&&!(x.observations||[]).some(a=>a.year===st.year&&a.week===st.week)),action='Follow-up';
+ let q=reports.find(x=>x.priority581&&x.status==='observed'&&!(x.observations||[]).some(a=>a.year===st.year&&a.week===st.week))||reports.find(x=>x.pos===pos&&x.status==='observed'&&(x.observations||[]).length<3&&!(x.observations||[]).some(a=>a.year===st.year&&a.week===st.week)),action='Follow-up';if(q?.priority581){q.priority581=false;action='Requested follow-up';}
  if(q){q.observations=q.observations||[];const rating=clamp(q.ab+(Math.random()<.5?-1:1),30,90);q.ab=Math.round((q.ab+rating)/2);q.confidence=Math.min(98,q.confidence+(paid?Math.round(8+quality51('rec')/10):10));q.observations.push({year:st.year,week:st.week,rating,confidence:q.confidence});}
  else{action='New prospect';const id=++st.scouting.nextId,ab=(paid?46:39)+Math.floor(Math.random()*13)+Math.max(0,st.tier)*3+(r.focus==='Immediate quality'?2:0),confidence=paid?65:50,club=cost?CLUBS.filter(x=>x[0]!=='LHA')[(id*3)%15][1]:'Local unattached players';q={id,n:freshName58(id),club,pos,age:r.focus==='Youth potential'?18+id%4:21+id%10,ab,potential:Math.min(90,ab+(r.focus==='Youth potential'?12:5)+id%7),fee:cost?Math.max(400,Math.round((ab-42)*100)):0,wage:Math.max(12,Math.round(18+(ab-40)*1.5)),confidence,year:st.year,week:st.week,status:'observed',watch:true,observations:[{year:st.year,week:st.week,rating:ab,confidence}]};reports.unshift(q);}
- q.watch=true;o.lastWatch=clock();o.watch={pos,reason:'Continuous squad planning',name:q.n,week:st.week};r.visits.unshift({year:st.year,week:st.week,name:q.n,pos,action,club:q.club,confidence:q.confidence,cost});}r.visits=r.visits.slice(0,60);st.scouting.reports=reports.slice(0,60);};
+ q.watch=true;o.lastWatch=clock();o.watch={pos,reason:'Continuous squad planning',name:q.n,week:st.week};r.visits.unshift({year:st.year,week:st.week,name:q.n,pos:q.pos,action,club:q.club,confidence:q.confidence,cost});}r.visits=r.visits.slice(0,60);st.scouting.reports=reports.slice(0,60);};
 function direction50(k){return dept50().direction[k]||'Balanced';}
 ACT.direction50=d=>{if(!DIR50[d.x]?.[d.y])return;dept50().direction[d.x]=d.y;remember(ROOMS[d.x].n+' direction: '+d.y);toast('Standing direction updated. Staff will continue under it.');};
 supportWeek43=function(){
@@ -2742,6 +2742,22 @@ post=function(kind,who,title,body,opts=[],days=2,key=null){
  if(metrics.length)m.report58={metrics,links};
  return m;
 };
+
+
+/* V5.8.1: actionable scouting dossier in incoming reports and recruitment. */
+function scoutActions581(p){
+ const id=esc57a(playerKey(p));return '<div class="mailchoices"><button class="btn sm" data-a="player35" data-x="'+id+'">Profile ›</button><button class="btn sm" data-a="priority581" data-x="'+id+'">'+(p.priority581?'Cancel follow-up':'Request follow-up')+'</button><button class="btn sm" data-a="dismiss581" data-x="'+id+'">Remove from watchlist</button></div>';
+}
+ACT.priority581=d=>{const p=st.scouting.reports.find(q=>playerKey(q)===d.x&&q.status==='observed');if(!p)return;p.priority581=!p.priority581;toast(p.priority581?'Scout will prioritise this player at the next available observation.':'Follow-up priority removed.');};
+ACT.dismiss581=d=>{const p=st.scouting.reports.find(q=>playerKey(q)===d.x&&q.status==='observed');if(!p)return;p.status='dismissed';p.watch=false;p.priority581=false;toast('Removed from active watchlist. Historical reports retained.');};
+function watch581(){
+ const rs=st.scouting.reports.filter(p=>p.status==='observed');
+ return '<h2>ACTIVE WATCHLIST <span>'+rs.length+'</span></h2>'+ (rs.length?rs.map(p=>{const best=bestAt58(p.pos,p);return '<div class="panel"><div class="row"><span class="pos">'+esc57a(p.pos)+'</span><div class="grow"><b>'+esc57a(p.n)+'</b><div class="small dim">'+esc57a(p.age??'?')+' yrs · '+esc57a(p.club||'Unknown club')+'</div></div><b>'+starsFor58(p.ab,p.pos)+'</b></div><div class="kv"><span>Scout confidence</span><b>'+knowledge58(p)+'%</b><span>Estimated fee / wages</span><b>'+money(p.fee||0)+' / '+money(p.wage||0)+'/wk</b><span>Current best in position</span><b>'+(best?esc57a(best.n)+' '+starsFor58(best.ab,p.pos):'No senior player')+'</b></div><div class="small">'+esc57a(grade58(p)[1])+' · '+(p.priority581?'Follow-up requested':knowledge58(p)<75?'Further observations advised':'Review financial and squad fit')+'</div>'+scoutActions581(p)+'</div>';}).join(''):'<div class="panel small dim">No active prospects. Scouts continue their standing work.</div>')+'<button class="btn sm" data-a="scoutdb58">Full scouting database ›</button>';
+}
+const office581=officeHTML;
+officeHTML=function(){let h=office581();const m=st.mail.find(q=>q.id===st.mailSelected);if(m&&m.department==='rec'&&/^(Scouting:|Recruitment:)/.test(m.title))h+=watch581();return h;};
+const scoutRoom581=vRoom;
+vRoom=function(k){const h=scoutRoom581(k);return k==='rec'&&deptTab48(k)==='work'?h+watch581():h;};
 
 /* ==== js/99-boot.js ==== */
 const loaded=loadGame();league57();sync57();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}

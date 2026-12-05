@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
-<title>Northmarch V5.1 — Club Leadership</title>
+<title>Northmarch V5.6 — A Season With an Ending</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
@@ -227,7 +227,21 @@ h2{font-family:var(--vt);font-size:21px;font-weight:400;letter-spacing:.04em;mar
 @keyframes in48{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .paper{animation:in48 .45s ease-out}
 @media (prefers-reduced-motion:reduce){.hero,.paper,.board.goal48,.board.conc48{animation:none}}
-.recnav49{grid-template-columns:repeat(5,minmax(0,1fr))}.recnav49 button{font-size:13px}.depth49{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0}.depth49>div{background:var(--panel2);padding:6px}.depth49 small{display:block;color:var(--dim);font-size:12px}.update52{background:var(--panel);border:1px solid var(--line);border-left:3px solid #779279}.update52 small{font-size:12px}</style>
+.recnav49{grid-template-columns:repeat(5,minmax(0,1fr))}.recnav49 button{font-size:13px}.depth49{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0}.depth49>div{background:var(--panel2);padding:6px}.depth49 small{display:block;color:var(--dim);font-size:12px}.update52{background:var(--panel);border:1px solid var(--line);border-left:3px solid #779279}.update52 small{font-size:12px}
+/* V5.6 season ending & AGM */
+.season56{background:linear-gradient(180deg,#24513a,#173326);border:2px solid #000;padding:18px 14px;text-align:center;animation:in48 .4s ease-out}
+.season56 small{font-family:var(--vt);font-size:18px;color:var(--hi);letter-spacing:.08em}.season56 h1{font-family:var(--vt);font-weight:400;font-size:44px;line-height:1;margin:8px 0;color:var(--go)}
+.season56.relegated{background:linear-gradient(180deg,#5a2620,#2a1412)}.season56.relegated h1{color:var(--bad)}.season56.stayed h1{font-size:32px;color:var(--txt)}
+.season56.champions h1,.season56.promoted h1{animation:goal48 1.2s ease-out 2}.season56 p{margin:0;color:#d9e9dc}
+.nums56{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-top:0;margin-bottom:8px}.nums56>div{padding:8px 4px;text-align:center;background:var(--panel);border-right:1px solid var(--line)}.nums56>div:last-child{border-right:0}
+.nums56 b{display:block;font-family:var(--vt);font-size:24px;font-weight:400}.nums56 small{font-size:12px;color:var(--dim)}
+.verdict56.ok{border-left:4px solid var(--good)}.verdict56.no{border-left:4px solid var(--bad)}
+.amb56{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin-bottom:8px}.amb56.on{border:2px solid var(--hi);background:#2b2a1d}
+.amb56 .who{display:flex;gap:8px;align-items:center;margin-top:6px}.against56{margin-top:4px;font-style:italic}
+
+.fx56{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.fx56>div{background:#21352a;border:1px solid var(--line);padding:6px 8px}.fx56 small{display:block;font-size:12px;color:var(--dim)}.fx56 b{font-family:var(--vt);font-weight:400;font-size:20px}
+h2.focus56{animation:goal48 1s ease-out 2}
+</style>
 </head>
 <body>
 <div id="app"><header id="top"></header><div id="strip"></div><main id="main"><div style="padding:24px;color:#e7dfc8;background:#192b24"><h1>NORTHMARCH</h1><p>Loading Little Harrow Town…</p><p>If this screen remains visible, the preview has not executed the game script. Open the branch preview in Safari or Chrome.</p></div></main></div>
@@ -2083,8 +2097,98 @@ function follow55(){
  for(const p of senior36()){const h=st.playerHistory[p.n];if(!h)continue;for(const n of [10,50,100])if(h.seniorApps>=n&&h.seniorApps<n+2&&!a.milestones[p.n+'-'+n]){a.milestones[p.n+'-'+n]=true;chapter55('first','apps-'+p.n+'-'+n,p.n+' reaches '+n+' appearances','A real milestone in the club career of the '+p.age+'-year-old '+p.pos+'.');}}
 }
 const staff55=staffWeek;staffWeek=function(){staff55();follow55();};
-const week55=vWeek;vWeek=function(){let h=week55();const a=initiatives44().active,opps=opportunities46().slice(0,2);const section='<h2>YOUR ACTIVE WORK</h2>'+active46(null).replace('<h2>WORK YOU STARTED</h2>','')+(opps.length?opps.map(opportunityCard46).join(''):'');return h.replace('<h2>LEAD YOUR CLUB</h2>',section+'<h2>LEAD YOUR CLUB</h2>').replace('Prototype V5.4 · Living Week','Prototype V5.5 · Acceptance candidate');};
+const week55=vWeek;vWeek=function(){let h=week55();const a=initiatives44().active,opps=opportunities46().slice(0,2);const section='<h2>YOUR ACTIVE WORK</h2>'+active46(null).replace('<h2>WORK YOU STARTED</h2>','')+(opps.length?opps.map(opportunityCard46).join(''):'');return h.replace('<h2>LEAD YOUR CLUB</h2>',section+'<h2>LEAD YOUR CLUB</h2>').replace('Prototype V5.4 · Living Week','Prototype V5.6 · A season with an ending');};
 const room55=vRoom;vRoom=function(k){let h=room55(k);if(k==='fin'&&deptTab48(k)==='work'){const j=journal55().entries.slice(-12).reverse();h+='<h2>RECORDED TRANSACTIONS</h2><div class="panel">'+(j.length?j.map(e=>'<div class="mv-row"><div><b>'+e.subject+'</b><div class="small dim">'+e.kind+' · W'+e.week+'</div></div><b class="'+(e.delta<0?'bad':'good')+'">'+money(e.delta)+'</b></div>').join(''):'<div class="small dim">No new recorded transactions.</div>')+'</div>';}return h;};
+
+/* V5.6 — the season has an ending: final-day verdict, AGM and the next ambition (Ambition → … → Outcome → New ambition).
+   No parallel engine: st.plan / PLANS / planMet / advanceSeason / board / fans / relationships are the existing state. */
+const AMB56={
+ academy:{who:'lars',pitch:'Give me three seasons and you will see local boys in the first team.',against:()=>st.manager==='lars'?null:st.manager,no:'I am judged on results, not on graduates.'},
+ promotion:{who:'ann',pitch:'Ambition or nothing. Top two, and we stop being a village club.',against:()=>'cyril',no:'Promotion bought on credit is how clubs die.'},
+ community:{who:'nicola',pitch:'Cheap tickets, local lads, a club that listens. Fill Mill Lane.',against:()=>'ann',no:'Lovely. Nobody remembers a friendly club in mid-table.'},
+ balanced:{who:'meg',pitch:'Two seasons in the black and we can afford anything after that.',against:()=>'nicola',no:'Supporters did not come for a balance sheet.'}
+};
+function goals56(){const base=st.goalBase56||{};return senior36().map(p=>({p,g:(st.playerHistory[p.n]?.seniorGoals||0)-(base[p.n]||0)})).sort((a,b)=>b.g-a.g)[0];}
+function verdict56(){
+ const S=sortTab(TAB),me=TAB.find(t=>t.id==='LHA'),pos=S.indexOf(me)+1,last=S.length,met=planMet(),cashDelta=st.cash-st.seasonStartCash;
+ const result=pos===1?'champions':pos<=2?'promoted':pos>=last-1?'relegated':'stayed';
+ const head={champions:'CHAMPIONS!',promoted:'PROMOTED!',relegated:'RELEGATED',stayed:ord(pos)+' IN THE '+division().toUpperCase()}[result];
+ const sub={champions:'Little Harrow win the '+division()+'. The town will talk about this for years.',promoted:'Second place is enough. Next season: a higher division.',relegated:'The drop. The board wants answers.',stayed:'Another season at this level.'}[result];
+ let board=met?6:-6,fans=0;if(result==='champions'||result==='promoted'){board+=5;fans+=6;}if(result==='relegated'){board-=8;fans-=6;}
+ st.board=clamp(st.board+board,0,100);st.fans=clamp(st.fans+fans,0,100);const adv=AMB56[st.plan];if(adv&&PEOPLE[adv.who])rel(adv.who,met?4:-3);
+ const top=goals56();
+ const voices=[
+  ['cyril',cashDelta>=0?'We end the season with '+money(cashDelta)+' more than we started. That is how a club survives.':'We have lost '+money(-cashDelta)+' this season. That cannot become a habit.'],
+  ['ann',result==='promoted'||result==='champions'?'This is what ambition looks like. Now we build on it.':result==='relegated'?'Unacceptable. I expect a plan, not excuses.':pos<=5?'Close. Close is not enough.':'Mid-table is a decision, not bad luck.'],
+  ['nicola',st.fans>=65?'The terraces are behind you. Do not waste that.':st.fans>=45?'Supporters are patient. For now.':'People are asking who this club is for.']
+ ];
+ remember('Season '+st.year+'/'+String(st.year+1).slice(-2)+': '+head.toLowerCase()+' · ambition '+(met?'achieved':'missed'));
+ return {year:st.year,pos,result,head,sub,met,plan:st.plan,w:me.w,d:me.d,l:me.l,gf:me.gf,ga:me.ga,pts:pts(me),cashDelta,board,fans,boardNow:st.board,top:top&&top.g>0?{n:top.p.n,g:top.g}:null,voices,table:tableHTML(TAB,false)};
+}
+function agmView56(){const a=st.agm56,v=a.v,P=PLANS[v.plan];
+ let h='<div class="season56 '+v.result+'"><small>END OF SEASON '+v.year+'/'+String(v.year+1).slice(-2)+'</small><h1>'+v.head+'</h1><p>'+v.sub+'</p></div>';
+ h+='<div class="nums56"><div><b>'+v.pts+'</b><small>points</small></div><div><b>'+v.w+'-'+v.d+'-'+v.l+'</b><small>W-D-L</small></div><div><b>'+v.gf+':'+v.ga+'</b><small>goals</small></div><div><b class="'+(v.cashDelta<0?'bad':'good')+'">'+money(v.cashDelta)+'</b><small>cash</small></div></div>';
+ if(v.top)h+='<div class="panel small">Top scorer: <b>'+v.top.n+'</b> · '+v.top.g+' goals</div>';
+ h+='<h2>FINAL TABLE</h2><div class="panel">'+v.table+'</div>';
+ h+='<h2>YOUR AMBITION <span>'+P[0]+'</span></h2><div class="panel verdict56 '+(v.met?'ok':'no')+'"><b>'+(v.met?'✔ Achieved':'✘ Missed')+': '+P[1].toLowerCase()+'</b><div class="small dim">Board confidence '+(v.board>=0?'+':'')+v.board+' → '+v.boardNow+'%'+(v.fans?' · supporters '+(v.fans>0?'+':'')+v.fans:'')+'</div></div>';
+ h+='<h2>THE BOARDROOM REACTS</h2><div class="panel">'+v.voices.map(([id,t])=>{const p=PEOPLE[id];return p?'<div class="who" style="margin:6px 0">'+face(p,34)+'<div class="grow"><b>'+p.n+'</b> <span class="small dim">'+p.role+'</span><div class="say">“'+t+'”</div></div></div>':'';}).join('')+'</div>';
+ h+='<h2>AGM · NEXT SEASON <span>what will the club be?</span></h2><p class="small dim">Your people each want something different. Whoever you back will remember it, and so will whoever you overrule.</p>';
+ h+=Object.entries(PLANS).map(([k,pl])=>{const x=AMB56[k],p=PEOPLE[x.who],ag=x.against(),q=ag&&PEOPLE[ag];return '<button class="amb56 '+(a.choice===k?'on':'')+'" data-a="agmpick56" data-x="'+k+'"><div class="row"><b class="grow">'+pl[0]+'</b><span class="small">'+pl[1]+'</span></div>'+(p?'<div class="who">'+face(p,30)+'<div class="grow small"><b>'+p.n.split(' ')[0]+':</b> “'+x.pitch+'”</div></div>':'')+(q?'<div class="small dim against56">'+q.n.split(' ')[0]+' disagrees: “'+x.no+'”</div>':'')+'</button>';}).join('');
+ return h;}
+const prevNext56=ACT.nextweek;ACT.nextweek=d=>{if(st.week>=31&&st.phase==='sun'&&!st.agm56){st.agm56={v:verdict56(),choice:null};st.tab='week';window.scrollTo(0,0);return;}return prevNext56(d);};
+ACT.agmpick56=d=>{if(st.agm56&&PLANS[d.x])st.agm56.choice=d.x;};
+ACT.agmstart56=()=>{const a=st.agm56;if(!a)return;if(!a.choice)return toast('Choose next season’s ambition first.');const k=a.choice,x=AMB56[k],ag=x.against();
+ if(k!==st.plan)remember('AGM: the club will be a '+PLANS[k][0].toLowerCase());st.plan=k;if(PEOPLE[x.who])rel(x.who,5);if(ag&&PEOPLE[ag])rel(ag,-3);
+ st.agm56=null;prevNext56();st.goalBase56=Object.fromEntries(senior36().map(p=>[p.n,st.playerHistory[p.n]?.seniorGoals||0]));st.because.push(['Your AGM',PLANS[k][0]+': '+PLANS[k][1]+'.']);window.scrollTo(0,0);};
+const week56=vWeek;vWeek=function(){if(st.agm56)return agmView56();return week56().replace('<h2>YOUR ACTIVE WORK</h2><h2>','<h2>');};
+const stake56=stakeLine48;stakeLine48=function(){const me=TAB.find(t=>t.id==='LHA');if(me&&me.w+me.d+me.l===0&&nextFix()?.[1]!=='CUP')return 'First match of the season';return stake56();};
+const sun56=vSunday;vSunday=function(){return st.agm56?agmView56():sun56();};
+const bar56=renderBar;renderBar=function(){if(st.agm56){$('#bar').innerHTML='<div class="t"><b>Annual general meeting</b>'+(st.agm56.choice?PLANS[st.agm56.choice][0]:'Choose next season’s ambition')+'</div><button class="go" data-a="agmstart56"'+(st.agm56.choice?'':' style="opacity:.5"')+'>START '+(st.year+1)+'/'+String(st.year+2).slice(-2)+' ▶</button>';return;}bar56();};
+// One ambition: the card follows the club's chosen plan, with real progress and a route for each step.
+const amb56=ambitionCard;ambitionCard=function(){if(st.plan==='academy')return amb56();const x=support43(),pos=posOf('LHA'),P=PLANS[st.plan]||PLANS.balanced;let s=[];
+ const played=(TAB.find(t=>t.id==='LHA')||{w:0,d:0,l:0});const started=played.w+played.d+played.l>0;if(st.plan==='promotion')s=[[started&&pos<=2,'League position: '+ord(pos)+' (top two go up)',pos>2?['first','First team: mandate or manager']:null],[st.mandate.first==='Win now','First-team mandate: Win now',st.mandate.first!=='Win now'?['first','Set the mandate']:null],[!!st.staff.rec,'A paid recruitment lead',!st.staff.rec?['rec','Recruitment']:null],[st.cash>=reserve(),'Cash above the safety reserve',st.cash<reserve()?['fin','Finance']:null]];
+ if(st.plan==='community')s=[[st.fans>=80,'Supporter confidence: '+st.fans+'/80%',st.fans<80?['comm','Community']:null],[x.volunteers>=18,'Volunteers: '+x.volunteers+'/18',x.volunteers<18?['comm','Recruit through partners']:null],[st.supporterBase>=600,'Regular supporters: '+st.supporterBase+'/600',st.supporterBase<600?['ops','Grounds & capacity']:null],[!!st.staff.comm,'A paid community lead',!st.staff.comm?['comm','Community']:null]];
+ if(st.plan==='balanced')s=[[st.cash>st.seasonStartCash,'Cash vs start of season: '+money(st.cash-st.seasonStartCash),st.cash<=st.seasonStartCash?['fin','Finance']:null],[forecast38()>=0,'Weekly forecast: '+money(forecast38())+'/wk',forecast38()<0?['fin','Budgets']:null],[st.cash>=reserve(),'Cash above the safety reserve',null],[st.sponsorWeeks>0,'A shirt sponsor in place',st.sponsorWeeks>0?null:['com','Commercial']]];
+ const n=s.filter(q=>q[0]).length;return '<div class="panel"><div class="row"><div class="grow"><b style="font-size:17px">'+P[0]+'</b><div class="dim small">Chosen at the AGM · this season: '+P[1].toLowerCase()+'</div></div><b class="warn">'+n+'/'+s.length+'</b></div><div class="bar"><b style="width:'+n/s.length*100+'%"></b></div><ul class="path">'+s.map(([ok,t,lv])=>'<li><span class="chk '+(ok?'on':lv?'block':'')+'">'+(ok?'✔':'')+'</span><span class="grow">'+t+(lv?'<br><button class="lnk" data-a="goto56" data-x="'+lv[0]+'" data-y="'+(lv[0]==='fin'||/mandate/i.test(lv[1])?'policy':lv[0]==='rec'||lv[0]==='comm'&&/lead/i.test(t)?'people':'overview')+'">'+lv[1]+' ›</button>':'')+'</span></li>').join('')+'</ul></div>';};
+// Noise recedes: routine department work, youth scores and small milestones stay in the department and inbox, not on Home.
+const NOISE56=/ update$|^Recruitment: |^Under-1[58] against | reaches 10 appearances|^Progress on the training ground$/;
+const feed56=feed48;feed48=function(){const a=leadership51(),keep=a.highlights;a.highlights=keep.filter(id=>{const m=st.mail.find(x=>x.id===id);return !m||!NOISE56.test(m.title);});try{return feed56().replace(/<h2>CLUB UPDATES <span>0 from your departments<\/span><\/h2>/,'');}finally{a.highlights=keep;}};
+// V5.6b: ambition steps read real state and every link lands where the action is.
+ACT.goto56=d=>{if(!ROOMS[d.x])return;st.focus56=d.z||null;st.tab='club';st.room=d.x;st.detail46=null;(st.deptTabs48||(st.deptTabs48={}))[d.x]=d.y||'overview';window.scrollTo(0,0);};
+const render56=render;render=function(){render56();if(st.focus56){const t=st.focus56;st.focus56=null;const h=[...document.querySelectorAll('#main h2')].find(e=>e.textContent.toUpperCase().includes(t));if(h){const y=h.getBoundingClientRect().top+window.scrollY-120;window.scrollTo(0,Math.max(0,y));h.classList.add('focus56');}}};
+function academyRegulars56(){const ps=senior36(),grads=new Set(st.youth.graduates.map(g=>g.n));return ps.filter(p=>grads.has(p.n)||p.f==='acad'||p.n==='Peter Clarke').map(p=>({n:p.n,apps:Math.max(st.playerHistory[p.n]?.seniorApps||0,p.n==='Peter Clarke'?st.clarkeGames||0:0)}));}
+const planMet56=planMet;planMet=function(){if(st.plan==='academy')return academyRegulars56().filter(x=>x.apps>=5).length>=3;return planMet56();};
+ambitionSteps=function(){const head=PEOPLE[roomHead('acad')],regs=academyRegulars56(),ready=regs.filter(x=>x.apps>=5).length,close=regs.filter(x=>x.apps<5).sort((a,b)=>b.apps-a.apps)[0];
+ const fac=st.facility==='open'?'Academy centre open: twice the coaching':st.facility==='building'?'Youth facility: building, '+st.facilityWeeks+' wk left':st.bank==='asked'?'Youth facility: the bank has made an offer':st.bank==='board'?'Youth facility: the board votes on your loan':'Academy centre (£18k): twice the coaching, more matches';
+ return [[!!head,'Head of Academy: '+(head?head.n:'vacant'),head?null:['acad','people','Appoint one']],
+  [st.facility!=='none',fac,st.facility==='none'&&st.bank==='none'?['acad','overview','Build it: bank loan or your own money']:st.bank==='asked'?['office','','Answer the bank']:null],
+  [regs.length>=3,'Academy players in the senior squad: '+regs.length+'/3',regs.length<3?['acad','work','Youth teams & promotions']:null],
+  [ready>=3,'Academy players with 5+ senior games: '+ready+'/3'+(close?' · next: '+close.n+' '+close.apps+'/5':''),ready<3?['first','policy','First team: mandate or manager']:null]];};
+ambitionCard=(function(){const other=ambitionCard;return function(){if(st.plan!=='academy')return other();const s=ambitionSteps(),n=s.filter(x=>x[0]).length;
+ return '<div class="panel"><div class="row"><div class="grow"><b style="font-size:17px">Build an academy club</b><div class="dim small">This season: three academy players become regulars</div></div><b class="warn">'+n+'/'+s.length+'</b></div><div class="bar"><b style="width:'+n/s.length*100+'%"></b></div><ul class="path">'+s.map(([ok,t,lv])=>'<li><span class="chk '+(ok?'on':lv?'block':'')+'">'+(ok?'✔':'')+'</span><span class="grow">'+t+(lv?'<br><button class="lnk" '+(lv[0]==='office'?'data-a="tab" data-x="office"':'data-a="goto56" data-x="'+lv[0]+'" data-y="'+lv[1]+'"'+(lv[0]==='acad'&&lv[1]==='overview'?' data-z="ACADEMY CENTRE"':''))+'>'+lv[2]+' ›</button>':'')+'</span></li>').join('')+'</ul></div>';};})();
+// V5.6c: the Academy centre. Youth football already exists (volunteer U15/U18 on shared council pitches);
+// the centre is an upgrade with visible effects, built from the Academy room. Same state: st.facility / st.bank / ACT.fund.
+const TEXT56=[[/Lars can now register and develop prospects/g,'Lars’s boys now train twice as effectively'],[/Lars can register boys/g,'Lars’s boys get twice the coaching'],[/Cannot register anyone without a youth facility\./g,'Volunteer coaches on shared council pitches.'],[/Registration opens with the facility\./g,'Better coaching once the centre opens.'],[/Coaching the first registered boys\./g,'Coaching in the academy centre.'],[/Facility open: boys registered/g,'Academy centre open'],[/Blocked: no youth facility/g,'Volunteer youth football'],[/Lets the Academy register boys\./g,'Twice the coaching, more youth matches.'],[/The youth facility \(£18k\) is missing\. The money is the chairman's problem: Finance has the options\./g,'An academy centre (£18k) would double the coaching. Build it from this room.'],[/the youth facility/g,'the academy centre'],[/The youth facility/g,'The academy centre'],[/youth facility/g,'academy centre'],[/Youth facility/g,'Academy centre'],[/Facility being built/g,'Academy centre being built'],[/^Facility$/,'Academy centre']];
+function retext56(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){let t=n.nodeValue,o=t;if(!/acilit|egist/.test(t))continue;for(const [a,b] of TEXT56)t=t.replace(a,b);if(t!==o)n.nodeValue=t;}}
+const render56c=render;render=function(){render56c();retext56($('#main'));retext56($('#bar'));};
+const sheet56=sheet;sheet=function(h){sheet56(h);retext56($('#sheet'));};
+const toast56=toast;toast=function(t){toast56(t);retext56($('#toast'));};
+function split56(){const club=Math.max(0,Math.min(11500,Math.floor((st.cash-reserve())/500)*500));return {club,own:18000-club};}
+function centre56(){const sp=split56(),ok=st.wealth>=sp.own;
+ let h='<h2>ACADEMY CENTRE <span>'+(st.facility==='open'?'open':st.facility==='building'?st.facilityWeeks+' weeks to go':'not built')+'</span></h2>';
+ const fx='<div class="fx56"><div><small>Chance a boy improves</small><b>20% → 42%</b></div><div><small>Youth matches</small><b>every 3 → 2 wks</b></div><div><small>Academy work</small><b>+4 capacity</b></div><div><small>First contracts</small><b class="warn">£15 → £35/wk</b></div></div>';
+ if(st.facility==='open')return h+'<div class="panel"><b>The boys have their own centre.</b><div class="small dim">The upgrade is active. It improves the odds, not the outcome: coaching quality and minutes still decide who makes it.</div>'+fx.replace(/(\d+%|every \d|£\d+) → /g,'')+'</div>';
+ if(st.facility==='building')return h+'<div class="panel"><b>Under construction</b><div class="bar"><b style="width:'+Math.round((8-st.facilityWeeks)/8*100)+'%"></b></div><div class="small dim">Opens in '+st.facilityWeeks+' weeks.</div></div>';
+ h+='<div class="panel"><div class="small">Lars’s U15 and U18 train with volunteers on shared council pitches. A centre of their own costs <b>£18,000</b> and takes 8 weeks to build.</div>'+fx+'<div class="small dim">Better odds, not a guarantee.</div></div>';
+ h+='<div class="panel row"><div class="grow"><b>Bank loan · £15,000</b><div class="small dim">Club pays £3,000 now and about £110/wk for three years. The board must vote'+(PEOPLE.cyril?'; Cyril dislikes debt':'')+'.</div></div>'+(st.bank==='none'?'<button class="btn sm" data-a="fund" data-x="bank">Ask the bank</button>':st.bank==='asked'?(hasOpen('bank')?'<button class="btn sm" data-a="tab" data-x="office">Offer in inbox ›</button>':'<span class="small dim">Margaret meets the bank this week</span>'):'<span class="small warn">Board votes</span>')+'</div>';
+ h+='<div class="panel row"><div class="grow"><b>Your own money · '+money(sp.own)+'</b><div class="small dim">You put in what the club cannot spare: '+money(sp.own)+' of your '+money(st.wealth)+', the club adds '+money(sp.club)+' and keeps its '+money(reserve())+' reserve. Building starts Monday.</div></div><button class="btn sm" data-a="own56"'+(ok?'':' style="opacity:.5"')+'>Pay</button></div>';
+ return h;}
+const room56c=vRoom;vRoom=function(k){let h=room56c(k);
+ if(k==='fin')h=h.replace(/<h2>FUND THE YOUTH FACILITY[\s\S]*?(?=<h2>|$)/,st.facility==='none'?'<div class="panel small">The academy centre is funded from the Academy room. <button class="lnk" data-a="goto56" data-x="acad" data-y="overview" data-z="ACADEMY CENTRE">Academy ›</button></div>':'');
+ if(k==='acad'&&deptTab48(k)==='overview'){const i=h.indexOf('<h2>YOUR MOVES</h2>');h=i>=0?h.slice(0,i)+centre56()+h.slice(i):h+centre56();}
+ return h;};
+ACT.own56=()=>{if(st.facility!=='none')return toast('The academy centre is already underway.');const sp=split56();if(st.wealth<sp.own)return toast('You do not have '+money(sp.own)+' of your own.');st.wealth-=sp.own;st.cash-=sp.club;st.facility='building';st.facilityWeeks=8;rel('lars',4);rel('laura',-2);st.because.push(['You paid '+money(sp.own)+' of your own money','The academy centre is going up: 8 weeks. Lars is delighted; Laura raises an eyebrow.']);remember('Funded the academy centre: '+money(sp.own)+' personal, '+money(sp.club)+' club');toast('Cheque written. Building starts Monday.');};
+const fund56=ACT.fund;ACT.fund=d=>{if(d.x==='spon')return toast('A sponsor will not pay for a youth building at this level.');if(d.x==='own'&&st.cash<11500+reserve())return toast('The club cannot cover its £11,500 share without breaking the reserve.');return fund56(d);};
 const loaded=loadGame();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}
 retire51();render();
 

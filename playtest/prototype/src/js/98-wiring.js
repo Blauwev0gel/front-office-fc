@@ -208,3 +208,17 @@ vSunday=function(){if(st.agm56||!st.last)return sunday59();const L=st.last,l=st.
 };
 
 ACT.table59=()=>{st.tab='team';st.sub.team='table';window.scrollTo(0,0);};
+
+/* V5.9.1: actionable player evidence for every mail referencing a real player. */
+function playerMail591(m){
+ const names=new Set();if(m.context51?.player)names.add(m.context51.player);
+ const body=m.title+' '+m.body;for(const p of allPlayers35())if(p.n&&body.includes(p.n))names.add(p.n);
+ return [...names].map(n=>allPlayers35().find(p=>p.n===n)).filter(Boolean);
+}
+function playerEvidence591(p){
+ const h=st.playerHistory[p.n]||{},recent=h.recent||[],season=(h.matches591||[]).filter(r=>r.year===st.year),last=season.slice(-3),minutes=season.reduce((n,r)=>n+r.minutes,0),goals=season.reduce((n,r)=>n+r.goals,0),peers=senior36().filter(q=>q.pos===p.pos&&q.n!==p.n).sort((a,b)=>b.ab-a.ab);
+ const senior=senior36().some(q=>q.n===p.n),contract=h.contract;
+ return '<div class="panel"><div class="row"><span class="pos">'+esc57a(p.pos)+'</span><div class="grow"><b>'+esc57a(p.n)+'</b><div class="small dim">'+esc57a(p.age??'?')+' years · '+esc57a(p.club|| (senior?'First team':'Academy / recruitment'))+'</div></div><b>'+starsFor58(p.ab,p.pos)+'</b></div><div class="kv"><span>Ability / potential</span><b>'+starsFor58(p.ab,p.pos)+' / '+starsFor58(potential58(p),p.pos)+'</b><span>Senior appearances (career)</span><b>'+(h.seniorApps??'Not recorded')+'</b><span>Played in last '+recent.length+'</span><b>'+recent.filter(Boolean).length+'/'+recent.length+'</b><span>Recorded minutes this season</span><b>'+(season.length?minutes+' min':'No detailed records yet')+'</b><span>Recorded goals this season</span><b>'+(season.length?goals:'Not recorded')+'</b><span>Morale / manager trust</span><b>'+(h.morale??'–')+' / '+(h.managerTrust??'–')+'</b><span>Wages / contract remaining</span><b>'+(contract?money(contract.wage)+'/wk · '+Math.max(0,contract.expires-clock())+' wk':'Not recorded')+'</b></div>'+(last.length?'<h2>RECENT MATCH EVIDENCE</h2>'+last.map(r=>'<div class="mv-row"><b>W'+r.week+' · '+esc57a(r.opponent)+'</b><span class="small dim">'+r.minutes+' min · '+r.goals+' goals · '+r.shots+' recorded attempts · '+r.clearances+' key clearances</span></div>').join(''):'<p class="small dim">Detailed match events are recorded from this version onwards. Older appearances have no individual event breakdown.</p>')+(senior&&peers.length?'<div class="small dim">Competition for places: '+peers.slice(0,3).map(q=>esc57a(q.n)+' '+starsFor58(q.ab,q.pos)).join(' · ')+'</div>':'')+'<button class="btn sm" data-a="player35" data-x="'+esc57a(playerKey(p))+'">Open player profile ›</button></div>';
+}
+const office591=officeHTML;
+officeHTML=function(){let html=office591();const m=st.mail.find(q=>q.id===st.mailSelected);if(!m)return html;const ps=playerMail591(m);if(!ps.length)return html;const evidence='<h2>PLAYER EVIDENCE · CURRENT</h2>'+ps.map(playerEvidence591).join('');const anchor='<div class="mailbody">';const i=html.indexOf(anchor);return i<0?html+evidence:html.slice(0,i)+evidence+html.slice(i);};

@@ -25,10 +25,10 @@ function kickoff(choice){
  const {lu,lt}=matchOdds38(m);
  const g=[];for(let i=0,n=rpois(lu);i<n;i++)g.push({m:1+Math.floor(Math.random()*90),s:'us'});for(let i=0,n=rpois(lt);i<n;i++)g.push({m:1+Math.floor(Math.random()*90),s:'them'});
  const oppXI=m.o.id===RIVAL?HRV_XI:RED_XI;const fw=m.xi.filter(p=>p.pos==='MF'||p.pos==='FW');
- const evs=g.map(x=>({m:x.m,t:'goal',s:x.s,p:x.s==='us'?fw[Math.floor(Math.random()*fw.length)].ln:oppXI[6+Math.floor(Math.random()*5)]}));
+ const evs=g.map(x=>{const p=x.s==='us'?(fw.length?fw:m.xi)[Math.floor(Math.random()*(fw.length||m.xi.length))]:null;return {m:x.m,t:'goal',s:x.s,p:p?p.ln:oppXI[6+Math.floor(Math.random()*5)],player59:p?.n};});
  const misc=['%P shoots just wide.','Great save from the keeper!','%P goes into the book.','Corner. Cleared.','%P hits the bar!','A long ball, nobody there.','The crowd want a penalty. Nothing given.'];
- for(let i=0;i<8;i++){const us=Math.random()<.55;evs.push({m:2+Math.floor(Math.random()*87),t:'misc',s:us?'us':'them',txt:misc[Math.floor(Math.random()*misc.length)].replace('%P',us?m.xi[1+Math.floor(Math.random()*10)].ln:oppXI[Math.floor(Math.random()*11)])});}
- if(m.xi.some(p=>p.pos==='DF'&&p.age<=21)){const p=m.xi.find(p=>p.pos==='DF'&&p.age<=21);evs.push({m:30+Math.floor(Math.random()*50),t:'key',txt:p.ln+'! A goal-line clearance. The ground is on its feet.'});}
+ for(let i=0;i<8;i++){const us=Math.random()<.55,minute=2+Math.floor(Math.random()*87),msg=misc[Math.floor(Math.random()*misc.length)],p=us?m.xi[1+Math.floor(Math.random()*10)]:null;evs.push({m:minute,t:'misc',s:us?'us':'them',player59:msg.includes('%P')?p?.n:null,txt:msg.replace('%P',p?p.ln:oppXI[Math.floor(Math.random()*11)])});}
+ if(m.xi.some(p=>p.pos==='DF'&&p.age<=21)){const p=m.xi.find(p=>p.pos==='DF'&&p.age<=21);evs.push({m:30+Math.floor(Math.random()*50),t:'key',player59:p.n,txt:p.ln+'! A goal-line clearance. The ground is on its feet.'});}
  evs.sort((a,b)=>a.m-b.m);m.evs=evs;
  m.elsewhere=elsewhere57(m).map(x=>({...x,gm:[...Array(x.hg).fill('h'),...Array(x.ag).fill('a')].map(s=>({s,m:1+Math.floor(Math.random()*90)}))}));
  drawLive();m.timer=setInterval(tick,140);

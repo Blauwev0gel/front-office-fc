@@ -198,14 +198,16 @@ tr.slide{animation:slide .9s ease-out}
 .mv-row:first-child{border-top:0}
 .proto{font-size:13px;color:var(--dim);text-align:center;margin:18px 0 0}
 </style>
-
-<div id="app"><header id="top"></header><div id="strip"></div><main id="main"></main></div>
+</head>
+<body>
+<div id="app"><header id="top"></header><div id="strip"></div><main id="main"><div style="padding:24px;color:#e7dfc8;background:#192b24"><h1>NORTHMARCH</h1><p>Loading Little Harrow Town…</p><p>If this screen remains visible, the preview has not executed the game script. Open the branch preview in Safari or Chrome.</p></div></main></div>
 <div id="bar"></div><nav id="nav"></nav>
 <div id="sheet"></div><div id="toast"></div>
 <div id="mscreen"></div>
 
 <script>
-{
+try {
+
 /* ============ pixel art ============ */
 const ICONS={
  house:['...##...','..####..','.######.','########','.#....#.','.#.##.#.','.#.##.#.','.######.'],
@@ -755,5 +757,11 @@ ACT.votev2=d=>{if(st.week>12||st.vote)return toast('Voting closed or already cas
 ACT.pressv2=d=>{if(st.pressWeek===st.year*100+st.week)return toast('Interview already published this week.');st.pressWeek=st.year*100+st.week;st.fans=clamp(st.fans+2,0,100);if(d.x==='derby')PEOPLE.vic.rel-=3;else PEOPLE.lars.rel+=3;remember('Gazette interview: '+d.x);st.inbox.unshift({w:st.week,t:'Gazette: Chairman backs '+d.x});toast('Interview published.');};
 const oldRender=render;render=function(){oldRender();saveGame();};
 if(!loadGame())staffWeek();render();
+ } catch (err) {
+ var panel=document.getElementById('main');
+ if(panel){panel.innerHTML='<h1>Northmarch could not start</h1><p>Game startup error:</p><pre id="startup-error" style="white-space:pre-wrap"></pre><button onclick="try{localStorage.removeItem(\'northmarch-prototype-v2\')}catch(e){}location.reload()">Reset prototype save and retry</button>';document.getElementById('startup-error').textContent=String(err);}
+ console.error(err);
 }
 </script>
+</body>
+</html>

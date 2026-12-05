@@ -50,6 +50,7 @@ jobs:
           cp playtest-source/playtest/index.html site/playtest/index.html
           mkdir -p site/chatgpt
           cp playtest-source/playtest/chatgpt.html site/chatgpt/index.html
+          (cd playtest-source/playtest/prototype && node tools/build.cjs --check)
           mkdir -p site/prototype
           cp playtest-source/playtest/prototype/week.html site/prototype/index.html
           touch site/.nojekyll

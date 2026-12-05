@@ -1,0 +1,27 @@
+{
+ "css": [
+  "css/game.css"
+ ],
+ "js": [
+  "js/00-core.js",
+  "js/05-actions.js",
+  "js/10-world.js",
+  "js/20-state.js",
+  "js/60-season.js",
+  "js/50-match.js",
+  "js/55-league.js",
+  "js/56-scouting.js",
+  "js/45-office.js",
+  "js/31-economy.js",
+  "js/40-football.js",
+  "js/35-people.js",
+  "js/30-club.js",
+  "js/70-ui-week.js",
+  "js/71-ui-club.js",
+  "js/72-ui-team-town-family.js",
+  "js/73-ui-sunday.js",
+  "js/80-ui-shell.js",
+  "js/98-wiring.js",
+  "js/99-boot.js"
+ ]
+}

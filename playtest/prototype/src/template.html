@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Northmarch game-feel reference prototype (design reference, sample data, not the game engine). See docs/NORTHMARCH_GAME_FEEL.md -->
+<title>Northmarch V5.6 — A Season With an Ending</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+/*@CSS*/
+</style>
+</head>
+<body>
+<div id="app"><header id="top"></header><div id="strip"></div><main id="main"><div style="padding:24px;color:#e7dfc8;background:#192b24"><h1>NORTHMARCH</h1><p>Loading Little Harrow Town…</p><p>If this screen remains visible, the preview has not executed the game script. Open the branch preview in Safari or Chrome.</p></div></main></div>
+<div id="bar"></div><nav id="nav"></nav>
+<div id="sheet"></div><div id="toast"></div>
+<div id="mscreen"></div>
+
+<script>
+try {
+/*@JS*/
+} catch (err) {
+ var panel=document.getElementById('main');
+ if(panel){panel.innerHTML='<h1>Northmarch could not start</h1><p>Game startup error:</p><pre id="startup-error" style="white-space:pre-wrap"></pre><button onclick="try{localStorage.removeItem(\'northmarch-prototype-v2\')}catch(e){}location.reload()">Reset prototype save and retry</button>';document.getElementById('startup-error').textContent=String(err);}
+ console.error(err);
+}
+</script>
+</body>
+</html>

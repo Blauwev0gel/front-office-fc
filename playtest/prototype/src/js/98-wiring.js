@@ -225,3 +225,13 @@ officeHTML=function(){let html=office591();const m=st.mail.find(q=>q.id===st.mai
 
 /* V6.0 home entry point */
 vWeek=home60;
+
+/* V6.1 active routing: inbox and home are the same renderer. */
+vWeek=livingInbox61;officeHTML=livingInbox61;
+const nav61=renderNav;renderNav=function(){nav61();const n=$('#nav button[data-x="week"] span');if(n)n.textContent='Inbox';};
+const next61=ACT.nextweek;ACT.nextweek=d=>{const r=next61(d);inbox61State().filter='week';inbox61State().list=false;st.mailSelected=null;return r;};
+dueMail59=function(){const c=calendar59();return st.mail.filter(m=>m.year===st.year&&m.week===st.week&&['open','news'].includes(m.status)&&!c.seen.includes(m.id)&&!m.read&&material61(m)&&mailDay59(m)<=c.day).sort((a,b)=>Number(b.status==='open')-Number(a.status==='open')||a.id-b.id);};
+ACT.continue59=()=>{const c=calendar59();let m=dueMail59()[0];while(!m&&c.day<5){c.day++;m=dueMail59()[0];}inbox61State().filter='week';inbox61State().list=false;if(m){c.seen.push(m.id);select61(m.id);}else{st.tab='week';st.room=null;}window.scrollTo(0,0);};
+const reply61=ACT.mailreply;ACT.mailreply=d=>{const r=reply61(d);inbox61State().list=false;return r;};
+const review61=review51;review51=function(r){const seq=st.mailSeq,prev=st.mail.find(m=>m.id===r.id);review61(r);if(st.mailSeq>seq)linkThread61(st.mail.find(m=>m.id===st.mailSeq),prev);};
+const report61=report58a;report58a=function(k,key,title,body,metrics,links,gap){const previous=st.mail.find(m=>m.topic61===key),seq=st.mailSeq;report61(k,key,title,body,metrics,links,gap);if(st.mailSeq>seq){const m=st.mail.find(q=>q.id===st.mailSeq);if(m){m.topic61=key;linkThread61(m,previous);}}};

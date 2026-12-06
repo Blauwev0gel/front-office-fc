@@ -774,6 +774,7 @@ function updateRecruitment(s){
  if(b.status!=="scouting")return;
  for(const t of b.targets){const rec=s.owner.scouting?.[t.id];if(rec?.observations||rec?.due!=null)continue;const f=allPlayers(s).find(x=>x.p.id===t.id);if(!f||f.c===c)continue;
   const busy=new Set(Object.values(s.owner.scouting||{}).filter(x=>x.due!=null).map(x=>x.scoutId));
+  if(Object.values(s.owner.scouting||{}).filter(x=>x.due!=null).length>=2)break;
   const scout=scoutNetwork(c).filter(x=>!busy.has(x.id)).sort((a,b)=>(b.quality+(b.region===f.c.country?8:0))-(a.quality+(a.region===f.c.country?8:0)))[0];if(scout)requestScout(s,t.id,scout.id);
  }
  if(now-b.created<2)return;

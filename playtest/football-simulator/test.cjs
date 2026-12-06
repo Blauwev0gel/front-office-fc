@@ -179,3 +179,70 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
  c.players=c.players.filter(p=>!String(p.id).startsWith("filler"));validate(m);
  console.log("PASS: market recommendations, hidden walk-away price, hardened talks, release and full-squad guard");
 }
+
+
+ // Player career and transfer economy: reproduce the ADO 84/99, €500/week case.
+ {
+  const x=delegationFixture(),ado=x.clubs.a,elite=x.clubs.b,p=elite.players.find(p=>p.pos==="DF");
+  Object.assign(p,{rating:84,peakReputation:84,potential:99,age:24,wage:500,contractEnd:x.year+2,season:{}});
+  ado.reputation=61;elite.reputation=90;ado.finance.cash=1e9;ado.finance.revenue=1e9;p.value=E.modelValue(p,elite);
+  E.takeClub(x,ado.id);
+  assert(!E.playerInterest(p,elite,ado).ok,"84/99 at 24 must reject reputation 61 despite unlimited cash");
+  assert(E.marketWage(p,ado)>30000&&p.value>2e7,"A top player must have a credible market wage and valuation");
+  assert(Math.abs(E.careerFloor({...p,rating:85,peakReputation:85})-E.careerFloor(p))<3,"No artificial 85 OVR cliff");
+  assert.throws(()=>E.buyPlayer(x,p.id,1e8),/career level|reputation/);
+  ado.reputation=86;const q=E.quote(x,p.id);assert(q.available&&q.wage>30000);
+  const oldPayroll=E.payroll(ado);E.buyPlayer(x,p.id,q.asking);
+  assert.equal(p.wage,q.wage,"Actual contract must use the quoted wage");assert.equal(E.payroll(ado),oldPayroll+q.wage);
+  assert(E.integrity(x).ok);
+  ado.reputation=61;assert(!E.contractQuote(x,ado,p).willing);
+  assert.throws(()=>E.renewContract(x,p.id),/bigger club/);
+ }
+ {
+  const x=delegationFixture(),a=x.clubs.a,p=a.players.find(p=>p.pos==="DF");
+  E.simulateSeason(x);
+  Object.assign(p,{rating:84,peakReputation:84,potential:99,age:24,wage:500,contractEnd:x.year+1});
+  const oldCash=a.finance.cash;
+  E.nextSeason(x);assert(!a.players.some(y=>y.id===p.id),"Unwilling player leaves on expiry");
+  assert(x.freeAgents.some(y=>y.id===p.id),"Expired contract creates a persistent free agent");
+  const b=x.clubs.b;b.reputation=90;b.finance.cash=1e8;b.finance.revenue=1e8;E.takeClub(x,b.id);
+  assert(E.freeAgentOffers(x,b).some(y=>y.p.id===p.id));
+  const cashBefore=b.finance.cash,fee=E.signFreeAgent(x,p.id);
+  assert.equal(fee.fee,0);assert.equal(b.finance.cash,cashBefore);assert(!x.freeAgents.some(y=>y.id===p.id));
+  assert(b.players.some(y=>y.id===p.id&&y.wage>30000));assert(E.integrity(x).ok);
+  const regular=b.players.find(y=>y.rating<50);regular.contractEnd=x.year+1;
+  const oldEnd=regular.contractEnd;E.renewContract(x,regular.id);assert(regular.contractEnd>oldEnd);
+ }
+ {
+  const x=delegationFixture(),p=x.clubs.a.players[0];p.rating=84;p.potential=99;p.wage=500;p.contractEnd=x.year+4;
+  const oldCash=x.clubs.a.finance.cash;delete x.careerEconomyVersion;delete x.freeAgents;
+  E.migratePlayers(x);assert.equal(p.wage,500);assert.equal(p.contractEnd,x.year+4);assert.equal(x.clubs.a.finance.cash,oldCash);
+  assert(p.value>2e7&&p.potential>=p.rating);assert(E.integrity(x).ok);
+  const copy=JSON.stringify(x);E.migratePlayers(x);assert.equal(JSON.stringify(x),copy,"Career economy migration is idempotent");
+ }
+ console.log("PASS: ADO reputation gate, smooth career floor, market wages, contract refusal, expiry, free agents and save migration");
+ // Reproducible ten-season synthetic soak: 60 professional clubs, three countries, two tiers.
+ {
+  const clubs=[],leagues=[];
+  for(const country of ["ESP","FRA","NLD"])for(const tier of [1,2]){
+   const l={id:country+"-"+tier,name:country+" "+tier,country,tier,size:10,clubs:[]};leagues.push(l);
+   for(let i=0;i<10;i++){
+    const id=l.id+"-"+i,r=tier===1?85-i*2:68-i;l.clubs.push(id);
+    clubs.push({id,name:id,league:l.id,country,tier,rating:r,capacity:Math.round(10000+(r-55)*900),players:Array.from({length:24},(_,j)=>({id:id+"-"+j,name:id+" "+j,age:18+(j*7+i)%18,pos:j<3?"GK":j<10?"DF":j<17?"MF":"FW",rating:r-5+j%9,value:0,wage:Math.round(700*Math.exp((r-5+j%9-55)/8.3)),contractEnd:2027+j%4,real:false}))});
+   }
+  }
+  const x=E.create({meta:{clubCount:clubs.length},clubs,leagues},2026);
+  let startStrength=0;
+  for(let i=0;i<10;i++){
+   E.simulateSeason(x);const q=E.integrity(x);assert(q.ok,q.issues.join("; "));assert(x.seasonTransfers>0,"Transfer market stalled");
+   const players=E.allPlayers(x).map(y=>y.p),top=Object.values(x.clubs).filter(c=>c.tier===1),strength=top.reduce((a,c)=>a+E.strength(c),0)/top.length;
+   if(i===0)startStrength=strength;
+   assert(Math.abs(strength-startStrength)<8,"Long-term rating drift is too high");
+   assert(players.filter(p=>p.potential>=95).length/players.length<.01,"Elite potential became common");
+   assert(players.every(p=>p.potential>=p.rating&&p.contractEnd>x.year),"Invalid potential or expired active contract");
+   const margins=top.map(c=>(c.finance.income-c.finance.expenses)/c.finance.revenue).sort((a,b)=>a-b);
+   console.log("Career soak "+JSON.stringify({year:x.year,transfers:x.seasonTransfers,freeAgents:x.freeAgents.length,potential95:players.filter(p=>p.potential>=95).length,topStrength:+strength.toFixed(2),medianTopMargin:+margins[Math.floor(margins.length/2)].toFixed(3)}));
+   if(i<9)E.nextSeason(x);
+  }
+  console.log("PASS: 10-season synthetic career economy soak");
+ }

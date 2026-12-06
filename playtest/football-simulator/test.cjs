@@ -282,3 +282,31 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
   assert(E.integrity(x).ok);
   console.log("PASS: event-driven scores, red-card impact, tactical trade-offs, chronological events, lineup minutes and substitutions");
  }
+
+
+ // Specialist infrastructure: prerequisites, delayed benefits and recurring costs.
+ {
+  const x=delegationFixture(),c=x.clubs.a;E.takeClub(x,"a");c.finance.cash=1e6;
+  assert.throws(()=>E.invest(x,"analysis"),/Requires Training/);
+  assert.throws(()=>E.invest(x,"recovery"),/Requires Medical/);
+  assert.throws(()=>E.invest(x,"hospitality"),/Requires Commercial/);
+  c.facilities.training=1;c.facilities.medical=1;c.facilities.commercial=1;
+  const before=E.infrastructureSummary(c),q=E.projectQuote(c,"analysis"),cash=c.finance.cash,base=E.matchStrength(c);
+  E.invest(x,"analysis");assert.equal(c.finance.cash,cash-q.cost);
+  assert.equal(E.analysisBonus(c),0);assert.equal(E.infrastructureSummary(c).annualUpkeep,before.annualUpkeep);
+  E.invest(x,"recovery");assert.throws(()=>E.invest(x,"community"),/Two projects/);
+  E.step(x);for(let i=0;i<q.weeks;i++)E.step(x);
+  assert.equal(E.analysisBonus(c),.3);assert(E.infrastructureSummary(c).annualUpkeep>before.annualUpkeep);
+  const recovery=E.projectQuote(c,"recovery");while(c.projects.length)E.step(x);
+  assert.equal(E.recoveryBonus(c),1.8);
+  const l=x.leagues[c.league],revenue=E.growth(x).revenue,fx=E.projectEffect(x,c,"hospitality");
+  c.facilities.hospitality=1;assert(Math.abs(E.growth(x).revenue-revenue-fx.income)<=1000);
+  assert.equal(E.communityGrowth(c),0);c.facilities.community=2;assert.equal(E.communityGrowth(c),.024);
+  assert(E.integrity(x).ok);
+ }
+ {
+  const x=delegationFixture();for(const c of Object.values(x.clubs))c.finance.cash=1e6;
+  E.step(x);E.step(x);assert(Object.values(x.clubs).some(c=>c.projects.length),"AI clubs should build when well funded");
+  assert(Object.values(x.clubs).every(c=>c.projects.length<=2));assert(E.integrity(x).ok);
+ }
+ console.log("PASS: specialist infrastructure prerequisites, construction timing, operating costs, hospitality revenue and autonomous construction");

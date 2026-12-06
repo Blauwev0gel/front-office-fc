@@ -33,7 +33,7 @@ function staff(c){return [
 ];}
 function newFinance(c,l){
  const r=clamp(c.rating||65,45,91),top=l.tier===1,scale=top?1:.31;
- const media=(l.country==="ENG"?45:l.country==="ESP"?30:l.country==="DEU"?28:l.country==="ITA"?27:20)*1e6*scale;
+ const media=(l.country==="ENG"?45:l.country==="ESP"?30:l.country==="DEU"?28:l.country==="ITA"?27:l.country==="NLD"?12:20)*1e6*scale;
  const commercial=Math.max(.4,Math.exp((r-59)/10))*1.6e6*scale;
  const gate=(c.capacity||12000)*clamp(.45+(r-55)/65,.4,.94)*(top?32:17)*(l.size-1);
  const revenue=Math.max(2e6,media+commercial+gate);

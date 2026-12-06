@@ -343,3 +343,17 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
   const old=JSON.parse(JSON.stringify(x));delete old.clubs.a.estate;const oldCash=old.clubs.a.finance.cash;E.migratePlayers(old);assert.equal(old.clubs.a.finance.cash,oldCash);assert(E.integrity(old).ok);
  }
  console.log("PASS: stadium stands, temporary capacity, renovations, land, construction loan and ledger");
+
+
+ // Scouting and observed statistics must not disclose hidden development capacity.
+ {
+  const x=delegationFixture(),c=x.clubs.a;E.takeClub(x,"a");const p=x.clubs.b.players[0];
+  const before=E.scoutStatus(x,p,x.clubs.b),hidden=p.potential;p.potential=99;
+  assert.deepEqual(E.scoutStatus(x,p,x.clubs.b),before);p.potential=hidden;
+  E.requestScout(x,p.id);assert.throws(()=>E.requestScout(x,p.id),/Already assigned/);
+  E.step(x);assert.equal(x.owner.scouting[p.id].due,2);E.step(x);E.step(x);
+  assert.equal(x.owner.scouting[p.id].observations,1);assert(E.scoutStatus(x,p,x.clubs.b).confidence>before.confidence);
+  for(const {p:q} of E.allPlayers(x)){const d=E.performance(q);assert(d.completedPasses<=d.passes);assert(d.observedMinutes<=d.minutes);if(d.observedMinutes>=90)assert(Math.abs(d.goals90-d.goals*90/d.observedMinutes)<1e-9);}
+  assert(E.integrity(x).ok);
+ }
+ console.log("PASS: hidden potential independence, scouting assignment timing and observed performance accounting");

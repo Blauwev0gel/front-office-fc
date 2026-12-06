@@ -122,3 +122,29 @@ assert.equal(report.movement.filter(m=>m.country==="ENG").length,9);assert.equal
 E.simulateSeason(s);validate(s);assert.equal(s.history.length,2);assert.equal(s.results.length,totalMatches);
 report.secondSeason={matches:s.results.length,transfers:s.seasonTransfers,activePlayers:E.integrity(s).players,generated:E.allPlayers(s).filter(x=>!x.p.real).length};
 console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:m.country,tier:m.tier||1,up:m.promoted.length,down:m.relegated.length}))},null,2));console.log("PASS: real data, schedules, transfers, accounting, deterministic replay, promotion and two seasons");
+// Tenure: objective, confidence, real failure and a fresh start.
+{
+ const t=E.create(data,23),lg=Object.values(t.leagues).find(l=>l.country==="ENG"&&l.tier===2),id=lg.clubs[5];
+ E.takeClub(t,id);const o=t.owner;
+ assert.equal(o.confidence,60);assert(o.objective&&o.objective.target>=1&&o.objective.target<=lg.size-3,"Owner needs a reachable season objective");
+ assert(t.clubs[id].finance.overheadLocked&&t.clubs[id].finance.overheadRate>=.23&&t.clubs[id].finance.overheadRate<=.72);
+ E.simulateSeason(t);assert.equal(o.history.length,1);assert.equal(typeof o.history[0].met,"boolean");assert(o.verdicts.some(v=>/Objective (met|missed)/.test(v.reason)));
+ if(!o.ended){E.nextSeason(t);assert.equal(o.objective.year,t.year);}
+ // Force a collapse: an impossible target and no confidence left.
+ if(!o.ended){o.confidence=.3;o.objective.target=1;let g=0;while(!o.ended&&g++<60)E.step(t);}
+ assert(o.ended&&o.ended.reason,"Losing all confidence must end the tenure");
+ assert.throws(()=>E.inject(t,1),/tenure has ended/);assert.throws(()=>E.invest(t,"training"),/tenure has ended/);
+ E.newCareer(t);assert.equal(t.owner,null);assert.equal(t.pastOwners.length,1);assert(!t.clubs[id].finance.overheadLocked);
+ validate(t);
+ // Administration: deep debt at season end ends the tenure.
+ const d=E.create(data,29),dl=Object.values(d.leagues).find(l=>l.country==="ENG"&&l.tier===2);E.takeClub(d,dl.clubs[3]);
+ E.simulateSeason(d);if(!d.owner.ended){d.owner.confidence=100;d.clubs[dl.clubs[3]].finance.cash=-1e9;E.nextSeason(d);assert(/Administration/.test(d.owner.ended.reason));}
+ console.log("PASS: season objectives, confidence verdicts, forced sale, administration and new career");
+}
+// Economy: clubs plan for a thin margin instead of hoarding a third of revenue every season.
+{
+ // Operating margin excludes transfer fees, which clubs fund from the cash they hold.
+ const w=E.create(data,31);E.simulateSeason(w);
+ for(const tier of [1,2]){const r=Object.values(w.clubs).filter(c=>w.leagues[c.league].tier===tier&&!(w.leagues[c.league].country==="ENG"&&tier>=3)).map(c=>(c.finance.income-c.finance.expenses)/c.finance.revenue).sort((a,b)=>a-b);const med=r[Math.floor(r.length/2)];
+  assert(med>0&&med<.12,"Tier "+tier+" median operating margin "+med.toFixed(3)+" outside the thin-margin band");console.log("Tier "+tier+" median operating margin: "+(100*med).toFixed(1)+"%");}
+}

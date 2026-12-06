@@ -357,3 +357,25 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
   assert(E.integrity(x).ok);
  }
  console.log("PASS: hidden potential independence, scouting assignment timing and observed performance accounting");
+
+
+{
+ const s=delegationFixture(),a=s.clubs.a,b=s.clubs.b;E.takeClub(s,a.id);
+ const p=b.players.find(x=>x.pos==="MF"),net=E.scoutNetwork(a);
+ assert.equal(net.length,3);assert.equal(new Set(net.map(x=>x.id)).size,3);
+ E.requestScout(s,p.id,net[0].id);
+ assert.throws(()=>E.requestScout(s,b.players[0].id,net[0].id),/Scout unavailable/);
+ E.step(s);E.step(s);E.step(s);
+ const report=s.owner.scouting[p.id].reports[0];assert.equal(report.scout,net[0].name);
+ E.requestScout(s,p.id,net[1].id);E.step(s);E.step(s);
+ assert.equal(s.owner.scouting[p.id].reports.length,2);
+ assert.equal(s.owner.scouting[p.id].reports[1].scout,net[1].name);
+ const peers=E.allPlayers(s).filter(x=>x.p.pos==="MF");
+ for(let i=0;i<peers.length;i++){const q=peers[i].p;q.season={[peers[i].c.league]:{minutes:900,observedMinutes:900,observed_assists:i,passes:100,completedPasses:50+i,tackles:i,interceptions:i}};}
+ const ix=E.benchmarkIndex(s),profile=E.moneyballProfile(s,p,b,a,ix);
+ assert(profile.cohort>=8);assert(Number.isFinite(profile.adjusted));assert(Number.isFinite(profile.valueScore));
+ const hidden=p.potential;p.potential=99;assert.deepEqual(E.moneyballProfile(s,p,b,a,ix),profile);p.potential=hidden;
+ E.simulateSeason(s);if(!s.owner.ended){E.nextSeason(s);assert(p.performanceHistory?.length===1);assert.equal(p.performanceHistory[0].year,s.year-1);}
+ assert(E.integrity(s).ok);
+}
+console.log("PASS: individual scout availability, independent reports, position benchmarks and hidden potential independence");

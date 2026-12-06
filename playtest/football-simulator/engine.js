@@ -89,7 +89,8 @@ function scoutReport(s,p,source,viewer,observations=0){
  const confidence=clamp(Math.round(15+quality*.28+Math.min(25,d.observedMinutes/72)+Math.min(30,observed*10)),10,95);
  const error=(hash01(String(viewer?.id)+":"+p.id+":"+s.year+":scout")-.5)*2*(100-confidence)/9;
  const trend=p.development?.lastChange||0;
- const upside=(ageYears<=21?3:ageYears<=25?1:ageYears>=31?-3:0)+clamp(trend,-3,3)+clamp(evidenceScore(p)/5,0,2)+error;
+ const keys=p.pos==="FW"?["finishing","pace"]:p.pos==="MF"?["passing","dribbling"]:p.pos==="DF"?["defending","physical"]:["goalkeeping"];const skillSignal=mean(keys.map(k=>p.skills?.[k]??p.rating))-p.rating;
+ const upside=(ageYears<=21?3:ageYears<=25?1:ageYears>=31?-3:0)+clamp(trend,-3,3)+clamp(evidenceScore(p)/5,0,2)+clamp(skillSignal/8,-1,2)+error;
  const outlook=confidence<40?"Insufficient evidence":upside>=4?"Strong development signals":upside>=1.5?"Room to develop":upside<=-2?"Decline risk":"Established / uncertain";
  return {confidence,outlook,observations:observed,quality,minutes:d.observedMinutes,trend:observed>=1?trend:null,asOf:s.year+":"+s.week};
 }
@@ -145,7 +146,7 @@ function careerFloor(p){
  const known=minutes>0?minutes:p.lastSeasonMinutes;
  const easing=(a>=34?10:a>=31?6:a<=22?4:0)+(Number.isFinite(known)&&known<450?2:0);
  const gap=clamp(28-(prestige-40)*.42,11,30);
- const ambition=a<=26?Math.max(0,(p.potential||prestige)-Math.max(85,prestige))*.3:0;
+ const ambition=a<=26?Math.max(0,prestige-72)*.35:0;
  return Math.max(0,prestige-gap+ambition-easing-Math.min(5,p.unattachedYears||0));
 }
 function playerInterest(p,seller,buyer){
@@ -203,7 +204,7 @@ function migratePlayers(s,data,fresh=false){
  for(const l of s.owner?.log||[])l.text=l.text.replace(/Academy prospect \d+-\d+/g,n=>legacy.get(n)||n);
  s.playerProfileVersion=1;migrateCareerEconomy(s,fresh);return s;
 }
-function developSkills(p,oldRating){if(!p.skills)return;const d=p.rating-oldRating;for(const k of skillNames)p.skills[k]=clamp(p.skills[k]+d,1,99);p.potential=Math.max(p.rating,p.potential||p.rating);}
+function developSkills(p,oldRating){if(!p.skills)return;const d=p.rating-oldRating;for(const k of skillNames){const factor=.65+hash01(p.id+":"+k+":learning")*.7;p.skills[k]=clamp(Math.round(p.skills[k]+d*factor),1,99);}p.potential=Math.max(p.rating,p.potential||p.rating);}
 
 function rand(s){let t=s.rng=(s.rng+0x6D2B79F5)>>>0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;}
 function shuffle(s,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rand(s)*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -224,7 +225,7 @@ function signingWage(p,c){return Math.max(marketWage(p,c),Math.round((p.wage||0)
 function modelValue(p,c){
  const low=c&&lowTier(c),scale=low?clamp(.2+(10-c.tier)*.14,.2,1):1;
  if(low&&p.rating<=60)return Math.round(clamp(210000*Math.exp((p.rating-55)/7.8)*clamp(1.25-(age(p)-23)*.04,.28,1.5)*scale,500,190000000));
- const talent=age(p)<=25?1+clamp(((p.potential||p.rating)-p.rating)/40,0,.4):1;
+ const talent=age(p)<=25?1+clamp((25-age(p))*.025+evidenceScore(p)*.012,0,.4):1;
  const ageFactor=clamp(1.25-(age(p)-23)*.065,.16,1.5);
  const levelScale=scale+(1-scale)*clamp((p.rating-60)/18,0,1);
  return Math.round(clamp(300000*Math.exp((p.rating-55)/6.8)*ageFactor*talent*levelScale,low?500:25000,230000000));

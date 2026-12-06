@@ -23,7 +23,7 @@ const amateur=E.create(data,23),smallClub=data.clubs.find(c=>c.tier===10&&!c.res
 assert(smallClub);E.takeClub(amateur,smallClub.id);
 const small=amateur.clubs[smallClub.id];assert(small.finance.cash<100000);assert(amateur.owner.personal<100000);
 const initial=E.growth(amateur);assert(initial.capacity<2000);assert(E.investmentCost(small,"training",0)<25000);
-E.inject(amateur,Math.min(5000,amateur.owner.personal));E.invest(amateur,"training");assert.equal(small.facilities.training,1);
+E.inject(amateur,Math.min(5000,amateur.owner.personal));E.invest(amateur,"training");assert.equal(small.facilities.training||0,0);assert.equal(small.projects[0].remaining,8);
 assert.throws(()=>E.takeClub(amateur,smallClub.id));
 const reserve=data.clubs.find(c=>c.reserve);assert(reserve);assert.throws(()=>E.takeClub(E.create(data,23),reserve.id));
 // Controlled delegation regression: the same world must respect manual control,
@@ -61,6 +61,24 @@ assert.throws(()=>E.buyPlayer(identity,blockedTarget.id,1e8),/career level|reput
 const oldStaffSave=delegationFixture();delete oldStaffSave.clubIdentityVersion;const cOld=oldStaffSave.clubs.a;delete cOld.staffPeople;delete cOld.reputation;cOld.coach={id:"candidate:youth",name:"Academy specialist (generated)",quality:72,style:"youth",real:false};
 E.migratePlayers(oldStaffSave);assert.equal(cOld.coach.quality,72);assert.equal(cOld.coach.style,"youth");assert(!/generated|specialist/i.test(cOld.coach.name));assert(Number.isFinite(cOld.reputation));
 console.log("PASS: named staff migration, stable reputation and player consent in manual market");
+// Club development: no early bonuses, exact duration, cash paid once, and actual home gates.
+const development=delegationFixture();E.takeClub(development,"a");
+const dc=development.clubs.a;dc.finance.cash=100000;const initialCash=dc.finance.cash,initialCapacity=dc.capacity;
+const stadium=E.projectQuote(dc,"stadium"),training=E.projectQuote(dc,"training");
+E.invest(development,"stadium");E.invest(development,"training");
+assert.equal(dc.finance.cash,initialCash-stadium.cost-training.cost);
+assert.equal(dc.capacity,initialCapacity);assert.equal(dc.facilities.training||0,0);
+assert.throws(()=>E.invest(development,"stadium"),/already/);assert.throws(()=>E.invest(development,"medical"),/Two projects/);
+E.step(development);assert.equal(dc.projects[0].remaining,stadium.weeks,"Window does not consume construction time");
+for(let k=1;k<=stadium.weeks;k++){E.step(development);if(k<training.weeks)assert.equal(dc.facilities.training||0,0);if(k<stadium.weeks)assert.equal(dc.capacity,initialCapacity);}
+assert.equal(dc.facilities.training,1);assert.equal(dc.capacity,initialCapacity+stadium.seats);assert.equal(dc.projects.length,0);assert.equal(dc.completedProjects.length,2);
+assert.equal(dc.fans.gate,development.results.filter(m=>m.h==="a").reduce((n,m)=>n+m.gate,0));
+assert(development.results.every(m=>m.attendance<=m.capacity&&m.gate>=0));assert(dc.fans.attendance<=dc.fans.seatsOffered);assert(dc.fans.homeGames>0);
+assert(Math.abs(dc.finance.cash-(initialCash+dc.finance.income-dc.finance.expenses+dc.finance.feesIn-dc.finance.feesOut))<1e-6);
+const old=JSON.parse(JSON.stringify(development));delete old.developmentVersion;for(const c of Object.values(old.clubs)){delete c.fans;delete c.projects;delete c.completedProjects;}const oldCash=old.clubs.a.finance.cash;E.migratePlayers(old);assert.equal(old.clubs.a.finance.cash,oldCash);assert.equal(old.clubs.a.fans.homeGames,0);assert.equal(old.clubs.a.facilities.training,1);
+E.simulateSeason(development);const endFans=E.growth(development);assert.equal(endFans.homeGames,3);assert.equal(development.owner.seasons[0].gateIncome,endFans.gateIncome);
+E.nextSeason(development);assert.equal(dc.fans.homeGames,0);assert.equal(dc.fans.gate,0);assert.equal(dc.facilities.training,1);
+console.log("PASS: delayed construction, project limits, attendance cash ledger and save migration");
 const manual=delegationFixture();E.takeClub(manual,"a");const initialIds=manual.clubs.a.players.map(p=>p.id).sort();E.step(manual);assert.deepEqual(manual.clubs.a.players.map(p=>p.id).sort(),initialIds);
 const delegated=delegationFixture();E.takeClub(delegated,"a");delegated.owner.delegate=true;
 const sumCash=x=>Object.values(x.clubs).reduce((n,c)=>n+c.finance.cash,0);

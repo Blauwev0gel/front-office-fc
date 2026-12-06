@@ -182,6 +182,7 @@ function marketWage(p,c){
 function signingWage(p,c){return Math.max(marketWage(p,c),Math.round((p.wage||0)*(age(p)>=31?.7:.9)));}
 function modelValue(p,c){
  const low=c&&lowTier(c),scale=low?clamp(.2+(10-c.tier)*.14,.2,1):1;
+ if(low&&p.rating<=60)return Math.round(clamp(210000*Math.exp((p.rating-55)/7.8)*clamp(1.25-(age(p)-23)*.04,.28,1.5)*scale,500,190000000));
  const talent=age(p)<=25?1+clamp(((p.potential||p.rating)-p.rating)/40,0,.4):1;
  const ageFactor=clamp(1.25-(age(p)-23)*.065,.16,1.5);
  const levelScale=scale+(1-scale)*clamp((p.rating-60)/18,0,1);
@@ -192,7 +193,7 @@ function migrateCareerEconomy(s,fresh=false){
  if(s.careerEconomyVersion===1)return;
  for(const c of Object.values(s.clubs))for(const p of c.players){
   p.potential=Math.max(p.rating,Math.min(p.potential||p.rating,potentialFor(p)));
-  p.value=modelValue(p,c);
+  if(!fresh||!lowTier(c))p.value=modelValue(p,c);
   if(fresh&&!lowTier(c))p.wage=Math.max(p.wage,Math.round(marketWage(p,c)*.75/100)*100);
   if(!Number.isFinite(p.contractEnd))p.contractEnd=s.year+1;
  }
@@ -204,7 +205,7 @@ function contractQuote(s,c,p){
  const wage=Math.max(p.wage,Math.ceil(market*premium/(lowTier(c)?5:100))*(lowTier(c)?5:100));
  const underpaid=market>Math.max(p.wage*1.6,p.wage+(lowTier(c)?20:1000));
  const due=p.contractEnd<=s.year+1||underpaid||gap>3;
- const affordable=payroll(c)*52+(wage-p.wage)*52<=c.finance.revenue*.78;
+ const affordable=wage<=p.wage||payroll(c)*52+(wage-p.wage)*52<=c.finance.revenue*.78;
  return {id:p.id,wage,market,willing,affordable,due,gap,underpaid,years:age(p)>=32?1:3,reason:!willing?"Wants a bigger club":!affordable?"Wage budget insufficient":gap>0?"Needs a premium to stay":underpaid?"Wants a market-rate contract":p.contractEnd<=s.year+1?"Contract expiring":"Contract settled"};
 }
 function renewContract(s,id){
@@ -566,7 +567,7 @@ function delegatedRecruitment(s,kind,moved,sales,result){
      if(up<1&&!depth)continue;
      available++;
      const unit=lowTier(seller)?100:1000;
-     const fee=Math.max(lowTier(seller)?500:1000,Math.round(p.value*(starter?1.38:.88)*(seller.finance.cash<0?.85:1)/unit)*unit);
+     const fee=Math.max(lowTier(seller)?500:1000,Math.round(p.value*(starter?1.38:.88)*(seller.finance.cash<0?.85:1)*(p.contractEnd<=s.year+1?.75:1)/unit)*unit);
      const wage=signingWage(p,buyer);if(fee>budget||wage>wages)continue;
      const fit=up*1.6+Math.max(0,need.score)*.8+(depth?8:0)+(seller.country===buyer.country?1:0)+(25-age(p))*.12-fee/budget*3-wage/Math.max(1,wages)*2;
      if(!best||fit>best.fit||(fit===best.fit&&p.id.localeCompare(best.p.id)<0))best={p,seller,fee,fit};
@@ -612,7 +613,7 @@ function transferWindow(s,kind){
      if(up<1&&need.depth>=FORMATION[need.pos]+2)continue;
      if(p.rating<buyerStrength-13)continue;
      if(p.rating>buyerStrength+12&&buyer.tier>=2)continue;
-     const fee=Math.max(lowTier(seller)?500:1000,cash(p.value*(starter?1.38:.88)*(seller.finance.cash<0?.85:1)));
+     const fee=Math.max(lowTier(seller)?500:1000,cash(p.value*(starter?1.38:.88)*(seller.finance.cash<0?.85:1)*(p.contractEnd<=s.year+1?.75:1)));
      if(fee>budget||buyerPayroll*52+signingWage(p,buyer)*52>buyer.finance.revenue*.78)continue;
      if(starter&&seller.rating>buyer.rating+6&&seller.finance.cash>0)continue;
      if(!playerInterest(p,seller,buyer).ok)continue;
@@ -868,7 +869,7 @@ function buyPlayer(s,id,fee){
 function saleOffers(s,id){
  const from=own(s),p=from.players.find(x=>x.id===id);if(!p||!saleAllowed(from,p))return [];
  return Object.values(s.clubs).filter(c=>c!==from&&c.players.length<34&&p.rating>=strength(c)-8&&p.rating<=strength(c)+10&&playerInterest(p,from,c).ok)
- .map(c=>{const need=squadNeeds(c).find(n=>n.pos===p.pos);const fee=cash(p.value*(.82+Math.max(0,Math.min(.45,(need?.score||0)*.018))));return {club:c.id,fee,fit:(need?.score||0)+p.rating-(need?.weak||p.rating)};})
+ .map(c=>{const need=squadNeeds(c).find(n=>n.pos===p.pos);const fee=cash(p.value*(.82+Math.max(0,Math.min(.45,(need?.score||0)*.018)))*(p.contractEnd<=s.year+1?.75:1));return {club:c.id,fee,fit:(need?.score||0)+p.rating-(need?.weak||p.rating)};})
  .filter(x=>x.fee>0&&x.fit>0&&affordable(s.clubs[x.club],x.fee,signingWage(p,s.clubs[x.club]))).sort((a,b)=>b.fee-a.fee||b.fit-a.fit||a.club.localeCompare(b.club)).slice(0,5);
 }
 function sellPlayer(s,id,to){

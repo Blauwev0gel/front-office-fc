@@ -20,6 +20,83 @@ const stats=()=>({apps:0,starts:0,minutes:0,goals:0,assists:0,yellow:0,red:0});
 const tableRow=id=>({id,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
 const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
 const cmp=(a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.id.localeCompare(b.id);
+
+// Deterministic fictional identities. Never consume the match RNG for names or profiles.
+const NAME_BANK={
+ ENG:["Oliver Jack Harry Charlie Alfie George Jacob Thomas Henry Oscar Theo Arthur Freddie Max Isaac Lucas Ethan Noah Liam Mason Archie Finley Lewis Adam Samuel Ben Callum Ryan Josh Elliot Dylan Reuben Ellis Jude Toby Alex","Smith Jones Taylor Brown Williams Wilson Davies Evans Thomas Johnson Walker Wright Robinson Thompson White Hughes Green Hall Lewis Clarke Turner Hill Cooper Ward Baker Harris Morgan King Young Allen Scott Price Wood Carter Mitchell Bell Kelly Brooks Foster Bennett Shaw Cook Reed Palmer Russell"],
+ NLD:["Daan Bram Sem Finn Luuk Mees Jesse Thijs Niels Lars Tijn Gijs Stijn Sven Wout Joris Jens Jelle Milan Ruben Teun Siem Koen Bas Pepijn Sander Floris Jip Mats Joost","de Jong Jansen|van Dijk|Bakker|Visser|Smit|Meijer|de Boer|Mulder|de Groot|Bos|Vos|Peters|Hendriks|van Leeuwen|van den Berg|Dekker|van der Meer|van Vliet|van der Linden|Verhoeven|Dijkstra|van Dam|Hoekstra|van der Horst|Koster|Prins|Schouten|Kuiper|van Beek|van der Heijden|Willems|Vink|van Loon|de Graaf|van der Wal"],
+ DEU:["Lukas Leon Finn Paul Elias Felix Julian Jonas Noah Emil Anton Ben Luis Erik Niklas Jan Moritz David Mats Tim Luca Jannis Tobias Simon Maximilian Oskar Anton Kilian","Müller Schmidt Schneider Fischer Weber Meyer Wagner Becker Schulz Hoffmann Koch Richter Wolf Klein Schröder Neumann Schwarz Zimmermann Braun Krüger Hartmann Lange Werner Schmitz Krause Lehmann Vogt Keller Bergmann"],
+ FRA:["Louis Gabriel Jules Arthur Raphaël Hugo Léo Nathan Adam Maxime Antoine Théo Mathis Noé Émile Lucas Enzo Romain Baptiste Yanis Clément Victor Paul Alexis Adrien Rémi","Martin Bernard Thomas Petit Robert Richard Durand Dubois Moreau Laurent Simon Michel Lefèvre Leroy Roux David Bertrand Morel Fournier Girard André Mercier Dupont Lambert Bonnet Faure Fontaine Chevalier Gauthier"],
+ ESP:["Alejandro Daniel Pablo Hugo Álvaro Diego Adrián Marcos Mateo Sergio David Mario Javier Iker Martín Lucas Jorge Miguel Carlos Nico Raúl Bruno Héctor Rubén Víctor Marc","García Rodríguez González Fernández López Martínez Sánchez Pérez Gómez Martín Jiménez Ruiz Hernández Díaz Moreno Muñoz Álvarez Romero Alonso Gutiérrez Navarro Torres Domínguez Ramos Gil Serrano Molina Morales Ortega"],
+ ITA:["Lorenzo Matteo Leonardo Luca Alessandro Andrea Marco Gabriele Riccardo Tommaso Francesco Federico Davide Simone Filippo Niccolò Pietro Mattia Edoardo Giulio Antonio Elia Stefano Samuele","Rossi Russo Ferrari Esposito Bianchi Romano Colombo Ricci Marino Greco Bruno Gallo Conti De Luca|Mancini|Costa|Giordano|Rizzo|Lombardi|Moretti|Barbieri|Fontana|Santoro|Mariani|Rinaldi|Caruso|Ferrara|Monti|Villa"],
+ BEL:["Mathis Louis Arthur Victor Jules Noah Elias Milan Lucas Liam Theo Lars Daan Robbe Wout Senne Jelle Tuur Seppe Arne","Peeters|Janssens|Maes|Jacobs|Mertens|Willems|Claes|Goossens|Wouters|De Smet|Van den Broeck|Vermeulen|Van Damme|De Clercq|Hermans|Dumont|Leclercq|Dubois|Lambert|De Vos"],
+ SCO:["Callum Finlay Ross Ewan Angus Fraser Hamish Lewis Rory Scott Jamie Alasdair Cameron Liam Logan Dylan Connor Aaron Gregor","Campbell Stewart Robertson Anderson MacDonald Scott Murray Reid Clark Ross Morrison Paterson Graham Fraser MacLeod McKenzie Davidson Henderson Ferguson Cameron"],
+ WAL:["Rhys Owain Dylan Gethin Iwan Morgan Tomos Harri Cai Elis Evan Ioan Lloyd Osian Gruffydd Jac Dafydd","Jones Williams Davies Evans Thomas Roberts Hughes Lewis Morgan Griffiths Edwards Owen Jenkins Price Phillips Rees Lloyd Powell Parry"],
+ IRL:["Sean Cian Conor Oisin Liam Eoin Finn Ronan Darragh Fionn Patrick Cillian Tadhg Niall James Aidan Declan","Murphy Kelly|O'Sullivan|Walsh|Smith|O'Brien|Byrne|Ryan|O'Connor|O'Neill|Doyle|McCarthy|Gallagher|Doherty|Kennedy|Quinn|Murray|Lynch|Duffy"],
+ PRT:["João Tiago Diogo Miguel André Pedro Gonçalo Luís Rodrigo Francisco Afonso Tomás Rafael Nuno Bruno Duarte","Silva Santos Ferreira Pereira Oliveira Costa Rodrigues Martins Jesus Sousa Fernandes Gonçalves Gomes Lopes Marques Alves Almeida Ribeiro Pinto Carvalho"],
+ BRA:["Lucas Gabriel Pedro Matheus João Felipe Rafael Vinícius Bruno Thiago Gustavo Arthur Enzo Leonardo Daniel Caio","Silva Santos Oliveira Souza Pereira Lima Costa Ferreira Rodrigues Almeida Gomes Ribeiro Carvalho Martins Rocha Alves Barbosa Teixeira"],
+ ARG:["Mateo Santiago Bautista Benjamín Joaquín Thiago Lautaro Nicolás Agustín Tomás Facundo Lucas Ignacio Valentín Emiliano","González Rodríguez Gómez Fernández López Díaz Martínez Pérez García Sánchez Romero Sosa Álvarez Torres Ruiz Acosta Benítez Medina"],
+ MAR:["Youssef Hamza Amine Adam Bilal Ilyas Mehdi Anas Zakaria Omar Ayoub Ismail Rayan Sami Karim","El Amrani|Bennani|Alaoui|El Idrissi|Berrada|Chafai|Mansouri|Ziani|Bouzidi|El Fassi|Tazi|Haddad|Bouchta|Amrabat|Hajji|Benkirane"],
+ TUR:["Emir Kerem Arda Yusuf Eren Mert Can Kaan Deniz Baran Ali Mehmet Ömer Burak Emre","Yılmaz Kaya Demir Çelik Şahin Yıldız Yıldırım Öztürk Aydın Özdemir Arslan Doğan Kılıç Aslan Koç Kurt"],
+ POL:["Jakub Kacper Mateusz Jan Michał Adam Piotr Tomasz Filip Szymon Antoni Dawid Patryk Bartosz","Nowak Kowalski Wiśniewski Wójcik Kowalczyk Kamiński Lewandowski Zieliński Szymański Woźniak Dąbrowski Kozłowski Jankowski Mazur"],
+ DEN:["Mads Emil Magnus Oliver Frederik Christian Mathias Victor Tobias Oscar Lucas Andreas Rasmus Nikolaj","Jensen Nielsen Hansen Pedersen Andersen Christensen Larsen Sørensen Rasmussen Jørgensen Petersen Madsen Kristensen Olsen"],
+ SWE:["Lucas Elias Oscar William Hugo Liam Noah Emil Viktor Alexander Axel Filip Anton Erik Gustav","Andersson Johansson Karlsson Nilsson Eriksson Larsson Olsson Persson Svensson Gustafsson Pettersson Jonsson Lindberg"],
+ NOR:["Magnus Emil Oliver Jakob Lukas Filip Henrik Sander Elias Mathias Jonas Tobias Martin","Hansen Johansen Olsen Larsen Andersen Pedersen Nilsen Kristiansen Jensen Karlsen Johnsen Berg Eriksen"],
+ NGA:["Chinedu Emeka Chukwuemeka Ifeanyi Samuel David Emmanuel Daniel Victor Tobi Chima Obinna","Okafor Okeke Eze Nwosu Okoro Adeyemi Balogun Ogunleye Ojo Obi Uche Nnamani Onyekachi"],
+ GHA:["Kwame Kofi Kojo Kwesi Yaw Kwaku Emmanuel Joseph Samuel Daniel Isaac Michael","Mensah Owusu Asante Boateng Osei Appiah Addo Frimpong Agyeman Darko Adjei Badu"],
+ SEN:["Mamadou Moussa Cheikh Ibrahima Abdoulaye Ousmane Pape Saliou Amadou Babacar","Diop Ndiaye Fall Faye Sow Ba Diallo Seck Gueye Sarr Cissé Thiam"],
+ JPN:["Haruto Yuto Sota Ren Kaito Riku Yuki Daiki Takumi Shota Hiroto","Sato Suzuki Takahashi Tanaka Watanabe Ito Yamamoto Nakamura Kobayashi Kato Yoshida"],
+ USA:["Ethan Mason Noah Liam Jackson Logan Aiden Jacob Caleb Owen Luke Miles Julian","Johnson Williams Brown Jones Miller Davis Wilson Anderson Thomas Moore Jackson White Harris Martin"],
+ CRO:["Luka Ivan Mateo Josip Marko Nikola Filip Ante Marin Petar Karlo","Horvat Kovačević Babić Marić Novak Jurić Kovačić Vuković Knežević Marković"],
+ SRB:["Luka Nikola Stefan Marko Aleksandar Filip Miloš Nemanja Petar Jovan","Jovanović Petrović Nikolić Marković Đorđević Stojanović Ilić Pavlović Savić"],
+ AUT:["Lukas Leon Felix David Julian Paul Maximilian Simon Tobias Elias","Gruber Huber Bauer Wagner Müller Pichler Steiner Moser Mayer Hofer"],
+ SUI:["Luca Noah Leon Elias Matteo Nico Julian Yann Gabriel Louis","Müller Meier Schmid Keller Weber Huber Meyer Steiner Fischer Dubois"]
+};
+const NATION_LABEL={ENG:"England",NLD:"Netherlands",DEU:"Germany",FRA:"France",ESP:"Spain",ITA:"Italy",BEL:"Belgium",SCO:"Scotland",WAL:"Wales",IRL:"Ireland",PRT:"Portugal",BRA:"Brazil",ARG:"Argentina",MAR:"Morocco",TUR:"Türkiye",POL:"Poland",DEN:"Denmark",SWE:"Sweden",NOR:"Norway",NGA:"Nigeria",GHA:"Ghana",SEN:"Senegal",JPN:"Japan",USA:"United States",CRO:"Croatia",SRB:"Serbia",AUT:"Austria",SUI:"Switzerland"};
+// Preserve multi-word surnames; mixed rows use explicit pipe-separated entries.
+NAME_BANK.NLD[1]="de Jong|Jansen|van Dijk|"+NAME_BANK.NLD[1].split("|").slice(1).join("|");
+NAME_BANK.ITA[1]="Rossi|Russo|Ferrari|Esposito|Bianchi|Romano|Colombo|Ricci|Marino|Greco|Bruno|Gallo|Conti|De Luca|"+NAME_BANK.ITA[1].split("|").slice(1).join("|");
+NAME_BANK.IRL[1]="Murphy|Kelly|"+NAME_BANK.IRL[1].split("|").slice(1).join("|");
+const BANK=Object.fromEntries(Object.entries(NAME_BANK).map(([k,[first,last]])=>[k,[first.split(" "),last.includes("|")?last.split("|"):last.split(" ")]]));
+const LOCAL_ORIGINS={ENG:["ENG","ENG","ENG","ENG","SCO","WAL","IRL","NGA","GHA","POL"],NLD:["NLD","NLD","NLD","NLD","BEL","MAR","TUR","DEU","SEN"],DEU:["DEU","DEU","DEU","DEU","TUR","POL","AUT","CRO"],FRA:["FRA","FRA","FRA","FRA","MAR","SEN","BEL","GHA"],ESP:["ESP","ESP","ESP","ESP","ARG","BRA","PRT","MAR"],ITA:["ITA","ITA","ITA","ITA","CRO","SRB","ARG","BRA"]};
+function hash01(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}h^=h>>>16;h=Math.imul(h,0x85ebca6b);h^=h>>>13;return (h>>>0)/4294967296;}
+const skillNames=["pace","finishing","passing","dribbling","defending","physical","goalkeeping","stamina"];
+const skillOffsets={GK:[-16,-27,-3,-14,-8,3,13,0],DF:[0,-15,0,-6,9,7,-27,4],MF:[1,-3,10,7,0,-1,-27,6],FW:[7,10,-3,6,-14,2,-27,3],UNK:[0,0,0,0,0,0,-15,0]};
+function nationLabel(n){return NATION_LABEL[n]||n||"Unknown";}
+function playerProfile(p,c){
+ const key=String(p.id),base=p.rating||45,position=p.pos in skillOffsets?p.pos:"UNK",offs=skillOffsets[position];
+ if(!p.real&&!p.identityVersion){
+  const origin=p.nation in BANK?p.nation:c.country,bank=LOCAL_ORIGINS[origin]||[origin in BANK?origin:"ENG"];
+  const nation=hash01(key+":local")<.82?(origin in BANK?origin:"ENG"):bank[Math.floor(hash01(key+":origin")*bank.length)];
+  const names=BANK[nation]||BANK.ENG;
+  p.nation=nation;p.name=names[0][Math.floor(hash01(key+":first")*names[0].length)]+" "+names[1][Math.floor(hash01(key+":last")*names[1].length)];
+  p.identityVersion=1;
+ }
+ if(!p.skills){
+  p.skills=Object.fromEntries(skillNames.map((k,i)=>[k,clamp(Math.round(base+offs[i]+(hash01(key+":"+k)-.5)*22),1,99)]));
+  p.potential=clamp(Math.max(base,Math.round(base+(age(p)<=23?5+hash01(key+":potential")*20:age(p)<=27?hash01(key+":potential")*8:0))),base,99);
+  p.foot=hash01(key+":foot")<.24?"Left":hash01(key+":both")<.06?"Both":"Right";
+ }
+ return p;
+}
+function migratePlayers(s){
+ if(s.playerProfileVersion===1)return s;
+ const names=new Map(),legacy=new Map();
+ for(const c of Object.values(s.clubs))for(const p of c.players){
+  const before=p.name;playerProfile(p,c);names.set(p.id,p.name);
+  if(before!==p.name&&/^Academy prospect /.test(before))legacy.set(before,p.name);
+ }
+ for(const p of s.retired||[]){if(!p.real&&!p.identityVersion){const before=p.name;playerProfile(p,s.clubs[p.club]||{country:"ENG"});if(/^Academy prospect /.test(before))legacy.set(before,p.name);}names.set(p.id,p.name);}
+ const fixName=(name,id)=>names.get(id)||legacy.get(name)||name;
+ for(const t of s.transferLog||[])t.player=fixName(t.player,t.id);
+ for(const t of s.owner?.recruitment?.transfers||[])t.player=fixName(t.player,t.id);
+ for(const h of s.history||[])for(const l of h.leagues||[])for(const p of l.top||[])p.name=fixName(p.name,p.id);
+ for(const m of [...(s.results||[]),...(s.playoffResults||[]),...(s.history||[]).flatMap(h=>h.playoffs||[])]){for(const g of m.goals||[]){g.player=fixName(g.player,g.id);g.assist=fixName(g.assist);}for(const i of m.injuries||[])i.player=fixName(i.player,i.id);}
+ for(const l of s.owner?.log||[])l.text=l.text.replace(/Academy prospect \d+-\d+/g,n=>legacy.get(n)||n);
+ s.playerProfileVersion=1;return s;
+}
+function developSkills(p,oldRating){if(!p.skills)return;const d=p.rating-oldRating;for(const k of skillNames)p.skills[k]=clamp(p.skills[k]+d,1,99);p.potential=Math.max(p.rating,p.potential||p.rating);}
+
 function rand(s){let t=s.rng=(s.rng+0x6D2B79F5)>>>0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;}
 function shuffle(s,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rand(s)*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function pick(s,a){return a[Math.floor(rand(s)*a.length)];}
@@ -93,7 +170,7 @@ function create(data,seed=2026){
   if(c.coach)c.coach.quality=clamp(c.rating-6+Math.round(rand(s)*12),40,95);
   c.trust=65;s.clubs[c.id]=c;
  }
- initSeason(s);return s;
+ initSeason(s);migratePlayers(s);return s;
 }
 function recover(s){
  for(const c of Object.values(s.clubs))for(const p of c.players){
@@ -111,7 +188,7 @@ function lineup(c){
  return xi;
 }
 function sideStrength(c,xi){
- const rating=xi.length?mean(xi.map(p=>p.rating+(p.fitness-100)*.12)):35;
+ const rating=xi.length?mean(xi.map(p=>{const a=p.skills||{};const relevant=p.pos==="GK"?a.goalkeeping:p.pos==="DF"?mean([a.defending??p.rating,a.physical??p.rating]):p.pos==="MF"?mean([a.passing??p.rating,a.dribbling??p.rating]):mean([a.finishing??p.rating,a.pace??p.rating]);return p.rating+((relevant??p.rating)-p.rating)*.14+(p.fitness-100)*.12;})):35;
  const shortage=(11-xi.length)*3.2;
  const keeper=xi.some(p=>p.pos==="GK")?0:8;
  return rating-shortage-keeper+(coachQuality(c)-65)*.19+(c.staff.assistant-65)*.065+(c.facilities?.training||0)*.55;
@@ -129,17 +206,17 @@ function match(s,hid,aid,league,playoff=false){
   for(const p of c.players)if(p.ban>0)p.ban--;
   for(const p of xi){
    addStat(p,c.id,league,"apps");addStat(p,c.id,league,"starts");addStat(p,c.id,league,"minutes",90);
-   p.fitness=clamp(p.fitness-(12+rand(s)*7),0,100);
+   p.fitness=clamp(p.fitness-(12+rand(s)*7)*clamp(1-((p.skills?.stamina??p.rating)-p.rating)*.006,.8,1.2),0,100);
    const injuryRisk=(.015+Math.max(0,70-p.fitness)*.0015)*(1-(c.staff.medical-35)*.005);
    if(rand(s)<injuryRisk){p.injury=1+Math.floor(rand(s)*5);injuries.push({club:c.id,player:p.name,weeks:p.injury});}
    if(rand(s)<.125&&p.pos!=="GK"){addStat(p,c.id,league,"yellow");p.cards++;if(p.cards%5===0)p.ban=1;}
    if(rand(s)<.006){addStat(p,c.id,league,"red");p.ban=Math.max(p.ban,2);}
   }
   for(let i=0;i<g;i++){
-   const scorer=weighted(s,xi,p=>(p.pos==="FW"?5:p.pos==="MF"?2.2:p.pos==="DF"?.7:.02)*Math.pow(p.rating/65,2));
+   const scorer=weighted(s,xi,p=>(p.pos==="FW"?5:p.pos==="MF"?2.2:p.pos==="DF"?.7:.02)*Math.pow((p.skills?.finishing??p.rating)/65,2));
    if(!scorer)continue;
    addStat(scorer,c.id,league,"goals");let assist=null;
-   if(rand(s)<.72){assist=weighted(s,xi.filter(p=>p!==scorer),p=>p.pos==="MF"?4:p.pos==="FW"?2:p.pos==="DF"?1:.05);if(assist)addStat(assist,c.id,league,"assists");}
+   if(rand(s)<.72){assist=weighted(s,xi.filter(p=>p!==scorer),p=>(p.pos==="MF"?4:p.pos==="FW"?2:p.pos==="DF"?1:.05)*Math.pow((p.skills?.passing??p.rating)/65,1.6));if(assist)addStat(assist,c.id,league,"assists");}
    goals.push({club:c.id,player:scorer.name,id:scorer.id,assist:assist?.name||null});
   }
  }
@@ -397,7 +474,7 @@ function finish(s){
 function youth(s,c,pos){
  const id="generated:"+s.year+":"+(++s.nextYouth),r=clamp(Math.round(strength(c)-14+rand(s)*9),35,78);
  const p={id,name:"Academy prospect "+s.year+"-"+s.nextYouth,age:17+Math.floor(rand(s)*3),birth:null,pos,nation:c.country,number:null,real:false,rating:r,value:0,wage:500,contractEnd:s.year+3,appsReal:0,capsReal:0,source:null,stint:"generated",joined:s.year,careerSim:{apps:0,goals:0},season:{},clubSeason:{},fitness:100,injury:0,ban:0,cards:0};
- p.wage=lowTier(c)?Math.max(10,Math.round(c.finance.revenue*.002/52)):500;p.value=modelValue(p,c);return p;
+ p.wage=lowTier(c)?Math.max(10,Math.round(c.finance.revenue*.002/52)):500;p.value=modelValue(p,c);return playerProfile(p,c);
 }
 function nextSeason(s){
  if(s.phase!=="complete")throw Error("Season still active");
@@ -412,14 +489,14 @@ function nextSeason(s){
    const played=Object.values(p.season).reduce((a,x)=>a+x.apps,0);
    if(p.age!==null)p.age++;
    const a=age(p);let d=a<=22?(played>12?1.5:.6):a<=25?.45:a>=34?-2:a>=31?-.9:0;
-   p.rating=clamp(Math.round(p.rating+d+(rand(s)-.5)*2+(a<=24?(c.facilities?.academy||0)*.22+(c.coach?.style==="youth"&&played>12?.7:0):0)),30,96);p.value=modelValue(p,c);
+   const oldRating=p.rating,ceiling=a<=27?Math.max(oldRating,p.potential||96):96;p.rating=clamp(Math.round(p.rating+d+(rand(s)-.5)*2+(a<=24?(c.facilities?.academy||0)*.22+(c.coach?.style==="youth"&&played>12?.7:0):0)),30,ceiling);developSkills(p,oldRating);p.value=modelValue(p,c);
    if(p.contractEnd<=s.year)p.contractEnd=s.year+1+Math.floor(rand(s)*3);
   }
   const gone=c.players.filter(p=>p.age!==null&&p.age>=35&&(p.age>=41||rand(s)<(p.age-34)*.065));
-  c.players=c.players.filter(p=>!gone.includes(p));for(const p of gone)s.retired.unshift({year:s.year,name:p.name,id:p.id,club:c.id,age:p.age,real:p.real,careerSim:p.careerSim});
+  c.players=c.players.filter(p=>!gone.includes(p));for(const p of gone)s.retired.unshift({year:s.year,name:p.name,id:p.id,club:c.id,age:p.age,real:p.real,nation:p.nation,pos:p.pos,rating:p.rating,skills:p.skills,potential:p.potential,foot:p.foot,identityVersion:p.identityVersion,careerSim:p.careerSim});
   for(const pos of POS){while(c.players.filter(p=>p.pos===pos).length<MIN[pos])c.players.push(youth(s,c,pos));}
   while(c.players.length<22){const need=squadNeeds(c)[0];c.players.push(youth(s,c,need.pos));}
-  if(s.owner?.club===c.id){for(let k=0;k<Math.min(1+(c.facilities?.academy||0),Math.max(0,30-c.players.length));k++){const p=youth(s,c,squadNeeds(c)[0].pos);p.rating=clamp(p.rating+(c.facilities?.academy||0)*2,35,88);p.value=modelValue(p,c);c.players.push(p);logOwner(s,"Academy graduate: "+p.name+" ("+p.pos+", "+p.rating+")");}}
+  if(s.owner?.club===c.id){for(let k=0;k<Math.min(1+(c.facilities?.academy||0),Math.max(0,30-c.players.length));k++){const p=youth(s,c,squadNeeds(c)[0].pos);const old=p.rating;p.rating=clamp(p.rating+(c.facilities?.academy||0)*2,35,88);developSkills(p,old);p.value=modelValue(p,c);c.players.push(p);logOwner(s,"Academy graduate: "+p.name+" ("+p.pos+", "+p.rating+")");}}
   c.rating=Math.round(strength(c));const f=newFinance(c,s.leagues[c.league]);c.finance.revenue=f.revenue;c.finance.media=f.media;c.finance.commercial=f.commercial;c.finance.gateEstimate=f.gateEstimate;
  }
  s.retired=s.retired.slice(0,1500);initSeason(s);if(s.owner)s.owner.reserve=reserveFor(own(s));return s;
@@ -516,5 +593,5 @@ function invest(s,type){
 }
 function inject(s,amount){const c=own(s);if(!Number.isFinite(amount)||amount<=0||amount>s.owner.personal)throw Error("Insufficient personal funds");s.owner.personal-=amount;c.finance.cash+=amount;logOwner(s,"Injected €"+amount.toLocaleString("en-GB")+" personal capital");}
 function growth(s){const c=own(s),supporters=c.supporters||initialDemand(c),value=c.players.reduce((n,p)=>n+p.value,0),base=newFinance(c,s.leagues[c.league]);return {supporters,capacity:c.capacity||12000,value,revenue:base.revenue,commercial:base.commercial,gate:base.gateEstimate,available:Math.max(0,c.finance.cash-s.owner.reserve),strength:strength(c)};}
-return {growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
+return {migratePlayers,playerProfile,nationLabel,skillNames,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
 });

@@ -285,7 +285,7 @@ function landCommitted(c){return landUsed(c)+(c.projects||[]).reduce((n,p)=>n+(p
 function stadiumCondition(c){const e=ensureEstate(c);return e.stands.reduce((n,x)=>n+x.condition*x.seats,0)/Math.max(1,c.capacity);}
 function stadiumUpkeep(c){return Math.round(c.capacity*(lowTier(c)?3:12)*(1+Math.max(0,75-stadiumCondition(c))*.018));}
 function usableCapacity(c){const e=ensureEstate(c);return Math.max(1,e.stands.reduce((n,x)=>n+Math.floor(x.seats*(x.condition<45?.75:1)),0)-(c.projects||[]).reduce((n,p)=>n+(p.closure||0),0));}
-function estateSummary(c){const e=ensureEstate(c);return {stands:e.stands,land:e.land+e.extraLand,used:landUsed(c),capacity:c.capacity,usable:usableCapacity(c),condition:Math.round(stadiumCondition(c)),upkeep:stadiumUpkeep(c),debt:e.loans.reduce((n,x)=>n+x.balance,0),annualDebt:e.loans.reduce((n,x)=>n+Math.min(x.balance,x.principal*WEEKS)+x.balance*x.rate,0)};}
+function estateSummary(c){const e=ensureEstate(c);return {stands:e.stands,land:e.land+e.extraLand,used:landUsed(c),committed:landCommitted(c),capacity:c.capacity,usable:usableCapacity(c),condition:Math.round(stadiumCondition(c)),upkeep:stadiumUpkeep(c),debt:e.loans.reduce((n,x)=>n+x.balance,0),annualDebt:e.loans.reduce((n,x)=>n+Math.min(x.balance,x.principal*WEEKS)+x.balance*x.rate,0)};}
 function estateQuote(s,c,kind,index=0){
  const e=ensureEstate(c),stand=e.stands[index],low=lowTier(c),l=s.leagues[c.league],available=(c.projects||[]).length<2;
  let cost,weeks,seats=0,closure=0,reason="",name,land=0;
@@ -468,7 +468,7 @@ function initSeason(s){
   s.tables[l.id]=Object.fromEntries(l.clubs.map(id=>[id,tableRow(id)]));s.schedules[l.id]=fixtures(s,l.clubs);s.playedRounds[l.id]=0;
  }
  for(const c of Object.values(s.clubs)){
-  resetFans(c,s.leagues[c.league]);c.form=[];c.finance.startCash=c.finance.cash;c.finance.income=0;c.finance.expenses=0;c.finance.feesIn=0;c.finance.feesOut=0;
+  resetFans(c,s.leagues[c.league]);c.form=[];c.finance.startCash=c.finance.cash;c.finance.income=0;c.finance.expenses=0;c.finance.feesIn=0;c.finance.feesOut=0;c.finance.borrowed=0;c.finance.principalPaid=0;c.finance.interestPaid=0;
   c.expectedRank=0;c.managerAtStart=c.coach?.name||null;c.seasonInjuries=0;c.seasonInjuryWeeks=0;
   if(!c.finance.overheadLocked)c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);
   for(const p of c.players){p.season={};p.clubSeason={};p.fitness=100;p.injury=0;p.ban=0;p.cards=0;}
@@ -629,8 +629,8 @@ function financeWeek(s){
  for(const c of Object.values(s.clubs)){
   const f=c.finance,l=s.leagues[c.league],base=newFinance(c,l);
   const round=lowTier(c)?Math.round:cash;const income=round((base.media+base.commercial)/WEEKS);
-  const upkeep=weeklyUpkeep(c)+stadiumUpkeep(c)/WEEKS+serviceEstate(c);
-  const expense=round((payroll(c)+(c.coach?.wage||Math.max(salaryFloor(c),round(base.revenue*.015/52))))*52/WEEKS+base.revenue*(f.overheadRate??.23)/WEEKS+upkeep);
+  const interest=serviceEstate(c),upkeep=weeklyUpkeep(c)+stadiumUpkeep(c)/WEEKS;
+  const expense=round((payroll(c)+(c.coach?.wage||Math.max(salaryFloor(c),round(base.revenue*.015/52))))*52/WEEKS+base.revenue*(f.overheadRate??.23)/WEEKS+upkeep)+interest;
   f.revenue=base.revenue;f.media=base.media;f.commercial=base.commercial;f.gateEstimate=base.gateEstimate;f.income+=income;f.expenses+=expense;f.cash+=income-expense;
  }
 }

@@ -404,3 +404,19 @@ console.log("PASS: autonomous brief, scouting, approval and window execution");
  assert(E.integrity(x).ok);
 }
 console.log("PASS: single recruitment route, one opening signing, authority revocation and rejection");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");E.setRecruitmentAuthority(s,true);
+ for(const club of Object.values(s.clubs).filter(x=>x!==c))for(const p of club.players){p.age=p.id.endsWith("2")?22:32;}
+ const old={...s.clubs.b.players[0],age:36,id:"old-free",previousClub:"b",pos:"GK",rating:45};s.freeAgents=[old];
+ E.step(s);
+ const b=E.recruitmentDesk(s).brief;
+ assert.equal(b.status,"signed");assert.equal(b.transfer.age,22);
+ assert(!b.targets.some(t=>t.id==="old-free"));
+ assert(!E.recruitmentAgePolicy(c,{age:30,pos:"FW"},{gain:1}).allowed);
+ assert(E.recruitmentAgePolicy(c,{age:30,pos:"FW"},{gain:6}).allowed);
+ assert(E.recruitmentAgePolicy(c,{age:22,pos:"FW"},{gain:1}).score>E.recruitmentAgePolicy(c,{age:30,pos:"FW"},{gain:6}).score);
+ assert(E.integrity(s).ok);
+}
+console.log("PASS: youth preference, veteran exceptions and delegated signing age");

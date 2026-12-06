@@ -19,6 +19,13 @@ function validate(s){
   assert(rows.every(x=>x.p<=(l.size-1)*2));
  }
 }
+const amateur=E.create(data,23),smallClub=data.clubs.find(c=>c.tier===10&&!c.reserve);
+assert(smallClub);E.takeClub(amateur,smallClub.id);
+const small=amateur.clubs[smallClub.id];assert(small.finance.cash<100000);assert(amateur.owner.personal<100000);
+const initial=E.growth(amateur);assert(initial.capacity<2000);assert(E.investmentCost(small,"training",0)<25000);
+E.inject(amateur,Math.min(5000,amateur.owner.personal));E.invest(amateur,"training");assert.equal(small.facilities.training,1);
+assert.throws(()=>E.takeClub(amateur,smallClub.id));
+const reserve=data.clubs.find(c=>c.reserve);assert(reserve);assert.throws(()=>E.takeClub(E.create(data,23),reserve.id));
 const s=E.create(data,17);validate(s);
 const cashSum=w=>Object.values(w.clubs).reduce((a,c)=>a+c.finance.cash,0);
 const before=cashSum(s),first=E.step(s);assert.equal(first.type,"window");assert.equal(cashSum(s),before,"Summer transfer fees must balance");

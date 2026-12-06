@@ -496,8 +496,9 @@ function match(s,hid,aid,league,playoff=false){
   const plan=minute>=60?t.goals<other.goals?"attack":t.goals>other.goals?"compact":t.plan:t.plan;
   if(t.lastPlan!==plan){if(t.lastPlan)event(t,"tactic",minute,null,{plan});t.lastPlan=plan;}
   if(minute>=60&&t.subs<5){
-   const tired=t.xi.filter(p=>p.pos!=="GK"&&t.bench.some(q=>q.pos===p.pos)&&(p.fitness<82||minute===75)).sort((p,q)=>p.fitness-q.fitness||p.rating-q.rating);
-   if(tired.length)sub(t,tired[0],minute,"Fresh legs");
+   const tired=t.xi.filter(p=>p.pos!=="GK"&&t.bench.some(q=>q.pos===p.pos)&&(p.fitness<88||minute===75)).sort((p,q)=>p.fitness-q.fitness||p.rating-q.rating);
+   const desired=minute===75?2:1;
+   for(const p of tired.slice(0,desired))sub(t,p,minute,"Fresh legs");
   }
  }
  function chance(t,other,minute,rate){
@@ -529,7 +530,7 @@ function match(s,hid,aid,league,playoff=false){
     injuries.push({club:t.c.id,player:p.name,id:p.id,weeks:p.injury,minute});event(t,"injury",minute,p,{weeks:p.injury});
     if(minute<90&&sub(t,p,minute,"Injury"))continue;t.xi=t.xi.filter(q=>q!==p);continue;
    }
-   if(p.pos!=="GK"&&rand(s)<.026){addStat(p,t.c.id,league,"yellow");p.cards++;t.yellow++;if(p.cards%5===0)p.ban=1;event(t,"yellow",minute,p);if(t.booked.has(p.id)){addStat(p,t.c.id,league,"red");p.ban=Math.max(p.ban,1);t.red++;t.xi=t.xi.filter(q=>q!==p);event(t,"red",minute,p,{reason:"Second yellow"});continue;}t.booked.add(p.id);}
+   if(p.pos!=="GK"&&rand(s)<(t.booked.has(p.id)?.009:.026)){addStat(p,t.c.id,league,"yellow");p.cards++;t.yellow++;if(p.cards%5===0)p.ban=1;event(t,"yellow",minute,p);if(t.booked.has(p.id)){addStat(p,t.c.id,league,"red");p.ban=Math.max(p.ban,1);t.red++;t.xi=t.xi.filter(q=>q!==p);event(t,"red",minute,p,{reason:"Second yellow"});continue;}t.booked.add(p.id);}
    if(rand(s)<.00065){addStat(p,t.c.id,league,"red");p.ban=Math.max(p.ban,2);t.red++;t.xi=t.xi.filter(q=>q!==p);event(t,"red",minute,p);}
   }
  }

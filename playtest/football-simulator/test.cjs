@@ -26,6 +26,22 @@ const initial=E.growth(amateur);assert(initial.capacity<2000);assert(E.investmen
 E.inject(amateur,Math.min(5000,amateur.owner.personal));E.invest(amateur,"training");assert.equal(small.facilities.training,1);
 assert.throws(()=>E.takeClub(amateur,smallClub.id));
 const reserve=data.clubs.find(c=>c.reserve);assert(reserve);assert.throws(()=>E.takeClub(E.create(data,23),reserve.id));
+// Controlled delegation regression: the same world must respect manual control,
+ // recruit in summer and winter when delegated, and explain financial blockers.
+function delegationFixture(){
+ const l={id:"ENG-X",name:"Test regional division",country:"ENG",tier:10,size:4,clubs:["a","b","c","d"]};
+ const clubs=l.clubs.map((id,i)=>({id,name:id,league:l.id,country:"ENG",tier:10,rating:i===0?30:37,capacity:800,players:Array.from({length:22},(_,j)=>({id:id+j,name:id+j,age:22,pos:j<3?"GK":j<10?"DF":j<17?"MF":"FW",rating:i===0?30:37+j%3,value:500,wage:10,contractEnd:2029,real:false}))}));
+ return E.create({meta:{clubCount:4},clubs,leagues:[l]},17);
+}
+const manual=delegationFixture();E.takeClub(manual,"a");const initialIds=manual.clubs.a.players.map(p=>p.id).sort();E.step(manual);assert.deepEqual(manual.clubs.a.players.map(p=>p.id).sort(),initialIds);
+const delegated=delegationFixture();E.takeClub(delegated,"a");delegated.owner.delegate=true;
+const sumCash=x=>Object.values(x.clubs).reduce((n,c)=>n+c.finance.cash,0);
+const beforeDelegate=sumCash(delegated);E.step(delegated);assert.equal(sumCash(delegated),beforeDelegate);assert(delegated.owner.recruitment.buys>0,"AI failed to recruit despite affordable upgrades");assert(delegated.owner.recruitment.transfers.some(t=>t.to==="a"));assert(delegated.clubs.a.finance.cash>=delegated.owner.reserve);
+while(delegated.phase!=="winter")E.step(delegated);
+const beforeWinter=sumCash(delegated);E.step(delegated);assert.equal(sumCash(delegated),beforeWinter);assert.equal(delegated.owner.recruitment.window,"winter");assert(delegated.owner.recruitment.reason);
+assert(E.integrity(delegated).ok);
+const blocked=delegationFixture();E.takeClub(blocked,"a");blocked.owner.delegate=true;blocked.clubs.a.finance.cash=blocked.owner.reserve;E.step(blocked);assert.equal(blocked.owner.recruitment.buys,0);assert(/cash|budget/i.test(blocked.owner.recruitment.reason));
+console.log("PASS: delegated recruitment signs affordable players, respects manual mode and explains blocked windows");
 const s=E.create(data,17);validate(s);
 const cashSum=w=>Object.values(w.clubs).reduce((a,c)=>a+c.finance.cash,0);
 const before=cashSum(s),first=E.step(s);assert.equal(first.type,"window");assert.equal(cashSum(s),before,"Summer transfer fees must balance");

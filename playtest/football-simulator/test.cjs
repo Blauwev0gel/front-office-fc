@@ -442,3 +442,14 @@ console.log("PASS: distinct recruitment strategies execute different age profile
  assert(E.integrity(s).ok);
 }
 console.log("PASS: strategy changes recruitment, financial ceilings and investment priorities; persisted baseline and annual review");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;
+ const before=E.departmentStatus(s);assert(before.technical.person.name!==before.infrastructure.person.name);
+ E.updateDepartments(s);const d=E.departmentStatus(s);assert(d.technical.last);assert(d.infrastructure.proposal);assert.equal(d.infrastructure.proposal.status,"ready");
+ assert.equal(c.projects.length,0);E.decideInfrastructure(s,"approve");assert.equal(c.projects.length,1);assert.equal(E.departmentStatus(s).infrastructure.proposal.status,"started");
+ E.setDepartmentAuthority(s,"technical","delegate");assert(s.owner.delegate);E.setDepartmentAuthority(s,"technical","ask");assert(!s.owner.delegate);
+ const x=delegationFixture();E.takeClub(x,"a");x.clubs.a.finance.cash=1000000;E.setDepartmentAuthority(x,"infrastructure","delegate");E.updateDepartments(x);assert.equal(x.clubs.a.projects.length,1);assert(!x.owner.delegate);assert(E.integrity(x).ok);
+}
+console.log("PASS: named department heads, independent authority and infrastructure proposal execution");

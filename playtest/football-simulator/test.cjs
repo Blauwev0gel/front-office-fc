@@ -310,3 +310,36 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
   assert(Object.values(x.clubs).every(c=>c.projects.length<=2));assert(E.integrity(x).ok);
  }
  console.log("PASS: specialist infrastructure prerequisites, construction timing, operating costs, hospitality revenue and autonomous construction");
+
+
+ // Stadium estate: independent stands, restricted capacity, land and debt cash ledger.
+ {
+  const x=delegationFixture(),c=x.clubs.a;E.takeClub(x,"a");c.finance.cash=1e6;c.finance.revenue=1e6;
+  const before=E.estateSummary(c),q=E.estateQuote(x,c,"expand",0);
+  assert(q.available&&q.seats>0&&q.closure>0);
+  const cash=c.finance.cash;E.buildEstate(x,"expand",0);assert.equal(c.finance.cash,cash-q.cost);
+  assert.equal(c.capacity,before.capacity);assert.equal(E.usableCapacity(c),before.usable-q.closure);
+  assert.throws(()=>E.buildEstate(x,"roof",0),/Conflicting/);
+  E.step(x);for(let i=0;i<q.weeks;i++)E.step(x);
+  assert.equal(c.capacity,before.capacity+q.seats);assert.equal(E.estateSummary(c).stands[0].seats,before.stands[0].seats);
+  assert.equal(E.usableCapacity(c),c.capacity);assert(E.integrity(x).ok);
+  c.estate.stands[1].condition=40;assert(E.usableCapacity(c)<c.capacity);
+  const renovation=E.estateQuote(x,c,"renovate",1);E.buildEstate(x,"renovate",1);
+  for(let i=0;i<renovation.weeks;i++)E.step(x);
+  assert.equal(c.estate.stands[1].condition,100);assert.equal(E.usableCapacity(c),c.capacity);
+  c.estate.land=E.estateSummary(c).used;c.estate.extraLand=0;
+  assert(!E.estateQuote(x,c,"expand",2).available);
+  const land=E.estateQuote(x,c,"land");E.buildEstate(x,"land");
+  let guard=0;while(c.projects.length&&guard++<30)E.step(x);
+  assert.equal(c.estate.extraLand,4);assert(E.estateQuote(x,c,"expand",2).available);
+ }
+ {
+  const x=delegationFixture(),c=x.clubs.a;E.takeClub(x,"a");c.finance.cash=1e6;c.finance.revenue=1e6;
+  const q=E.estateQuote(x,c,"expand",0);assert(q.loan>0);
+  const cash=c.finance.cash;E.buildEstate(x,"expand",0,true);assert.equal(c.finance.cash,cash+q.loan-q.cost);
+  assert.equal(E.estateSummary(c).debt,q.loan);
+  E.step(x);E.step(x);assert(E.estateSummary(c).debt<q.loan);assert(c.finance.interestPaid>0&&c.finance.principalPaid>0);
+  assert(Math.abs(c.finance.cash-(cash+c.finance.income-c.finance.expenses+c.finance.feesIn-c.finance.feesOut+c.finance.borrowed-c.finance.principalPaid))<.001);
+  const old=JSON.parse(JSON.stringify(x));delete old.clubs.a.estate;const oldCash=old.clubs.a.finance.cash;E.migratePlayers(old);assert.equal(old.clubs.a.finance.cash,oldCash);assert(E.integrity(old).ok);
+ }
+ console.log("PASS: stadium stands, temporary capacity, renovations, land, construction loan and ledger");

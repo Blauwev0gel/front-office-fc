@@ -242,11 +242,11 @@ function advanceProjects(s){
 }
 
 // Clubs spend what they earn: at the start of each season every club budgets its
-// non-wage operating costs so that it plans for a thin margin (about 5% of revenue).
+// non-wage operating costs so that it plans for a thin margin (about 7% of revenue).
 // Results, crowds and transfers decide whether it ends up in profit or loss.
 // The owner's club keeps the budget it had at takeover: from then on the
 // chairman's wage bill, growth and relegation change the bottom line.
-function overheadRate(c,l){const r=newFinance(c,l).revenue;if(!(r>0))return .23;const wages=(payroll(c)+(c.coach?.wage||Math.max(salaryFloor(c),r*.015/52)))*52;return clamp(.95-wages/r,.23,.72);}
+function overheadRate(c,l){const r=newFinance(c,l).revenue;if(!(r>0))return .23;const wages=(payroll(c)+(c.coach?.wage||Math.max(salaryFloor(c),r*.015/52)))*52;return clamp(.93-wages/r,.23,.72);}
 function newFinance(c,l){
  if(l.country==="ENG"&&l.tier>=3){
   const t=l.tier,media=[0,0,0,1600000,850000,160000,65000,22000,9000,3000,1000][t]||1000;
@@ -643,6 +643,8 @@ function step(s){
  if(s.phase==="complete")return {type:"complete"};
  if(s.phase==="summer"||s.phase==="winter"){
   const phase=s.phase,result=transferWindow(s,phase);if(phase==="winter")s.winterDone=true;s.phase="league";
+  // The season budget is set once the summer squad is known.
+  if(phase==="summer")for(const c of Object.values(s.clubs))if(!c.finance.overheadLocked)c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);
   return {type:"window",window:phase,count:result.length};
  }
  if(s.week===23&&!s.winterDone){s.phase="winter";return {type:"winter"};}

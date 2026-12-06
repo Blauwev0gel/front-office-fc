@@ -143,7 +143,8 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
 }
 // Economy: clubs plan for a thin margin instead of hoarding a third of revenue every season.
 {
- const w=E.create(data,31),start=Object.fromEntries(Object.values(w.clubs).map(c=>[c.id,c.finance.cash]));E.simulateSeason(w);
- for(const tier of [1,2]){const r=Object.values(w.clubs).filter(c=>w.leagues[c.league].tier===tier&&!(w.leagues[c.league].country==="ENG"&&tier>=3)).map(c=>(c.finance.cash-start[c.id])/c.finance.revenue).sort((a,b)=>a-b);const med=r[Math.floor(r.length/2)];
-  assert(med>-.05&&med<.15,"Tier "+tier+" median margin "+med.toFixed(3)+" outside the thin-margin band");console.log("Tier "+tier+" median season margin: "+(100*med).toFixed(1)+"%");}
+ // Operating margin excludes transfer fees, which clubs fund from the cash they hold.
+ const w=E.create(data,31);E.simulateSeason(w);
+ for(const tier of [1,2]){const r=Object.values(w.clubs).filter(c=>w.leagues[c.league].tier===tier&&!(w.leagues[c.league].country==="ENG"&&tier>=3)).map(c=>(c.finance.income-c.finance.expenses)/c.finance.revenue).sort((a,b)=>a-b);const med=r[Math.floor(r.length/2)];
+  assert(med>0&&med<.12,"Tier "+tier+" median operating margin "+med.toFixed(3)+" outside the thin-margin band");console.log("Tier "+tier+" median operating margin: "+(100*med).toFixed(1)+"%");}
 }

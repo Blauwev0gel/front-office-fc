@@ -794,7 +794,7 @@ function recruitmentQuote(s,t,f){if(!t.free)return quote(s,t.id,f);const c=own(s
 function setRecruitmentAuthority(s,delegate){live(s);s.owner.delegate=!!delegate;const b=recruitmentDesk(s).brief;if(b?.status==="approved"&&b.authority==="delegated"&&!delegate){b.status="ready";delete b.approved;delete b.authority;}if(b?.status==="ready"&&delegate){b.status="approved";b.approved=b.recommendation;b.authority="delegated";}return s.owner.delegate;}
 function decideRecruitment(s,decision,id){live(s);const d=recruitmentDesk(s),b=d.brief;if(!b||!["ready","approved"].includes(b.status))throw Error("No active proposal");if(decision==="reject"){b.status="rejected";d.next=recruitmentClock(s)+4;delete b.approved;delete b.authority;logOwner(s,"Recruitment proposal rejected; review in four weeks.");return;}if(!b.targets.some(t=>t.id===id))throw Error("Unknown candidate");b.status="approved";b.approved=id;b.authority="owner";logOwner(s,"Recruitment proposal approved.");}
 function executeRecruitment(s,kind,moved,sales,result){const b=recruitmentDesk(s)?.brief;if(b?.status!=="approved")return;const c=own(s),t=b.targets.find(x=>x.id===b.approved),f=t&&recruitmentLookup(s,t),q=f&&recruitmentQuote(s,t,f);
- if(!q?.available||moved.has(t.id)||c.players.length>=34||q.asking>t.fee||q.wage>t.wage||c.finance.cash-q.asking<Math.max(s.owner.reserve,reserveFor(c))||q.wage>wageRoom(c)){b.status="blocked";b.blocker="Approved terms no longer available";logOwner(s,"Recruitment: "+b.blocker);return;}
+ if(!t||!q?.available||moved.has(t.id)||c.players.length>=34||q.asking>t.fee||q.wage>t.wage||c.finance.cash-q.asking<Math.max(s.owner.reserve,reserveFor(c))||q.wage>wageRoom(c)){b.status="blocked";b.blocker="Approved terms no longer available";logOwner(s,"Recruitment: "+b.blocker);return;}
  const tr=t.free?joinFreeAgent(s,c,f.p):move(s,f.p,f.c,c,q.asking,kind);result.push(tr);moved.add(t.id);if(!t.free)sales[tr.from]=(sales[tr.from]||0)+1;b.status="signed";b.transfer=tr;logOwner(s,"Recruitment signed "+t.name+".");
 }
 // Outgoing decisions use the same department authority and are recorded as
@@ -805,7 +805,7 @@ function recruitmentSales(s,kind,moved,sales,result){
  const surplus=c.players.filter(p=>saleAllowed(c,p)&&c.players.filter(q=>q.pos===p.pos).length>(targets[p.pos]||1)&&c.players.filter(q=>q.pos===p.pos&&q.rating>p.rating).length>=(FORMATION[p.pos]||1)).sort((a,b)=>b.wage-a.wage||a.rating-b.rating);
  const pressure=c.players.length>=27||wageRoom(c)<=0||budget(s)<(lowTier(c)?1500:50000);
  const p=risk?.p||(pressure?surplus[0]:null);
- if(!p)return;
+ if(!p){delete d.outgoing;return;}
  const offer=saleOffers(s,p.id).find(x=>!moved.has(p.id));if(!offer)return;
  const action={id:p.id,name:p.name,kind:"sale",fee:offer.fee,buyer:offer.club,reason:risk?"Contract flight risk":"Surplus / financial capacity",status:"ready"};
  d.outgoing=action;
@@ -819,7 +819,7 @@ function processRecruitmentWindow(s,kind,moved,sales,result){
  const initial=d.brief;
  if(initial?.status==="approved"){if(initial.authority==="delegated"&&!s.owner.delegate)setRecruitmentAuthority(s,false);else executeRecruitment(s,kind,moved,sales,result);}
  else if(s.owner.delegate&&initial?.status==="ready"){setRecruitmentAuthority(s,true);executeRecruitment(s,kind,moved,sales,result);}
- else if(!initial&&s.owner.delegate&&s.year===2026&&kind==="summer"){updateRecruitment(s,true);executeRecruitment(s,kind,moved,sales,result);}
+ else if(!initial&&s.year===2026&&kind==="summer"){updateRecruitment(s,true);if(s.owner.delegate)executeRecruitment(s,kind,moved,sales,result);}
  else if(!initial||["signed","blocked","expired","rejected"].includes(initial.status)){updateRecruitment(s,false);}
  const brief=d.brief;
  return {year:s.year,week:s.week,window:kind,buys:0,sales:0,spent:0,received:0,examined:brief?.targets?.length||0,priorities:[brief?.pos].filter(Boolean),reason:brief?.status==="signed"?"Approved proposal completed":brief?.blocker|| (brief?.status==="scouting"?"Scouting in progress; no unapproved signing":brief?.status==="ready"?"Awaiting owner approval":brief?.status==="rejected"?"Proposal rejected":"No approved recruitment proposal")};

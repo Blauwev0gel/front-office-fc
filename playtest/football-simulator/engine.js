@@ -735,13 +735,18 @@ function inject(s,amount){live(s);const c=own(s);if(!Number.isFinite(amount)||am
 // unpaid bills erode it. At zero the chairman is forced to sell: real failure.
 function live(s){own(s);if(s.owner.ended)throw Error("Your tenure has ended");}
 function objectiveFor(s,c){
- const l=s.leagues[c.league],size=l.size,expected=c.expectedRank||Math.ceil(size/2);
+ const l=s.leagues[c.league],size=l.size,paper=c.expectedRank||Math.ceil(size/2);
+ // Expectations follow the club's standing, not this summer's squad: they are
+ // anchored when you take over or change division. Improving the squad makes the
+ // target easier to reach; letting it decline makes it harder.
+ const o=s.owner;if(o&&(!o.baseline||o.baseline.league!==l.id))o.baseline={league:l.id,expected:paper};
+ const expected=o?.baseline?.expected||paper;
  // Expectations ratchet: after a strong season supporters expect at least a
  // similar finish, even if the squad on paper says otherwise.
  const last=(s.owner?.history||[]).find(h=>h.league===l.id);
  const target=clamp(last?Math.min(expected,Math.round((expected+last.rank+3)/2)):expected,1,size-3);
  const text=target<=3?"Challenge at the top: finish in the top "+target:target>=size-3?"Survive: finish above the bottom three ("+target+"th or higher)":"Finish in the top "+target;
- return {year:s.year,league:l.id,target,expected,size,text};
+ return {year:s.year,league:l.id,target,expected,paper,size,text};
 }
 function ownerRank(s){const c=own(s);return sortedTable(s,c.league).findIndex(x=>x.id===c.id)+1;}
 function shiftConfidence(s,delta,reason){

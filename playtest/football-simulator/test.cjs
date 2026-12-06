@@ -33,6 +33,16 @@ function delegationFixture(){
  const clubs=l.clubs.map((id,i)=>({id,name:id,league:l.id,country:"ENG",tier:10,rating:i===0?30:37,capacity:800,players:Array.from({length:22},(_,j)=>({id:id+j,name:id+j,age:22,pos:j<3?"GK":j<10?"DF":j<17?"MF":"FW",rating:i===0?30:37+j%3,value:500,wage:10,contractEnd:2029,real:false}))}));
  return E.create({meta:{clubCount:4},clubs,leagues:[l]},17);
 }
+// Generated identities and attributes are deterministic, including migration of old saves.
+const profiles=delegationFixture(),sameProfiles=delegationFixture();
+assert.deepEqual(E.allPlayers(profiles).map(({p})=>[p.id,p.name,p.skills]),E.allPlayers(sameProfiles).map(({p})=>[p.id,p.name,p.skills]));
+for(const {p} of E.allPlayers(profiles)){assert(!/^Generated |^Academy prospect /.test(p.name));assert(p.name.includes(" "));assert(p.nation);assert(p.potential>=p.rating);assert(E.skillNames.every(k=>p.skills[k]>=1&&p.skills[k]<=99));}
+E.takeClub(profiles,"a");const legacy=profiles.clubs.a.players[0],savedId=legacy.id,savedRating=legacy.rating,savedRng=profiles.rng,savedCash=profiles.clubs.a.finance.cash;legacy.careerSim.apps=12;legacy.name="Academy prospect 2029-1943";delete legacy.identityVersion;delete legacy.skills;delete profiles.playerProfileVersion;
+profiles.owner.log.unshift({text:"Signed Academy prospect 2029-1943",year:2026,week:0});E.migratePlayers(profiles);
+assert.equal(legacy.id,savedId);assert.equal(legacy.rating,savedRating);assert.equal(legacy.careerSim.apps,12);assert.equal(profiles.rng,savedRng);assert.equal(profiles.clubs.a.finance.cash,savedCash);assert(!profiles.owner.log[0].text.includes("Academy prospect"));assert(legacy.skills);
+const unchanged=JSON.stringify(legacy);E.migratePlayers(profiles);assert.equal(JSON.stringify(legacy),unchanged);
+E.simulateSeason(profiles);E.nextSeason(profiles);assert(E.allPlayers(profiles).filter(({p})=>p.id.startsWith("generated:2027:")).every(({p})=>p.identityVersion===1&&p.skills&&p.nation));assert(E.integrity(profiles).ok);
+console.log("PASS: named fictional players, skills, potential, save migration and future academy intake");
 const manual=delegationFixture();E.takeClub(manual,"a");const initialIds=manual.clubs.a.players.map(p=>p.id).sort();E.step(manual);assert.deepEqual(manual.clubs.a.players.map(p=>p.id).sort(),initialIds);
 const delegated=delegationFixture();E.takeClub(delegated,"a");delegated.owner.delegate=true;
 const sumCash=x=>Object.values(x.clubs).reduce((n,c)=>n+c.finance.cash,0);

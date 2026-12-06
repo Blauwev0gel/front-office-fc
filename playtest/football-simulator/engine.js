@@ -165,7 +165,25 @@ function club(s,id){return s.clubs[id];}
 function sortedTable(s,id){return Object.values(s.tables[id]||{}).sort(cmp);}
 function allPlayers(s){return Object.values(s.clubs).flatMap(c=>c.players.map(p=>({p,c})));}
 function payroll(c){return c.players.reduce((v,p)=>v+p.wage,0);}
-function modelValue(p,c){const low=c&&lowTier(c),scale=low?(c.tier<=6?.75:c.tier<=8?.45:.2):1;return Math.max(low?500:25000,Math.round(clamp(210000*Math.exp((p.rating-55)/7.8)*clamp(1.25-(age(p)-23)*.04,.28,1.5)*scale,low?500:25000,190000000)));}
+// Economy v2: footballers are expensive. Transfer values are three times the
+// v1 curve and wages are calibrated per league (professional tiers only;
+// English non-league football keeps its modest amounts) so that payroll takes about
+// 60–68% of revenue, as in real football. Clubs still budget a thin margin.
+const VALUE_BASE=630000,WAGE_TARGET={1:.6,2:.68};
+function calibrateEconomy(s){
+ if(s.economyVersion===2)return s;
+ const byLeague={};
+ for(const c of Object.values(s.clubs)){(byLeague[c.league]=byLeague[c.league]||[]).push(c);if(!lowTier(c))for(const p of c.players)p.value=modelValue(p,c);}
+ for(const [id,clubs] of Object.entries(byLeague)){
+  const l=s.leagues[id],ratios=clubs.map(c=>payroll(c)*52/Math.max(1,newFinance(c,l).revenue)).filter(Number.isFinite).sort((a,b)=>a-b);
+  const median=ratios[Math.floor(ratios.length/2)]||.5,factor=clamp((WAGE_TARGET[l.tier]||.6)/Math.max(.05,median),1,4);
+  for(const c of clubs)if(!lowTier(c))for(const p of c.players)p.wage=Math.round(p.wage*factor);
+ }
+ for(const c of Object.values(s.clubs))if(c.finance){c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);}
+ if(s.owner&&s.clubs[s.owner.club])s.owner.reserve=reserveFor(s.clubs[s.owner.club]);
+ s.economyVersion=2;return s;
+}
+function modelValue(p,c){const low=c&&lowTier(c),scale=low?(c.tier<=6?.75:c.tier<=8?.45:.2):1;return Math.max(low?500:25000,Math.round(clamp((low?210000:VALUE_BASE)*Math.exp((p.rating-55)/7.8)*clamp(1.25-(age(p)-23)*.04,.28,1.5)*scale,low?500:25000,190000000)));}
 function strength(c){return mean(c.players.slice().sort((a,b)=>b.rating-a.rating).slice(0,11).map(p=>p.rating))||45;}
 function coachQuality(c){return c.coach?c.coach.quality:Math.max(25,(c.rating||55)-5);}
 function staff(c){ensureClubPeople(c);return [
@@ -332,7 +350,7 @@ function create(data,seed=2026){
   if(c.coach)c.coach.quality=clamp(c.rating-6+Math.round(rand(s)*12),40,95);
   c.trust=65;s.clubs[c.id]=c;
  }
- initSeason(s);migratePlayers(s,data);return s;
+ calibrateEconomy(s);initSeason(s);migratePlayers(s,data);return s;
 }
 function recover(s){
  for(const c of Object.values(s.clubs))for(const p of c.players){
@@ -706,7 +724,7 @@ function own(s){const c=s.clubs[s.owner?.club];if(!c)throw Error("Choose a club 
 function logOwner(s,text){s.owner.log.unshift({year:s.year,week:s.week,text});s.owner.log=s.owner.log.slice(0,120);}
 function takeClub(s,id){
  if(s.owner||!s.clubs[id]||s.clubs[id].reserve)throw Error("Choose an independent club once per career");
- const c=s.clubs[id];s.owner={club:id,delegate:false,log:[],initialCash:c.finance.cash,initialStrength:strength(c),initialValue:c.players.reduce((n,p)=>n+p.value,0),reserve:reserveFor(c),personal:lowTier(c)?Math.max(10000,Math.round(c.finance.revenue*.25)):c.country==="ENG"&&c.tier>=3?Math.round(c.finance.revenue*.35):10000000};
+ const c=s.clubs[id];s.owner={club:id,delegate:false,log:[],initialCash:c.finance.cash,initialStrength:strength(c),initialValue:c.players.reduce((n,p)=>n+p.value,0),reserve:reserveFor(c),personal:lowTier(c)?Math.max(10000,Math.round(c.finance.revenue*.25)):Math.round(c.finance.revenue*(c.country==="ENG"&&c.tier>=3?.35:.3))};
  c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);c.finance.overheadLocked=true;
  s.owner.confidence=60;s.owner.trend=0;s.owner.warned=0;s.owner.objective=objectiveFor(s,c);
  logOwner(s,"Took control of "+c.name);logOwner(s,"Objective: "+s.owner.objective.text+".");return s.owner;
@@ -863,8 +881,8 @@ function endTenure(s,reason){
  const o=s.owner,c=own(s);o.ended={year:s.year,week:s.week,reason,club:c.id,league:c.league,seasons:(o.history||[]).length};o.delegate=false;
  logOwner(s,"Tenure ended: "+reason+". You are forced to sell the club.");
 }
-function ensureTenure(s){const o=s.owner;if(!o||o.confidence!=null)return s;const c=s.clubs[o.club];if(!c)return s;o.confidence=60;o.trend=0;o.warned=0;o.objective=objectiveFor(s,c);if(!c.finance.overheadLocked){c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);c.finance.overheadLocked=true;}return s;}
+function ensureTenure(s){calibrateEconomy(s);const o=s.owner;if(!o||o.confidence!=null)return s;const c=s.clubs[o.club];if(!c)return s;o.confidence=60;o.trend=0;o.warned=0;o.objective=objectiveFor(s,c);if(!c.finance.overheadLocked){c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);c.finance.overheadLocked=true;}return s;}
 function newCareer(s){if(!s.owner?.ended)throw Error("Your current tenure is still active");s.pastOwners=s.pastOwners||[];s.pastOwners.unshift({...s.owner.ended,history:s.owner.history||[]});s.pastOwners=s.pastOwners.slice(0,10);const c=s.clubs[s.owner.club];if(c)c.finance.overheadLocked=false;s.owner=null;return s;}
 function growth(s){const c=own(s),supporters=c.supporters||initialDemand(c),value=c.players.reduce((n,p)=>n+p.value,0),base=newFinance(c,s.leagues[c.league]);const f=c.fans;return {supporters,capacity:c.capacity||12000,value,revenue:base.revenue,commercial:base.commercial,gate:base.gateEstimate,available:Math.max(0,c.finance.cash-s.owner.reserve),strength:strength(c),seasonTickets:f?.seasonTickets||0,attendance:f?.homeGames?Math.round(f.attendance/f.homeGames):0,occupancy:f?.seatsOffered?Math.round(100*f.attendance/f.seatsOffered):0,homeGames:f?.homeGames||0,sellouts:f?.sellouts||0,gateIncome:f?.gate||0,lastGate:f?.last||null};}
-return {marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
+return {calibrateEconomy,modelValue,marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
 });

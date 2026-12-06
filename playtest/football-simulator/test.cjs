@@ -179,3 +179,15 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
  c.players=c.players.filter(p=>!String(p.id).startsWith("filler"));validate(m);
  console.log("PASS: market recommendations, hidden walk-away price, hardened talks, release and full-squad guard");
 }
+// Economy v2: footballers are expensive and wages take most of the revenue.
+{
+ const w=E.create(data,43),med=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)];
+ for(const tier of [1,2]){const r=Object.values(w.clubs).filter(c=>c.tier===tier&&!(c.country==="ENG"&&tier>=3)).map(c=>E.payroll(c)*52/E.growth({...w,owner:{club:c.id}}).revenue);const m=med(r);assert(m>.5&&m<.8,"Tier "+tier+" wage/revenue "+m.toFixed(2));console.log("Tier "+tier+" median wage/revenue: "+(100*m).toFixed(0)+"%");}
+ const star=E.allPlayers(w).find(x=>x.p.rating===79&&x.p.age>=24&&x.p.age<=28&&x.c.tier<=2);assert(star.p.value>=10e6,"A 79-rated player in his prime should cost eight figures");
+ const lg=Object.values(w.leagues).find(l=>l.country==="ENG"&&l.tier===2),id=lg.clubs[12];E.takeClub(w,id);
+ assert(w.owner.personal<w.clubs[id].finance.revenue*.5,"Personal fortune scales with the club");
+ assert(E.marketTargets(w,{pos:"fit"}).every(t=>t.quote.asking<=E.budget(w)),"Recommendations stay within budget");
+ assert(E.wageRoom(w.clubs[id])*52<w.clubs[id].finance.revenue*.2,"Wage room is a real constraint");
+ const v1=E.create(data,43);delete v1.economyVersion;E.calibrateEconomy(v1);assert.equal(v1.economyVersion,2);E.calibrateEconomy(v1);
+ console.log("PASS: expensive footballers, calibrated wages, scaled owner funds and idempotent save calibration");
+}

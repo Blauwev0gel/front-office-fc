@@ -624,3 +624,122 @@ html,body{background:#070b11}
 .fm7-faces small{font-size:12px}
 .fm7-faces i{position:absolute;bottom:0;left:0;height:3px;width:var(--v);background:var(--t-fam);border-radius:2px}
 @media (max-width:360px){.cl7-stats b{font-size:14px}.tw7-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ==========================================================================
+   V8 HORIZONS — arrival, the ambition as a plan, the reign
+   ========================================================================== */
+/* arrival: the chrome steps aside until the club is yours */
+body.arr7-on #top,body.arr7-on #bar,body.arr7-on #nav,body.arr7-on #strip{display:none}
+body.arr7-on #main{padding-bottom:24px}
+.ar7-wrap{position:relative;min-height:100vh;padding:14px 16px 28px;background:radial-gradient(120% 60% at 50% 0%,#17324a 0%,var(--bg) 60%)}
+.ar7-skip{position:absolute;top:12px;right:14px;background:none;border:1px solid var(--line);color:var(--dim);border-radius:6px;padding:6px 12px;font:inherit;font-size:14px;z-index:2}
+.ar7-dots{display:flex;gap:6px;justify-content:center;margin:8px 0 16px}
+.ar7-dots i{width:22px;height:4px;border-radius:2px;background:var(--line)}
+.ar7-dots i.past{background:#5b6f86}.ar7-dots i.on{background:var(--hi)}
+.ar7{display:flex;flex-direction:column;gap:12px;animation:ar7in .35s ease-out}
+@keyframes ar7in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ar7{animation:none}}
+.ar7-scene{margin:0 -16px;border-bottom:2px solid #000;aspect-ratio:160/60;overflow:hidden}
+.ar7-scene svg{width:100%;height:100%;display:block}
+.ar7-crest{display:flex;justify-content:center;margin-top:-44px;filter:drop-shadow(0 4px 0 #000)}
+.ar7-k{margin:0;font-family:var(--head);letter-spacing:1.6px;font-size:14px;color:var(--dim);text-align:center}
+.ar7-k.gold{color:var(--hi);margin-top:6px}
+.ar7-h{margin:0;font-family:var(--head);font-weight:400;font-size:40px;line-height:1;text-align:center;color:var(--txt);letter-spacing:.5px}
+.ar7-h.sm{font-size:30px}
+.ar7-lead{margin:0;font-size:17px;line-height:1.45;color:#d8dfe8;text-align:center}
+.ar7-note{margin:0;font-size:15px;color:var(--dim);text-align:center;font-style:italic}
+.ar7-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ar7-facts span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center;font-size:12px;color:var(--dim);line-height:1.2}
+.ar7-facts b{display:block;font-family:var(--head);font-weight:400;font-size:20px;color:var(--txt)}
+.ar7-go{margin-top:6px;background:var(--go);color:#141008;border:0;border-radius:10px;padding:16px;font-family:var(--head);font-size:22px;letter-spacing:.6px;box-shadow:0 4px 0 #9b7a1c;cursor:pointer}
+.ar7-go:active{transform:translateY(2px);box-shadow:0 2px 0 #9b7a1c}
+.ar7-people{display:flex;flex-direction:column;gap:8px}
+.ar7-p{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.ar7-face{width:46px;height:46px;border-radius:8px;overflow:hidden;background:var(--panel2)}
+.ar7-pt{display:flex;flex-direction:column;min-width:0}
+.ar7-pt em{font-style:normal;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+.ar7-pt b{font-size:17px;color:var(--txt)}
+.ar7-pt q{font-size:15px;color:#d8dfe8;font-style:italic}
+.ar7-pt small{font-size:13px;color:var(--hi)}
+.ar7-beats{display:flex;flex-direction:column;gap:8px}
+.ar7-beats div{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--t-club);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.ar7-beats .b-mon{border-left-color:var(--t-board)}.ar7-beats .b-sat{border-left-color:var(--t-pitch)}.ar7-beats .b-sun{border-left-color:#e9e2cf}
+.ar7-beats b{font-family:var(--head);font-weight:400;letter-spacing:.6px;font-size:17px}
+.ar7-beats span{font-size:15px;color:#d8dfe8;line-height:1.35}
+.ar7-verbs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ar7-verbs span{background:var(--panel2);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--dim);line-height:1.25}
+.ar7-verbs b{display:block;font-family:var(--head);font-weight:400;font-size:19px;color:var(--txt);letter-spacing:.4px}
+.ar7-next{display:flex;align-items:center;gap:10px;justify-content:center;background:#0b121d;border:1px dashed var(--line);border-radius:8px;padding:10px;font-size:15px;color:#d8dfe8;text-align:center}
+.ar7-amb{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--txt);font:inherit;cursor:pointer}
+.ar7-amb.on{border-color:var(--hi);background:#1f2a1f;box-shadow:0 0 0 3px #f2c14e33}
+.ar7-amb-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ar7-amb-h b{font-family:var(--head);font-weight:400;font-size:20px;letter-spacing:.4px}
+.ar7-amb-h small{font-size:13px;color:var(--hi)}
+.ar7-amb-p{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:14px;color:#d8dfe8}
+.ar7-amb-p svg,.ar7-amb-p img{border-radius:6px}
+.ar7-amb-no{font-size:13px;color:var(--dim);font-style:italic}
+
+/* the ambition is a plan with a next move */
+.plan7{display:flex;flex-direction:column;gap:6px}
+.plan7-top{display:flex;justify-content:space-between;align-items:baseline}
+.plan7-top b{font-family:var(--head);font-weight:400;font-size:22px;letter-spacing:.4px}
+.plan7-goal{color:var(--dim);font-size:14px}
+.plan7 .amb7-bar{height:6px}
+.plan7-next{display:flex;flex-direction:column;gap:6px;background:#0b121d;border:1px solid var(--line);border-left:3px solid var(--hi);border-radius:8px;padding:9px 11px;margin-top:4px}
+.plan7-next.ok{border-left-color:var(--good)}
+.plan7-next small{font-size:11px;letter-spacing:1.2px;color:var(--hi)}
+.plan7-next.ok small{color:var(--good)}
+.plan7-next b{font-size:16px;font-weight:600;color:var(--txt);line-height:1.3}
+.plan7-go{align-self:flex-start;background:var(--hi);color:#141008;border:0;border-radius:6px;padding:8px 14px;font:inherit;font-weight:700;font-size:15px;box-shadow:0 2px 0 #9b7a1c;cursor:pointer}
+.plan7-all{margin-top:2px}
+.plan7-all>summary{display:block;list-style:none;font-size:14px;color:var(--dim);padding:6px 0;cursor:pointer}
+.plan7-all>summary::-webkit-details-marker{display:none}
+.plan7-all>summary::after{content:' ›'}
+.plan7-all[open]>summary::after{content:' ⌄'}
+
+/* the reign, the honours board and the legends */
+.rg7{margin:12px 0;background:linear-gradient(180deg,#1b2b20,var(--panel));border:1px solid #2f4a37;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.rg7-head{display:flex;flex-direction:column;gap:2px}
+.rg7-head .k7{margin:0}
+.rg7-head b{font-family:var(--head);font-weight:400;font-size:24px;letter-spacing:.4px}
+.rg7-head small{color:var(--dim);font-size:13px}
+.rg7-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rg7-stats span{background:#0b121d99;border-radius:8px;padding:7px 4px;text-align:center;font-size:11px;color:var(--dim);line-height:1.2}
+.rg7-stats b{display:block;font-family:var(--head);font-weight:400;font-size:20px;color:var(--txt)}
+.rg7-stats b.good{color:var(--good)}.rg7-stats b.bad{color:var(--bad)}
+.rg7-stats i{display:block;font-style:normal;font-size:10px}
+.rg7-climb{display:flex;align-items:flex-end;gap:4px;height:110px;padding:4px 0;border-bottom:2px solid #3a5a44;overflow-x:auto}
+.rg7-climb span{flex:1 0 26px;max-width:44px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.rg7-climb i{display:block;width:100%;background:#4c7a5a;border-radius:3px 3px 0 0;image-rendering:pixelated}
+.rg7-climb span.up i{background:var(--good)}.rg7-climb span.down i{background:var(--bad)}.rg7-climb span.now i{background:repeating-linear-gradient(180deg,var(--hi) 0 4px,#b8902e 4px 8px)}
+.rg7-climb b{position:absolute;top:0;font-size:10px;color:var(--dim);font-weight:600}
+.rg7-climb small{position:absolute;bottom:-17px;font-size:10px;color:var(--dim)}
+.rg7-cap{font-size:12px;color:var(--dim);margin-top:12px}
+.hb7{margin:12px 0;background:#2a1d10;border:3px solid #6b4a22;border-radius:6px;padding:10px 12px;box-shadow:inset 0 0 0 1px #000,0 3px 0 #000}
+.hb7-h{font-family:var(--head);text-align:center;letter-spacing:3px;color:#e8c56a;font-size:18px;border-bottom:1px solid #6b4a22;padding-bottom:6px;margin-bottom:4px}
+.hb7-row{border-bottom:1px dotted #6b4a2280}
+.hb7-row>summary{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:7px 2px;list-style:none;cursor:pointer;color:#f0dfb4;font-family:var(--serif);font-size:15px}
+.hb7-row>summary::-webkit-details-marker{display:none}
+.hb7-y{font-weight:700;color:#e8c56a}
+.hb7-yd{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.hb7-d{color:#d7c39a;font-size:13px}
+.hb7-p{font-family:var(--head);font-size:18px;color:#f6e7c2}
+.hb7-tag{font-style:normal;font-family:var(--head);font-size:11px;letter-spacing:1px;padding:2px 5px;border-radius:3px}
+.hb7-tag.up{background:#e8c56a;color:#2a1d10}.hb7-tag.down{background:#7a2a20;color:#f6d6cf}
+.hb7-a{width:18px;text-align:center;color:#6b4a22}.hb7-a.ok{color:#ffd65a}
+.hb7-more{padding:0 2px 10px;font-size:14px;color:#d7c39a;display:flex;flex-direction:column;gap:4px}
+.hb7-more p{margin:0}.hb7-more small{display:inline-block;min-width:44px;color:#a08560}
+.hb7-empty{margin:8px 0;color:#bda67a;font-size:14px;font-style:italic;text-align:center}
+.hb7-key{font-size:11px;color:#a08560;text-align:center;margin-top:6px}
+.lg7{margin:12px 0}
+.lg7-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lg7-grid>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+.lg7 h3{margin:0 0 4px;font-family:var(--head);font-weight:400;font-size:14px;letter-spacing:1px;color:var(--dim)}
+.lg7-r{display:grid;grid-template-columns:1fr auto;gap:0 6px;width:100%;text-align:left;background:none;border:0;border-top:1px solid #ffffff10;padding:6px 0;color:var(--txt);font:inherit;font-size:14px}
+.lg7-r b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.lg7-r span{grid-row:1/3;grid-column:2;align-self:center;font-family:var(--head);font-size:16px;color:var(--hi)}
+.lg7-r em{font-style:normal;font-size:10px;letter-spacing:1px;color:var(--t-acad)}
+.lg7-r small{font-size:11px;color:var(--dim)}
+.lg7-local{margin-top:8px;font-size:14px;color:#d8dfe8;background:#1d2a14;border:1px solid #3c5222;border-radius:8px;padding:8px 10px}
+.lg7-local b{font-family:var(--head);font-size:18px;color:var(--t-acad);margin-right:4px}
+.reign7{display:block;margin-top:8px;font-style:italic;font-size:14px;color:#f3e3b0}

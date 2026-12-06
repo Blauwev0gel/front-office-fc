@@ -132,11 +132,20 @@ function diary7(){
 }
 
 /* --- the ambition, small and always present ----------------------------- */
+function plan7(){
+ // Read the effective ambition card (whichever version is wired) and lift out its next unmet step and the button that leads there.
+ const t=document.createElement('template');t.innerHTML=ambitionCard();
+ const lis=[...t.content.querySelectorAll('ul.path li')],done=lis.filter(li=>li.querySelector('.chk.on')).length,nx=lis.find(li=>!li.querySelector('.chk.on'));
+ let label='',go='';
+ if(nx){const b=nx.querySelector('button[data-a]');if(b){const attrs=[...b.attributes].filter(a=>a.name.startsWith('data-')).map(a=>`${a.name}="${e7(a.value)}"`).join(' ');go=`<button class="plan7-go" ${attrs}>${e7(b.textContent.replace(/\s*›\s*$/,''))} ›</button>`;b.remove();}
+  const g=nx.querySelector('.grow');label=(g?g.textContent:nx.textContent).trim();}
+ return {done,total:lis.length,label,go};
+}
 function ambition7(){
  const P=PLANS[st.plan];if(!P)return '';
- let prog='';if(st.plan==='academy'){const s=ambitionSteps(),n=s.filter(x=>x[0]).length,next=s.find(x=>!x[0]);prog=`<span class="amb7-n">${n}/${s.length}</span><span class="amb7-bar"><i style="width:${n/s.length*100}%"></i></span>${next?`<span class="amb7-next">Next: ${e7(next[1])}</span>`:''}`;}
- else prog=`<span class="amb7-next">${e7(P[1])}</span>`;
- return `<section class="sec7"><details class="amb7"><summary><span class="k7">YOUR AMBITION</span><b>${e7(P[0])}</b>${prog}</summary><div class="amb7-full">${ambitionCard()}</div></details></section>`;
+ const x=plan7(),left=Math.max(0,31-st.week),pct=x.total?x.done/x.total*100:0;
+ const next=x.label?`<div class="plan7-next"><small>${x.go?'YOUR NEXT MOVE':'WAITING ON'}</small><b>${e7(x.label)}</b>${x.go}</div>`:`<div class="plan7-next ok"><small>ON COURSE</small><b>Every step is in place. Now the club has to deliver.</b></div>`;
+ return `<section class="sec7"><div class="k7">YOUR AMBITION <span>${left?left+' week'+(left===1?'':'s')+' left':'Final day'}</span></div><div class="amb7 plan7"><div class="plan7-top"><b>${e7(P[0])}</b><span class="amb7-n">${x.done}/${x.total}</span></div><small class="plan7-goal">This season: ${e7(P[1].toLowerCase())}</small><span class="amb7-bar"><i style="width:${pct}%"></i></span>${next}<details class="plan7-all"><summary>The whole plan</summary><div class="amb7-full">${ambitionCard()}</div></details></div></section>`;
 }
 
 /* --- Sunday: the paper waits on the doormat ------------------------------ */
@@ -158,12 +167,12 @@ function hub7(){
  h+=doormat7();
  h+=stakes7();
  if(open.length)h+=`<section class="sec7"><div class="k7 gold">NEEDS YOU <span>${open.length}</span></div>${open.map(m=>voice7(m,fresh.includes(m.id))).join('')}</section>`;
+ h+=ambition7();
  h+=`<section class="sec7"><div class="k7">${st.phase==='sun'?'THIS WEEK AT THE CLUB':'AT THE CLUB THIS WEEK'} <span>${voices.length||''}</span></div>`;
  if(voices.length)h+=voices.slice().sort((a,b)=>Number(fresh.includes(b.id))-Number(fresh.includes(a.id))||Number(!b.read)-Number(!a.read)||b.id-a.id).map(m=>voice7(m,fresh.includes(m.id))).join('');
  else h+=`<div class="quiet7"><b>${day===0?'A quiet Monday':'Nothing new yet'}</b><span>${day<5?'The staff are at work. Continue and the week unfolds.':'Everything points to Saturday now.'}</span></div>`;
  h+='</section>';
  h+=diary7();
- h+=ambition7();
  h+=seasonStrip7();
  h+=`<div class="links7"><button data-a="mailbox7" data-x="all">All correspondence ›</button><button data-a="mailbox7" data-x="archive">Archive ›</button></div></div>`;
  return h;
@@ -211,7 +220,7 @@ const bar7=renderBar;
 renderBar=function(){bar7();const b=$('#bar');if(!b)return;const t=b.querySelector('.t'),go=b.querySelector('.go');
  if(go&&go.dataset.a==='continue59'&&t){const c=calendar59(),waiting=dueMail59().length,next=c.day+1;t.innerHTML='<b>'+DAYN7[c.day]+'</b>'+(waiting?waiting+' waiting at the club':next>=5?'Next: matchday':'Next: '+DAYN7[next]);go.innerHTML=(waiting?'NEXT ▶':(next>=5?'TO SATURDAY ▶':DAYS7[next]+' ▶'));}
  if(go&&go.dataset.a==='matchday'){go.textContent='MATCHDAY ▶';}
- if(go&&go.dataset.a==='nextweek'&&t&&!st.agm56){t.innerHTML='<b>Sunday</b>'+(st.week>=31?'The season is over':'Week '+(st.week+1)+' awaits');}
+ if(go&&go.dataset.a==='nextweek'&&t&&!st.agm56){const nf=FIX.find(f=>f[0]===st.week+1&&!f[3]),no=nf&&oppOf(nf);t.innerHTML='<b>Sunday</b>'+(st.week>=31?'The season is over':no?'Next: '+e7(nf[1]===RIVAL?'the derby':nf[1]==='CUP'?'the cup':clubShort7(no))+(nf[2]==='H'?' at Mill Lane':' away'):'Week '+(st.week+1)+' awaits');}
  const pg=b.querySelector('.pager62 [data-a="list62"]');if(pg)pg.textContent='This week';
  b.classList.toggle('sat7',!!(go&&go.dataset.a==='matchday'));
 };

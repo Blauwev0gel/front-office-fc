@@ -183,7 +183,7 @@ function move(s,p,from,to,fee,kind){
  from.players.splice(i,1);to.players.push(p);from.finance.cash+=fee;to.finance.cash-=fee;from.finance.feesIn+=fee;to.finance.feesOut+=fee;
  p.joined=s.year;p.contractEnd=s.year+2+Math.floor(rand(s)*3);p.stint="simulated_transfer";
  const r={year:s.year,week:s.week,window:kind,id:p.id,player:p.name,from:from.id,to:to.id,fromLeague:from.league,toLeague:to.league,fee,rating:p.rating,age:p.age,real:p.real};
- s.transferLog.unshift(r);s.seasonTransfers++;return r;
+ s.transferLog.unshift(r);s.seasonTransfers++;if(s.owner&&(from.id===s.owner.club||to.id===s.owner.club)&&s.owner.delegate)logOwner(s,(to.id===s.owner.club?"Recruitment signed ":"Recruitment sold ")+p.name+" for €"+fee.toLocaleString("en-GB"));return r;
 }
 function managerWindow(s,kind){
  const pool=s.freeCoaches;
@@ -204,14 +204,68 @@ function managerWindow(s,kind){
  }
  s.staffLog=s.staffLog.slice(0,300);
 }
+function delegatedRecruitment(s,kind,moved,sales,result){
+ const buyer=own(s),max=kind==="summer"?3:2;
+ const report={year:s.year,week:s.week,window:kind,buys:0,sales:0,spent:0,received:0,examined:0,reason:"",priorities:[]};
+ const canSpend=()=>Math.max(0,buyer.finance.cash-Math.max(s.owner.reserve,reserveFor(buyer)));
+ const wageLimit=()=>Math.max(0,Math.floor(buyer.finance.revenue*.78/52-payroll(buyer)-(buyer.coach?.wage||0)));
+ const pool=Object.values(s.clubs).filter(x=>x!==buyer&&(lowTier(buyer)?x.country===buyer.country&&Math.abs(x.tier-buyer.tier)<=2:!lowTier(x)||x.tier<=6));
+ function record(x){result.push(x);moved.add(x.id);sales[x.from]=(sales[x.from]||0)+1;}
+ const targets={GK:3,DF:7,MF:7,FW:5};
+ const surplus=buyer.players.filter(p=>saleAllowed(buyer,p)&&buyer.players.filter(q=>q.pos===p.pos).length>(targets[p.pos]||1)).filter(p=>{
+  const ranked=buyer.players.filter(q=>q.pos===p.pos).sort((a,b)=>b.rating-a.rating);
+  return ranked.indexOf(p)>=(FORMATION[p.pos]||0)+1;
+ }).sort((a,b)=>b.wage-a.wage||a.rating-b.rating||a.id.localeCompare(b.id));
+ if(surplus.length&&(buyer.players.length>=27||wageLimit()===0||canSpend()<(lowTier(buyer)?1500:50000))){
+  for(const p of surplus.slice(0,3)){
+   const offer=saleOffers(s,p.id).find(x=>x.fee>0);
+   if(!offer)continue;
+   record(move(s,p,buyer,s.clubs[offer.club],offer.fee,kind));break;
+  }
+ }
+ for(let pass=0;pass<max;pass++){
+  const budget=canSpend(),wages=wageLimit(),level=strength(buyer),needs=squadNeeds(buyer);
+  report.priorities=needs.slice(0,3).map(n=>n.pos);
+  if(buyer.players.length>=34){report.reason="Squad is full.";break;}
+  if(budget<(lowTier(buyer)?500:25000)){report.reason="Insufficient transfer cash above the reserve.";break;}
+  if(wages<=0){report.reason="Wage budget is fully committed.";break;}
+  let best=null,available=0;
+  for(const seller of pool){
+   if(seller.players.length<=19||(sales[seller.id]||0)>=4)continue;
+   for(const need of needs){
+    const group=seller.players.filter(p=>p.pos===need.pos).sort((a,b)=>b.rating-a.rating);
+    if(group.length<=MIN[need.pos])continue;
+    for(let i=0;i<group.length;i++){
+     const p=group[i],starter=i<FORMATION[need.pos],up=p.rating-need.weak;
+     if(moved.has(p.id)||p.stint==="loan_in"||age(p)<18||age(p)>34||p.rating<level-10||p.rating>level+12)continue;
+     if(starter&&seller.rating>buyer.rating+6&&seller.finance.cash>0)continue;
+     const depth=need.depth<FORMATION[need.pos]+2;
+     if(up<1&&!depth)continue;
+     available++;
+     const unit=lowTier(seller)?100:1000;
+     const fee=Math.max(lowTier(seller)?500:1000,Math.round(p.value*(starter?1.38:.88)*(seller.finance.cash<0?.85:1)/unit)*unit);
+     if(fee>budget||p.wage>wages)continue;
+     const fit=up*1.6+Math.max(0,need.score)*.8+(depth?8:0)+(seller.country===buyer.country?1:0)+(25-age(p))*.12-fee/budget*3-p.wage/Math.max(1,wages)*2;
+     if(!best||fit>best.fit||(fit===best.fit&&p.id.localeCompare(best.p.id)<0))best={p,seller,fee,fit};
+    }
+   }
+  }
+  report.examined+=available;
+  if(!best){report.reason=available?"Suitable players found, but fees or wages exceed the budget.":"No available player improves the squad or fills a depth gap.";break;}
+  record(move(s,best.p,best.seller,buyer,best.fee,kind));report.reason="";
+ }
+ if(!report.reason)report.reason="Recruitment plan completed for this window.";
+ return report;
+}
 function transferWindow(s,kind){
  if(kind!=="summer"&&kind!=="winter")throw Error("Invalid transfer window");
  if(s.phase!==kind)throw Error("Wrong phase for transfer window");
  const moved=new Set(),sales={},buys={},result=[];
+ const ownerReport=s.owner?.delegate?delegatedRecruitment(s,kind,moved,sales,result):null;
  const order=shuffle(s,Object.values(s.clubs));
  for(let pass=0;pass<(kind==="summer"?3:2);pass++){
   for(const buyer of order){
-   if(s.owner?.club===buyer.id&&!s.owner.delegate)continue;
+   if(s.owner?.club===buyer.id)continue;
    const budget=buyer.finance.cash-reserveFor(buyer);
    if(budget<(lowTier(buyer)?500:25000)||buyer.players.length>=34||(pass>0&&rand(s)>.62))continue;
    const need=squadNeeds(buyer)[0],buyerStrength=strength(buyer),buyerPayroll=payroll(buyer);if(!need)continue;
@@ -242,6 +296,12 @@ function transferWindow(s,kind){
   }
  }
  managerWindow(s,kind);
+ if(ownerReport){
+  const id=s.owner.club,incoming=result.filter(x=>x.to===id),outgoing=result.filter(x=>x.from===id);
+  ownerReport.buys=incoming.length;ownerReport.sales=outgoing.length;ownerReport.spent=incoming.reduce((n,x)=>n+x.fee,0);ownerReport.received=outgoing.reduce((n,x)=>n+x.fee,0);
+  ownerReport.transfers=incoming.concat(outgoing).map(x=>({...x}));s.owner.recruitment=ownerReport;
+  logOwner(s,(kind==="summer"?"Summer":"January")+" recruitment: "+incoming.length+" signed, "+outgoing.length+" sold. "+ownerReport.reason);
+ }
  s.lastWindow={year:s.year,window:kind,count:result.length,fees:result.reduce((a,x)=>a+x.fee,0)};
  s.transferLog=s.transferLog.slice(0,2400);return result;
 }

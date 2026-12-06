@@ -468,7 +468,7 @@ function phaseRates(h,a,minute=0){
  const plans={balanced:[1,1,1],attack:[1.16,1.13,1.05],counter:[.91,.89,.92],compact:[.86,.83,.96],press:[1.10,1.08,1.12]};
  const plan=t=>{if(minute>=60){const diff=t.goals-(t===h?a.goals:h.goals);if(diff<0)return "attack";if(diff>0)return "compact";}return t.plan;};
  const ph=plans[plan(h)],pa=plans[plan(a)];
- const diff=clamp((hr-ar)/18,-1.7,1.7);
+ const diff=clamp((hr-ar+(h.red||0)*-1.7+(a.red||0)*1.7)/18,-1.7,1.7);
  const tactical=(x,y,p,q)=>clamp(Math.exp(((x.attack-y.defence)*.35+(x.midfield-y.midfield)*.22-(y.keeper-y.defence)*.20)/70)*p[0]*q[1],.65,1.6);
  const targetH=clamp(1.43*Math.exp(diff)*tactical(hp,ap,ph,pa),.08,5.5);
  const targetA=clamp(1.12*Math.exp(-diff)*tactical(ap,hp,pa,ph),.08,5.5);
@@ -509,9 +509,9 @@ function match(s,hid,aid,league,playoff=false){
    const scorer=weighted(s,t.xi,p=>(p.pos==="FW"?5:p.pos==="MF"?2.2:p.pos==="DF"?.7:.02)*Math.pow((p.skills?.finishing??p.rating)/65,2));
    const keeper=other.xi.find(p=>p.pos==="GK"),fin=scorer.skills?.finishing??scorer.rating,gk=keeper?(keeper.skills?.goalkeeping??keeper.rating):35;
    const quality=clamp((.025+Math.pow(rand(s),2.6)*.30)*Math.exp((fin-gk+8)/135),.015,.65);
-   const at=minute+1+Math.floor(rand(s)*15);t.shots++;t.xg+=quality;
+   const at=minute+1+Math.floor(rand(s)*15);t.shots++;t.xg+=quality;addStat(scorer,t.c.id,league,"shots");addStat(scorer,t.c.id,league,"xg",quality);
    const goal=rand(s)<quality;
-   if(goal||rand(s)<clamp(.29+quality*.75,.25,.8))t.onTarget++;
+   if(goal||rand(s)<clamp(.29+quality*.75,.25,.8)){t.onTarget++;addStat(scorer,t.c.id,league,"onTarget");}
    if(!goal)continue;
    t.goals++;addStat(scorer,t.c.id,league,"goals");let assist=null;
    if(rand(s)<.72){assist=weighted(s,t.xi.filter(p=>p!==scorer),p=>(p.pos==="MF"?4:p.pos==="FW"?2:p.pos==="DF"?1:.05)*Math.pow((p.skills?.passing??p.rating)/65,1.6));if(assist)addStat(assist,t.c.id,league,"assists");}
@@ -543,7 +543,7 @@ function match(s,hid,aid,league,playoff=false){
  const home=H.goals,away=A.goals;
  goals.sort((x,y)=>x.minute-y.minute);events.sort((x,y)=>x.minute-y.minute);
  function summary(t){return {shots:t.shots,onTarget:t.onTarget,xg:Math.round(t.xg*100)/100,possession:Math.round(t.possession/6),red:t.red,yellow:t.yellow,subs:t.subs,plan:t.plan,...(detailed?{lineup:t.starting,players:[...t.minutes].map(([p,min])=>({id:p.id,name:p.name,pos:p.pos,minutes:min}))}:{})};}
- const matchStats={home:summary(H),away:summary(A)};
+ const matchStats={home:summary(H),away:summary(A)};matchStats.away.possession=100-matchStats.home.possession;
  const gate=playoff?null:matchday(s,h,a,league,home,away);
  const r={week:s.week,league,h:hid,a:aid,hg:home,ag:away,goals,injuries,events,matchStats,playoff,...(gate||{})};
  if(!playoff){

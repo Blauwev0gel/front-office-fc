@@ -420,3 +420,11 @@ console.log("PASS: single recruitment route, one opening signing, authority revo
  assert(E.integrity(s).ok);
 }
 console.log("PASS: youth preference, veteran exceptions and delegated signing age");
+
+
+{
+ const run=key=>{const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");for(const club of Object.values(s.clubs).filter(x=>x!==c))for(const p of club.players){p.age=p.id.endsWith("2")?22:28;p.rating=p.id.endsWith("2")?37:39;}E.setRecruitmentAuthority(s,true);E.setRecruitmentPolicy(s,key);E.step(s);const b=E.recruitmentDesk(s).brief;assert.equal(b.status,"signed");return b.transfer.age;};
+ assert.equal(run("youth"),22);assert.equal(run("trading"),22);assert.equal(run("experience"),28);assert.equal(run("promotion"),28);
+ const s=delegationFixture();E.takeClub(s,"a");E.setRecruitmentAuthority(s,true);E.setRecruitmentPolicy(s,"experience");const old=E.recruitmentDesk(s).brief;E.setRecruitmentPolicy(s,"youth");assert.equal(old.status,"expired");assert.equal(E.recruitmentDesk(s).brief.policy,"youth");assert(E.recruitmentDesk(s).brief.targets.every(t=>t.age<=23));assert(E.integrity(s).ok);
+}
+console.log("PASS: distinct recruitment strategies execute different age profiles; policy changes revoke stale automatic approvals");

@@ -397,7 +397,7 @@ function invest(s,type){
  if(c.finance.cash-cost<s.owner.reserve)throw Error("Investment would breach cash reserve");
  c.finance.cash-=cost;c.finance.expenses+=cost;c.facilities[type]=level+1;
  if(type==="medical")c.staff.medical=clamp(c.staff.medical+5,35,99);
- if(type==="stadium")c.capacity=(c.capacity||12000)+1500;
+ if(type==="stadium"){c.supporters=growth(s).supporters;c.capacity=(c.capacity||12000)+1500;}
  const base=newFinance(c,s.leagues[c.league]);c.finance.revenue=base.revenue;c.finance.gateEstimate=base.gateEstimate;c.finance.commercial=base.commercial;
  logOwner(s,"Invested €"+cost.toLocaleString("en-GB")+" in "+type+" (level "+(level+1)+")");return cost;
 }

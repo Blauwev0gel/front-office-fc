@@ -74,7 +74,7 @@ function potentialFor(p){
 // used by scout reports or recruitment ranking.
 function performance(p){
  const totals={minutes:0,apps:0,goals:0,assists:0,shots:0,xg:0,onTarget:0,passes:0,completedPasses:0,tackles:0,interceptions:0,saves:0,goalsAgainst:0,observedMinutes:0};
- for(const row of Object.values(p.season||{}))for(const k of Object.keys(totals))totals[k]+=row[k]||0;
+ for(const row of Object.values(p.season||{}))for(const k of Object.keys(totals))totals[k]+=(["goals","assists","shots","xg","onTarget"].includes(k)?row["observed_"+k]:row[k])||0;
  const n=totals.observedMinutes,per=k=>n>=90?totals[k]*90/n:null;
  return {...totals,goals90:per("goals"),assists90:per("assists"),xg90:per("xg"),shots90:per("shots"),tackles90:per("tackles"),interceptions90:per("interceptions"),saves90:per("saves"),passPct:totals.passes?100*totals.completedPasses/totals.passes:null,savePct:totals.saves+totals.goalsAgainst?100*totals.saves/(totals.saves+totals.goalsAgainst):null};
 }
@@ -559,7 +559,7 @@ function sideStrength(c,xi){
 function recordFor(p,c,l){
  return [p.season[l]||(p.season[l]=stats()),p.clubSeason[c]||(p.clubSeason[c]=stats())];
 }
-function addStat(p,c,l,k,v=1){for(const x of recordFor(p,c,l))x[k]=(x[k]||0)+v;if(k==="apps"||k==="goals")p.careerSim[k]+=v;}
+function addStat(p,c,l,k,v=1){for(const x of recordFor(p,c,l)){x[k]=(x[k]||0)+v;if(["goals","assists","shots","xg","onTarget"].includes(k))x["observed_"+k]=(x["observed_"+k]||0)+v;}if(k==="apps"||k==="goals")p.careerSim[k]+=v;}
 // Shared event-driven engine for all clubs and competitions. Six 15-minute
 // phases keep the full football pyramid fast; events occur within each phase.
 function tacticalPlan(c,opponent){
@@ -645,7 +645,7 @@ function match(s,hid,aid,league,playoff=false){
  for(let minute=0;minute<90;minute+=15){
   prepare(H,A,minute);prepare(A,H,minute);
   const rates=phaseRates(H,A,minute);
-  for(const [t,other,possession] of [[H,A,rates.possession],[A,H,100-rates.possession]])for(const p of t.xi){const pass=p.skills?.passing??p.rating,def=p.skills?.defending??p.rating;const attempts=Math.round((p.pos==="MF"?9:p.pos==="DF"?7:p.pos==="FW"?4:3)*possession/50*(.75+rand(s)*.5));const accuracy=clamp(.74+(pass-65)*.004-(lineProfile(other.xi).midfield-65)*.002,.45,.94);let completed=0;for(let j=0;j<attempts;j++)if(rand(s)<accuracy)completed++;addStat(p,t.c.id,league,"passes",attempts);addStat(p,t.c.id,league,"completedPasses",completed);if(p.pos!=="GK"){const pressure=(100-possession)/50,role=p.pos==="DF"?1:p.pos==="MF"?.7:.25;if(rand(s)<clamp(.28*pressure*role*(def/65),0,.8))addStat(p,t.c.id,league,"tackles");if(rand(s)<clamp(.24*pressure*role*(def/65),0,.8))addStat(p,t.c.id,league,"interceptions");}}H.possession+=rates.possession;A.possession+=100-rates.possession;
+  for(const [t,other,possession] of [[H,A,rates.possession],[A,H,100-rates.possession]]){const oppositionMidfield=lineProfile(other.xi).midfield;for(const p of t.xi){const pass=p.skills?.passing??p.rating,def=p.skills?.defending??p.rating;const attempts=Math.round((p.pos==="MF"?9:p.pos==="DF"?7:p.pos==="FW"?4:3)*possession/50*(.75+rand(s)*.5));const accuracy=clamp(.74+(pass-65)*.004-(oppositionMidfield-65)*.002,.45,.94);const completed=clamp(Math.round(attempts*accuracy+(rand(s)-.5)*Math.sqrt(attempts)),0,attempts);addStat(p,t.c.id,league,"passes",attempts);addStat(p,t.c.id,league,"completedPasses",completed);if(p.pos!=="GK"){const pressure=(100-possession)/50,role=p.pos==="DF"?1:p.pos==="MF"?.7:.25;if(rand(s)<clamp(.28*pressure*role*(def/65),0,.8))addStat(p,t.c.id,league,"tackles");if(rand(s)<clamp(.24*pressure*role*(def/65),0,.8))addStat(p,t.c.id,league,"interceptions");}}}H.possession+=rates.possession;A.possession+=100-rates.possession;
   chance(H,A,minute,rates.home);chance(A,H,minute,rates.away);
   discipline(H,minute+15);discipline(A,minute+15);
  }
@@ -946,8 +946,9 @@ function nextSeason(s){
    if(p.age!==null)p.age++;
    const a=age(p),headroom=clamp(((p.potential||p.rating)-p.rating)/8,0,1);let d=a<=22?(played>12?1.4:.35)*headroom:a<=25?.5*headroom:a>=34?-2:a>=31?-.9:0;
    if(a<=24&&p.potential>=90&&played>12)d+=Math.min(3,Math.max(0,(p.potential-p.rating)/5));
-   const oldRating=p.rating,ceiling=Math.max(oldRating,p.potential||oldRating),minutes=p.lastSeasonMinutes,exposure=clamp(minutes/1800,0,1),support=clamp((coachQuality(c)-55)/40,-.4,.8)+(c.facilities?.training||0)*.12;
+   const oldRating=p.rating,minutes=p.lastSeasonMinutes,exposure=clamp(minutes/1800,0,1),support=clamp((coachQuality(c)-55)/40,-.4,.8)+(c.facilities?.training||0)*.12;
    const performanceEffect=a<=27?clamp(evidenceScore(p)/8,0,1)*exposure*headroom:0;
+   if(a<=25){const adjustment=exposure>.65&&performanceEffect>.25&&support>0?1:exposure<.15&&a>=21?-1:0;p.potential=clamp((p.potential||oldRating)+adjustment,oldRating,99);}const ceiling=Math.max(oldRating,p.potential||oldRating);
    p.rating=clamp(Math.round(p.rating+d+(rand(s)-.5)*2+(a<=27?headroom*(exposure*support+performanceEffect):0)+(a<=24?headroom*((c.facilities?.academy||0)*.16+(c.coach?.style==="youth"&&played>12?.4:0)):0)),30,ceiling);p.development={lastChange:p.rating-oldRating,previousRating:oldRating,year:s.year,minutes};developSkills(p,oldRating);p.peakReputation=Math.max(p.rating,p.peakReputation||0);p.value=modelValue(p,c);
    
   }

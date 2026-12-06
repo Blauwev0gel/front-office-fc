@@ -1,0 +1,44 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),E=require("./engine.js");
+const data=JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
+assert.equal(data.clubs.length,198);
+assert.equal(data.leagues.length,10);
+assert.equal(data.clubs.filter(c=>c.tier===1).length,96);
+assert.equal(data.clubs.filter(c=>c.tier===2).length,102);
+assert.equal(data.clubs.reduce((n,c)=>n+c.players.length,0),data.meta.playerCount);
+const ids=data.clubs.flatMap(c=>c.players.map(p=>p.id));assert.equal(new Set(ids).size,ids.length);
+assert(data.clubs.every(c=>c.players.length>=11));
+function validate(s){
+ const q=E.integrity(s);assert(q.ok,q.issues.join("; "));
+ for(const l of Object.values(s.leagues)){
+  const rows=E.sortedTable(s,l.id);
+  assert.equal(rows.length,l.size);
+  assert.equal(s.schedules[l.id].length,(l.size-1)*2);
+  const pairs=s.schedules[l.id].flat().map(x=>x.join("|"));
+  assert.equal(pairs.length,l.size*(l.size-1));assert.equal(new Set(pairs).size,pairs.length);
+  assert(rows.every(x=>x.p<=(l.size-1)*2));
+ }
+}
+const s=E.create(data,17);validate(s);
+const cashSum=w=>Object.values(w.clubs).reduce((a,c)=>a+c.finance.cash,0);
+const before=cashSum(s),first=E.step(s);assert.equal(first.type,"window");assert.equal(cashSum(s),before,"Summer transfer fees must balance");
+assert(first.count>0,"Summer transfer market should be active");
+let guard=0,winter=0;
+while(s.phase!=="complete"&&guard++<60){
+ const cashBefore=cashSum(s),oldPhase=s.phase,oldTransfers=s.seasonTransfers,r=E.step(s);
+ if(oldPhase==="winter"){winter=r.count;assert.equal(cashSum(s),cashBefore,"January transfer fees must balance");}
+ else assert.equal(s.seasonTransfers,oldTransfers,"Transfers happened outside the window");
+}
+assert.equal(s.phase,"complete");assert(winter>0);
+validate(s);
+const totalMatches=data.leagues.reduce((a,l)=>a+l.size*(l.size-1),0);
+assert.equal(s.results.length,totalMatches);
+for(const l of Object.values(s.leagues))assert(E.sortedTable(s,l.id).every(r=>r.p===2*(l.size-1)));
+for(const m of s.history[0].movements){assert.equal(m.promoted.length,m.relegated.length);assert(m.promoted.length>=2&&m.promoted.length<=3);}
+const report={clubs:data.meta.clubCount,sourcePlayers:data.meta.playerCount,coachRecords:data.meta.verifiedCoachRows,leagueMatches:s.results.length,summerTransfers:first.count,winterTransfers:winter,goalsPerMatch:s.results.reduce((n,r)=>n+r.hg+r.ag,0)/s.results.length,champions:s.history[0].leagues.map(l=>[l.name,l.table[0].id]),movement:s.history[0].movements};
+const other=E.create(data,17);E.simulateSeason(other);assert.deepEqual(other.history[0],s.history[0],"Seed replay must be deterministic");
+E.nextSeason(s);validate(s);assert.equal(s.year,2027);
+for(const m of report.movement){for(const id of m.promoted)assert.equal(s.clubs[id].tier,1);for(const id of m.relegated)assert.equal(s.clubs[id].tier,2);}
+E.simulateSeason(s);validate(s);assert.equal(s.history.length,2);assert.equal(s.results.length,totalMatches);
+report.secondSeason={matches:s.results.length,transfers:s.seasonTransfers,activePlayers:E.integrity(s).players,generated:E.allPlayers(s).filter(x=>!x.p.real).length};
+console.log(JSON.stringify(report,null,2));console.log("PASS: real data, schedules, transfers, accounting, deterministic replay, promotion and two seasons");

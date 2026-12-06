@@ -753,6 +753,45 @@ body.arr7-on #main{padding-bottom:24px}
 .lg7-local b{font-family:var(--head);font-size:18px;color:var(--t-acad);margin-right:4px}
 .reign7{display:block;margin-top:8px;font-style:italic;font-size:14px;color:#f3e3b0}
 
+/* ==========================================================================
+   V9 PITCHES — two of your people disagree; you back one
+   ========================================================================== */
+.pt9{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;width:100%;text-align:left;background:linear-gradient(90deg,#2a2412,var(--panel));border:1px solid #6b5a22;border-left:4px solid var(--hi);border-radius:10px;padding:10px 12px;color:var(--txt);font:inherit;cursor:pointer;margin-bottom:8px}
+.pt9-faces{display:flex;align-items:center;gap:4px}
+.pt9-faces span{width:40px;height:40px;border-radius:8px;overflow:hidden;background:var(--panel2);display:block}
+.pt9-faces b{font-family:var(--head);font-weight:400;font-size:13px;color:var(--hi)}
+.pt9-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pt9-t em{font-style:normal;font-size:11px;letter-spacing:1.2px;color:var(--hi)}
+.pt9-t b{font-size:17px}
+.pt9-t small{font-size:13px;color:var(--dim)}
+.pv9{display:flex;flex-direction:column;gap:10px;padding:4px 2px 8px}
+.pv9-k{margin:0;font-size:12px;letter-spacing:1.4px;color:var(--hi);font-weight:700}
+.pv9 h1{margin:0;font-family:var(--head);font-weight:400;font-size:28px;line-height:1.05}
+.pv9-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pv9-pl{background:#0b121d;border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.pv9-pl em{font-style:normal;font-size:10px;letter-spacing:1px;color:var(--dim);text-transform:uppercase}
+.pv9-pl b{font-size:15px}
+.pv9-pl span{font-size:12px;color:var(--dim)}
+.pv9-ab{display:block;height:6px;background:#1f2d40;border-radius:3px;overflow:hidden;margin:3px 0}
+.pv9-ab i{display:block;height:100%;background:var(--t-acad)}
+.pv9-pl small{font-size:12px;color:var(--dim)}
+.pv9-v{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.pv9-who{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
+.pv9-who>span,.pv9-who svg{border-radius:8px}
+.pv9-who b{font-size:16px;display:block}
+.pv9-who small{font-size:12px;color:var(--dim)}
+.pv9-v h2{margin:2px 0 0;font-family:var(--head);font-weight:400;font-size:20px;letter-spacing:.3px;color:var(--txt)}
+.pv9-say{margin:0;font-size:15px;line-height:1.4;color:#e3e8ef;font-style:italic}
+.pv9-does{margin:0;font-size:13px;color:var(--dim)}
+.pv9-rec{margin:0;font-size:12px;color:var(--hi)}
+.pv9-back{align-self:stretch;background:var(--hi);color:#141008;border:0;border-radius:8px;padding:11px;font-family:var(--head);font-size:18px;letter-spacing:.5px;box-shadow:0 3px 0 #9b7a1c;cursor:pointer}
+.pv9-leave{background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:10px;font:inherit;font-size:15px;cursor:pointer}
+.pv9-foot{margin:0;font-size:12px;color:var(--dim);text-align:center}
+.bet9{margin:8px 0 0;font-size:14px;color:#e8dcb5;background:#2a2412;border:1px dashed #6b5a22;border-radius:6px;padding:6px 8px}
+.bet9 b{color:var(--hi);font-size:11px;letter-spacing:1px;margin-right:4px}
+.pv9-k{display:flex;justify-content:space-between;align-items:center}
+.pv9-later{background:none;border:1px solid var(--line);color:var(--dim);border-radius:6px;padding:5px 10px;font:inherit;font-size:13px;letter-spacing:0;font-weight:400;cursor:pointer}
+
 </style>
 </head>
 <body>
@@ -2298,7 +2337,7 @@ function personSheet(id){
  ${id!=='you'?`<h2>TALK</h2>${talk.map(([a],i)=>`<button class="btn sm" style="width:100%;text-align:left;margin-bottom:6px" data-a="talk" data-x="${id}" data-y="${i}">${a}</button>`).join('')}<div id="tk" class="small good"></div>`:''}<button class="btn" data-a="close" style="margin-top:8px">Close</button>`);
  sheet.talk=talk;
 }
-function remember(t){st.memories.unshift({year:st.year,week:st.week,text:t});st.memories=st.memories.slice(0,60);}
+function remember(t){st.memories.unshift({year:st.year,week:st.week,text:t});st.memories=st.memories.slice(0,240);}
 const rel=(id,delta)=>{PEOPLE[id].rel=clamp(PEOPLE[id].rel+delta,0,100);};
 ACT.familyday=()=>{if(st.phase!=='sun')return toast('Keep your promise on Sunday, after the match.');const c=st.commitments.find(x=>x.type==='family'&&!x.kept);if(c){c.kept=true;remember('Kept Sunday free for the family');toast('Sunday reserved for family.');}};
 function effect(title,detail){st.weekEffects.push({title,detail});remember(title+': '+detail);}
@@ -2766,7 +2805,7 @@ function ambitionSteps(){
  return [
   [true,'Academy department set up',null],
   [true,'Head of Academy: Lars Hill',null],
-  [st.facility!=='none',fac,st.facility==='none'&&st.bank==='none'?['fin','Bank, own money or sponsor']:null],
+  [st.facility==='open',fac,st.facility==='none'&&st.bank==='none'?['fin','Bank, own money or sponsor']:null],
   [st.clarkeGames>=5,`Peter Clarke: ${Math.min(5,st.clarkeGames)}/5 first-team games`,st.clarkeGames<5&&!st.clarkeStarts?['first','Who picks the team, and to what end?']:null],
   [st.grads-1+(st.clarkeGames>=5?1:0)>=3,`Graduates with 5+ games: ${st.grads-1+(st.clarkeGames>=5?1:0)}/3`,st.facility==='open'?null:['acad','Needs the facility']]
  ];
@@ -2801,18 +2840,19 @@ function vWeek__v7(){let h=liveWeek54();const a=initiatives44().active,opps=oppo
 function vWeek__v8(){if(st.agm56)return agmView56();return vWeek__v7().replace('<h2>YOUR ACTIVE WORK</h2><h2>','<h2>');}
 function stakeLine48__v1(){const me=TAB.find(t=>t.id==='LHA');if(me&&me.w+me.d+me.l===0&&nextFix()?.[1]!=='CUP')return 'First match of the season';return stakeLine48__v0();}
 // One ambition: the card follows the club's chosen plan, with real progress and a route for each step.
-function ambitionCard__v1(){if(st.plan==='academy')return ambitionCard__v0();const x=support43(),pos=posOf('LHA'),P=PLANS[st.plan]||PLANS.balanced;let s=[];
+function ambitionStepsOther(){const x=support43(),pos=posOf('LHA');let s=[];
  const played=(TAB.find(t=>t.id==='LHA')||{w:0,d:0,l:0});const started=played.w+played.d+played.l>0;if(st.plan==='promotion')s=[[started&&pos<=2,'League position: '+ord(pos)+' (top two go up)',pos>2?['first','First team: mandate or manager']:null],[st.mandate.first==='Win now','First-team mandate: Win now',st.mandate.first!=='Win now'?['first','Set the mandate']:null],[!!st.staff.rec,'A paid recruitment lead',!st.staff.rec?['rec','Recruitment']:null],[st.cash>=reserve(),'Cash above the safety reserve',st.cash<reserve()?['fin','Finance']:null]];
  if(st.plan==='community')s=[[st.fans>=80,'Supporter confidence: '+st.fans+'/80%',st.fans<80?['comm','Community']:null],[x.volunteers>=18,'Volunteers: '+x.volunteers+'/18',x.volunteers<18?['comm','Recruit through partners']:null],[st.supporterBase>=600,'Regular supporters: '+st.supporterBase+'/600',st.supporterBase<600?['ops','Grounds & capacity']:null],[!!st.staff.comm,'A paid community lead',!st.staff.comm?['comm','Community']:null]];
  if(st.plan==='balanced')s=[[st.cash>st.seasonStartCash,'Cash vs start of season: '+money(st.cash-st.seasonStartCash),st.cash<=st.seasonStartCash?['fin','Finance']:null],[forecast38()>=0,'Weekly forecast: '+money(forecast38())+'/wk',forecast38()<0?['fin','Budgets']:null],[st.cash>=reserve(),'Cash above the safety reserve',null],[st.sponsorWeeks>0,'A shirt sponsor in place',st.sponsorWeeks>0?null:['com','Commercial']]];
- const n=s.filter(q=>q[0]).length;return '<div class="panel"><div class="row"><div class="grow"><b style="font-size:17px">'+P[0]+'</b><div class="dim small">Chosen at the AGM · this season: '+P[1].toLowerCase()+'</div></div><b class="warn">'+n+'/'+s.length+'</b></div><div class="bar"><b style="width:'+n/s.length*100+'%"></b></div><ul class="path">'+s.map(([ok,t,lv])=>'<li><span class="chk '+(ok?'on':lv?'block':'')+'">'+(ok?'✔':'')+'</span><span class="grow">'+t+(lv?'<br><button class="lnk" data-a="goto56" data-x="'+lv[0]+'" data-y="'+(lv[0]==='fin'||/mandate/i.test(lv[1])?'policy':lv[0]==='rec'||lv[0]==='comm'&&/lead/i.test(t)?'people':'overview')+'">'+lv[1]+' ›</button>':'')+'</span></li>').join('')+'</ul></div>';}
+ return s;}
+function ambitionCard__v1(){if(st.plan==='academy')return ambitionCard__v0();const P=PLANS[st.plan]||PLANS.balanced,s=ambitionStepsOther();const n=s.filter(q=>q[0]).length;return '<div class="panel"><div class="row"><div class="grow"><b style="font-size:17px">'+P[0]+'</b><div class="dim small">Chosen at the AGM · this season: '+P[1].toLowerCase()+'</div></div><b class="warn">'+n+'/'+s.length+'</b></div><div class="bar"><b style="width:'+n/s.length*100+'%"></b></div><ul class="path">'+s.map(([ok,t,lv])=>'<li><span class="chk '+(ok?'on':lv?'block':'')+'">'+(ok?'✔':'')+'</span><span class="grow">'+t+(lv?'<br><button class="lnk" data-a="goto56" data-x="'+lv[0]+'" data-y="'+(lv[0]==='fin'||/mandate/i.test(lv[1])?'policy':lv[0]==='rec'||lv[0]==='comm'&&/lead/i.test(t)?'people':'overview')+'">'+lv[1]+' ›</button>':'')+'</span></li>').join('')+'</ul></div>';}
 function feed48__v3(){const a=leadership51(),keep=a.highlights;a.highlights=keep.filter(id=>{const m=st.mail.find(x=>x.id===id);return !m||!NOISE56.test(m.title);});try{return feed48__v2().replace(/<h2>CLUB UPDATES <span>0 from your departments<\/span><\/h2>/,'');}finally{a.highlights=keep;}}
 // V5.6b: ambition steps read real state and every link lands where the action is.
 ACT.goto56=d=>{if(!ROOMS[d.x])return;st.focus56=d.z||null;st.tab='club';st.room=d.x;st.detail46=null;(st.deptTabs48||(st.deptTabs48={}))[d.x]=d.y||'overview';window.scrollTo(0,0);};
 ambitionSteps=function(){const head=PEOPLE[roomHead('acad')],regs=academyRegulars56(),ready=regs.filter(x=>x.apps>=5).length,close=regs.filter(x=>x.apps<5).sort((a,b)=>b.apps-a.apps)[0];
  const fac=st.facility==='open'?'Academy centre open: twice the coaching':st.facility==='building'?'Youth facility: building, '+st.facilityWeeks+' wk left':st.bank==='asked'?'Youth facility: the bank has made an offer':st.bank==='board'?'Youth facility: the board votes on your loan':'Academy centre (£18k): twice the coaching, more matches';
  return [[!!head,'Head of Academy: '+(head?head.n:'vacant'),head?null:['acad','people','Appoint one']],
-  [st.facility!=='none',fac,st.facility==='none'&&st.bank==='none'?['acad','overview','Build it: bank loan or your own money']:st.bank==='asked'?['office','','Answer the bank']:null],
+  [st.facility==='open',fac,st.facility==='none'&&st.bank==='none'?['acad','overview','Build it: bank loan or your own money']:st.bank==='asked'?['office','','Answer the bank']:null],
   [regs.length>=3,'Academy players in the senior squad: '+regs.length+'/3',regs.length<3?['acad','work','Youth teams & promotions']:null],
   [ready>=3,'Academy players with 5+ senior games: '+ready+'/3'+(close?' · next: '+close.n+' '+close.apps+'/5':''),ready<3?['first','policy','First team: mandate or manager']:null]];};
 function ambitionCard__v2(){if(st.plan!=='academy')return ambitionCard__v1();const s=ambitionSteps(),n=s.filter(x=>x[0]).length;
@@ -3101,7 +3141,7 @@ function vTown(){
  const s=st.sub.town;
  const block=(ids,meter,text)=>`${meter?`<div class="panel"><div class="row"><b class="grow">${meter[0]}</b><b>${meter[1]}%</b></div><div class="bar"><b style="width:${meter[1]}%"></b></div><div class="small dim" style="margin-top:6px">${text}</div></div>`:''}<div class="people">${ids.map(pCard).join('')}</div>`;
  if(s==='board')h+=block(['cyril','ann','you'].concat(st.investor==='yes'?['gordon']:[]),['Board confidence',st.board],'Cyril fears debt. Ann wants promotion within three seasons. You can outvote them, but they remember how.');
- if(s==='fans')h+=block(['nicola'],['Supporters',st.fans],'Average gate 610. The Trust wants local players and a covered terrace. They love a derby win.');
+ if(s==='fans')h+=block(['nicola'],['Supporters',st.fans],'Expected gate '+attendance()+' at Mill Lane. The Trust wants local players and a covered terrace. They love a derby win.');
  if(s==='council')h+=block(['george'],['Council goodwill',48],'The council owns the land behind Mill Lane. Any new stand needs planning permission. Election in May.');
  if(s==='rivals')h+=`<div class="people">${['vic','howard'].map(pCard).join('')}</div><div class="panel small" style="margin-top:8px"><b class="bad">Harrow Rovers</b> · Vic Rowe calls you "a hobby club". <br><b>Redmire Villa</b> · Howard Bright wanted Briggs.</div>`;
  if(s==='league')h+=`<div class="panel"><b>League assembly · week 12</b><div class="small dim">Vote: allow Sunday kick-offs? Every chairman votes; it is yours to cast.</div><div class="btns"><button class="btn sm" data-a="votev2" data-x="For">For</button><button class="btn sm" data-a="votev2" data-x="Against">Against</button><button class="btn sm" data-a="votev2" data-x="Abstain">Abstain</button></div></div>`;
@@ -3588,14 +3628,15 @@ function diary7(){
 }
 
 /* --- the ambition, small and always present ----------------------------- */
+function ambitionPath7(){
+ // Steps as data: [done, label, room, tab, call to action]. Academy uses ambitionSteps(); the other plans ambitionStepsOther().
+ if(st.plan==='academy')return ambitionSteps().map(([ok,t,lv])=>({ok:!!ok,label:t,room:lv&&lv[0],tab:lv&&lv[1],cta:lv&&lv[2]}));
+ return ambitionStepsOther().map(([ok,t,lv])=>({ok:!!ok,label:t,room:lv&&lv[0],tab:lv&&(lv[0]==='fin'||/mandate/i.test(lv[1])?'policy':lv[0]==='rec'||lv[0]==='comm'&&/lead/i.test(t)?'people':'overview'),cta:lv&&lv[1]}));
+}
 function plan7(){
- // Read the effective ambition card (whichever version is wired) and lift out its next unmet step and the button that leads there.
- const t=document.createElement('template');t.innerHTML=ambitionCard();
- const lis=[...t.content.querySelectorAll('ul.path li')],done=lis.filter(li=>li.querySelector('.chk.on')).length,nx=lis.find(li=>!li.querySelector('.chk.on'));
- let label='',go='';
- if(nx){const b=nx.querySelector('button[data-a]');if(b){const attrs=[...b.attributes].filter(a=>a.name.startsWith('data-')).map(a=>`${a.name}="${e7(a.value)}"`).join(' ');go=`<button class="plan7-go" ${attrs}>${e7(b.textContent.replace(/\s*›\s*$/,''))} ›</button>`;b.remove();}
-  const g=nx.querySelector('.grow');label=(g?g.textContent:nx.textContent).trim();}
- return {done,total:lis.length,label,go};
+ const s=ambitionPath7(),done=s.filter(x=>x.ok).length,nx=s.find(x=>!x.ok);
+ let go='';if(nx&&nx.room)go=nx.room==='office'?`<button class="plan7-go" data-a="inbox">${e7(nx.cta)} ›</button>`:`<button class="plan7-go" data-a="goto56" data-x="${e7(nx.room)}" data-y="${e7(nx.tab||'overview')}">${e7(nx.cta)} ›</button>`;
+ return {done,total:s.length,label:nx?nx.label:'',go};
 }
 function ambition7(){
  const P=PLANS[st.plan];if(!P)return '';
@@ -3623,6 +3664,7 @@ function hub7(){
  h+=doormat7();
  h+=stakes7();
  if(open.length)h+=`<section class="sec7"><div class="k7 gold">NEEDS YOU <span>${open.length}</span></div>${open.map(m=>voice7(m,fresh.includes(m.id))).join('')}</section>`;
+ h+=typeof pitches9==='function'?pitches9():'';
  h+=ambition7();
  h+=`<section class="sec7"><div class="k7">${st.phase==='sun'?'THIS WEEK AT THE CLUB':'AT THE CLUB THIS WEEK'} <span>${voices.length||''}</span></div>`;
  if(voices.length)h+=voices.slice().sort((a,b)=>Number(fresh.includes(b.id))-Number(fresh.includes(a.id))||Number(!b.read)-Number(!a.read)||b.id-a.id).map(m=>voice7(m,fresh.includes(m.id))).join('');
@@ -3841,7 +3883,8 @@ function roomTone7(k){return (TONE7[k]||['Club','club'])[1];}
 
 /* --- Club: the ground and its people ------------------------------------ */
 const ROOMORDER7=['first','rec','acad','med','fin','com','ops','comm','board'];
-function workThisWeek7(k){return (dept50().history[k]||[]).some(e=>e.year===st.year&&e.week===st.week);}
+// The dot means "this person wants a word": an open matter from the head, or an open pitch they are part of. Routine work does not light it.
+function attention7(k){const h=roomHead(k);if(!h)return false;if(st.mail.some(m=>m.status==='open'&&m.who===h&&delivered61(m)))return true;return typeof pitchOpenFor9==='function'&&pitchOpenFor9(h);}
 function clubHome7(base){
  const build=(base.match(/<button class="btn"[^>]*>[^<]*<\/button>\s*$/)||[''])[0],x=support43(),f=forecast38();
  const stat=(v,l,c='')=>`<span><b class="${c}">${v}</b><small>${l}</small></span>`;
@@ -3849,7 +3892,7 @@ function clubHome7(base){
  h+=`<div class="cl7-stats">${stat(money(st.cash),'cash',st.cash<0?'neg':'')}${stat((f>=0?'+':'')+money(f),'per week',f<0?'neg':'pos')}${stat(capacity(),'capacity')}${stat(st.supporterBase,'supporters')}${stat(x.ground+'%','pitch',x.ground<65?'neg':'')}</div>`;
  const b=built7();h+=`<div class="built7">${b.length?b.map(([n,s])=>`<span class="${s==='open'?'on':'wip'}">${s==='open'?'✓':'⚒'} ${e7(n)}</span>`).join(''):'<span>Nothing built yet. What goes up here is your legacy.</span>'}</div>`;
  h+=`<div class="k7">YOUR PEOPLE <span>tap a department</span></div><div class="cl7-grid">${ROOMORDER7.map(k=>{const p=PEOPLE[roomHead(k)],[c,txt]=roomStatus(k),[lab,tone]=TONE7[k]||['Club','club'];
-  return `<button class="cl7-room t-${tone} s-${c}" data-a="room" data-x="${k}">${workThisWeek7(k)?'<i class="cl7-new" title="Work filed this week"></i>':''}<span class="cl7-face">${p?face(p,40):''}</span><b>${e7(ROOMS[k].n)}</b><small>${e7(p?p.n:'Vacant')}</small><em>${e7(txt)}</em></button>`;}).join('')}</div>`;
+  return `<button class="cl7-room t-${tone} s-${c}" data-a="room" data-x="${k}">${attention7(k)?'<i class="cl7-new" title="Wants a word"></i>':''}<span class="cl7-face">${p?face(p,40):''}</span><b>${e7(ROOMS[k].n)}</b><small>${e7(p?p.n:'Vacant')}</small><em>${e7(txt)}</em></button>`;}).join('')}</div>`;
  if(build)h+=`<div class="cl7-build">${build}</div>`;
  return h;
 }
@@ -3890,7 +3933,10 @@ vFam=function(){
 */
 
 /* ---------- 1. Arrival ---------- */
-function arrival7On(){return !st.arrived7&&st.year===1992&&st.week===6&&st.phase==='mon'&&!(st.history||[]).length&&!st.agm56&&!st.last&&day7()===0;}
+function arrival7Fresh(){return !st.arrived7&&st.year===1992&&st.week===6&&st.phase==='mon'&&!(st.history||[]).length&&!st.agm56&&!st.last;}
+function arrival7On(){return arrival7Fresh()&&(st.arrPending7||day7()===0);}
+// The first staff week runs after the chairman has chosen the ambition, so the opening correspondence follows that choice.
+function arrival7Done(){st.arrived7=1;delete st.arrStep7;delete st.arrPick7;if(st.arrPending7){delete st.arrPending7;if(typeof pitchesInit9==='function')pitchesInit9();staffWeek();}}
 function arrStep7(){return clamp(+st.arrStep7||0,0,3);}
 function arrDots7(i){return `<div class="ar7-dots">${[0,1,2,3].map(k=>`<i class="${k===i?'on':k<i?'past':''}"></i>`).join('')}</div>`;}
 function arrPerson7(id,label){const p=PEOPLE[id];if(!p)return '';
@@ -3932,8 +3978,8 @@ function arrival7(){
 }
 ACT.arr7=d=>{st.arrStep7=clamp(+d.x||0,0,3);window.scrollTo(0,0);};
 ACT.arrpick7=d=>{if(PLANS[d.x])st.arrPick7=d.x;};
-ACT.arrive7=()=>{const k=PLANS[st.arrPick7]?st.arrPick7:st.plan;if(k!==st.plan)ACT.planv2({x:k});st.arrived7=1;delete st.arrStep7;delete st.arrPick7;st.tab='week';window.scrollTo(0,0);toast('Welcome to Mill Lane, chairman.');};
-ACT.arrskip7=()=>{st.arrived7=1;delete st.arrStep7;delete st.arrPick7;window.scrollTo(0,0);};
+ACT.arrive7=()=>{const k=PLANS[st.arrPick7]?st.arrPick7:st.plan;if(k!==st.plan)ACT.planv2({x:k});arrival7Done();st.tab='week';window.scrollTo(0,0);toast('Welcome to Mill Lane, chairman.');};
+ACT.arrskip7=()=>{arrival7Done();window.scrollTo(0,0);};
 const homeArr7=vWeek;
 vWeek=function(){return arrival7On()?arrival7():homeArr7();};officeHTML=vWeek;
 const barArr7=renderBar;
@@ -3942,7 +3988,7 @@ renderBar=function(){barArr7();document.body.classList.toggle('arr7-on',arrival7
 /* ---------- 2. The dynasty: reign, honours board, legends ---------- */
 function seasons7(){
  // st.history is newest first; reconstruct the division each season was played in from today's tier.
- let t=st.tier;return (st.history||[]).map(h=>{const r=String(h.result||'').toLowerCase(),d=/promot|champion/.test(r)?1:/relegat/.test(r)?-1:0;t-=d;return {...h,tier:t,move:d};});
+ let t=st.tier;return (st.history||[]).map(h=>{const r=String(h.result||'').toLowerCase(),d=/promot|champion/.test(r)||h.champion?1:/relegat/.test(r)?-1:0;t-=d;if(h.tier!=null)t=h.tier;return {...h,tier:t,move:d};});
 }
 function divName7(t){return ['District Two','District One','County League','Regional League','National League','League Two','League One'][t+2]||'League';}
 function legends7(){
@@ -3962,8 +4008,8 @@ function reign7(){
  h+='</section>';
  // honours board
  h+=`<section class="hb7"><div class="hb7-h">HONOURS BOARD</div>`;
- h+=S.length?S.map(s=>{const r=String(s.result||''),tag=/champion/i.test(r)?'CHAMPIONS':s.move>0?'PROMOTED':s.move<0?'RELEGATED':'';const mem=seasonMem7(s.year);
-  return `<details class="hb7-row"><summary><span class="hb7-yd"><span class="hb7-y">${s.year}/${String(s.year+1).slice(-2)}</span><span class="hb7-d">${e7(divName7(s.tier))}</span></span><span class="hb7-p">${ord(s.pos)}</span>${tag?`<em class="hb7-tag ${s.move>0?'up':'down'}">${tag}</em>`:''}<span class="hb7-a ${s.met?'ok':'no'}" title="Ambition ${s.met?'achieved':'missed'}">${s.met?'★':'·'}</span></summary><div class="hb7-more"><div>${s.met?'Ambition achieved.':'Ambition missed.'} Cash at the close: ${money(s.cash)}.</div>${mem.map(m=>`<p><small>wk ${m.week}</small>${e7(m.text)}</p>`).join('')}</div></details>`;}).join('')
+ h+=S.length?S.map(s=>{const r=String(s.result||''),tag=s.champion||/champion/i.test(r)?'CHAMPIONS':s.move>0?'PROMOTED':s.move<0?'RELEGATED':'';const mem=s.story&&s.story.length?s.story.slice(0,4).map(m=>({week:m.w,text:m.t})):seasonMem7(s.year);
+  return `<details class="hb7-row"><summary><span class="hb7-yd"><span class="hb7-y">${s.year}/${String(s.year+1).slice(-2)}</span><span class="hb7-d">${e7(divName7(s.tier))}</span></span><span class="hb7-p">${ord(s.pos)}</span>${tag?`<em class="hb7-tag ${s.move>0?'up':'down'}">${tag}</em>`:''}<span class="hb7-a ${s.met?'ok':'no'}" title="Ambition ${s.met?'achieved':'missed'}">${s.met?'★':'·'}</span></summary><div class="hb7-more"><div>${s.plan&&PLANS[s.plan]?e7(PLANS[s.plan][0])+': ':''}${s.met?'ambition achieved.':'ambition missed.'}${s.pts!=null?' '+s.pts+' pts, '+s.w+'-'+s.d+'-'+s.l+'.':''}${s.top?' Top scorer '+e7(s.top.n)+' ('+s.top.g+').':''}${s.manager?' Manager: '+e7(s.manager)+'.':''} Cash at the close: ${money(s.cash)}.</div>${mem.map(m=>`<p><small>wk ${m.week}</small>${e7(m.text)}</p>`).join('')}</div></details>`;}).join('')
   :`<p class="hb7-empty">The board is blank. Your first line goes up after the final day of ${st.year}/${String(st.year+1).slice(-2)}.</p>`;
  h+=`<div class="hb7-key">★ ambition achieved · tap a season for what happened</div></section>`;
  // legends
@@ -3992,8 +4038,148 @@ agmView56=function(){
  return h.replace('</div><div class="nums56">',`<em class="reign7">${e7(line)}</em></div><div class="nums56">`);
 };
 
+/* ==== js/92-v9-pitches.js ==== */
+/* ============ V9 — Pressure, pitches and the bet ============
+   Owner-approved direction (December 2026): the chairman backs people, not proposals.
+   A problem comes out of the simulation itself; the people it concerns each pitch their own answer,
+   coloured by what they believe. The chairman backs one of them, or leaves it with the club (status quo).
+   No timer, no default decision, no approval of routine work. Backing executes through existing
+   executors (ACT.mand), costs standing with whoever was overruled, and becomes a bet that the season
+   settles: after six matches the club sees who was right, and remembers it.
+   Also: the season archive and AGM integrity, and an expectations ratchet at the AGM.
+*/
+
+function p9(){if(!st.pitch9)st.pitch9={open:[],bets:[],done:[],next:{},record:{},seq:0};return st.pitch9;}
+const first9=id=>(PEOPLE[id]?.n||'').split(' ')[0];
+function player9(n){return senior36().find(p=>p.n===n)||SQUAD.find(p=>p.n===n);}
+function apps9(n,year){return (st.playerHistory[n]?.matches591||[]).filter(m=>m.year===year).length;}
+function abNow9(n){const p=player9(n);return p?p.ab:0;}
+function formPpg9(){const f=(st.form||[]).slice(-6);if(!f.length)return 1.3;return f.reduce((s,x)=>s+(x.res==='W'?3:x.res==='D'?1:0),0)/f.length;}
+function record9(id){const r=p9().record[id]||{backed:0,right:0,wrong:0};return r;}
+function recordLine9(id){const r=record9(id);return r.backed?`You have backed ${first9(id)} ${r.backed}× · right ${r.right}, wrong ${r.wrong}`:`You have never backed ${first9(id)}`;}
+
+/* ---------- the problem: a kid knocking on the door ---------- */
+// Pure: compares the manager's XI under the current mandate with the XI a youth mandate would produce.
+function kidProblem9(){
+ if(st.manager==='rita'||st.mandate.first==='Develop youth'||!roomHead('acad'))return null;
+ const m0=st.mandate.first;let now,young;
+ try{now=select54().map(p=>p.n);st.mandate.first='Develop youth';young=select54();}finally{st.mandate.first=m0;}
+ const kids=young.filter(p=>p.age<=21&&!now.includes(p.n)).sort((a,b)=>b.ab-a.ab);if(!kids.length)return null;
+ const kid=kids[0],out=senior36().filter(p=>now.includes(p.n)&&!young.some(y=>y.n===p.n)),inc=out.find(p=>p.pos===kid.pos)||out[0];
+ return inc?{kid:kid.n,inc:inc.n,pos:kid.pos}:null;
+}
+function openKid9(pr){
+ const P=p9(),acad=roomHead('acad'),mgr=st.manager;
+ P.open.push({id:++P.seq,type:'kid',at:clock(),kid:pr.kid,inc:pr.inc,pos:pr.pos,base:formPpg9(),baseN:(st.form||[]).slice(-6).length,voices:[{who:acad,opt:'youth'},{who:mgr,opt:'form'}]});
+}
+function week9(){
+ const P=p9();
+ // a pitch whose problem has gone away closes quietly
+ P.open=P.open.filter(x=>{if(x.type!=='kid')return true;const pr=kidProblem9();return pr&&pr.kid===x.kid;});
+ if(st.week<1||st.week>27)return;
+ if(!P.open.some(x=>x.type==='kid')&&!P.bets.some(b=>b.type==='kid'&&!b.verdict)&&(P.next.kid||0)<=clock()){const pr=kidProblem9();if(pr)openKid9(pr);}
+}
+const staffWeek9=staffWeek;
+staffWeek=function(){const r=staffWeek9.apply(this,arguments);try{week9();}catch(e){console.error('week9',e);}return r;};
+// Joe's abstract "I need your backing" letter is the same dilemma without faces; the pitch replaces it in new games.
+function pitchesInit9(){p9();if(!st.mailFlags.coach)st.mailFlags.coach=clock();}
+function pitchOpenFor9(id){return p9().open.some(x=>x.voices.some(v=>v.who===id));}
+
+/* ---------- what each of them says ---------- */
+function case9(x,v){
+ const kid=player9(x.kid),inc=player9(x.inc),gap=(inc?.ab||0)-(kid?.ab||0),regs=academyRegulars56().length,pos=posOf('LHA');
+ if(v.opt==='youth')return {title:`Give ${x.kid} the shirt`,say:`${x.kid} is ${kid?.age}. He is ${gap>0?gap+' points behind':'level with'} ${x.inc.split(' ').pop()} today, and he will only close that gap by playing. ${regs} academy ${regs===1?'player is':'players are'} in the senior squad. If we never pick them, the academy is a hobby.`,does:'First-team mandate becomes Develop youth: the manager must favour young players.',cost:`${first9(st.manager)} loses face`};
+ return {title:`Let me pick on merit`,say:`${apps9(x.inc,st.year)>=3?x.inc+' has played '+apps9(x.inc,st.year)+' times this season':x.inc.split(' ').pop()+' is '+Math.max(0,gap)+' points better today'} and we are ${ord(pos)}. Points keep a club alive. ${x.kid.split(' ')[0]} gets his chance when he is ready, not because the chairman wants a story.`,does:'First-team mandate becomes Win now: the strongest eleven plays, whatever their age.',cost:`${first9(roomHead('acad'))} loses face`};
+}
+function pitchCard9(x){
+ const a=x.voices.map(v=>PEOPLE[v.who]).filter(Boolean);
+ return `<button class="pt9" data-a="pitch9" data-x="${x.id}"><span class="pt9-faces">${a.map(p=>`<span>${face(p,40)}</span>`).join('<b>vs</b>')}</span><span class="pt9-t"><em>TWO OF YOUR PEOPLE DISAGREE</em><b>${e7(x.kid)}: ready or not?</b><small>${e7(a.map(p=>p.n.split(' ')[0]).join(' and '))} want different things. Back one, or leave it with them.</small></span></button>`;
+}
+function pitches9(){const o=p9().open;return o.length?`<section class="sec7"><div class="k7 gold">YOUR CALL <span>${o.length}</span></div>${o.map(pitchCard9).join('')}</section>`:'';}
+function pitchView9(x){
+ const kid=player9(x.kid),inc=player9(x.inc);
+ const cmp=(p,label)=>p?`<div class="pv9-pl"><em>${label}</em><b>${e7(p.n)}</b><span>${p.pos} · age ${p.age}</span><span class="pv9-ab"><i style="width:${clamp(p.ab,0,100)}%"></i></span><small>Ability ${p.ab} · ${apps9(p.n,st.year)} games this season</small></div>`:'';
+ let h=`<div class="pv9"><p class="pv9-k">YOUR CALL · WEEK ${st.week}<button class="pv9-later" data-a="close">Decide later</button></p><h1>${e7(x.kid)}: ready or not?</h1><div class="pv9-cmp">${cmp(kid,'The kid')}${cmp(inc,'In the side')}</div>`;
+ h+=x.voices.map(v=>{const p=PEOPLE[v.who];if(!p)return '';const c=case9(x,v);
+  return `<div class="pv9-v"><div class="pv9-who">${face(p,48)}<div><b>${e7(p.n)}</b><small>${e7(p.role||'')} · “${e7(p.belief||'')}”</small></div></div><h2>${e7(c.title)}</h2><p class="pv9-say">“${e7(c.say)}”</p><p class="pv9-does">${e7(c.does)}</p><p class="pv9-rec">${e7(recordLine9(v.who))} · ${e7(c.cost)}</p><button class="pv9-back" data-a="back9" data-x="${x.id}" data-y="${v.opt}">Back ${e7(first9(v.who))}</button></div>`;}).join('');
+ h+=`<button class="pv9-leave" data-a="back9" data-x="${x.id}" data-y="leave">Leave it with them</button><p class="pv9-foot">Nothing changes if you leave it: the manager keeps picking under the current mandate. Whoever you back, the club will find out within six matches whether they were right.</p></div>`;
+ return h;
+}
+ACT.pitch9=d=>{const x=p9().open.find(q=>q.id===+d.x);if(!x)return;sheet(pitchView9(x));return 'nr';};
+ACT.back9=d=>{
+ const P=p9(),x=P.open.find(q=>q.id===+d.x);if(!x)return;
+ $('#sheet').classList.remove('on');P.open=P.open.filter(q=>q!==x);
+ if(d.y==='leave'){P.next.kid=clock()+8;remember('Left the '+x.kid+' question with the manager');toast('Left with the club. The manager keeps picking.');return;}
+ const v=x.voices.find(q=>q.opt===d.y);if(!v)return;const other=x.voices.find(q=>q!==v);
+ ACT.mand({x:'first',y:d.y==='youth'?'Develop youth':'Win now'});
+ rel(v.who,4);if(other)rel(other.who,-3);
+ const r=P.record[v.who]||(P.record[v.who]={backed:0,right:0,wrong:0});r.backed++;
+ P.bets.push({id:x.id,type:'kid',opt:d.y,who:v.who,against:other&&other.who,kid:x.kid,inc:x.inc,start:clock(),y:st.year,n:0,pts:0,kidApps:0,base:x.base,baseN:x.baseN||0,ab0:abNow9(x.kid),seen:null});
+ const line=d.y==='youth'?x.kid+' is in. We will know within six matches.':x.inc+' keeps his place. We will know within six matches.';
+ st.because.push(['You backed '+PEOPLE[v.who].n,line]);remember('Backed '+PEOPLE[v.who].n+' on '+x.kid+': '+line);
+ toast('You backed '+first9(v.who)+'. '+(other?first9(other.who)+' will remember.':''));
+};
+
+/* ---------- the bet: Saturday settles it ---------- */
+function betLive9(){return p9().bets.find(b=>!b.verdict);}
+function betTick9(){
+ const L=st.last;if(!L)return;const key=st.year*100+st.week;
+ for(const b of p9().bets){if(b.verdict||b.seen===key||clock()<b.start)continue;b.seen=key;b.n++;b.pts+=L.res==='W'?3:L.res==='D'?1:0;
+  const m=(st.playerHistory[b.kid]?.matches591||[]).at(-1);if(m&&m.year===st.year&&m.week===st.week)b.kidApps++;
+  if(b.n>=6)settle9(b);}
+}
+function settle9(b){
+ const ppg=b.pts/b.n,ab1=abNow9(b.kid),grew=ab1-b.ab0,who=PEOPLE[b.who],vs=b.against&&PEOPLE[b.against];
+ const right=b.opt==='youth'?(b.kidApps>=4&&ppg>=b.base-0.2):(ppg>=b.base);
+ b.verdict=right?'right':'wrong';b.ppg=Math.round(ppg*100)/100;b.ab1=ab1;
+ const r=p9().record[b.who]||(p9().record[b.who]={backed:0,right:0,wrong:0});r[b.verdict]++;
+ const tally=`${b.pts} points from ${b.n} games (${ppg.toFixed(1)} a game, against ${b.baseN>=3?b.base.toFixed(1)+' before':'a mid-table pace of '+b.base.toFixed(1)})`;
+ let title,body,speaker;
+ if(right){rel(b.who,5);speaker=b.who;
+  title=b.opt==='youth'?`${b.kid} has earned it`:`Experience did its job`;
+  body=b.opt==='youth'?`${b.kid} played ${b.kidApps} of the ${b.n}. ${tally}.${grew>0?` He has grown from ${b.ab0} to ${ab1}.`:''} You were right to back me.`:`${tally}. ${b.inc} kept his place and the results held. Thank you for trusting me.`;}
+ else{if(vs)rel(b.against,3);rel(b.who,-2);speaker=b.against||b.who;
+  title=b.opt==='youth'?`Not ready yet`:`We gained nothing`;
+  body=b.opt==='youth'?`${tally}. ${b.kid} played ${b.kidApps} times and we paid for it in points. I said he was not ready. Give me back the team.`:`${tally}, and ${b.kid} sat on the bench. We did not win more, and we learned nothing about him.`;}
+ followNews(speaker,title,body);
+ remember(`The ${b.kid} call: ${who?.n.split(' ')[0]} was ${b.verdict}. ${tally}.`);
+ st.because.push([`Your call on ${b.kid}, six games on`,`${who?.n.split(' ')[0]} was ${b.verdict}: ${tally}.`]);
+ p9().done.unshift(b);p9().bets=p9().bets.filter(x=>x!==b);p9().done=p9().done.slice(0,30);
+ p9().next.kid=clock()+4;
+}
+const sunday9=ACT.sunday;
+ACT.sunday=function(d){const before=st.phase,r=sunday9(d);if(before!=='sun'&&st.phase==='sun'){try{betTick9();}catch(e){console.error('bet9',e);}}return r;};
+
+/* Saturday: the bet is part of what is at stake */
+const stakes9=stakes7;
+stakes7=function(){
+ const h=stakes9(),b=betLive9();if(!h||!b)return h;
+ const line=b.opt==='youth'?`${b.kid} starts: ${first9(b.who)}'s way`:`${b.inc} keeps the shirt: ${first9(b.who)}'s way`;
+ return h.replace('</section>',`<p class="bet9"><b>YOUR CALL</b> ${e7(line)} · ${b.n} of 6 games, ${b.pts} pts</p></section>`);
+};
+
+/* ---------- AGM: honest verdicts, a permanent archive and rising expectations ---------- */
+const verdict9=verdict56;
+verdict56=function(){
+ const v=verdict9(),last=(st.history||[])[0];if(!last)return v;
+ const lastTier=last.tier!=null?last.tier:st.tier;if(lastTier!==st.tier||v.result==='promoted'||v.result==='champions'||v.result==='relegated')return v;
+ const diff=v.pos-last.pos;let b=0,f=0,say='';
+ if(diff>=3){b=-4;f=-3;say=`${ord(last.pos)} last year, ${ord(v.pos)} now. Standing still is going backwards.`;}
+ else if(diff<=-3){b=3;f=2;say=`Up from ${ord(last.pos)} to ${ord(v.pos)}. That is a club moving.`;}
+ if(b){st.board=clamp(st.board+b,0,100);st.fans=clamp(st.fans+f,0,100);v.board+=b;v.fans+=f;v.boardNow=st.board;v.voices.unshift(['ann',say]);}
+ return v;
+};
+const agmStart9=ACT.agmstart56;
+ACT.agmstart56=function(d){
+ const a=st.agm56,v=a&&a.v,plan=st.plan,year=st.year,tier=st.tier,mgr=PEOPLE[st.manager]?.n,story=(st.memories||[]).filter(m=>m.year===year&&!/^Season /.test(m.text)).slice(0,8).map(m=>({w:m.week,t:m.text}));
+ const r=agmStart9(d);
+ const h=(st.history||[])[0];
+ if(v&&st.year!==year&&h&&h.year===year)Object.assign(h,{met:!!v.met,plan,tier,champion:v.result==='champions',w:v.w,d:v.d,l:v.l,gf:v.gf,ga:v.ga,pts:v.pts,top:v.top||null,manager:mgr||null,story,calls:p9().done.filter(b=>b.y===year).map(b=>({kid:b.kid,who:b.who,verdict:b.verdict}))});
+ return r;
+};
+
 /* ==== js/99-boot.js ==== */
-const loaded=loadGame();league57();sync57();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}
+const loaded=loadGame();league57();sync57();init39();initDepartments();initVolunteers();ensureCareers();if(!loaded){if(typeof arrival7Fresh==='function'&&arrival7Fresh())st.arrPending7=1;else staffWeek();}else{st.mail=st.mail||[];st.mailSeq=st.mailSeq||0;st.mailFlags=st.mailFlags||{};st.commitments=st.commitments||[];st.mailFilter=st.mailFilter||'open';st.matchSeen=st.matchSeen||{};st.stories=st.stories||{};st.form=st.form||[];st.weekEffects=st.weekEffects||[];st.lastOutcome=st.lastOutcome||[];st.development=st.development||{};st.upgrades=st.upgrades||{};st.investmentLog=st.investmentLog||[];st.clubLedger=st.clubLedger||[];st.supporterBase=st.supporterBase||420;st.peakTier=Math.max(st.peakTier||0,st.tier);if(!st.mail.length)generateMail();}
 migrate58();retire51();render();
 
  

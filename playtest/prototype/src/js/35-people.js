@@ -9,7 +9,7 @@ function personSheet(id){
  ${id!=='you'?`<h2>TALK</h2>${talk.map(([a],i)=>`<button class="btn sm" style="width:100%;text-align:left;margin-bottom:6px" data-a="talk" data-x="${id}" data-y="${i}">${a}</button>`).join('')}<div id="tk" class="small good"></div>`:''}<button class="btn" data-a="close" style="margin-top:8px">Close</button>`);
  sheet.talk=talk;
 }
-function remember(t){st.memories.unshift({year:st.year,week:st.week,text:t});st.memories=st.memories.slice(0,60);}
+function remember(t){st.memories.unshift({year:st.year,week:st.week,text:t});st.memories=st.memories.slice(0,240);}
 const rel=(id,delta)=>{PEOPLE[id].rel=clamp(PEOPLE[id].rel+delta,0,100);};
 ACT.familyday=()=>{if(st.phase!=='sun')return toast('Keep your promise on Sunday, after the match.');const c=st.commitments.find(x=>x.type==='family'&&!x.kept);if(c){c.kept=true;remember('Kept Sunday free for the family');toast('Sunday reserved for family.');}};
 function effect(title,detail){st.weekEffects.push({title,detail});remember(title+': '+detail);}

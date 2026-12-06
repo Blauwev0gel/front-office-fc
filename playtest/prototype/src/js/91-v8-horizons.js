@@ -7,7 +7,10 @@
 */
 
 /* ---------- 1. Arrival ---------- */
-function arrival7On(){return !st.arrived7&&st.year===1992&&st.week===6&&st.phase==='mon'&&!(st.history||[]).length&&!st.agm56&&!st.last&&day7()===0;}
+function arrival7Fresh(){return !st.arrived7&&st.year===1992&&st.week===6&&st.phase==='mon'&&!(st.history||[]).length&&!st.agm56&&!st.last;}
+function arrival7On(){return arrival7Fresh()&&(st.arrPending7||day7()===0);}
+// The first staff week runs after the chairman has chosen the ambition, so the opening correspondence follows that choice.
+function arrival7Done(){st.arrived7=1;delete st.arrStep7;delete st.arrPick7;if(st.arrPending7){delete st.arrPending7;if(typeof pitchesInit9==='function')pitchesInit9();staffWeek();}}
 function arrStep7(){return clamp(+st.arrStep7||0,0,3);}
 function arrDots7(i){return `<div class="ar7-dots">${[0,1,2,3].map(k=>`<i class="${k===i?'on':k<i?'past':''}"></i>`).join('')}</div>`;}
 function arrPerson7(id,label){const p=PEOPLE[id];if(!p)return '';
@@ -49,8 +52,8 @@ function arrival7(){
 }
 ACT.arr7=d=>{st.arrStep7=clamp(+d.x||0,0,3);window.scrollTo(0,0);};
 ACT.arrpick7=d=>{if(PLANS[d.x])st.arrPick7=d.x;};
-ACT.arrive7=()=>{const k=PLANS[st.arrPick7]?st.arrPick7:st.plan;if(k!==st.plan)ACT.planv2({x:k});st.arrived7=1;delete st.arrStep7;delete st.arrPick7;st.tab='week';window.scrollTo(0,0);toast('Welcome to Mill Lane, chairman.');};
-ACT.arrskip7=()=>{st.arrived7=1;delete st.arrStep7;delete st.arrPick7;window.scrollTo(0,0);};
+ACT.arrive7=()=>{const k=PLANS[st.arrPick7]?st.arrPick7:st.plan;if(k!==st.plan)ACT.planv2({x:k});arrival7Done();st.tab='week';window.scrollTo(0,0);toast('Welcome to Mill Lane, chairman.');};
+ACT.arrskip7=()=>{arrival7Done();window.scrollTo(0,0);};
 const homeArr7=vWeek;
 vWeek=function(){return arrival7On()?arrival7():homeArr7();};officeHTML=vWeek;
 const barArr7=renderBar;
@@ -59,7 +62,7 @@ renderBar=function(){barArr7();document.body.classList.toggle('arr7-on',arrival7
 /* ---------- 2. The dynasty: reign, honours board, legends ---------- */
 function seasons7(){
  // st.history is newest first; reconstruct the division each season was played in from today's tier.
- let t=st.tier;return (st.history||[]).map(h=>{const r=String(h.result||'').toLowerCase(),d=/promot|champion/.test(r)?1:/relegat/.test(r)?-1:0;t-=d;return {...h,tier:t,move:d};});
+ let t=st.tier;return (st.history||[]).map(h=>{const r=String(h.result||'').toLowerCase(),d=/promot|champion/.test(r)||h.champion?1:/relegat/.test(r)?-1:0;t-=d;if(h.tier!=null)t=h.tier;return {...h,tier:t,move:d};});
 }
 function divName7(t){return ['District Two','District One','County League','Regional League','National League','League Two','League One'][t+2]||'League';}
 function legends7(){
@@ -79,8 +82,8 @@ function reign7(){
  h+='</section>';
  // honours board
  h+=`<section class="hb7"><div class="hb7-h">HONOURS BOARD</div>`;
- h+=S.length?S.map(s=>{const r=String(s.result||''),tag=/champion/i.test(r)?'CHAMPIONS':s.move>0?'PROMOTED':s.move<0?'RELEGATED':'';const mem=seasonMem7(s.year);
-  return `<details class="hb7-row"><summary><span class="hb7-yd"><span class="hb7-y">${s.year}/${String(s.year+1).slice(-2)}</span><span class="hb7-d">${e7(divName7(s.tier))}</span></span><span class="hb7-p">${ord(s.pos)}</span>${tag?`<em class="hb7-tag ${s.move>0?'up':'down'}">${tag}</em>`:''}<span class="hb7-a ${s.met?'ok':'no'}" title="Ambition ${s.met?'achieved':'missed'}">${s.met?'★':'·'}</span></summary><div class="hb7-more"><div>${s.met?'Ambition achieved.':'Ambition missed.'} Cash at the close: ${money(s.cash)}.</div>${mem.map(m=>`<p><small>wk ${m.week}</small>${e7(m.text)}</p>`).join('')}</div></details>`;}).join('')
+ h+=S.length?S.map(s=>{const r=String(s.result||''),tag=s.champion||/champion/i.test(r)?'CHAMPIONS':s.move>0?'PROMOTED':s.move<0?'RELEGATED':'';const mem=s.story&&s.story.length?s.story.slice(0,4).map(m=>({week:m.w,text:m.t})):seasonMem7(s.year);
+  return `<details class="hb7-row"><summary><span class="hb7-yd"><span class="hb7-y">${s.year}/${String(s.year+1).slice(-2)}</span><span class="hb7-d">${e7(divName7(s.tier))}</span></span><span class="hb7-p">${ord(s.pos)}</span>${tag?`<em class="hb7-tag ${s.move>0?'up':'down'}">${tag}</em>`:''}<span class="hb7-a ${s.met?'ok':'no'}" title="Ambition ${s.met?'achieved':'missed'}">${s.met?'★':'·'}</span></summary><div class="hb7-more"><div>${s.plan&&PLANS[s.plan]?e7(PLANS[s.plan][0])+': ':''}${s.met?'ambition achieved.':'ambition missed.'}${s.pts!=null?' '+s.pts+' pts, '+s.w+'-'+s.d+'-'+s.l+'.':''}${s.top?' Top scorer '+e7(s.top.n)+' ('+s.top.g+').':''}${s.manager?' Manager: '+e7(s.manager)+'.':''} Cash at the close: ${money(s.cash)}.</div>${mem.map(m=>`<p><small>wk ${m.week}</small>${e7(m.text)}</p>`).join('')}</div></details>`;}).join('')
   :`<p class="hb7-empty">The board is blank. Your first line goes up after the final day of ${st.year}/${String(st.year+1).slice(-2)}.</p>`;
  h+=`<div class="hb7-key">★ ambition achieved · tap a season for what happened</div></section>`;
  // legends

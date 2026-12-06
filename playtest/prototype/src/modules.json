@@ -24,6 +24,7 @@
   "js/98-wiring.js",
   "js/90-v7-matchweek.js",
   "js/91-v8-horizons.js",
+  "js/92-v9-pitches.js",
   "js/99-boot.js"
  ]
 }

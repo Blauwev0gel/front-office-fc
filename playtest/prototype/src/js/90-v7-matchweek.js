@@ -312,3 +312,105 @@ function built7(){
 const club7=vClub;
 vClub=function(){const h=club7();if(st.room)return h;const b=built7();
  return `<section class="hero7 clubhero7"><div class="scene7">${scene7(day7())}</div><div class="hero7-top"><span class="when7">MILL LANE</span><span class="pos7">Capacity <b>${capacity()}</b></span></div></section><div class="built7">${b.length?b.map(([n,s])=>`<span class="${s==='open'?'on':'wip'}">${s==='open'?'✓':'⚒'} ${e7(n)}</span>`).join(''):'<span>Nothing built yet. What goes up here is your legacy.</span>'}</div>`+h;};
+
+/* ==========================================================================
+   TEAM — the dressing room, not a spreadsheet. Every sub-tab fits a phone
+   screen: the manager's XI on a pitch, a one-screen table, the season as
+   a grid of tiles. Same data: senior36, select54 (pure), TAB, FIX.
+   ========================================================================== */
+const POSN7={GK:'Goalkeeper',DF:'Defender',MF:'Midfielder',FW:'Forward'};
+function seasonGoals7(n){return (st.playerHistory?.[n]?.matches591||[]).filter(r=>r.year===st.year).reduce((a,r)=>a+r.goals,0);}
+function injured7(n){return (st.medicalCases||[]).find(c=>c.n===n&&c.left>0);}
+function teamHead7(){
+ const S=sortTab(TAB),me=TAB.find(t=>t.id==='LHA'),pos=S.indexOf(me)+1,pl=me?me.w+me.d+me.l:0;
+ const top=senior36().map(p=>[p,seasonGoals7(p.n)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])[0];
+ const f=nextFix(),o=f?oppOf(f):null;
+ return `<section class="tm7-head"><div class="tm7-badge">${badge(ME,38)}</div><div class="tm7-pos"><b>${pl?ord(pos):'–'}</b><small>${e7(division())}</small></div><div class="tm7-nums"><span><b>${me?pts(me):0}</b>pts</span><span><b>${me?(me.gf-me.ga>0?'+':'')+(me.gf-me.ga):0}</b>GD</span><span><b>${pl}</b>played</span></div><div class="tm7-line">${formPips7(st.form.map(x=>x.res))}${top?`<span>⚽ ${e7(top[0].ln||surname7(top[0].n))} ${top[1]}</span>`:''}${o?`<span class="tm7-next">Next: ${f[2]==='H'?'v':'@'} ${e7(clubShort7(o))}${f[1]===RIVAL?' · derby':''}</span>`:''}</div></section>`;
+}
+function tabs7(){const cur=st.sub.team;return `<div class="tm7-tabs">${[['squad','Squad'],['table','Table'],['fix','Fixtures'],['scout','Scouting'],['trans','Transfers']].map(([k,n])=>`<button class="${cur===k?'on':''}" data-a="sub" data-x="team" data-y="${k}">${n}</button>`).join('')}</div>`;}
+function chip7(p,big){
+ const g=seasonGoals7(p.n),acad=p.f==='acad',inj=injured7(p.n);
+ return `<button class="pl7${big?' big':''}${acad?' acad':''}" data-a="player35" data-x="${playerKey(p)}"><span class="pl7-face">${face({id:p.n,age:p.age,shirt:ME.col[0]},big?34:30)}${g?`<i class="pl7-g">${g}</i>`:''}${inj?'<i class="pl7-inj">+</i>':''}</span><b>${e7(p.ln||surname7(p.n))}</b><span class="pl7-st">${starsFor58(p.ab,p.pos)}</span></button>`;
+}
+function squad7(){
+ const xi=select54(),rest=senior36().filter(p=>!xi.includes(p)).sort((a,b)=>'GKDFMFFW'.indexOf(a.pos)-'GKDFMFFW'.indexOf(b.pos)||b.ab-a.ab);
+ const line=pos=>`<div class="pitch7-line">${xi.filter(p=>p.pos===pos).map(p=>chip7(p,true)).join('')}</div>`;
+ const acad=senior36().filter(p=>p.f==='acad').length,avgAge=Math.round(senior36().reduce((n,p)=>n+p.age,0)/Math.max(1,senior36().length));
+ let h=`<div class="pitch7"><div class="pitch7-cap"><span>${e7(mgr().n)}'s XI</span><span>Mandate: <b>${e7(st.mandate.first)}</b></span></div>${['FW','MF','DF','GK'].map(line).join('')}</div>`;
+ h+=`<div class="k7 tm7-k">SQUAD <span>${senior36().length} players · avg ${avgAge} yrs${acad?' · '+acad+' from the academy':''}</span></div><div class="bench7">${rest.map(p=>`<button class="card7" data-a="player35" data-x="${playerKey(p)}"><span class="card7-pos">${p.pos}</span>${face({id:p.n,age:p.age,shirt:ME.col[0]},40)}<b>${e7(p.n)}</b><small>${p.age} · ${injured7(p.n)?'<em class="bad">injured</em>':POSN7[p.pos]}</small>${starsFor58(p.ab,p.pos)}</button>`).join('')||'<span class="dim small">Everyone fit is in the side.</span>'}</div>`;
+ h+=`<p class="tm7-note">The manager picks the team. You choose the manager and what the first team is for. <button class="lnk" data-a="room" data-x="first">First team ›</button> <button class="lnk" data-a="room" data-x="acad">Academy ›</button></p>`;
+ return h;
+}
+function table7(){
+ const S=sortTab(TAB),n=S.length,down=st.tier>-2;
+ return `<div class="lt7"><div class="lt7-h"><span>#</span><span>Club</span><span>P</span><span>GD</span><span>Pts</span><span>Form</span></div>${S.map((t,i)=>{const c=C[t.id]||{},f=t.id==='LHA'?st.form.map(x=>x.res):(club57(t.id)?.form||[]),zone=i<2?'up':down&&i>=n-2?'down':'';return `<button class="lt7-r ${zone}${t.id==='LHA'?' me':''}${t.id===RIVAL?' rv':''}" data-a="club57" data-x="${t.id}"><span>${i+1}</span><span class="lt7-c">${c.col?badge(c,14):''}${e7(c.name||t.id)}</span><span>${t.w+t.d+t.l}</span><span>${t.gf-t.ga>0?'+':''}${t.gf-t.ga}</span><b>${pts(t)}</b><span class="lt7-f">${f.slice(-3).map(r=>`<i class="${r==='W'?'w':r==='L'?'l':'d'}"></i>`).join('')}</span></button>`;}).join('')}</div><p class="tm7-note"><i class="lt7-key up"></i> promotion${down?' · <i class="lt7-key down"></i> relegation to '+e7(theDiv57(st.tier-1)):''} · tap a club to meet its chairman</p>`;
+}
+function fixtures7(){
+ const next=nextFix();let w=0,d=0,l=0;
+ const tiles=FIX.map(f=>{const o=oppOf(f),home=f[2]==='H';let res='',score='';if(f[3]){const [a,b]=String(f[3]).split('–').map(Number),us=home?a:b,th=home?b:a;res=us>th?'w':us<th?'l':'d';score=us+'–'+th;if(res==='w')w++;else if(res==='l')l++;else d++;}
+  return `<button class="fx7 ${res}${f===next?' next':''}${f[1]===RIVAL?' derby':''}${f[1]==='CUP'?' cup':''}" data-a="${o.id==='CUP'?'toast':'club57'}" data-x="${o.id==='CUP'?e7(o.name):o.id}"><small>W${f[0]}</small>${badge(o,20)}<span>${home?'H':'A'} · ${e7(clubShort7(o))}</span><b>${score||(f===next?'NEXT':f[1]===RIVAL?'DERBY':f[1]==='CUP'?'CUP':'')}</b></button>`;}).join('');
+ return `<div class="fx7-sum"><span class="w">${w} won</span><span class="d">${d} drawn</span><span class="l">${l} lost</span><span>${FIX.filter(f=>!f[3]).length} to play</span></div><div class="fx7-grid">${tiles}</div>`;
+}
+const team7=vTeam;
+vTeam=function(){const s=st.sub.team,head=teamHead7()+tabs7();
+ if(s==='squad')return head+squad7();if(s==='table')return head+table7();if(s==='fix')return head+fixtures7();
+ return head+team7().replace(/<div class="subtabs">[\s\S]*?<\/div>/,'');};
+
+/* ==========================================================================
+   CLUB · TOWN · FAMILY — the Team-tab logic everywhere: a header that says
+   where you stand, tabs as a strip, and long pages folded so each opens on
+   one screen. Folding is presentation; every section and action remains.
+   ========================================================================== */
+const OPEN7={};
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('fold7r'))OPEN7[d.dataset.k]=d.open;},true);
+function fold7(html,key,keep=1){
+ const t=document.createElement('template');t.innerHTML=html;const kids=[...t.content.childNodes];const out=document.createElement('div');
+ let sec=null,n=0;
+ for(const node of kids){
+  if(node.nodeType===1&&node.tagName==='H2'){n++;if(n>keep){const k=key+'|'+node.textContent.trim();sec=document.createElement('details');sec.className='fold7r';sec.dataset.k=k;if(OPEN7[k])sec.open=true;const s=document.createElement('summary');s.innerHTML=node.innerHTML;sec.appendChild(s);out.appendChild(sec);continue;}sec=null;}
+  (sec||out).appendChild(node);
+ }
+ return out.innerHTML;
+}
+function roomTone7(k){return (TONE7[k]||['Club','club'])[1];}
+
+/* --- Club: the ground and its people ------------------------------------ */
+const ROOMORDER7=['first','rec','acad','med','fin','com','ops','comm','board'];
+function workThisWeek7(k){return (dept50().history[k]||[]).some(e=>e.year===st.year&&e.week===st.week);}
+function clubHome7(base){
+ const build=(base.match(/<button class="btn"[^>]*>[^<]*<\/button>\s*$/)||[''])[0],x=support43(),f=forecast38();
+ const stat=(v,l,c='')=>`<span><b class="${c}">${v}</b><small>${l}</small></span>`;
+ let h=`<section class="hero7 clubhero7"><div class="scene7">${scene7(day7())}</div><div class="hero7-top"><span class="when7">MILL LANE</span><span class="pos7">${e7(division())}</span></div></section>`;
+ h+=`<div class="cl7-stats">${stat(money(st.cash),'cash',st.cash<0?'neg':'')}${stat((f>=0?'+':'')+money(f),'per week',f<0?'neg':'pos')}${stat(capacity(),'capacity')}${stat(st.supporterBase,'supporters')}${stat(x.ground+'%','pitch',x.ground<65?'neg':'')}</div>`;
+ const b=built7();h+=`<div class="built7">${b.length?b.map(([n,s])=>`<span class="${s==='open'?'on':'wip'}">${s==='open'?'✓':'⚒'} ${e7(n)}</span>`).join(''):'<span>Nothing built yet. What goes up here is your legacy.</span>'}</div>`;
+ h+=`<div class="k7">YOUR PEOPLE <span>tap a department</span></div><div class="cl7-grid">${ROOMORDER7.map(k=>{const p=PEOPLE[roomHead(k)],[c,txt]=roomStatus(k),[lab,tone]=TONE7[k]||['Club','club'];
+  return `<button class="cl7-room t-${tone} s-${c}" data-a="room" data-x="${k}">${workThisWeek7(k)?'<i class="cl7-new" title="Work filed this week"></i>':''}<span class="cl7-face">${p?face(p,40):''}</span><b>${e7(ROOMS[k].n)}</b><small>${e7(p?p.n:'Vacant')}</small><em>${e7(txt)}</em></button>`;}).join('')}</div>`;
+ if(build)h+=`<div class="cl7-build">${build}</div>`;
+ return h;
+}
+vClub=function(){const base=club7();if(st.room)return base;return clubHome7(base);};
+
+/* --- Rooms: a hero in the department's colour, folded sections ---------- */
+const room7=vRoom;
+vRoom=function(k){
+ let h=room7(k);const tone=roomTone7(k),[c,txt]=roomStatus(k);
+ h=h.replace('<div class="dept48">',`<div class="dept48 hero7r t-${tone} s-${c}">`).replace(/(<div class="grow"><h1>[\s\S]*?<\/div>)(<\/div>)/,`$1<span class="r7-status">${e7(txt)}</span>$2`);
+ const cut=h.indexOf('</div>',h.indexOf('<div class="depttabs48">'));if(cut<0)return h;const j=cut+6;
+ return h.slice(0,j)+fold7(h.slice(j),'room-'+k+'-'+deptTab48(k),1);
+};
+
+/* --- Town: where you stand in Little Harrow ----------------------------- */
+function gauge7(v,label,who){const c=v<40?'bad':v<60?'mid':'good';return `<button class="g7 ${c}"${who?` data-a="person" data-x="${who}"`:''}>${who&&PEOPLE[who]?face(PEOPLE[who],28):''}<span><b>${Math.round(v)}</b><small>${e7(label)}</small></span><i style="--v:${clamp(v,0,100)}%"></i></button>`;}
+const town7=vTown;
+vTown=function(){
+ const P=PEOPLE,head=`<section class="tw7-head"><div class="k7">YOUR STANDING IN LITTLE HARROW</div><div class="tw7-g">${gauge7(st.board,'Board','cyril')}${gauge7(st.fans,'Supporters','nicola')}${P.george?gauge7(P.george.rel,'Council','george'):''}${P.vic?gauge7(P.vic.rel,'Rivals','vic'):''}</div></section>`;
+ return head+fold7(town7(),'town-'+st.sub.town,1);
+};
+
+/* --- Family: the man behind the chairman -------------------------------- */
+const fam7=vFam;
+vFam=function(){
+ const kids=['laura','frank','joanne'].filter(id=>PEOPLE[id]);
+ const head=`<section class="fm7-head"><div class="fm7-row"><div><small>Personal wealth</small><b>${money(st.wealth)}</b></div><div><small>Your shares</small><b>${st.share}%</b></div><div><small>Legacy</small><b class="fm7-leg">${e7(st.legacy||'Not chosen')}</b></div></div><div class="fm7-faces">${kids.map(id=>`<button data-a="person" data-x="${id}">${face(PEOPLE[id],34)}<small>${e7(PEOPLE[id].n.split(' ')[0])}</small><i style="--v:${clamp(PEOPLE[id].rel,0,100)}%"></i></button>`).join('')}</div></section>`;
+ return head+fold7(fam7(),'fam-'+st.sub.fam,1);
+};

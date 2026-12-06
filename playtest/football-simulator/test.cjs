@@ -43,6 +43,24 @@ assert.equal(legacy.id,savedId);assert.equal(legacy.rating,savedRating);assert.e
 const unchanged=JSON.stringify(legacy);E.migratePlayers(profiles);assert.equal(JSON.stringify(legacy),unchanged);
 E.simulateSeason(profiles);E.nextSeason(profiles);assert(E.allPlayers(profiles).filter(({p})=>p.id.startsWith("generated:2027:")).every(({p})=>p.identityVersion===1&&p.skills&&p.nation));assert(E.integrity(profiles).ok);
 console.log("PASS: named fictional players, skills, potential, save migration and future academy intake");
+// Reputation is independent from money and stops established stars dropping to low-status clubs.
+const elite={id:"elite",country:"FRA",tier:1,rating:90,capacity:50000,reputation:94};
+const ado={id:"ado",country:"NLD",tier:1,rating:79,capacity:16500,reputation:57,finance:{cash:1e9}};
+assert(!E.playerInterest({rating:88,peakReputation:93,potential:93,age:34,season:{},pos:"FW"},elite,ado).ok);
+assert(!E.playerInterest({rating:88,potential:99,age:23,season:{},pos:"GK"},elite,ado).ok);
+assert(E.playerInterest({rating:61,age:20,potential:78,season:{}},elite,{...ado,reputation:67}).ok);
+const identity=delegationFixture(),clubBefore=identity.clubs.a,repBefore=E.reputation(clubBefore);
+const identitiesBefore=E.staff(clubBefore).map(p=>[p.id,p.name,p.quality]);
+assert(identitiesBefore.every(p=>p[1]&&!/simulated|generated|unverified/i.test(p[1])));
+assert.equal(new Set(identitiesBefore.map(p=>p[0])).size,4);
+clubBefore.finance.cash=1e9;clubBefore.rating=90;assert.equal(E.reputation(clubBefore),repBefore);
+E.migratePlayers(identity);assert.deepEqual(E.staff(clubBefore).map(p=>[p.id,p.name,p.quality]),identitiesBefore);
+E.takeClub(identity,"a");const blockedTarget=identity.clubs.b.players[15];blockedTarget.rating=88;blockedTarget.peakReputation=93;blockedTarget.age=34;
+assert.equal(E.quote(identity,blockedTarget.id).interest,false);
+assert.throws(()=>E.buyPlayer(identity,blockedTarget.id,1e8),/career level|reputation/);
+const oldStaffSave=delegationFixture();delete oldStaffSave.clubIdentityVersion;const cOld=oldStaffSave.clubs.a;delete cOld.staffPeople;delete cOld.reputation;cOld.coach={id:"candidate:youth",name:"Academy specialist (generated)",quality:72,style:"youth",real:false};
+E.migratePlayers(oldStaffSave);assert.equal(cOld.coach.quality,72);assert.equal(cOld.coach.style,"youth");assert(!/generated|specialist/i.test(cOld.coach.name));assert(Number.isFinite(cOld.reputation));
+console.log("PASS: named staff migration, stable reputation and player consent in manual market");
 const manual=delegationFixture();E.takeClub(manual,"a");const initialIds=manual.clubs.a.players.map(p=>p.id).sort();E.step(manual);assert.deepEqual(manual.clubs.a.players.map(p=>p.id).sort(),initialIds);
 const delegated=delegationFixture();E.takeClub(delegated,"a");delegated.owner.delegate=true;
 const sumCash=x=>Object.values(x.clubs).reduce((n,c)=>n+c.finance.cash,0);

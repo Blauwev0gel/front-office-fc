@@ -38,10 +38,14 @@ const delegated=delegationFixture();E.takeClub(delegated,"a");delegated.owner.de
 const sumCash=x=>Object.values(x.clubs).reduce((n,c)=>n+c.finance.cash,0);
 const beforeDelegate=sumCash(delegated);E.step(delegated);assert.equal(sumCash(delegated),beforeDelegate);assert(delegated.owner.recruitment.buys>0,"AI failed to recruit despite affordable upgrades");assert(delegated.owner.recruitment.transfers.some(t=>t.to==="a"));assert(delegated.clubs.a.finance.cash>=delegated.owner.reserve);
 while(delegated.phase!=="winter")E.step(delegated);
-const beforeWinter=sumCash(delegated);E.step(delegated);assert.equal(sumCash(delegated),beforeWinter);assert.equal(delegated.owner.recruitment.window,"winter");assert(delegated.owner.recruitment.reason);
+// Controlled winter case: fund a winter mandate with room for salaries and an available upgrade.
+delegated.clubs.a.finance.cash=30000;delegated.clubs.a.finance.revenue=60000;
+for(const p of delegated.clubs.a.players.filter(p=>p.pos==="DF"))p.rating=28;
+const beforeWinter=sumCash(delegated);E.step(delegated);assert(delegated.owner.recruitment.buys>0,"AI failed to recruit in funded January window");assert.equal(sumCash(delegated),beforeWinter);assert.equal(delegated.owner.recruitment.window,"winter");assert(delegated.owner.recruitment.reason);
 assert(E.integrity(delegated).ok);
 const blocked=delegationFixture();E.takeClub(blocked,"a");blocked.owner.delegate=true;blocked.clubs.a.finance.cash=blocked.owner.reserve;E.step(blocked);assert.equal(blocked.owner.recruitment.buys,0);assert(/cash|budget/i.test(blocked.owner.recruitment.reason));
 console.log("PASS: delegated recruitment signs affordable players, respects manual mode and explains blocked windows");
+amateur.owner.delegate=true;E.step(amateur);assert(amateur.owner.recruitment);assert.equal(amateur.owner.recruitment.window,"summer");assert(amateur.owner.recruitment.reason);assert(E.integrity(amateur).ok);console.log("Real database amateur recruitment: "+JSON.stringify({club:small.name,buys:amateur.owner.recruitment.buys,sales:amateur.owner.recruitment.sales,reason:amateur.owner.recruitment.reason}));
 const s=E.create(data,17);validate(s);
 const cashSum=w=>Object.values(w.clubs).reduce((a,c)=>a+c.finance.cash,0);
 const before=cashSum(s),first=E.step(s);assert.equal(first.type,"window");assert.equal(cashSum(s),before,"Summer transfer fees must balance");

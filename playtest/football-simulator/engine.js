@@ -451,7 +451,7 @@ function sideStrength(c,xi){
 function recordFor(p,c,l){
  return [p.season[l]||(p.season[l]=stats()),p.clubSeason[c]||(p.clubSeason[c]=stats())];
 }
-function addStat(p,c,l,k,v=1){for(const x of recordFor(p,c,l))x[k]+=v;if(k==="apps"||k==="goals")p.careerSim[k]+=v;}
+function addStat(p,c,l,k,v=1){for(const x of recordFor(p,c,l))x[k]=(x[k]||0)+v;if(k==="apps"||k==="goals")p.careerSim[k]+=v;}
 // Shared event-driven engine for all clubs and competitions. Six 15-minute
 // phases keep the full football pyramid fast; events occur within each phase.
 function tacticalPlan(c,opponent){
@@ -459,7 +459,7 @@ function tacticalPlan(c,opponent){
  return gap<-12?"counter":style==="results"?"compact":style==="youth"?"press":gap>12?"attack":"balanced";
 }
 function lineProfile(xi){
- const avg=(pos,keys)=>{const ps=xi.filter(p=>p.pos===pos);return ps.length?mean(ps.map(p=>mean(keys.map(k=>p.skills?.[k]??p.rating)))):mean(xi.map(p=>p.rating))-12;};
+ const avg=(pos,keys)=>{const ps=xi.filter(p=>p.pos===pos);return ps.length?mean(ps.map(p=>mean(keys.map(k=>p.skills?.[k]??p.rating)))):Math.max(20,mean(xi.map(p=>p.rating))-12);};
  return {attack:avg("FW",["finishing","pace"]),midfield:avg("MF",["passing","dribbling"]),defence:avg("DF",["defending","physical"]),keeper:avg("GK",["goalkeeping"])};
 }
 function phaseRates(h,a,minute=0){
@@ -480,12 +480,12 @@ function match(s,hid,aid,league,playoff=false){
  function side(c,opponent){
   const xi=lineup(c),eligible=c.players.filter(p=>p.injury<=0&&p.ban<=0),ids=new Set(xi.map(p=>p.id));
   for(const p of c.players)if(p.ban>0)p.ban--;
-  const t={c,xi:xi.slice(),bench:eligible.filter(p=>!ids.has(p.id)),plan:tacticalPlan(c,opponent),goals:0,shots:0,onTarget:0,xg:0,possession:0,subs:0,red:0,yellow:0,minutes:new Map(),starting:xi.map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating})),lastPlan:null};
+  const t={c,xi:xi.slice(),bench:eligible.filter(p=>!ids.has(p.id)),booked:new Set(),plan:tacticalPlan(c,opponent),goals:0,shots:0,onTarget:0,xg:0,possession:0,subs:0,red:0,yellow:0,minutes:new Map(),starting:xi.map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating})),lastPlan:null};
   for(const p of xi){addStat(p,c.id,league,"apps");addStat(p,c.id,league,"starts");t.minutes.set(p,0);}
   return t;
  }
  const H=side(h,a),A=side(a,h),detailed=s.owner?.club===hid||s.owner?.club===aid;
- function event(t,type,minute,p,extra={}){if(detailed||type==="red"||type==="goal")events.push({minute,type,club:t.c.id,id:p?.id,player:p?.name,...extra});}
+ function event(t,type,minute,p,extra={}){if(detailed||type==="red"||type==="goal"||type==="yellow"||type==="injury")events.push({minute,type,club:t.c.id,id:p?.id,player:p?.name,...extra});}
  function sub(t,p,minute,reason){
   if(t.subs>=5)return false;
   const same=t.bench.filter(q=>q.pos===p.pos),pool=same.length?same:p.pos==="GK"?[]:t.bench.filter(q=>q.pos!=="GK");
@@ -504,7 +504,7 @@ function match(s,hid,aid,league,playoff=false){
   if(!t.xi.length)return;
   // Sample chance count, then resolve individual shots. Expected goals are the
   // sum of the shot conversion probabilities, not a second score prediction.
-  const n=poisson(s,clamp(rate/.115/6,.08,8));
+  const n=poisson(s,clamp(rate/.115/6,.08,5.5));
   for(let i=0;i<n;i++){
    const scorer=weighted(s,t.xi,p=>(p.pos==="FW"?5:p.pos==="MF"?2.2:p.pos==="DF"?.7:.02)*Math.pow((p.skills?.finishing??p.rating)/65,2));
    const keeper=other.xi.find(p=>p.pos==="GK"),fin=scorer.skills?.finishing??scorer.rating,gk=keeper?(keeper.skills?.goalkeeping??keeper.rating):35;
@@ -529,8 +529,8 @@ function match(s,hid,aid,league,playoff=false){
     injuries.push({club:t.c.id,player:p.name,id:p.id,weeks:p.injury,minute});event(t,"injury",minute,p,{weeks:p.injury});
     if(minute<90&&sub(t,p,minute,"Injury"))continue;t.xi=t.xi.filter(q=>q!==p);continue;
    }
-   if(p.pos!=="GK"&&rand(s)<.022){addStat(p,t.c.id,league,"yellow");p.cards++;t.yellow++;if(p.cards%5===0)p.ban=1;event(t,"yellow",minute,p);}
-   if(rand(s)<.001){addStat(p,t.c.id,league,"red");p.ban=Math.max(p.ban,2);t.red++;t.xi=t.xi.filter(q=>q!==p);event(t,"red",minute,p);}
+   if(p.pos!=="GK"&&rand(s)<.026){addStat(p,t.c.id,league,"yellow");p.cards++;t.yellow++;if(p.cards%5===0)p.ban=1;event(t,"yellow",minute,p);if(t.booked.has(p.id)){addStat(p,t.c.id,league,"red");p.ban=Math.max(p.ban,1);t.red++;t.xi=t.xi.filter(q=>q!==p);event(t,"red",minute,p,{reason:"Second yellow"});continue;}t.booked.add(p.id);}
+   if(rand(s)<.00065){addStat(p,t.c.id,league,"red");p.ban=Math.max(p.ban,2);t.red++;t.xi=t.xi.filter(q=>q!==p);event(t,"red",minute,p);}
   }
  }
  for(let minute=0;minute<90;minute+=15){

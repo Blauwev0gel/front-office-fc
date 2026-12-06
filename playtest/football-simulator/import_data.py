@@ -143,7 +143,7 @@ def main(archive,output):
                 rating=round(clamp(club_rating-7+exp+recent_bonus+min(4,math.log1p(senior_caps)*.8)+age_adj+(stable(key)-.5)*7,38,94))
                 age_factor=clamp(1.25-(a-23)*.04,.28,1.5)
                 value=money(clamp(210000*math.exp((rating-55)/7.8)*age_factor,25000,190000000))
-                wage=money(clamp(1000*math.exp((rating-55)/10.7)*(1 if spec[3]==1 else .68),300,400000))
+                wage=int(round(clamp(700*math.exp((rating-55)/8.3)*(1 if spec[3]==1 else .68),300,400000)/100))*100
                 players.append({"id":key,"name":r["player"],"age":age,"birth":b,"pos":pos,"nation":norm(r.get("nationality")),"number":r.get("shirt_number"),"real":True,"rating":rating,"value":value,"wage":wage,"contractEnd":2027+int(stable(key+":contract")*4),"appsReal":apps,"capsReal":senior_caps,"source":{"lang":r.get("source_lang"),"title":r.get("source_title"),"revision":r.get("source_revid")},"stint":r.get("stint")})
             coach=coaches.get(title)
             capacity=cm.get("stadium_capacity")

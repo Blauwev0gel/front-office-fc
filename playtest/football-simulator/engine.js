@@ -224,6 +224,32 @@ function projectQuote(c,type){
  const seats=type==="stadium"?capacityAdd(c):0;
  return {type,name:def.name,level,cost,weeks,seats,active:active||null,available:level<5&&!active&&(c.projects||[]).length<2};
 }
+const TRAINING_BONUS=.55;
+const euro=v=>{const a=Math.abs(v);return (v<0?"-":"")+"€"+(a>=1e6?(a/1e6).toFixed(1)+"m":a>=1e3?Math.round(a/1e3)+"k":Math.round(a));};
+function matchStrength(c){return strength(c)+(c.facilities?.training||0)*TRAINING_BONUS;}
+function upkeepPerSeason(c,type,level){const w={training:3000,academy:2000,commercial:1500,medical:1500}[type]||0;return Math.round(w*level*WEEKS*(lowTier(c)?Math.min(.2,(c.finance.revenue||0)/2e7):1));}
+function intakePreview(c,level){return {count:1+level,rating:Math.round(strength(c)-14+4.5+level*2)};}
+// What one more level would change, in the terms the player sees on matchday.
+function projectEffect(s,c,type){
+ const l=s.leagues[c.league],q=projectQuote(c,type);if(!q)return null;const lvl=q.level,next=Math.min(5,lvl+1),fans=fanDemand(c),cap=c.capacity||12000,ticket=ticketPrice(c,l),homes=l.size-1;
+ const upkeep=upkeepPerSeason(c,type,1);let income=0,text="";
+ if(type==="training")text="Matchday strength +"+TRAINING_BONUS.toFixed(2)+" (total +"+(next*TRAINING_BONUS).toFixed(2)+")";
+ else if(type==="commercial"){income=Math.round(fans*ticket*1.5);text="Shop and hospitality: about "+euro(income)+" more per season at "+fans.toLocaleString("en-GB")+" supporters";}
+ else if(type==="stadium"){const extra=Math.max(0,Math.min(q.seats,Math.round(fans*1.12)-cap));income=Math.round(extra*ticket*homes);const full=c.fans?.seatsOffered?Math.round(100*c.fans.attendance/c.fans.seatsOffered):Math.round(100*Math.min(1,fans/cap));
+  text="+"+q.seats.toLocaleString("en-GB")+" seats · ground "+full+"% full · "+(income>0?"about "+euro(income)+" more gate income per season":"no extra income until demand outgrows your seats");}
+ else if(type==="medical")text="Injury risk −8% (total −"+next*8+"%)"+(next%2===0?", lay-offs one week shorter":"")+" · this season: "+(c.seasonInjuries||0)+" injuries, "+(c.seasonInjuryWeeks||0)+" weeks lost";
+ else if(type==="academy"){const now=intakePreview(c,lvl),then=intakePreview(c,next);text="Yearly intake "+now.count+" → "+then.count+" prospects, around rating "+then.rating+"; under-25s develop faster";}
+ const net=income-upkeep;return {type,level:lvl,text,income,upkeep,net,payback:net>0?Math.round(q.cost/net*10)/10:null};
+}
+function completedEffect(s,c,type){
+ const l=s.leagues[c.league],lvl=c.facilities?.[type]||0;
+ if(type==="training")return "matchday strength now +"+(lvl*TRAINING_BONUS).toFixed(2)+" ("+matchStrength(c).toFixed(1)+" on the pitch).";
+ if(type==="stadium")return (c.capacity||0).toLocaleString("en-GB")+" seats.";
+ if(type==="commercial")return "commercial income now about "+euro(commercialBoost(c,l))+" a season above base.";
+ if(type==="medical")return "injury risk now −"+lvl*8+"%.";
+ if(type==="academy")return "next summer "+intakePreview(c,lvl).count+" prospects join, around rating "+intakePreview(c,lvl).rating+".";
+ return "level "+lvl+" operational.";
+}
 function advanceProjects(s){
  for(const c of Object.values(s.clubs)){
   if(!c.projects?.length)continue;
@@ -236,7 +262,7 @@ function advanceProjects(s){
    if(p.type==="stadium")c.capacity=(c.capacity||12000)+p.seats;
    c.completedProjects.unshift({...p,completedYear:s.year,completedWeek:s.week});c.completedProjects=c.completedProjects.slice(0,30);
    const base=newFinance(c,s.leagues[c.league]);c.finance.revenue=base.revenue;c.finance.gateEstimate=base.gateEstimate;c.finance.commercial=base.commercial;
-   if(s.owner?.club===c.id)logOwner(s,p.name+" completed. "+(p.type==="stadium"?c.capacity.toLocaleString("en-GB")+" seats.":"Level "+p.level+" now operational."));
+   if(s.owner?.club===c.id)logOwner(s,p.name+" level "+p.level+" completed: "+completedEffect(s,c,p.type));
   }
  }
 }
@@ -247,16 +273,19 @@ function advanceProjects(s){
 // The owner's club keeps the budget it had at takeover: from then on the
 // chairman's wage bill, growth and relegation change the bottom line.
 function overheadRate(c,l){const r=newFinance(c,l).revenue;if(!(r>0))return .23;const wages=(payroll(c)+(c.coach?.wage||Math.max(salaryFloor(c),r*.015/52)))*52;return clamp(.93-wages/r,.23,.72);}
+// Shop, hospitality and sponsorship facilities monetise the supporter base:
+// each level earns about 1.5 match tickets per supporter per season.
+function commercialBoost(c,l){return (c.facilities?.commercial||0)*fanDemand(c)*ticketPrice(c,l)*1.5;}
 function newFinance(c,l){
  if(l.country==="ENG"&&l.tier>=3){
   const t=l.tier,media=[0,0,0,1600000,850000,160000,65000,22000,9000,3000,1000][t]||1000;
   const cap=c.capacity||500,demand=c.supporters||initialDemand(c),ticket=[0,0,0,23,19,15,12,10,8,7,5][t]||5;
-  const gate=gateForecast(c,l),commercial=Math.max(10000,media*.18+gate*.32)*(1+(c.facilities?.commercial||0)*.14);
+  const gate=gateForecast(c,l),commercial=Math.max(10000,media*.18+gate*.32)+commercialBoost(c,l);
   const revenue=media+gate+commercial;return {cash:Math.round(Math.max(10000,revenue*.18)),revenue,media,commercial,gateEstimate:gate,income:0,expenses:0,feesIn:0,feesOut:0,startCash:0};
  }
  const r=clamp(c.rating||65,45,91),top=l.tier===1,scale=top?1:.31;
  const media=(l.country==="ENG"?45:l.country==="ESP"?30:l.country==="DEU"?28:l.country==="ITA"?27:l.country==="NLD"?12:20)*1e6*scale;
- const commercial=Math.max(.4,Math.exp((r-59)/10))*1.6e6*scale*(1+(c.facilities?.commercial||0)*.14);
+ const commercial=Math.max(.4,Math.exp((r-59)/10))*1.6e6*scale+commercialBoost(c,l);
  const gate=gateForecast(c,l);
  const revenue=Math.max(2e6,media+commercial+gate);
  return {cash:cash(Math.max(1.2e6,revenue*.32)),revenue:cash(revenue),media:cash(media),commercial:cash(commercial),gateEstimate:cash(gate),income:0,expenses:0,feesIn:0,feesOut:0,startCash:0};
@@ -279,7 +308,7 @@ function initSeason(s){
  }
  for(const c of Object.values(s.clubs)){
   resetFans(c,s.leagues[c.league]);c.form=[];c.finance.startCash=c.finance.cash;c.finance.income=0;c.finance.expenses=0;c.finance.feesIn=0;c.finance.feesOut=0;
-  c.expectedRank=0;c.managerAtStart=c.coach?.name||null;
+  c.expectedRank=0;c.managerAtStart=c.coach?.name||null;c.seasonInjuries=0;c.seasonInjuryWeeks=0;
   if(!c.finance.overheadLocked)c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);
   for(const p of c.players){p.season={};p.clubSeason={};p.fitness=100;p.injury=0;p.ban=0;p.cards=0;}
  }
@@ -340,8 +369,8 @@ function match(s,hid,aid,league,playoff=false){
   for(const p of xi){
    addStat(p,c.id,league,"apps");addStat(p,c.id,league,"starts");addStat(p,c.id,league,"minutes",90);
    p.fitness=clamp(p.fitness-(12+rand(s)*7)*clamp(1-((p.skills?.stamina??p.rating)-p.rating)*.006,.8,1.2),0,100);
-   const injuryRisk=(.015+Math.max(0,70-p.fitness)*.0015)*(1-(c.staff.medical-35)*.005);
-   if(rand(s)<injuryRisk){p.injury=1+Math.floor(rand(s)*5);injuries.push({club:c.id,player:p.name,weeks:p.injury});}
+   const injuryRisk=(.015+Math.max(0,70-p.fitness)*.0015)*(1-(c.staff.medical-35)*.005)*(1-(c.facilities?.medical||0)*.08);
+   if(rand(s)<injuryRisk){p.injury=Math.max(1,1+Math.floor(rand(s)*5)-Math.floor((c.facilities?.medical||0)/2));c.seasonInjuries=(c.seasonInjuries||0)+1;c.seasonInjuryWeeks=(c.seasonInjuryWeeks||0)+p.injury;injuries.push({club:c.id,player:p.name,weeks:p.injury});}
    if(rand(s)<.125&&p.pos!=="GK"){addStat(p,c.id,league,"yellow");p.cards++;if(p.cards%5===0)p.ban=1;}
    if(rand(s)<.006){addStat(p,c.id,league,"red");p.ban=Math.max(p.ban,2);}
   }
@@ -622,7 +651,8 @@ function nextSeason(s){
  s.year++;
  for(const c of Object.values(s.clubs)){
   const past=s.history[0].leagues.find(l=>l.table.some(x=>x.id===c.id));const idx=past?.table.findIndex(x=>x.id===c.id)??-1;if(past)c.reputation=reputationYear(c,reputation(c),idx+1,past.table.length,past.tier);
-  const demand=c.supporters||initialDemand(c);c.supporters=Math.max(50,Math.round(demand*clamp(1+(idx>=0?(c.expectedRank-idx-1)*.014:0)+(c.tier<(past?.tier||c.tier)?.16:0),.78,1.25)));
+  const demand=c.supporters||initialDemand(c);// Success grows the fanbase: every place above expectation adds 2%, promotion 20%.
+  c.supporters=Math.max(50,Math.round(demand*clamp(1+(idx>=0?(c.expectedRank-idx-1)*.02:0)+(c.tier<(past?.tier||c.tier)?.2:0),.75,1.3)));
   for(const p of c.players){
    const played=Object.values(p.season).reduce((a,x)=>a+x.apps,0);
    if(p.age!==null)p.age++;
@@ -795,5 +825,5 @@ function endTenure(s,reason){
 function ensureTenure(s){const o=s.owner;if(!o||o.confidence!=null)return s;const c=s.clubs[o.club];if(!c)return s;o.confidence=60;o.trend=0;o.warned=0;o.objective=objectiveFor(s,c);if(!c.finance.overheadLocked){c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);c.finance.overheadLocked=true;}return s;}
 function newCareer(s){if(!s.owner?.ended)throw Error("Your current tenure is still active");s.pastOwners=s.pastOwners||[];s.pastOwners.unshift({...s.owner.ended,history:s.owner.history||[]});s.pastOwners=s.pastOwners.slice(0,10);const c=s.clubs[s.owner.club];if(c)c.finance.overheadLocked=false;s.owner=null;return s;}
 function growth(s){const c=own(s),supporters=c.supporters||initialDemand(c),value=c.players.reduce((n,p)=>n+p.value,0),base=newFinance(c,s.leagues[c.league]);const f=c.fans;return {supporters,capacity:c.capacity||12000,value,revenue:base.revenue,commercial:base.commercial,gate:base.gateEstimate,available:Math.max(0,c.finance.cash-s.owner.reserve),strength:strength(c),seasonTickets:f?.seasonTickets||0,attendance:f?.homeGames?Math.round(f.attendance/f.homeGames):0,occupancy:f?.seatsOffered?Math.round(100*f.attendance/f.seatsOffered):0,homeGames:f?.homeGames||0,sellouts:f?.sellouts||0,gateIncome:f?.gate||0,lastGate:f?.last||null};}
-return {ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
+return {projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
 });

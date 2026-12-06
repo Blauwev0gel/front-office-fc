@@ -312,3 +312,46 @@ function built7(){
 const club7=vClub;
 vClub=function(){const h=club7();if(st.room)return h;const b=built7();
  return `<section class="hero7 clubhero7"><div class="scene7">${scene7(day7())}</div><div class="hero7-top"><span class="when7">MILL LANE</span><span class="pos7">Capacity <b>${capacity()}</b></span></div></section><div class="built7">${b.length?b.map(([n,s])=>`<span class="${s==='open'?'on':'wip'}">${s==='open'?'✓':'⚒'} ${e7(n)}</span>`).join(''):'<span>Nothing built yet. What goes up here is your legacy.</span>'}</div>`+h;};
+
+/* ==========================================================================
+   TEAM — the dressing room, not a spreadsheet. Every sub-tab fits a phone
+   screen: the manager's XI on a pitch, a one-screen table, the season as
+   a grid of tiles. Same data: senior36, select54 (pure), TAB, FIX.
+   ========================================================================== */
+const POSN7={GK:'Goalkeeper',DF:'Defender',MF:'Midfielder',FW:'Forward'};
+function seasonGoals7(n){return (st.playerHistory?.[n]?.matches591||[]).filter(r=>r.year===st.year).reduce((a,r)=>a+r.goals,0);}
+function injured7(n){return (st.medicalCases||[]).find(c=>c.n===n&&c.left>0);}
+function teamHead7(){
+ const S=sortTab(TAB),me=TAB.find(t=>t.id==='LHA'),pos=S.indexOf(me)+1,pl=me?me.w+me.d+me.l:0;
+ const top=senior36().map(p=>[p,seasonGoals7(p.n)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])[0];
+ const f=nextFix(),o=f?oppOf(f):null;
+ return `<section class="tm7-head"><div class="tm7-badge">${badge(ME,38)}</div><div class="tm7-pos"><b>${pl?ord(pos):'–'}</b><small>${e7(division())}</small></div><div class="tm7-nums"><span><b>${me?pts(me):0}</b>pts</span><span><b>${me?(me.gf-me.ga>0?'+':'')+(me.gf-me.ga):0}</b>GD</span><span><b>${pl}</b>played</span></div><div class="tm7-line">${formPips7(st.form.map(x=>x.res))}${top?`<span>⚽ ${e7(top[0].ln||surname7(top[0].n))} ${top[1]}</span>`:''}${o?`<span class="tm7-next">Next: ${f[2]==='H'?'v':'@'} ${e7(clubShort7(o))}${f[1]===RIVAL?' · derby':''}</span>`:''}</div></section>`;
+}
+function tabs7(){const cur=st.sub.team;return `<div class="tm7-tabs">${[['squad','Squad'],['table','Table'],['fix','Fixtures'],['scout','Scouting'],['trans','Transfers']].map(([k,n])=>`<button class="${cur===k?'on':''}" data-a="sub" data-x="team" data-y="${k}">${n}</button>`).join('')}</div>`;}
+function chip7(p,big){
+ const g=seasonGoals7(p.n),acad=p.f==='acad',inj=injured7(p.n);
+ return `<button class="pl7${big?' big':''}${acad?' acad':''}" data-a="player35" data-x="${playerKey(p)}"><span class="pl7-face">${face({id:p.n,age:p.age,shirt:ME.col[0]},big?34:30)}${g?`<i class="pl7-g">${g}</i>`:''}${inj?'<i class="pl7-inj">+</i>':''}</span><b>${e7(p.ln||surname7(p.n))}</b><span class="pl7-st">${starsFor58(p.ab,p.pos)}</span></button>`;
+}
+function squad7(){
+ const xi=select54(),rest=senior36().filter(p=>!xi.includes(p)).sort((a,b)=>'GKDFMFFW'.indexOf(a.pos)-'GKDFMFFW'.indexOf(b.pos)||b.ab-a.ab);
+ const line=pos=>`<div class="pitch7-line">${xi.filter(p=>p.pos===pos).map(p=>chip7(p,true)).join('')}</div>`;
+ const acad=senior36().filter(p=>p.f==='acad').length,avgAge=Math.round(senior36().reduce((n,p)=>n+p.age,0)/Math.max(1,senior36().length));
+ let h=`<div class="pitch7"><div class="pitch7-cap"><span>${e7(mgr().n)}'s XI</span><span>Mandate: <b>${e7(st.mandate.first)}</b></span></div>${['FW','MF','DF','GK'].map(line).join('')}</div>`;
+ h+=`<div class="k7 tm7-k">SQUAD <span>${senior36().length} players · avg ${avgAge} yrs${acad?' · '+acad+' from the academy':''}</span></div><div class="bench7">${rest.map(p=>`<button class="card7" data-a="player35" data-x="${playerKey(p)}"><span class="card7-pos">${p.pos}</span>${face({id:p.n,age:p.age,shirt:ME.col[0]},40)}<b>${e7(p.n)}</b><small>${p.age} · ${injured7(p.n)?'<em class="bad">injured</em>':POSN7[p.pos]}</small>${starsFor58(p.ab,p.pos)}</button>`).join('')||'<span class="dim small">Everyone fit is in the side.</span>'}</div>`;
+ h+=`<p class="tm7-note">The manager picks the team. You choose the manager and what the first team is for. <button class="lnk" data-a="room" data-x="first">First team ›</button> <button class="lnk" data-a="room" data-x="acad">Academy ›</button></p>`;
+ return h;
+}
+function table7(){
+ const S=sortTab(TAB),n=S.length,down=st.tier>-2;
+ return `<div class="lt7"><div class="lt7-h"><span>#</span><span>Club</span><span>P</span><span>GD</span><span>Pts</span><span>Form</span></div>${S.map((t,i)=>{const c=C[t.id]||{},f=t.id==='LHA'?st.form.map(x=>x.res):(club57(t.id)?.form||[]),zone=i<2?'up':down&&i>=n-2?'down':'';return `<button class="lt7-r ${zone}${t.id==='LHA'?' me':''}${t.id===RIVAL?' rv':''}" data-a="club57" data-x="${t.id}"><span>${i+1}</span><span class="lt7-c">${c.col?badge(c,14):''}${e7(c.name||t.id)}</span><span>${t.w+t.d+t.l}</span><span>${t.gf-t.ga>0?'+':''}${t.gf-t.ga}</span><b>${pts(t)}</b><span class="lt7-f">${f.slice(-3).map(r=>`<i class="${r==='W'?'w':r==='L'?'l':'d'}"></i>`).join('')}</span></button>`;}).join('')}</div><p class="tm7-note"><i class="lt7-key up"></i> promotion${down?' · <i class="lt7-key down"></i> relegation to '+e7(theDiv57(st.tier-1)):''} · tap a club to meet its chairman</p>`;
+}
+function fixtures7(){
+ const next=nextFix();let w=0,d=0,l=0;
+ const tiles=FIX.map(f=>{const o=oppOf(f),home=f[2]==='H';let res='',score='';if(f[3]){const [a,b]=String(f[3]).split('–').map(Number),us=home?a:b,th=home?b:a;res=us>th?'w':us<th?'l':'d';score=us+'–'+th;if(res==='w')w++;else if(res==='l')l++;else d++;}
+  return `<button class="fx7 ${res}${f===next?' next':''}${f[1]===RIVAL?' derby':''}${f[1]==='CUP'?' cup':''}" data-a="${o.id==='CUP'?'toast':'club57'}" data-x="${o.id==='CUP'?e7(o.name):o.id}"><small>W${f[0]}</small>${badge(o,20)}<span>${home?'H':'A'} · ${e7(clubShort7(o))}</span><b>${score||(f===next?'NEXT':f[1]===RIVAL?'DERBY':f[1]==='CUP'?'CUP':'')}</b></button>`;}).join('');
+ return `<div class="fx7-sum"><span class="w">${w} won</span><span class="d">${d} drawn</span><span class="l">${l} lost</span><span>${FIX.filter(f=>!f[3]).length} to play</span></div><div class="fx7-grid">${tiles}</div>`;
+}
+const team7=vTeam;
+vTeam=function(){const s=st.sub.team,head=teamHead7()+tabs7();
+ if(s==='squad')return head+squad7();if(s==='table')return head+table7();if(s==='fix')return head+fixtures7();
+ return head+team7().replace(/<div class="subtabs">[\s\S]*?<\/div>/,'');};

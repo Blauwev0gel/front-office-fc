@@ -19,6 +19,8 @@ const file=path.resolve(process.argv[2]),weeks=+(process.argv[3]||40),seed=+(pro
  await ctx.addInitScript(s=>{let a=s>>>0;Math.random=function(){a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};},seed);
  const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto('file://'+file);await p.waitForTimeout(300);
+ // V8/V9: a fresh save opens on the arrival; the bot skips it (that also runs the first staff week).
+ {const sk=await p.$('[data-a="arrskip7"]');if(sk){await sk.click();await p.waitForTimeout(100);}}
  const rec=[];const T=s=>p.evaluate(s=>document.querySelector(s)?.innerText||'',s);
  const click=async s=>{const e=await p.$(s);if(!e)return false;await e.click();await p.waitForTimeout(30);return true;};
  const save=()=>p.evaluate(()=>{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/northmarch/.test(k))return localStorage.getItem(k);}return '';});

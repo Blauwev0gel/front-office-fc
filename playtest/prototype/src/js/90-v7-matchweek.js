@@ -132,14 +132,15 @@ function diary7(){
 }
 
 /* --- the ambition, small and always present ----------------------------- */
+function ambitionPath7(){
+ // Steps as data: [done, label, room, tab, call to action]. Academy uses ambitionSteps(); the other plans ambitionStepsOther().
+ if(st.plan==='academy')return ambitionSteps().map(([ok,t,lv])=>({ok:!!ok,label:t,room:lv&&lv[0],tab:lv&&lv[1],cta:lv&&lv[2]}));
+ return ambitionStepsOther().map(([ok,t,lv])=>({ok:!!ok,label:t,room:lv&&lv[0],tab:lv&&(lv[0]==='fin'||/mandate/i.test(lv[1])?'policy':lv[0]==='rec'||lv[0]==='comm'&&/lead/i.test(t)?'people':'overview'),cta:lv&&lv[1]}));
+}
 function plan7(){
- // Read the effective ambition card (whichever version is wired) and lift out its next unmet step and the button that leads there.
- const t=document.createElement('template');t.innerHTML=ambitionCard();
- const lis=[...t.content.querySelectorAll('ul.path li')],done=lis.filter(li=>li.querySelector('.chk.on')).length,nx=lis.find(li=>!li.querySelector('.chk.on'));
- let label='',go='';
- if(nx){const b=nx.querySelector('button[data-a]');if(b){const attrs=[...b.attributes].filter(a=>a.name.startsWith('data-')).map(a=>`${a.name}="${e7(a.value)}"`).join(' ');go=`<button class="plan7-go" ${attrs}>${e7(b.textContent.replace(/\s*›\s*$/,''))} ›</button>`;b.remove();}
-  const g=nx.querySelector('.grow');label=(g?g.textContent:nx.textContent).trim();}
- return {done,total:lis.length,label,go};
+ const s=ambitionPath7(),done=s.filter(x=>x.ok).length,nx=s.find(x=>!x.ok);
+ let go='';if(nx&&nx.room)go=nx.room==='office'?`<button class="plan7-go" data-a="inbox">${e7(nx.cta)} ›</button>`:`<button class="plan7-go" data-a="goto56" data-x="${e7(nx.room)}" data-y="${e7(nx.tab||'overview')}">${e7(nx.cta)} ›</button>`;
+ return {done,total:s.length,label:nx?nx.label:'',go};
 }
 function ambition7(){
  const P=PLANS[st.plan];if(!P)return '';
@@ -167,6 +168,7 @@ function hub7(){
  h+=doormat7();
  h+=stakes7();
  if(open.length)h+=`<section class="sec7"><div class="k7 gold">NEEDS YOU <span>${open.length}</span></div>${open.map(m=>voice7(m,fresh.includes(m.id))).join('')}</section>`;
+ h+=typeof pitches9==='function'?pitches9():'';
  h+=ambition7();
  h+=`<section class="sec7"><div class="k7">${st.phase==='sun'?'THIS WEEK AT THE CLUB':'AT THE CLUB THIS WEEK'} <span>${voices.length||''}</span></div>`;
  if(voices.length)h+=voices.slice().sort((a,b)=>Number(fresh.includes(b.id))-Number(fresh.includes(a.id))||Number(!b.read)-Number(!a.read)||b.id-a.id).map(m=>voice7(m,fresh.includes(m.id))).join('');
@@ -385,7 +387,8 @@ function roomTone7(k){return (TONE7[k]||['Club','club'])[1];}
 
 /* --- Club: the ground and its people ------------------------------------ */
 const ROOMORDER7=['first','rec','acad','med','fin','com','ops','comm','board'];
-function workThisWeek7(k){return (dept50().history[k]||[]).some(e=>e.year===st.year&&e.week===st.week);}
+// The dot means "this person wants a word": an open matter from the head, or an open pitch they are part of. Routine work does not light it.
+function attention7(k){const h=roomHead(k);if(!h)return false;if(st.mail.some(m=>m.status==='open'&&m.who===h&&delivered61(m)))return true;return typeof pitchOpenFor9==='function'&&pitchOpenFor9(h);}
 function clubHome7(base){
  const build=(base.match(/<button class="btn"[^>]*>[^<]*<\/button>\s*$/)||[''])[0],x=support43(),f=forecast38();
  const stat=(v,l,c='')=>`<span><b class="${c}">${v}</b><small>${l}</small></span>`;
@@ -393,7 +396,7 @@ function clubHome7(base){
  h+=`<div class="cl7-stats">${stat(money(st.cash),'cash',st.cash<0?'neg':'')}${stat((f>=0?'+':'')+money(f),'per week',f<0?'neg':'pos')}${stat(capacity(),'capacity')}${stat(st.supporterBase,'supporters')}${stat(x.ground+'%','pitch',x.ground<65?'neg':'')}</div>`;
  const b=built7();h+=`<div class="built7">${b.length?b.map(([n,s])=>`<span class="${s==='open'?'on':'wip'}">${s==='open'?'✓':'⚒'} ${e7(n)}</span>`).join(''):'<span>Nothing built yet. What goes up here is your legacy.</span>'}</div>`;
  h+=`<div class="k7">YOUR PEOPLE <span>tap a department</span></div><div class="cl7-grid">${ROOMORDER7.map(k=>{const p=PEOPLE[roomHead(k)],[c,txt]=roomStatus(k),[lab,tone]=TONE7[k]||['Club','club'];
-  return `<button class="cl7-room t-${tone} s-${c}" data-a="room" data-x="${k}">${workThisWeek7(k)?'<i class="cl7-new" title="Work filed this week"></i>':''}<span class="cl7-face">${p?face(p,40):''}</span><b>${e7(ROOMS[k].n)}</b><small>${e7(p?p.n:'Vacant')}</small><em>${e7(txt)}</em></button>`;}).join('')}</div>`;
+  return `<button class="cl7-room t-${tone} s-${c}" data-a="room" data-x="${k}">${attention7(k)?'<i class="cl7-new" title="Wants a word"></i>':''}<span class="cl7-face">${p?face(p,40):''}</span><b>${e7(ROOMS[k].n)}</b><small>${e7(p?p.n:'Vacant')}</small><em>${e7(txt)}</em></button>`;}).join('')}</div>`;
  if(build)h+=`<div class="cl7-build">${build}</div>`;
  return h;
 }

@@ -743,3 +743,42 @@ body.arr7-on #main{padding-bottom:24px}
 .lg7-local{margin-top:8px;font-size:14px;color:#d8dfe8;background:#1d2a14;border:1px solid #3c5222;border-radius:8px;padding:8px 10px}
 .lg7-local b{font-family:var(--head);font-size:18px;color:var(--t-acad);margin-right:4px}
 .reign7{display:block;margin-top:8px;font-style:italic;font-size:14px;color:#f3e3b0}
+
+/* ==========================================================================
+   V9 PITCHES — two of your people disagree; you back one
+   ========================================================================== */
+.pt9{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;width:100%;text-align:left;background:linear-gradient(90deg,#2a2412,var(--panel));border:1px solid #6b5a22;border-left:4px solid var(--hi);border-radius:10px;padding:10px 12px;color:var(--txt);font:inherit;cursor:pointer;margin-bottom:8px}
+.pt9-faces{display:flex;align-items:center;gap:4px}
+.pt9-faces span{width:40px;height:40px;border-radius:8px;overflow:hidden;background:var(--panel2);display:block}
+.pt9-faces b{font-family:var(--head);font-weight:400;font-size:13px;color:var(--hi)}
+.pt9-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pt9-t em{font-style:normal;font-size:11px;letter-spacing:1.2px;color:var(--hi)}
+.pt9-t b{font-size:17px}
+.pt9-t small{font-size:13px;color:var(--dim)}
+.pv9{display:flex;flex-direction:column;gap:10px;padding:4px 2px 8px}
+.pv9-k{margin:0;font-size:12px;letter-spacing:1.4px;color:var(--hi);font-weight:700}
+.pv9 h1{margin:0;font-family:var(--head);font-weight:400;font-size:28px;line-height:1.05}
+.pv9-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pv9-pl{background:#0b121d;border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.pv9-pl em{font-style:normal;font-size:10px;letter-spacing:1px;color:var(--dim);text-transform:uppercase}
+.pv9-pl b{font-size:15px}
+.pv9-pl span{font-size:12px;color:var(--dim)}
+.pv9-ab{display:block;height:6px;background:#1f2d40;border-radius:3px;overflow:hidden;margin:3px 0}
+.pv9-ab i{display:block;height:100%;background:var(--t-acad)}
+.pv9-pl small{font-size:12px;color:var(--dim)}
+.pv9-v{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.pv9-who{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
+.pv9-who>span,.pv9-who svg{border-radius:8px}
+.pv9-who b{font-size:16px;display:block}
+.pv9-who small{font-size:12px;color:var(--dim)}
+.pv9-v h2{margin:2px 0 0;font-family:var(--head);font-weight:400;font-size:20px;letter-spacing:.3px;color:var(--txt)}
+.pv9-say{margin:0;font-size:15px;line-height:1.4;color:#e3e8ef;font-style:italic}
+.pv9-does{margin:0;font-size:13px;color:var(--dim)}
+.pv9-rec{margin:0;font-size:12px;color:var(--hi)}
+.pv9-back{align-self:stretch;background:var(--hi);color:#141008;border:0;border-radius:8px;padding:11px;font-family:var(--head);font-size:18px;letter-spacing:.5px;box-shadow:0 3px 0 #9b7a1c;cursor:pointer}
+.pv9-leave{background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:10px;font:inherit;font-size:15px;cursor:pointer}
+.pv9-foot{margin:0;font-size:12px;color:var(--dim);text-align:center}
+.bet9{margin:8px 0 0;font-size:14px;color:#e8dcb5;background:#2a2412;border:1px dashed #6b5a22;border-radius:6px;padding:6px 8px}
+.bet9 b{color:var(--hi);font-size:11px;letter-spacing:1px;margin-right:4px}
+.pv9-k{display:flex;justify-content:space-between;align-items:center}
+.pv9-later{background:none;border:1px solid var(--line);color:var(--dim);border-radius:6px;padding:5px 10px;font:inherit;font-size:13px;letter-spacing:0;font-weight:400;cursor:pointer}

@@ -26,6 +26,7 @@ src/js/
   80-ui-shell.js      render(), top bar, nav, action bar, sheets, toasts
   90-v7-matchweek.js  V7 presentation (loaded AFTER 98-wiring): Matchweek home, reader, matchday programme, goal flash, Sunday broadsheet, Club hero
   91-v8-horizons.js   V8 presentation: arrival for new saves, the reign / honours board / legends in Family › Legacy, AGM reign line
+  92-v9-pitches.js    V9 gameplay: pitches (people disagree, you back one), the bet settled over six matches, AGM archive and expectations ratchet
   98-wiring.js        remaining version layers: `X=X__vN` picks the active one
   99-boot.js          load the save and render
 ```

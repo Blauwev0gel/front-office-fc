@@ -20,7 +20,7 @@ function vTown(){
  const s=st.sub.town;
  const block=(ids,meter,text)=>`${meter?`<div class="panel"><div class="row"><b class="grow">${meter[0]}</b><b>${meter[1]}%</b></div><div class="bar"><b style="width:${meter[1]}%"></b></div><div class="small dim" style="margin-top:6px">${text}</div></div>`:''}<div class="people">${ids.map(pCard).join('')}</div>`;
  if(s==='board')h+=block(['cyril','ann','you'].concat(st.investor==='yes'?['gordon']:[]),['Board confidence',st.board],'Cyril fears debt. Ann wants promotion within three seasons. You can outvote them, but they remember how.');
- if(s==='fans')h+=block(['nicola'],['Supporters',st.fans],'Average gate 610. The Trust wants local players and a covered terrace. They love a derby win.');
+ if(s==='fans')h+=block(['nicola'],['Supporters',st.fans],'Expected gate '+attendance()+' at Mill Lane. The Trust wants local players and a covered terrace. They love a derby win.');
  if(s==='council')h+=block(['george'],['Council goodwill',48],'The council owns the land behind Mill Lane. Any new stand needs planning permission. Election in May.');
  if(s==='rivals')h+=`<div class="people">${['vic','howard'].map(pCard).join('')}</div><div class="panel small" style="margin-top:8px"><b class="bad">Harrow Rovers</b> · Vic Rowe calls you "a hobby club". <br><b>Redmire Villa</b> · Howard Bright wanted Briggs.</div>`;
  if(s==='league')h+=`<div class="panel"><b>League assembly · week 12</b><div class="small dim">Vote: allow Sunday kick-offs? Every chairman votes; it is yours to cast.</div><div class="btns"><button class="btn sm" data-a="votev2" data-x="For">For</button><button class="btn sm" data-a="votev2" data-x="Against">Against</button><button class="btn sm" data-a="votev2" data-x="Abstain">Abstain</button></div></div>`;

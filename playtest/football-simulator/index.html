@@ -115,7 +115,12 @@ function ownerView(){
  if(ownerMessage)h+='<div class="status" role="status">'+esc(ownerMessage)+'</div>';
  h+='<div class="filters">'+[["home","Overview"],["market","Buy players"],["squad","Sell players"],["staff","Staff"],["invest","Invest"]].map(([id,n])=>ob("owner-section",id,n,ownerSection===id?'class="primary"':"")).join("")+'</div>';
  if(ownerSection==="home"){
-  h+=panel("Matchday", (last?score(last):'<p>No matches yet.</p>')+(next?'<small>Next match</small>'+fixture(next):"")+ob("advance","","Continue ▶",'class="primary"'));
+  const g=E.growth(S),lastSeason=o.seasons?.[0],net=S.week?Math.round((c.finance.income-c.finance.expenses)/S.week):0;
+  h+= '<div class="metrics">'+metric("Supporter demand",g.supporters.toLocaleString("en-GB"))+metric("Stadium seats",g.capacity.toLocaleString("en-GB"))+metric("Available to invest",money(g.available))+metric("Average weekly net",S.week?money(net):"—")+'</div>';
+  h+= '<div class="grid">'+[["market","Recruit players","Find an upgrade for your squad"],["staff","Manager","Choose the person who leads your team"],["invest","Build the club","Upgrade facilities and grow income"],["squad","Sell players","Raise funds for your next investment"]].map(([id,n,d])=>'<button class="league-card" data-action="owner-section" data-id="'+id+'"><b>'+n+'</b><br><small>'+d+'</small></button>').join("")+'</div>';
+  if(lastSeason)h+=panel("Last season",'<p>Finished #'+lastSeason.rank+' · Cash '+money(lastSeason.cash)+' · Squad value '+money(lastSeason.value)+' · Supporter demand '+lastSeason.supporters.toLocaleString("en-GB")+'</p>');
+
+  h+=panel("Matchday", (last?score(last):'<p>No matches yet.</p>')+(next?'<small>Next match</small>'+fixture(next):"")+ob("owner-match","",S.phase==="complete"?"Start next season":E.windowOpen(S)?"Close transfer window":"Play next match ▶",'class="primary"'));
   h+=panel("Your strategy",'<p>Transfer authority: <b>'+(o.delegate?"Delegated to AI":"You control all purchases and sales")+'</b></p>'+ob("delegate","",o.delegate?"Take transfer control":"Delegate transfers")+'<p>Cash reserve '+money(o.reserve)+' · Weekly wages '+money(E.payroll(c))+'</p><p>Strength change since takeover: '+(E.strength(c)-o.initialStrength).toFixed(1)+' · Squad value change: '+money(value-o.initialValue)+'</p>');
   h+=panel("Squad priorities",E.squadNeeds(c).map(n=>'<div class="listrow"><b>'+n.pos+'</b><span>'+n.depth+' players · weakest starter '+Math.round(n.weak)+'</span></div>').join(""));
   h+=panel("Your decisions",o.log.slice(0,12).map(x=>'<div class="listrow"><span>'+esc(x.text)+'</span><small>'+yearLabel(x.year)+' W'+x.week+'</small></div>').join("")||empty("No decisions yet."));
@@ -129,7 +134,7 @@ function ownerView(){
   h+=panel("Current manager",'<b>'+esc(c.coach?.name||"Vacant")+'</b><p>Quality '+(c.coach?.quality||50)+' · '+esc(c.coach?.style||"Balanced")+'</p>');
   h+=panel("Available managers",E.coachMarket(S).slice(0,35).map(p=>'<div class="listrow"><div><b>'+esc(p.name)+'</b><br><small>'+esc(p.style)+' · Quality '+p.quality+' · '+money(p.wage)+'/week</small></div>'+ob("hire",p.id,"Appoint")+'</div>').join(""));
  }else if(ownerSection==="invest"){
-  h+=panel("Club infrastructure",[["training","Training","Improves match strength"],["academy","Academy","Improves young player development"],["medical","Medical","Improves recovery and injury prevention"],["stadium","Stadium","Adds 1,500 seats and gate potential"]].map(([id,n,d])=>{const level=c.facilities?.[id]||0,cost=Math.round(Math.max(250000,c.finance.revenue*.045)*(1+level*.45)*(id==="stadium"?2:1)/1000)*1000;return '<div class="listrow"><div><b>'+n+' · '+level+'/5</b><br><small>'+d+'</small></div>'+ob("invest",id,level===5?"Max":money(cost),level===5?"disabled":"")+'</div>'}).join(""));
+  h+=panel("Club infrastructure",[["training","Training","Improves match strength"],["academy","Academy","Improves youth development and generates more academy graduates next summer"],["medical","Medical","Improves recovery and injury prevention"],["stadium","Stadium","Adds 1,500 seats; revenue depends on supporter demand"],["commercial","Commercial","Adds 14% of base commercial revenue per level"]].map(([id,n,d])=>{const level=c.facilities?.[id]||0,cost=Math.round(Math.max(250000,c.finance.revenue*.045)*(1+level*.45)*(id==="stadium"?2:1)/1000)*1000;return '<div class="listrow"><div><b>'+n+' · '+level+'/5</b><br><small>'+d+'</small></div>'+ob("invest",id,level===5?"Max":money(cost),level===5?"disabled":"")+'</div>'}).join(""));
   h+=panel("Personal investment",'<p>Transfer personal money to the club. Your personal balance decreases by the same amount.</p><div class="filters">'+ob("inject","500000","€500k")+ob("inject","1000000","€1m")+ob("inject","5000000","€5m")+'</div>');
  }
  return h;
@@ -167,6 +172,7 @@ async function run(mode){
  if(busy)return;busy=true;$("busyText").hidden=false;render();
  try{
   if(mode==="advance"){if(S.phase==="complete")E.nextSeason(S);else E.step(S);}
+  else if(mode==="owner-match"){const id=S.owner.club;if(S.phase==="complete")E.nextSeason(S);else if(E.windowOpen(S))E.step(S);else{let n=0;while(S.phase==="league"&&n++<E.WEEKS){E.step(S);if(S.lastRound.some(x=>x.h===id||x.a===id))break;}}}
   else if(mode==="winter"){while(S.phase!=="winter"&&S.phase!=="complete"&&!S.winterDone){E.step(S);if(S.week%5===0)await new Promise(r=>setTimeout(r,0));}}
   else {let n=mode==="five"?5:1;for(let i=0;i<n;i++){if(S.phase==="complete")E.nextSeason(S);while(S.phase!=="complete"){E.step(S);if(S.week%4===0){$("busyText").textContent="Simulating "+yearLabel(S.year)+" · "+stage();await new Promise(r=>setTimeout(r,0));}}}}
   save();
@@ -179,7 +185,7 @@ document.addEventListener("click",e=>{
  if(busy)return;
  if(ownerMode&&a==="sell"){try{E.sellPlayer(S,id,b.dataset.buyer);ownerMessage="Sale completed.";save();}catch(e){ownerMessage=e.message;}$("playerDialog").close();render();return;}
  if(ownerMode&&["take","owner-section","owner-search","delegate","bid","offers","hire","invest","inject"].includes(a)){ownerAction(a,id);return;}
- if(["advance","winter","season","five"].includes(a)){run(a);return;}
+ if(["advance","owner-match","winter","season","five"].includes(a)){run(a);return;}
  if(a==="nav"){ui.nav=id;render();}
  else if(a==="league"){ui.league=id;ui.nav="league";render();window.scrollTo(0,0);}
  else if(a==="club"){if($("playerDialog").open)$("playerDialog").close();ui.club=id;ui.league=team(id).league;ui.nav="club";render();window.scrollTo(0,0);}

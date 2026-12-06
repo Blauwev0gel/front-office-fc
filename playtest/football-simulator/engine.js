@@ -132,12 +132,12 @@ function scoutStatus(s,p,source){
  const viewer=s.owner?s.clubs[s.owner.club]:null,record=s.owner?.scouting?.[p.id];
  return record?.reports?.at(-1)||scoutReport(s,p,source,viewer,record?.observations||0);
 }
-function requestScout(s,id,scoutId){
+function requestScout(s,id,scoutId,automatic=false){
  live(s);const c=own(s),found=allPlayers(s).find(x=>x.p.id===id);if(!found)throw Error("Player unavailable");
  s.owner.scouting=s.owner.scouting||{};const q=s.owner.scouting[id]||{observations:0};
  if(q.due!=null)throw Error("Already assigned");if(q.observations>=3)throw Error("Three reports completed; review the evidence");
  if(Object.values(s.owner.scouting).filter(x=>x.due!=null).length>=3)throw Error("All three scouting assignments are occupied");
- const network=scoutNetwork(c),busy=new Set(Object.values(s.owner.scouting).filter(x=>x.due!=null).map(x=>x.scoutId));const scout=scoutId?network.find(x=>x.id===scoutId):network.find(x=>!busy.has(x.id));if(!scout||busy.has(scout.id))throw Error("Scout unavailable");q.scoutId=scout.id;q.due=2;q.name=found.p.name;s.owner.scouting[id]=q;logOwner(s,scout.name+" assigned to "+q.name+". Report due in two playing weeks.");
+ const network=scoutNetwork(c),busy=new Set(Object.values(s.owner.scouting).filter(x=>x.due!=null).map(x=>x.scoutId));const scout=scoutId?network.find(x=>x.id===scoutId):network.find(x=>!busy.has(x.id));if(!scout)throw Error("Scout unavailable");if(busy.has(scout.id)){const pending=Object.values(s.owner.scouting).find(x=>x.due!=null&&x.scoutId===scout.id);if(automatic||!pending?.automatic)throw Error("Scout unavailable");delete pending.due;}q.automatic=automatic;q.scoutId=scout.id;q.due=2;q.name=found.p.name;s.owner.scouting[id]=q;logOwner(s,scout.name+" assigned to "+q.name+". Report due in two playing weeks.");
 }
 function advanceScouting(s){
  if(!s.owner?.scouting)return;
@@ -775,7 +775,7 @@ function updateRecruitment(s){
  for(const t of b.targets){const rec=s.owner.scouting?.[t.id];if(rec?.observations||rec?.due!=null)continue;const f=allPlayers(s).find(x=>x.p.id===t.id);if(!f||f.c===c)continue;
   const busy=new Set(Object.values(s.owner.scouting||{}).filter(x=>x.due!=null).map(x=>x.scoutId));
   if(Object.values(s.owner.scouting||{}).filter(x=>x.due!=null).length>=2)break;
-  const scout=scoutNetwork(c).filter(x=>!busy.has(x.id)).sort((a,b)=>(b.quality+(b.region===f.c.country?8:0))-(a.quality+(a.region===f.c.country?8:0)))[0];if(scout)requestScout(s,t.id,scout.id);
+  const scout=scoutNetwork(c).filter(x=>!busy.has(x.id)).sort((a,b)=>(b.quality+(b.region===f.c.country?8:0))-(a.quality+(a.region===f.c.country?8:0)))[0];if(scout)requestScout(s,t.id,scout.id,true);
  }
  if(now-b.created<2)return;
  if(b.targets.some(t=>!s.owner.scouting?.[t.id]?.observations)&&now-b.created<6)return;

@@ -55,8 +55,7 @@ jobs:
           cp playtest-source/playtest/prototype/week.html site/prototype/index.html
           touch site/.nojekyll
       - name: Build isolated European Football Simulator
-        # A data-provider outage must never break the existing Northmarch deployments.
-        continue-on-error: true
+        # Fail before upload if the expanded simulator is incomplete; the last published site stays live.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -64,7 +63,6 @@ jobs:
           src=playtest-source/playtest/football-simulator
           dest=site/football-simulator
           mkdir -p "$dest" "$RUNNER_TEMP/football-data"
-          cp "$src/index.html" "$src/engine.js" "$dest/"
           archive="$RUNNER_TEMP/football-data/openfootballbase-data.tar.gz"
           if ! curl --fail --location --retry 2 --max-time 180 "https://github.com/florentfougeres/OpenFootballBase-Data/releases/download/data-1.38.1/openfootballbase-data.tar.gz" -o "$archive"; then
             rm -f "$archive"
@@ -74,6 +72,7 @@ jobs:
           python -m pip install --quiet duckdb==1.4.3
           python "$src/import_data.py" "$archive" "$RUNNER_TEMP/football-data/world.json"
           node "$src/test.cjs" "$RUNNER_TEMP/football-data/world.json"
+          cp "$src/index.html" "$src/engine.js" "$dest/"
           cp "$RUNNER_TEMP/football-data/world.json" "$dest/world.json"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

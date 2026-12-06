@@ -19,7 +19,8 @@ body.owner-mode header{padding:10px 16px;border-bottom-width:3px}body.owner-mode
 <script src="engine.js?v=recruitment-consolidation-v4"></script><script>
 "use strict";
 const E=window.FootballSim,$=id=>document.getElementById(id),KEY="european-football-simulator-v1-2026",OWNERKEY=KEY+"-owner",ownerMode=new URLSearchParams(location.search).get("mode")==="owner";
-if(ownerMode){document.body.classList.add("owner-mode");document.querySelector("header h1").textContent="Football Owner";const details=document.createElement("details");details.className="sim-tools";const summary=document.createElement("summary");summary.textContent="Game options";details.append(summary);for(const id of ["winter","season","five","newGame"])details.append($(id));document.querySelector(".control").insertBefore(details,$("busyText"));}
+if(ownerMode){document.body.classList.add("owner-mode");document.querySelector("header h1").textContent="Football Owner";const details=document.createElement("details");details.className="sim-tools";const summary=document.createElement("summary");summary.textContent="Game options";details.append(summary);for(const id of ["winter","season","five","newGame"])details.append($(id));const observer=document.createElement("a");observer.href="./";observer.textContent="Observer mode";observer.className="btn";details.append(observer);document.querySelector(".control").insertBefore(details,$("busyText"));}
+let marketPage=0;
 let D=null,S=null,ui={nav:"overview",league:"ENG-PL",club:null,search:"",playerLeague:"all",playerSort:"rating",page:0,clubSort:"rating",transferYear:"all",transferLeague:"all"},busy=false;
 const tabs=[...(ownerMode?[["owner","My club"]]:[]),["overview","World"],["league","Leagues"],["club","Clubs"],["players","Players"],["transfers","Transfers"],["history","History"],["data","Data"]];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -173,7 +174,8 @@ function recruitmentPanel(c){
  const label={GK:"Goalkeeper",DF:"Defence",MF:"Midfield",FW:"Attack"}[b.pos]||b.pos;
  return panel("Recruitment department",'<h3>'+esc(label)+' · '+esc(b.status)+'</h3><p>'+esc(b.reason)+' · '+b.depth+' players in position</p>'+(b.blocker?'<p>'+esc(b.blocker)+'</p>':'')+b.targets.map(t=>'<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>'+(t.free?esc(t.name):playerLink(t))+(t.id===b.recommendation?' · Recommended':'')+'</b><br><small>'+esc(t.club)+' · '+t.age+' years · '+(t.gain>=0?'+':'')+t.gain+' OVR vs current option</small><p>'+money(t.fee)+' fee · '+money(t.wage)+'/week · '+money(t.annualCost)+'/year estimated acquisition cost</p><small>'+t.minutes+' recorded minutes · adjusted performance '+(t.adjusted??'Insufficient sample')+' · value index '+(t.value??'—')+'</small><p>'+ (t.scout?(t.preliminary?"Preliminary desk review · ":"")+esc(t.scout.outlook)+' · '+t.scout.confidence+'% confidence · '+esc(t.scout.scout):'Scouting in progress')+'</p>'+(b.status==="ready"?ob("recruit-approve",t.id,"Approve target"):b.approved===t.id?'Approved within quoted limits':"")+'</div>').join("")+(["ready","approved"].includes(b.status)?ob("recruit-reject","","Reject brief"):"")+(b.status==="approved"?'<p>Execution at the next transfer-window processing step, subject to approved limits.</p>':""));
 }
-const fold=(title,body,open=false)=>'<details class="fold" '+(open?'open':'')+'><summary>'+esc(title)+'</summary><div>'+body+'</div></details>';
+const openFolds=new Set();let foldScope="";
+const fold=(title,body,open=false)=>'<details class="fold" '+((open||openFolds.has(title))?'open':'')+' data-fold="'+esc(title)+'"><summary>'+esc(title)+'</summary><div>'+body+'</div></details>';
 function ownerView(){
  if(!S.owner){
   const l=S.leagues[ownerLeague]||Object.values(S.leagues)[0];
@@ -212,13 +214,13 @@ function ownerView(){
   h+='<div class="filters" role="group" aria-label="Position">'+[["fit","Best fits"],["GK","GK"],["DF","DF"],["MF","MF"],["FW","FW"]].map(([id,n])=>ob("market-pos",id,n,marketPos===id&&!ownerSearch?'class="primary"':"")).join("")+'</div>';
   h+='<div class="filters"><input id="ownerSearch" type="search" placeholder="Search any player, club or country" value="'+esc(ownerSearch)+'"><button data-action="owner-search">Search</button>'+(ownerSearch?ob("market-pos",marketPos,"Clear"):"")+'</div>';
   h+='<div class="filters">'+ob("moneyball","","Moneyball shortlist",moneyball?'class="primary"':"")+'</div>';
-  const targets=E.marketTargets(S,{pos:marketPos,query:ownerSearch,limit:40,moneyball});
+  const allTargets=E.marketTargets(S,{pos:marketPos,query:ownerSearch,limit:40,moneyball}),marketPages=Math.max(1,Math.ceil(allTargets.length/8));marketPage=Math.min(marketPage,marketPages-1);const targets=allTargets.slice(marketPage*8,marketPage*8+8);
   h+='<p class="muted">'+(ownerSearch?"Search results, including players you cannot afford or who will not come.":marketPos==="fit"?"Players you can afford who would start for you, best fit first.":"Affordable "+marketPos+" options, best fit first.")+(open?"":" The window is closed: scout now, bid when it opens.")+'</p><div class="panel">';
   h+=targets.map(t=>{const {p,from,quote:q,fit,analysis}=t,interest=E.playerInterest(p,from,c),d=E.performance(p);
    const fitLine=fit.starts?'<span class="positive">Would start'+(fit.replaces?': replaces '+esc(fit.replaces.name)+' ('+fit.replaces.rating+') · +'+fit.gain:'')+'</span>':(fit.unknown?'<span class="muted">Position not recorded</span>':'<span class="muted">Squad depth ('+fit.depth+' '+esc(p.pos)+')</span>');
    const action=!interest.ok?'<small title="'+esc(interest.reason)+'">Not interested</small>':!q.available?'<small>Not for sale</small>':ob("bid",p.id,"Negotiate",open?"":"disabled");
    return '<div class="listrow"><div>'+playerLink(p)+'<br><small>'+esc(from.name)+' · '+esc(p.pos)+' · '+(p.age??"—")+' yrs · OVR '+p.rating+'</small><br><small>'+fitLine+'</small>'+(analysis?'<br><small>'+esc(analysis.roles[0]?.name||'')+' · adjusted '+(analysis.adjusted??'—')+' · value '+(analysis.valueScore??'—')+'</small>':'')+'<br><small>'+d.observedMinutes+' observed min · '+(d.xg90==null?'No comparable sample':d.xg90.toFixed(2)+' xG/90 · '+d.assists90.toFixed(2)+' A/90')+'</small></div><div style="text-align:right"><b>'+money(q.asking)+'</b><br><small>'+money(q.wage)+'/wk</small><br>'+action+'</div></div>';}).join("")||empty(ownerSearch?"No players found.":"No affordable player would improve your team right now. Sell or release players to free money and wage room.");
-  h+='</div>';
+  h+='</div><div class="pager">'+ob('market-page','prev','Previous',marketPage===0?'disabled':'')+'<span>'+(marketPage+1)+' / '+marketPages+'</span>'+ob('market-page','next','Next',marketPage>=marketPages-1?'disabled':'')+'</div>';
  }else if(ownerSection==="squad"){
   h+=fold("Player contracts",contractDesk(c,34));
   h+=squadStrip(c,open)+'<p class="muted">Find buyers among clubs that need the position, or release a player on a free: he joins a club further down and you pay part of his contract.</p><div class="panel">'+c.players.slice().sort((a,b)=>b.rating-a.rating).map(p=>{const r=E.releaseQuote(S,p.id);return '<div class="listrow"><div>'+playerLink(p)+'<br><small>'+esc(E.nationLabel(p.nation))+' · '+esc(p.pos)+' · OVR '+p.rating+' · '+(p.age??"—")+' yrs · '+money(p.wage)+'/wk</small></div><div style="text-align:right"><b>'+money(p.value)+'</b><br>'+ob("offers",p.id,"Find buyers",open?"":"disabled")+' '+ob("release",p.id,"Release · "+money(r.cost),open&&r.allowed?"":"disabled")+'</div></div>';}).join("")+'</div>';
@@ -251,12 +253,13 @@ function ownerAction(a,id){
   if(a==="take"){E.takeClub(S,id);ui.nav="owner";ownerSection="home";window.scrollTo(0,0);}
   else if(a==="new-career"){E.newCareer(S);ownerSection="home";window.scrollTo(0,0);}
   else if(a==="owner-section"){ownerSection=id;window.scrollTo(0,0);}
-  else if(a==="owner-search"){ownerSearch=$("ownerSearch").value;}
+  else if(a==="owner-search"){marketPage=0;ownerSearch=$("ownerSearch").value;}
   else if(a==="delegate"){E.setRecruitmentAuthority(S,!S.owner.delegate);ownerMessage=S.owner.delegate?(E.windowOpen(S)?"Delegated authority enabled. Only approved recruitment proposals will execute.":"AI recruitment enabled. The next transfer window is "+(S.winterDone?"summer.":"January.")):"You now control transfers manually.";}
   else if(a==="bid"){const q=E.quote(S,id);if(!q?.available)throw Error(q?.reason||"Club is unwilling to sell this player.");negotiation(id);return;}
   else if(a==="recruit-approve"||a==="recruit-reject"){E.decideRecruitment(S,a==="recruit-approve"?"approve":"reject",id);ownerMessage="Recruitment decision recorded.";}
-  else if(a==="moneyball"){moneyball=!moneyball;}
-  else if(a==="market-pos"){marketPos=id;ownerSearch="";}
+  else if(a==="market-page"){marketPage=Math.max(0,marketPage+(id==="next"?1:-1));}
+  else if(a==="moneyball"){marketPage=0;moneyball=!moneyball;}
+  else if(a==="market-pos"){marketPage=0;marketPos=id;ownerSearch="";}
   else if(a==="renew-contract"){const q=E.renewContract(S,id);ownerMessage="Contract renewed at "+money(q.wage)+"/week.";}
   else if(a==="sign-free"){const r=E.signFreeAgent(S,id);ownerMessage="Signed "+r.player+" on a free at "+money(r.wage)+"/week.";}
   else if(a==="release"){const r=E.releaseQuote(S,id),p=team(S.owner.club).players.find(x=>x.id===id);if(!confirm("Release "+p.name+"? You pay "+money(r.cost)+" of his contract and he leaves on a free."))return;const out=E.releasePlayer(S,id);ownerMessage="Released "+p.name+". He joins "+team(out.to).name+".";}
@@ -266,11 +269,12 @@ function ownerAction(a,id){
   else if(a==="scout"){const [player,scout]=id.split("|");E.requestScout(S,player,scout);ownerMessage="Scout assigned. Report due in two playing weeks.";save();playerDetail(player);return;}
   else if(a==="invest"){const q=E.projectQuote(team(S.owner.club),id);if(!q||!confirm("Start "+q.name+" for "+money(q.cost)+"? Completion in "+q.weeks+" weeks."))return;E.invest(S,id);ownerMessage="Project started. Progress updates automatically as you play."; }
   else if(a==="inject"){E.inject(S,Number(id));ownerMessage="Capital transferred.";}
-  if(!["owner-section","owner-search","market-pos"].includes(a))save();
+  if(!["owner-section","owner-search","market-pos","market-page"].includes(a))save();
  }catch(e){ownerMessage=e.message;}
  render();
 }
 function render(){
+ const scope=ui.nav+":"+ownerSection;if(scope===foldScope){for(const f of document.querySelectorAll("#view details[data-fold]")){if(f.open)openFolds.add(f.dataset.fold);else openFolds.delete(f.dataset.fold);}}else{openFolds.clear();foldScope=scope;}
  if(!S)return;if(ownerMode&&!S.owner)ui.nav="owner";$("clock").textContent=yearLabel(S.year);$("phase").textContent=stage();$("mobileClock").textContent=yearLabel(S.year);$("mobilePhase").textContent=stage();const label=ownerMode&&S.owner?(S.phase==="complete"?"Start next season":E.windowOpen(S)?"Close transfer window":"Play next match"):nextLabel();$("advance").textContent=label;$("mobileAdvance").textContent=label+" ▶";
  $("tabs").innerHTML=tabs.map(([id,n])=>'<button class="'+(id===ui.nav?"on":"")+'" data-action="nav" data-id="'+id+'">'+n+'</button>').join("");
  $("view").innerHTML=({owner:ownerView,overview,league:leagueView,club:clubView,players:playersView,transfers:transfersView,history:historyView,data:dataView}[ui.nav]||overview)();
@@ -328,7 +332,7 @@ document.addEventListener("click",e=>{
  if(a==="new-game"){startNewGame();return;}
  if(ownerMode&&(a==="offer"||a==="offer-custom")){const fee=a==="offer"?Number(b.dataset.fee):Number($("offerFee").value);const p=E.allPlayers(S).find(x=>x.p.id===id)?.p;try{E.buyPlayer(S,id,fee);ownerMessage="Signed "+(p?.name||"player")+" for "+money(fee)+".";save();$("playerDialog").close();render();}catch(e){negotiation(id,e.message);}return;}
  if(ownerMode&&a==="sell"){try{E.sellPlayer(S,id,b.dataset.buyer);ownerMessage="Sale completed.";save();}catch(e){ownerMessage=e.message;}$("playerDialog").close();render();return;}
- if(ownerMode&&["take","new-career","owner-section","owner-search","market-pos","release","delegate","bid","offers","hire","invest","inject","renew-contract","sign-free","estate","estate-finance","scout","moneyball","recruit-approve","recruit-reject"].includes(a)){ownerAction(a,id);return;}
+ if(ownerMode&&["take","new-career","owner-section","owner-search","market-pos","release","delegate","bid","offers","hire","invest","inject","renew-contract","sign-free","estate","estate-finance","scout","moneyball","recruit-approve","recruit-reject","market-page"].includes(a)){ownerAction(a,id);return;}
  if(["advance","owner-match","winter","season","five"].includes(a)){run(a==="advance"&&ownerMode?"owner-match":a);return;}
  if(a==="nav"){ui.nav=id;render();}
  else if(a==="league"){ui.league=id;ui.nav="league";render();window.scrollTo(0,0);}

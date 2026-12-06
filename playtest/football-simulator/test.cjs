@@ -428,3 +428,17 @@ console.log("PASS: youth preference, veteran exceptions and delegated signing ag
  const s=delegationFixture();E.takeClub(s,"a");E.setRecruitmentAuthority(s,true);E.setRecruitmentPolicy(s,"experience");const old=E.recruitmentDesk(s).brief;E.setRecruitmentPolicy(s,"youth");assert.equal(old.status,"expired");assert.equal(E.recruitmentDesk(s).brief.policy,"youth");assert(E.recruitmentDesk(s).brief.targets.every(t=>t.age<=23));assert(E.integrity(s).ok);
 }
 console.log("PASS: distinct recruitment strategies execute different age profiles; policy changes revoke stale automatic approvals");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;
+ E.setClubStrategy(s,"homegrown");assert.equal(s.owner.recruitmentPolicy,"youth");assert.equal(E.strategyStatus(s).projects[0].type,"academy");
+ const a=E.clubBudget(s);assert.equal(a.years.length,3);assert(a.available<=c.finance.cash-a.reserve);assert(Number.isFinite(a.endCash));
+ E.setClubStrategy(s,"sustainable");assert.equal(s.owner.recruitmentPolicy,"trading");const b=E.clubBudget(s);assert(b.wageRoom<=a.wageRoom);assert(b.reserve>=a.reserve);
+ E.setClubStrategy(s,"powerhouse");assert.equal(s.owner.recruitmentPolicy,"promotion");assert(E.clubBudget(s).wageRoom>=b.wageRoom);
+ E.setClubStrategy(s,"talent");assert.equal(s.owner.recruitmentPolicy,"trading");assert(s.owner.strategyArchive.length>=3);
+ const x=JSON.parse(JSON.stringify(s));assert.equal(E.strategyStatus(x).key,"talent");assert.equal(E.strategyStatus(x).targets[0].actual,0);
+ E.simulateSeason(s);assert.equal(s.owner.strategy.history.length,1);assert.equal(s.owner.strategy.history[0].year,s.year);
+ assert(E.integrity(s).ok);
+}
+console.log("PASS: strategy changes recruitment, financial ceilings and investment priorities; persisted baseline and annual review");

@@ -8,6 +8,12 @@ const FORMATION={GK:1,DF:4,MF:4,FW:2};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const copy=x=>JSON.parse(JSON.stringify(x));
 const cash=n=>Math.round(n/1000)*1000;
+const lowTier=c=>c.country==="ENG"&&c.tier>=5;
+const reserveFor=c=>Math.max(c.country==="ENG"&&c.tier>=3?5000:600000,Math.round(c.finance.revenue*.065));
+const tierFloor=c=>lowTier(c)?10:300;
+const salaryFloor=c=>lowTier(c)?20:1000;
+const capacityAdd=c=>lowTier(c)?Math.max(100,Math.round((c.capacity||500)*.20/50)*50):1500;
+const investmentCost=(c,type,level)=>Math.max(1000,cash(Math.max(lowTier(c)?3000:250000,c.finance.revenue*.045)*(1+level*.45)*(type==="stadium"?2:1)));
 const age=p=>p.age==null?25:p.age;
 const stats=()=>({apps:0,starts:0,minutes:0,goals:0,assists:0,yellow:0,red:0});
 const tableRow=id=>({id,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
@@ -22,7 +28,7 @@ function club(s,id){return s.clubs[id];}
 function sortedTable(s,id){return Object.values(s.tables[id]||{}).sort(cmp);}
 function allPlayers(s){return Object.values(s.clubs).flatMap(c=>c.players.map(p=>({p,c})));}
 function payroll(c){return c.players.reduce((v,p)=>v+p.wage,0);}
-function modelValue(p){return cash(clamp(210000*Math.exp((p.rating-55)/7.8)*clamp(1.25-(age(p)-23)*.04,.28,1.5),25000,190000000));}
+function modelValue(p,c){const low=c&&lowTier(c),scale=low?(c.tier<=6?.75:c.tier<=8?.45:.2):1;return Math.max(low?500:25000,Math.round(clamp(210000*Math.exp((p.rating-55)/7.8)*clamp(1.25-(age(p)-23)*.04,.28,1.5)*scale,low?500:25000,190000000)));}
 function strength(c){return mean(c.players.slice().sort((a,b)=>b.rating-a.rating).slice(0,11).map(p=>p.rating))||45;}
 function coachQuality(c){return c.coach?c.coach.quality:50;}
 function staff(c){return [
@@ -32,6 +38,12 @@ function staff(c){return [
  {role:"Medical & fitness",name:null,quality:c.staff.medical,real:false}
 ];}
 function newFinance(c,l){
+ if(l.country==="ENG"&&l.tier>=3){
+  const t=l.tier,media=[0,0,0,1600000,850000,160000,65000,22000,9000,3000,1000][t]||1000;
+  const cap=c.capacity||500,demand=c.supporters||Math.round(cap*.48),ticket=[0,0,0,23,19,15,12,10,8,7,5][t]||5;
+  const gate=Math.min(cap,demand)*ticket*(l.size-1),commercial=Math.max(10000,media*.18+gate*.32)*(1+(c.facilities?.commercial||0)*.14);
+  const revenue=media+gate+commercial;return {cash:Math.round(Math.max(10000,revenue*.18)),revenue,media,commercial,gateEstimate:gate,income:0,expenses:0,feesIn:0,feesOut:0,startCash:0};
+ }
  const r=clamp(c.rating||65,45,91),top=l.tier===1,scale=top?1:.31;
  const media=(l.country==="ENG"?45:l.country==="ESP"?30:l.country==="DEU"?28:l.country==="ITA"?27:l.country==="NLD"?12:20)*1e6*scale;
  const commercial=Math.max(.4,Math.exp((r-59)/10))*1.6e6*scale*(1+(c.facilities?.commercial||0)*.14);
@@ -40,11 +52,10 @@ function newFinance(c,l){
  return {cash:cash(Math.max(1.2e6,revenue*.32)),revenue:cash(revenue),media:cash(media),commercial:cash(commercial),gateEstimate:cash(gate),income:0,expenses:0,feesIn:0,feesOut:0,startCash:0};
 }
 function fixtures(s,ids){
- if(ids.length%2)throw Error("Odd league size not supported");
- const a=shuffle(s,ids),n=a.length,first=[];
+ const a=shuffle(s,ids);if(a.length%2)a.push(null);const n=a.length,first=[];
  for(let r=0;r<n-1;r++){
   const round=[];
-  for(let i=0;i<n/2;i++){let h=a[i],v=a[n-1-i];if((i===0?r:r+i)%2)[h,v]=[v,h];round.push([h,v]);}
+  for(let i=0;i<n/2;i++){let h=a[i],v=a[n-1-i];if((i===0?r:r+i)%2)[h,v]=[v,h];if(h!==null&&v!==null)round.push([h,v]);}
   first.push(round);
   a.splice(1,0,a.pop());
  }
@@ -75,7 +86,7 @@ function create(data,seed=2026){
   if(!l||s.clubs[c.id])throw Error("Invalid club or league: "+c.id);
   for(const p of c.players){
    if(identities.has(p.id))throw Error("Duplicate player: "+p.id);
-   identities.add(p.id);p.wage=Math.max(300,p.wage||0);p.value=Math.max(25000,p.value||modelValue(p));p.rating=clamp(p.rating||55,30,99);p.careerSim={apps:0,goals:0};p.joined=2026;
+   identities.add(p.id);p.wage=Math.max(tierFloor(c),p.wage||0);p.value=Math.max(lowTier(c)?500:25000,p.value||modelValue(p,c));p.rating=clamp(p.rating||55,30,99);p.careerSim={apps:0,goals:0};p.joined=2026;
   }
   c.finance=newFinance(c,l);c.staff={assistant:clamp(c.rating-5+Math.round(rand(s)*10),35,93),recruitment:clamp(c.rating-7+Math.round(rand(s)*14),35,93),medical:clamp(c.rating-7+Math.round(rand(s)*14),35,93)};
   if(c.coach)c.coach.quality=clamp(c.rating-6+Math.round(rand(s)*12),40,95);
@@ -148,8 +159,9 @@ function financeWeek(s){
   const f=c.finance,l=s.leagues[c.league],base=newFinance(c,l);
   const position=sortedTable(s,l.id).findIndex(t=>t.id===c.id)+1;
   const perf=clamp(1+(c.expectedRank-position)*.008,.78,1.18);
-  const income=cash((base.media+base.commercial+base.gateEstimate*perf)/WEEKS);
-  const expense=cash((payroll(c)+(c.coach?.wage||Math.max(1000,cash(base.revenue*.015/52))))*52/WEEKS+base.revenue*.23/WEEKS+(c.facilities?.training||0)*3000+(c.facilities?.academy||0)*2000+(c.facilities?.commercial||0)*1500+(c.facilities?.medical||0)*1500);
+  const round=lowTier(c)?Math.round:cash;const income=round((base.media+base.commercial+base.gateEstimate*perf)/WEEKS);
+  const upkeep=(c.facilities?.training||0)*3000+(c.facilities?.academy||0)*2000+(c.facilities?.commercial||0)*1500+(c.facilities?.medical||0)*1500;
+  const expense=round((payroll(c)+(c.coach?.wage||Math.max(salaryFloor(c),round(base.revenue*.015/52))))*52/WEEKS+base.revenue*.23/WEEKS+upkeep*(lowTier(c)?Math.min(.2,base.revenue/2e7):1));
   f.revenue=base.revenue;f.media=base.media;f.commercial=base.commercial;f.gateEstimate=base.gateEstimate;f.income+=income;f.expenses+=expense;f.cash+=income-expense;
  }
 }
@@ -161,7 +173,7 @@ function squadNeeds(c){
  }).sort((a,b)=>b.score-a.score);
 }
 function affordable(c,fee,wage){
- const reserve=Math.max(600000,c.finance.revenue*.065);
+ const reserve=reserveFor(c);
  return c.finance.cash-fee>=reserve&&payroll(c)*52+wage*52<=Math.max(c.finance.revenue*.78,payroll(c)*52+100000);
 }
 function move(s,p,from,to,fee,kind){
@@ -199,11 +211,12 @@ function transferWindow(s,kind){
  for(let pass=0;pass<(kind==="summer"?3:2);pass++){
   for(const buyer of order){
    if(s.owner?.club===buyer.id&&!s.owner.delegate)continue;
-   const budget=buyer.finance.cash-Math.max(600000,buyer.finance.revenue*.065);
-   if(budget<25000||buyer.players.length>=34||(pass>0&&rand(s)>.62))continue;
+   const budget=buyer.finance.cash-reserveFor(buyer);
+   if(budget<(lowTier(buyer)?500:25000)||buyer.players.length>=34||(pass>0&&rand(s)>.62))continue;
    const need=squadNeeds(buyer)[0],buyerStrength=strength(buyer),buyerPayroll=payroll(buyer);if(!need)continue;
    const candidates=[];
-   for(const seller of Object.values(s.clubs)){
+   const pool=Object.values(s.clubs).filter(x=>lowTier(buyer)?x.country===buyer.country&&Math.abs(x.tier-buyer.tier)<=2:!lowTier(x)||x.tier<=6);
+   for(const seller of shuffle(s,pool).slice(0,lowTier(buyer)?90:180)){
     if(seller===buyer||s.owner?.club===seller.id&&!s.owner.delegate||seller.players.length<=19||(sales[seller.id]||0)>=4)continue;
     const group=seller.players.filter(p=>p.pos===need.pos);
     if(group.length<=MIN[need.pos])continue;
@@ -213,8 +226,8 @@ function transferWindow(s,kind){
      const starter=ranked.indexOf(p)<FORMATION[need.pos],up=p.rating-need.weak;
      if(up<1&&need.depth>=FORMATION[need.pos]+2)continue;
      if(p.rating<buyerStrength-13)continue;
-     if(p.rating>buyerStrength+12&&buyer.tier===2)continue;
-     const fee=cash(p.value*(starter?1.38:.88)*(seller.finance.cash<0?.85:1));
+     if(p.rating>buyerStrength+12&&buyer.tier>=2)continue;
+     const fee=Math.max(lowTier(seller)?500:1000,cash(p.value*(starter?1.38:.88)*(seller.finance.cash<0?.85:1)));
      if(fee>budget||buyerPayroll*52+p.wage*52>Math.max(buyer.finance.revenue*.78,buyerPayroll*52+100000))continue;
      if(starter&&seller.rating>buyer.rating+6&&seller.finance.cash>0)continue;
      const fit=up*1.6+(need.depth<FORMATION[need.pos]+1?9:0)+(seller.country===buyer.country?2:0)+(25-age(p))*.14-(fee/Math.max(budget,1))*5+rand(s)*2;
@@ -233,7 +246,7 @@ function transferWindow(s,kind){
 }
 function eligiblePromotion(c){
  // Reserve teams may not play in the same division as their first team.
- return !/(?:\bB\b|\bII\b|reserve|reserves|U23|U-23|Next Gen|Castilla)\s*(?:FC|CF|F\.C\.|C\.F\.)?$/i.test(c.id);
+ return !c.reserve&&!/^Jong\s/i.test(c.name)&&!/(?:\bB\b|\bII\b|reserve|reserves|U23|U-23|Next Gen|Castilla)\s*(?:FC|CF|F\.C\.|C\.F\.)?$/i.test(c.name||c.id);
 }
 function playoffTie(s,a,b,league,two=true){
  const one=match(s,b,a,league,true);let ag=one.ag,bg=one.hg;
@@ -252,7 +265,7 @@ function movement(s){
  const out=[];
  for(const country of new Set(Object.values(s.leagues).map(l=>l.country))){
   const top=Object.values(s.leagues).find(l=>l.country===country&&l.tier===1),low=Object.values(s.leagues).find(l=>l.country===country&&l.tier===2);
-  if(!top||!low)continue;
+  if(!top||!low||country==="ENG"||country==="NLD")continue;
   const t=sortedTable(s,top.id),b=sortedTable(s,low.id).filter(r=>eligiblePromotion(club(s,r.id)));
   const up=b.slice(0,2).map(x=>x.id),down=t.slice(-2).map(x=>x.id);
   if(country==="DEU"){
@@ -272,6 +285,42 @@ function movement(s){
   }
   out.push({country:top.country,promoted:up,relegated:down});
  }
+ // Promotion boundaries are evaluated on immutable final tables before any movement.
+ // Regional placement matches league regions as a transparent approximation to FA lateral allocations.
+ const regions={N:0,NE:1,NW:2,M:3,E:4,S:5,SE:6,SW:7,UK:3,NL:3};
+ function distance(a,b){if(a===b)return 0;const g=[["N","NE","NW"],["M","E"],["S","SE","SW"]];const i=g.findIndex(x=>x.includes(a)),j=g.findIndex(x=>x.includes(b));return i<0||j<0?2:Math.abs(i-j)*3+1+Math.abs((regions[a]??3)-(regions[b]??3))*.1;}
+ const byTier=(country,t)=>Object.values(s.leagues).filter(l=>l.country===country&&l.tier===t);
+ function playoff(l,rows,start,count=4){const x=rows.slice(start,start+count);if(x.length<4)return x[0]?.id;const a=playoffTie(s,x[0].id,x[3].id,l.id,false),b=playoffTie(s,x[1].id,x[2].id,l.id,false);return playoffTie(s,a,b,l.id,false);}
+ for(const country of ["ENG","NLD"]){
+  const maxTier=Math.max(0,...Object.values(s.leagues).filter(l=>l.country===country).map(l=>l.tier));
+  for(let tier=1;tier<maxTier;tier++){
+   const upper=byTier(country,tier),lower=byTier(country,tier+1);if(!upper.length||!lower.length)continue;
+   const winners=[];
+   for(const l of lower){
+    const rows=sortedTable(s,l.id).filter(r=>eligiblePromotion(club(s,r.id)));
+    let direct=1,play=1;
+    if(country==="NLD"){direct=2;play=0;}
+    else if(tier===1||tier===2)direct=2;
+    else if(tier===3)direct=3;
+    for(const r of rows.slice(0,direct))winners.push({id:r.id,from:l.id,region:l.region||"UK"});
+    if(play&&rows.length>direct){const w=playoff(l,rows,direct);if(w)winners.push({id:w,from:l.id,region:l.region||"UK"});}
+   }
+   if(country==="NLD"){
+    const top=upper[0],low=lower[0],t=sortedTable(s,top.id),b=sortedTable(s,low.id).filter(r=>eligiblePromotion(club(s,r.id)));
+    if(b.length>=6&&t.length>=3){const ch=playoff(low,b,2),danger=t[t.length-3].id;if(ch&&playoffTie(s,danger,ch,top.id)===ch)winners.push({id:ch,from:low.id,region:"NL"});}
+   }
+   const losers=[];
+   const quota=Math.floor(winners.length/upper.length),extra=winners.length%upper.length;
+   const priority=upper.slice().sort((a,b)=>{const ar=sortedTable(s,a.id).slice(-(quota+1))[0],br=sortedTable(s,b.id).slice(-(quota+1))[0];return ar.pts/Math.max(1,ar.p)-br.pts/Math.max(1,br.p)||a.id.localeCompare(b.id);});
+   for(const l of upper){const n=quota+(priority.slice(0,extra).includes(l)?1:0);if(n)for(const r of sortedTable(s,l.id).slice(-n))losers.push({id:r.id,from:l.id,region:club(s,r.id).region||l.region||"UK"});}
+   if(losers.length!==winners.length)throw Error("Unbalanced promotion boundary "+country+" "+tier);
+   const vacancies=losers.slice(),lowerVacancies=winners.slice(),moves=[];
+   function takeBest(pool,region){pool.sort((a,b)=>distance(region,a.region)-distance(region,b.region)||a.from.localeCompare(b.from)||a.id.localeCompare(b.id));return pool.shift();}
+   for(const w of winners){const v=takeBest(vacancies,club(s,w.id).region||w.region);moves.push({id:w.id,from:w.from,to:v.from});}
+   for(const l of losers){const v=takeBest(lowerVacancies,l.region);moves.push({id:l.id,from:l.from,to:v.from});}
+   out.push({country,tier,promoted:winners.map(x=>x.id),relegated:losers.map(x=>x.id),moves});
+  }
+ }
  return out;
 }
 function leaderboard(s,league){
@@ -287,29 +336,32 @@ function finish(s){
 function youth(s,c,pos){
  const id="generated:"+s.year+":"+(++s.nextYouth),r=clamp(Math.round(strength(c)-14+rand(s)*9),35,78);
  const p={id,name:"Academy prospect "+s.year+"-"+s.nextYouth,age:17+Math.floor(rand(s)*3),birth:null,pos,nation:c.country,number:null,real:false,rating:r,value:0,wage:500,contractEnd:s.year+3,appsReal:0,capsReal:0,source:null,stint:"generated",joined:s.year,careerSim:{apps:0,goals:0},season:{},clubSeason:{},fitness:100,injury:0,ban:0,cards:0};
- p.value=modelValue(p);return p;
+ p.wage=lowTier(c)?Math.max(10,Math.round(c.finance.revenue*.002/52)):500;p.value=modelValue(p,c);return p;
 }
 function nextSeason(s){
  if(s.phase!=="complete")throw Error("Season still active");
- for(const move of s.history[0].movements){const top=Object.values(s.leagues).find(l=>l.country===move.country&&l.tier===1),low=Object.values(s.leagues).find(l=>l.country===move.country&&l.tier===2);exchange(s,top,low,move.relegated,move.promoted);}
+ const regional=s.history[0].movements.flatMap(x=>x.moves||[]);
+ const seen=new Set();for(const m of regional){if(seen.has(m.id)||s.clubs[m.id].league!==m.from)throw Error("Invalid simultaneous pyramid movement");seen.add(m.id);s.leagues[m.from].clubs=s.leagues[m.from].clubs.filter(x=>x!==m.id);}
+ for(const m of regional){const c=s.clubs[m.id],to=s.leagues[m.to],old=c.tier;to.clubs.push(m.id);c.league=to.id;c.tier=to.tier;if(c.tier<old){c.finance.cash+=Math.round(newFinance(c,to).revenue*.045);if(s.owner?.club===c.id)logOwner(s,"Promoted to "+to.name);}else if(s.owner?.club===c.id)logOwner(s,"Relegated to "+to.name);}
+ for(const move of s.history[0].movements.filter(x=>!x.moves)){const top=Object.values(s.leagues).find(l=>l.country===move.country&&l.tier===1),low=Object.values(s.leagues).find(l=>l.country===move.country&&l.tier===2);exchange(s,top,low,move.relegated,move.promoted);}
  s.year++;
  for(const c of Object.values(s.clubs)){
-  const past=s.history[0].leagues.find(l=>l.table.some(x=>x.id===c.id));const idx=past?.table.findIndex(x=>x.id===c.id)??-1;const demand=c.supporters||Math.round((c.capacity||12000)*clamp(.45+(c.rating-55)/65,.4,.94));c.supporters=Math.max(300,Math.round(demand*clamp(1+(idx>=0?(c.expectedRank-idx-1)*.014:0)+(c.tier===1&&past?.tier===2?.16:0),.78,1.25)));
+  const past=s.history[0].leagues.find(l=>l.table.some(x=>x.id===c.id));const idx=past?.table.findIndex(x=>x.id===c.id)??-1;const demand=c.supporters||Math.round((c.capacity||12000)*clamp(.45+(c.rating-55)/65,.4,.94));c.supporters=Math.max(300,Math.round(demand*clamp(1+(idx>=0?(c.expectedRank-idx-1)*.014:0)+(c.tier<(past?.tier||c.tier)?.16:0),.78,1.25)));
   for(const p of c.players){
    const played=Object.values(p.season).reduce((a,x)=>a+x.apps,0);
    if(p.age!==null)p.age++;
    const a=age(p);let d=a<=22?(played>12?1.5:.6):a<=25?.45:a>=34?-2:a>=31?-.9:0;
-   p.rating=clamp(Math.round(p.rating+d+(rand(s)-.5)*2+(a<=24?(c.facilities?.academy||0)*.22+(c.coach?.style==="youth"&&played>12?.7:0):0)),30,96);p.value=modelValue(p);
+   p.rating=clamp(Math.round(p.rating+d+(rand(s)-.5)*2+(a<=24?(c.facilities?.academy||0)*.22+(c.coach?.style==="youth"&&played>12?.7:0):0)),30,96);p.value=modelValue(p,c);
    if(p.contractEnd<=s.year)p.contractEnd=s.year+1+Math.floor(rand(s)*3);
   }
   const gone=c.players.filter(p=>p.age!==null&&p.age>=35&&(p.age>=41||rand(s)<(p.age-34)*.065));
   c.players=c.players.filter(p=>!gone.includes(p));for(const p of gone)s.retired.unshift({year:s.year,name:p.name,id:p.id,club:c.id,age:p.age,real:p.real,careerSim:p.careerSim});
   for(const pos of POS){while(c.players.filter(p=>p.pos===pos).length<MIN[pos])c.players.push(youth(s,c,pos));}
   while(c.players.length<22){const need=squadNeeds(c)[0];c.players.push(youth(s,c,need.pos));}
-  if(s.owner?.club===c.id){for(let k=0;k<Math.min(1+(c.facilities?.academy||0),Math.max(0,30-c.players.length));k++){const p=youth(s,c,squadNeeds(c)[0].pos);p.rating=clamp(p.rating+(c.facilities?.academy||0)*2,35,88);p.value=modelValue(p);c.players.push(p);logOwner(s,"Academy graduate: "+p.name+" ("+p.pos+", "+p.rating+")");}}
+  if(s.owner?.club===c.id){for(let k=0;k<Math.min(1+(c.facilities?.academy||0),Math.max(0,30-c.players.length));k++){const p=youth(s,c,squadNeeds(c)[0].pos);p.rating=clamp(p.rating+(c.facilities?.academy||0)*2,35,88);p.value=modelValue(p,c);c.players.push(p);logOwner(s,"Academy graduate: "+p.name+" ("+p.pos+", "+p.rating+")");}}
   c.rating=Math.round(strength(c));const f=newFinance(c,s.leagues[c.league]);c.finance.revenue=f.revenue;c.finance.media=f.media;c.finance.commercial=f.commercial;c.finance.gateEstimate=f.gateEstimate;
  }
- s.retired=s.retired.slice(0,1500);initSeason(s);return s;
+ s.retired=s.retired.slice(0,1500);initSeason(s);if(s.owner)s.owner.reserve=reserveFor(own(s));return s;
 }
 function step(s){
  if(s.phase==="complete")return {type:"complete"};
@@ -345,8 +397,8 @@ function integrity(s){
 function own(s){const c=s.clubs[s.owner?.club];if(!c)throw Error("Choose a club first");return c;}
 function logOwner(s,text){s.owner.log.unshift({year:s.year,week:s.week,text});s.owner.log=s.owner.log.slice(0,120);}
 function takeClub(s,id){
- if(s.owner||!s.clubs[id])throw Error("Choose a valid club once per career");
- const c=s.clubs[id];s.owner={club:id,delegate:false,log:[],initialCash:c.finance.cash,initialStrength:strength(c),initialValue:c.players.reduce((n,p)=>n+p.value,0),reserve:Math.max(600000,Math.round(c.finance.revenue*.065)),personal:10000000};
+ if(s.owner||!s.clubs[id]||s.clubs[id].reserve)throw Error("Choose an independent club once per career");
+ const c=s.clubs[id];s.owner={club:id,delegate:false,log:[],initialCash:c.finance.cash,initialStrength:strength(c),initialValue:c.players.reduce((n,p)=>n+p.value,0),reserve:reserveFor(c),personal:lowTier(c)?Math.max(10000,Math.round(c.finance.revenue*.25)):c.country==="ENG"&&c.tier>=3?Math.round(c.finance.revenue*.35):10000000};
  logOwner(s,"Took control of "+c.name);return s.owner;
 }
 function windowOpen(s){return ["summer","winter"].includes(s.phase);}
@@ -356,7 +408,7 @@ function quote(s,id){
  const buyer=own(s),found=allPlayers(s).find(x=>x.p.id===id);if(!found||found.c===buyer)return null;
  const {p,c}=found,starter=c.players.filter(q=>q.pos===p.pos).sort((a,b)=>b.rating-a.rating).slice(0,FORMATION[p.pos]||1).includes(p);
  const asking=cash(p.value*(starter?1.45:1.05)*(c.finance.cash<0?.85:1));
- return {id,asking:Math.max(25000,asking),minimum:Math.max(25000,cash(asking*.9)),available:saleAllowed(c,p)&&!(starter&&c.rating>buyer.rating+10&&c.finance.cash>0),wage:p.wage,club:c.id};
+ return {id,asking:Math.max(lowTier(c)?500:25000,asking),minimum:Math.max(lowTier(c)?500:25000,cash(asking*.9)),available:saleAllowed(c,p)&&!(starter&&c.rating>buyer.rating+10&&c.finance.cash>0),wage:p.wage,club:c.id};
 }
 function buyPlayer(s,id,fee){
  requireWindow(s);const buyer=own(s),q=quote(s,id);if(!q?.available)throw Error("The selling club will not release this player");
@@ -377,12 +429,12 @@ function sellPlayer(s,id,to){
 }
 function coachMarket(s){
  const c=own(s),base=Math.round(strength(c));
- const fictional=[["youth","Academy specialist",-1,.75],["results","Experienced head coach",5,1.5],["balanced","Pragmatic organiser",1,.9]].map(([style,name,d,m])=>({id:"candidate:"+style,name:name+" (generated)",style,quality:clamp(base+d,40,93),wage:Math.max(1200,cash(c.finance.revenue*.018/52*m)),real:false,source:"generated"}));
- return s.freeCoaches.map(p=>({...p,source:"free",style:p.style||"balanced",wage:p.wage||Math.max(1000,cash(c.finance.revenue*.02/52))})).concat(fictional).filter(p=>p.id!==c.coach?.id);
+ const fictional=[["youth","Academy specialist",-1,.75],["results","Experienced head coach",5,1.5],["balanced","Pragmatic organiser",1,.9]].map(([style,name,d,m])=>({id:"candidate:"+style,name:name+" (generated)",style,quality:clamp(base+d,40,93),wage:Math.max(lowTier(c)?20:1200,Math.round(c.finance.revenue*.018/52*m)),real:false,source:"generated"}));
+ return s.freeCoaches.map(p=>({...p,source:"free",style:p.style||"balanced",wage:p.wage||Math.max(salaryFloor(c),Math.round(c.finance.revenue*.02/52))})).concat(fictional).filter(p=>p.id!==c.coach?.id);
 }
 function hireCoach(s,id){
  if(s.phase==="complete")throw Error("Start the next season first");const c=own(s),p=coachMarket(s).find(x=>x.id===id);if(!p)throw Error("Candidate unavailable");
- const cost=(c.coach?.wage||Math.max(1000,cash(c.finance.revenue*.015/52)))*12+p.wage*8;
+ const cost=(c.coach?.wage||Math.max(salaryFloor(c),Math.round(c.finance.revenue*.015/52)))*12+p.wage*8;
  if(c.finance.cash-cost<s.owner.reserve||(payroll(c)+p.wage)*52>Math.max(c.finance.revenue*.85,payroll(c)*52+500000))throw Error("Cannot afford compensation or salary");
  if(c.coach&&c.coach.real)s.freeCoaches.push(c.coach);
  if(p.source==="free")s.freeCoaches=s.freeCoaches.filter(q=>q.id!==id);
@@ -393,15 +445,15 @@ function invest(s,type){
  if(s.phase==="complete")throw Error("Start next season first");const c=own(s);
  if(!["training","academy","medical","stadium","commercial"].includes(type))throw Error("Unknown investment");
  c.facilities=c.facilities||{};const level=c.facilities[type]||0;if(level>=5)throw Error("Maximum level reached");
- const cost=cash(Math.max(250000,c.finance.revenue*.045)*(1+level*.45)*(type==="stadium"?2:1));
+ const cost=investmentCost(c,type,level);
  if(c.finance.cash-cost<s.owner.reserve)throw Error("Investment would breach cash reserve");
  c.finance.cash-=cost;c.finance.expenses+=cost;c.facilities[type]=level+1;
  if(type==="medical")c.staff.medical=clamp(c.staff.medical+5,35,99);
- if(type==="stadium"){c.supporters=growth(s).supporters;c.capacity=(c.capacity||12000)+1500;}
+ if(type==="stadium"){c.supporters=growth(s).supporters;c.capacity=(c.capacity||12000)+capacityAdd(c);}
  const base=newFinance(c,s.leagues[c.league]);c.finance.revenue=base.revenue;c.finance.gateEstimate=base.gateEstimate;c.finance.commercial=base.commercial;
  logOwner(s,"Invested €"+cost.toLocaleString("en-GB")+" in "+type+" (level "+(level+1)+")");return cost;
 }
 function inject(s,amount){const c=own(s);if(!Number.isFinite(amount)||amount<=0||amount>s.owner.personal)throw Error("Insufficient personal funds");s.owner.personal-=amount;c.finance.cash+=amount;logOwner(s,"Injected €"+amount.toLocaleString("en-GB")+" personal capital");}
 function growth(s){const c=own(s),supporters=c.supporters||Math.round((c.capacity||12000)*clamp(.45+(c.rating-55)/65,.4,.94)),value=c.players.reduce((n,p)=>n+p.value,0),base=newFinance(c,s.leagues[c.league]);return {supporters,capacity:c.capacity||12000,value,revenue:base.revenue,commercial:base.commercial,gate:base.gateEstimate,available:Math.max(0,c.finance.cash-s.owner.reserve),strength:strength(c)};}
-return {growth,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
+return {growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
 });

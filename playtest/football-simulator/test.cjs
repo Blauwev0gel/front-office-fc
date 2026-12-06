@@ -246,3 +246,39 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
   }
   console.log("PASS: 10-season synthetic career economy soak");
  }
+
+
+ // Event-driven football: actual player events determine scores and match statistics.
+ {
+  const x=delegationFixture(),home=x.clubs.a,away=x.clubs.b;
+  const full={c:home,xi:E.lineup(home),plan:"balanced",goals:0},opp={c:away,xi:E.lineup(away),plan:"balanced",goals:0};
+  const base=E.phaseRates(full,opp,15),short={...full,xi:full.xi.filter((p,i)=>i!==4)};
+  const reduced=E.phaseRates(short,opp,15);
+  assert(reduced.home<base.home&&reduced.away>base.away,"Dismissals must affect subsequent scoring opportunities");
+  const attacking=E.phaseRates({...full,plan:"attack"},opp,15);
+  assert(attacking.home>base.home&&attacking.away>base.away,"Attacking tactics create opportunities and expose the defence");
+  E.takeClub(x,"a");E.simulateSeason(x);
+  const matches=x.results;
+  for(const r of matches){
+   assert.equal(r.goals.length,r.hg+r.ag);assert.equal(r.goals.filter(g=>g.club===r.h).length,r.hg);
+   assert(r.goals.every(g=>g.minute>=1&&g.minute<=90));
+   assert(r.events.every((e,i)=>e.minute>=1&&e.minute<=90&&(i===0||e.minute>=r.events[i-1].minute)));
+   assert.equal(r.matchStats.home.possession+r.matchStats.away.possession,100);
+   for(const [t,score] of [[r.matchStats.home,r.hg],[r.matchStats.away,r.ag]]){
+    assert(t.shots>=t.onTarget&&t.onTarget>=score&&t.xg>=0&&t.xg<=t.shots);
+    assert(t.subs<=5);
+    if(t.players){assert(t.players.every(p=>p.minutes>=0&&p.minutes<=90));assert(t.players.reduce((a,p)=>a+p.minutes,0)<=990);}
+   }
+   if(r.h==="a"||r.a==="a"){
+    assert(r.matchStats.home.lineup&&r.matchStats.away.lineup);
+    const ids=new Set([...r.matchStats.home.players,...r.matchStats.away.players].map(p=>p.id));assert(r.goals.every(g=>ids.has(g.id)));
+    for(const [club,t] of [[r.h,r.matchStats.home],[r.a,r.matchStats.away]]){
+     const events=r.events.filter(e=>e.club===club);
+     assert.equal(events.filter(e=>e.type==="sub").length,t.subs);
+     for(const red of events.filter(e=>e.type==="red"))assert(!r.goals.some(g=>g.id===red.id&&g.minute>red.minute),"Dismissed player cannot score later");
+    }
+   }
+  }
+  assert(E.integrity(x).ok);
+  console.log("PASS: event-driven scores, red-card impact, tactical trade-offs, chronological events, lineup minutes and substitutions");
+ }

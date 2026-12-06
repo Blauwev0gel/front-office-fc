@@ -718,11 +718,52 @@ function quote(s,id){
  const buyer=own(s),found=allPlayers(s).find(x=>x.p.id===id);if(!found||found.c===buyer)return null;
  const {p,c}=found,starter=c.players.filter(q=>q.pos===p.pos).sort((a,b)=>b.rating-a.rating).slice(0,FORMATION[p.pos]||1).includes(p);
  const asking=cash(p.value*(starter?1.45:1.05)*(c.finance.cash<0?.85:1)),interest=playerInterest(p,c,buyer);
- return {id,asking:Math.max(lowTier(c)?500:25000,asking),minimum:Math.max(lowTier(c)?500:25000,cash(asking*.9)),interest:interest.ok,reason:interest.ok?"Selling club will not release this player":interest.reason,available:interest.ok&&saleAllowed(c,p)&&!(starter&&c.rating>buyer.rating+10&&c.finance.cash>0),wage:p.wage,club:c.id};
+ const walk=clamp(.82+(c.finance.cash>reserveFor(c)?.06:-.02)+(starter?.06:0)+(hash01(id+":"+s.year+":"+c.id)-.5)*.08,.78,.98);
+ return {id,asking:Math.max(lowTier(c)?500:25000,asking),minimum:Math.max(lowTier(c)?500:25000,cash(asking*walk)),interest:interest.ok,reason:interest.ok?"Selling club will not release this player":interest.reason,available:interest.ok&&saleAllowed(c,p)&&!(starter&&c.rating>buyer.rating+10&&c.finance.cash>0),wage:p.wage,club:c.id};
+}
+function talks(s){const key=s.year+":"+s.phase;if(!s.owner.talks||s.owner.talks.key!==key)s.owner.talks={key,players:{}};return s.owner.talks.players;}
+function wageRoom(c){return Math.max(0,Math.floor(Math.max(c.finance.revenue*.78,payroll(c)*52+100000)/52-payroll(c)));}
+function budget(s){const c=own(s);return Math.max(0,c.finance.cash-s.owner.reserve);}
+// What a target would mean for your team: does he start, and who does he replace?
+function fitFor(c,p){
+ if(!FORMATION[p.pos])return {starts:false,gain:0,replaces:null,depth:0,unknown:true};
+ const same=c.players.filter(q=>q.pos===p.pos).sort((a,b)=>b.rating-a.rating),slots=FORMATION[p.pos]||1,weakest=same[slots-1];
+ const gain=weakest?p.rating-weakest.rating:p.rating;return {starts:!weakest||gain>0,gain,replaces:weakest?{id:weakest.id,name:weakest.name,rating:weakest.rating}:null,depth:same.length};
+}
+function marketTargets(s,opts={}){
+ const c=own(s),cash=budget(s),room=wageRoom(c),q=(opts.query||"").toLowerCase().trim(),pos=opts.pos||"fit";
+ const list=[];
+ for(const x of allPlayers(s)){
+  if(x.c.id===c.id||x.c.reserve)continue;
+  if(q){if(![x.p.name,x.c.name,x.p.pos,nationLabel(x.p.nation)].some(v=>String(v).toLowerCase().includes(q)))continue;}
+  else{if(!FORMATION[x.p.pos]||Math.abs(x.c.tier-c.tier)>2||(pos!=="fit"&&x.p.pos!==pos))continue;if(!playerInterest(x.p,x.c,c).ok)continue;}
+  const quote_=quote(s,x.p.id);if(!quote_)continue;
+  if(!q&&(!quote_.available||quote_.asking>cash||quote_.wage>room))continue;
+  const fit=fitFor(c,x.p),a=age(x.p),youth=a<=23?Math.min(6,Math.max(0,(x.p.potential||x.p.rating)-x.p.rating)*.3):0,old=a>=31?(a-30)*1.5:0;
+  const score=fit.gain*2+youth-old-quote_.asking/Math.max(1,cash)*3+(pos==="fit"&&!fit.starts?-8:0);
+  list.push({p:x.p,from:x.c,quote:quote_,fit,score,affordable:quote_.asking<=cash&&quote_.wage<=room});
+ }
+ list.sort((a,b)=>b.score-a.score||a.quote.asking-b.quote.asking);
+ // Recommendations show a spread of clubs: at most three targets per seller.
+ const per={},out=[];for(const t of list){if(!q&&(per[t.from.id]=(per[t.from.id]||0)+1)>3)continue;out.push(t);if(out.length>=(opts.limit||40))break;}
+ return out;
+}
+function releaseQuote(s,id){const c=own(s),p=c.players.find(x=>x.id===id);if(!p)return null;const weeks=Math.max(4,Math.min(26,((p.contractEnd||s.year+1)-s.year)*13));return {id,cost:cash(p.wage*weeks)||p.wage*weeks,weeks,allowed:saleAllowed(c,p)};}
+// Release: the player leaves on a free to a club further down; you pay part of his contract.
+function releasePlayer(s,id){
+ live(s);requireWindow(s);const c=own(s),p=c.players.find(x=>x.id===id),q=releaseQuote(s,id);
+ if(!p||!q.allowed)throw Error("You cannot release this player: the squad would be too thin");
+ if(c.finance.cash-q.cost<0)throw Error("Not enough cash to pay off his contract");
+ const dest=Object.values(s.clubs).filter(x=>x!==c&&!x.reserve&&x.country===c.country&&x.tier>c.tier&&x.players.length<30&&p.rating>=strength(x)-6).sort((a,b)=>a.tier-b.tier||strength(b)-strength(a)||a.id.localeCompare(b.id))[0];
+ if(!dest)throw Error("No club is willing to take him on a free right now");
+ c.finance.cash-=q.cost;c.finance.expenses+=q.cost;move(s,p,c,dest,0,s.phase);
+ logOwner(s,"Released "+p.name+" (paid €"+q.cost.toLocaleString("en-GB")+"); he joins "+dest.name+" on a free.");return {cost:q.cost,to:dest.id};
 }
 function buyPlayer(s,id,fee){
- live(s);requireWindow(s);const buyer=own(s),q=quote(s,id);if(!q?.available)throw Error(q?.reason||"The selling club will not release this player");
- if(!Number.isFinite(fee)||fee<q.minimum)throw Error("Bid rejected. The club counters at €"+q.asking.toLocaleString("en-GB"));
+ live(s);requireWindow(s);const buyer=own(s),q=quote(s,id);if(buyer.players.length>=34)throw Error("Your squad is full (34 players). Sell or release someone first.");if(!q?.available)throw Error(q?.reason||"The selling club will not release this player");
+ const talk=talks(s)[id];
+ if(talk&&Number.isFinite(fee)&&fee<talk.counter)throw Error("Talks have hardened: "+s.clubs[q.club].name+" will only accept €"+talk.counter.toLocaleString("en-GB")+" this window.");
+ if(!Number.isFinite(fee)||fee<q.minimum){talks(s)[id]={counter:q.asking};throw Error("Bid rejected. "+s.clubs[q.club].name+" counter at €"+q.asking.toLocaleString("en-GB")+" and will not go lower this window.");}
  if(fee<=0||buyer.finance.cash-fee<s.owner.reserve||!affordable(buyer,fee,q.wage))throw Error("Insufficient cash reserve or wage capacity");
  const seller=s.clubs[q.club],p=seller.players.find(x=>x.id===id);if(buyer.players.length>=34)throw Error("Squad is full (34 players)");
  const r=move(s,p,seller,buyer,fee,s.phase);logOwner(s,"Signed "+p.name+" for €"+fee.toLocaleString("en-GB"));return r;
@@ -825,5 +866,5 @@ function endTenure(s,reason){
 function ensureTenure(s){const o=s.owner;if(!o||o.confidence!=null)return s;const c=s.clubs[o.club];if(!c)return s;o.confidence=60;o.trend=0;o.warned=0;o.objective=objectiveFor(s,c);if(!c.finance.overheadLocked){c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);c.finance.overheadLocked=true;}return s;}
 function newCareer(s){if(!s.owner?.ended)throw Error("Your current tenure is still active");s.pastOwners=s.pastOwners||[];s.pastOwners.unshift({...s.owner.ended,history:s.owner.history||[]});s.pastOwners=s.pastOwners.slice(0,10);const c=s.clubs[s.owner.club];if(c)c.finance.overheadLocked=false;s.owner=null;return s;}
 function growth(s){const c=own(s),supporters=c.supporters||initialDemand(c),value=c.players.reduce((n,p)=>n+p.value,0),base=newFinance(c,s.leagues[c.league]);const f=c.fans;return {supporters,capacity:c.capacity||12000,value,revenue:base.revenue,commercial:base.commercial,gate:base.gateEstimate,available:Math.max(0,c.finance.cash-s.owner.reserve),strength:strength(c),seasonTickets:f?.seasonTickets||0,attendance:f?.homeGames?Math.round(f.attendance/f.homeGames):0,occupancy:f?.seatsOffered?Math.round(100*f.attendance/f.seatsOffered):0,homeGames:f?.homeGames||0,sellouts:f?.sellouts||0,gateIncome:f?.gate||0,lastGate:f?.last||null};}
-return {projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
+return {marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
 });

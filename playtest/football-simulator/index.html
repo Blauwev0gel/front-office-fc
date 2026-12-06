@@ -107,7 +107,7 @@ function dataView(){
  panel("Save &amp; integrity",'<p class="'+(q.ok?"positive":"negative")+'">'+(q.ok?"World integrity checks passed.":esc(q.issues.join("; ")))+'</p><p>Current seed: '+S.seed+' · '+q.clubs+' clubs · '+q.players+' active players.</p><div class="filters"><button data-action="export">Export save</button><label class="btn">Import save <input id="saveFile" type="file" accept=".json" style="width:160px"></label></div><div class="filters"><label>Random seed <input id="seed" type="number" value="'+S.seed+'" style="width:120px"></label><button data-action="reset">Reset simulation</button></div><p class="muted">Pyramid careers use IndexedDB. Older 216-club saves are preserved separately and cannot be loaded into this expanded world.</p>');
 }
 
-let ownerLeague="NLD-ED",ownerSearch="",ownerSection="home",ownerMessage="";
+let ownerLeague="NLD-ED",ownerSearch="",ownerSection="home",ownerMessage="",marketPos="fit";
 const ob=(action,id,label,extra="")=>'<button data-action="'+action+'" data-id="'+esc(id)+'" '+extra+'>'+esc(label)+'</button>';
 function projectProgress(c){return c.projects.map(p=>{const pc=Math.round(100*(p.total-p.remaining)/p.total);return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="section-head" style="margin:0 0 6px"><b>'+esc(p.name)+'</b><small>'+p.remaining+' weeks left</small></div><div style="height:8px;background:#dce4dd;border-radius:4px;overflow:hidden"><div style="height:100%;background:#437b54;width:'+pc+'%"></div></div><small>'+pc+'% · Level '+p.level+' on completion</small></div>';}).join("");}
 function clubGrounds(c){
@@ -129,6 +129,19 @@ function ordinal(n){const v=n%100;return n+(v>=11&&v<=13?"th":["th","st","nd","r
 function tenureOver(o,c){
  const e=o.ended,hist=(o.history||[]).map(h=>'<div class="listrow"><span>'+yearLabel(h.year)+' · '+esc(S.leagues[h.league]?.name||h.league)+'</span><span>#'+h.rank+' / target '+h.target+' <b class="'+(h.met?'positive':'negative')+'">'+(h.met?'met':'missed')+'</b></span></div>').join("");
  return '<section class="panel" style="background:#3a1f1a;color:#fff"><small style="color:#e6c3bb">Tenure ended · '+yearLabel(e.year)+(e.week?' · week '+e.week:'')+'</small><h2 style="margin:6px 0">You have been forced to sell '+esc(c.name)+'</h2><p>'+esc(e.reason)+'.</p><p>'+(hist?(o.history.length+' season'+(o.history.length>1?'s':'')+' in charge.'):'You did not complete a season.')+'</p>'+ob("new-career","","Start a new career",'class="primary"')+'</section>'+(hist?panel("Your record",hist):"")+panel("Club activity",o.log.slice(0,12).map(x=>'<div class="listrow"><span>'+esc(x.text)+'</span><small>'+yearLabel(x.year)+' W'+x.week+'</small></div>').join(""));
+}
+function squadStrip(c,open){const n=c.players.length,full=n>=34;
+ return '<div class="metrics">'+metric("Squad",n+" / 34")+metric("Transfer budget",money(E.budget(S)))+metric("Wage room",money(E.wageRoom(c))+"/wk")+metric("Window",open?"Open":"Closed")+'</div>'+(full?'<div class="status" role="status"><b>Your squad is full.</b> Sell or release a player before you can sign anyone. '+ob("owner-section","squad","Go to sell & release")+'</div>':'');}
+function negotiation(id,note){
+ const found=E.allPlayers(S).find(x=>x.p.id===id);if(!found)return;const {p,c:from}=found,q=E.quote(S,id),me=team(S.owner.club),fit=E.fitFor(me,p),hard=S.owner.talks?.key===S.year+":"+S.phase?S.owner.talks.players[id]:null;
+ const offers=hard?[["Pay their price",hard.counter]]:[["Their asking price",q.asking],["Firm offer (−8%)",Math.round(q.asking*.92/1000)*1000],["Lowball (−15%)",Math.round(q.asking*.85/1000)*1000]];
+ $("playerView").innerHTML='<small>'+esc(from.name)+' · '+esc(p.pos)+' · '+(p.age??"—")+' yrs</small><h2>'+esc(p.name)+'</h2><p>OVR '+p.rating+' / POT '+p.potential+' · '+(fit.starts?'<span class="positive">would start'+(fit.replaces?' instead of '+esc(fit.replaces.name)+' ('+fit.replaces.rating+')':'')+'</span>':'squad depth')+'</p>'+
+ '<div class="metrics">'+metric("Asking price",money(q.asking))+metric("Wage",money(q.wage)+"/wk")+metric("Your budget",money(E.budget(S)))+metric("Wage room",money(E.wageRoom(me))+"/wk")+'</div>'+
+ (note?'<div class="status" role="status">'+esc(note)+'</div>':'')+
+ '<p class="muted">'+(hard?"Talks have hardened. They will not accept less this window.":"Every club has a price it will walk away from. Lower bids save money but can harden talks for the rest of the window.")+'</p>'+
+ '<div class="filters">'+offers.map(([label,fee])=>'<button data-action="offer" data-id="'+esc(id)+'" data-fee="'+fee+'"'+(fee>E.budget(S)?" disabled":"")+'>'+esc(label)+' · '+money(fee)+'</button>').join("")+'</div>'+
+ (hard?'':'<div class="filters"><label>Your bid (€) <input id="offerFee" type="number" inputmode="numeric" min="0" step="1000" value="'+q.asking+'" style="width:140px"></label><button data-action="offer-custom" data-id="'+esc(id)+'">Submit bid</button></div>');
+ if(!$("playerDialog").open)$("playerDialog").showModal();
 }
 function ownerView(){
  if(!S.owner){
@@ -156,11 +169,18 @@ function ownerView(){
   h+=panel("Squad priorities",E.squadNeeds(c).map(n=>'<div class="listrow"><b>'+n.pos+'</b><span>'+n.depth+' players · weakest starter '+Math.round(n.weak)+'</span></div>').join(""));
   h+=panel("Club activity",o.log.slice(0,12).map(x=>'<div class="listrow"><span>'+esc(x.text)+'</span><small>'+yearLabel(x.year)+' W'+x.week+'</small></div>').join("")||empty("No decisions yet."));
  }else if(ownerSection==="market"){
-  const q=ownerSearch.toLowerCase().trim(),strength=E.strength(c);let targets=E.allPlayers(S).filter(x=>x.c.id!==c.id&&(!q?Math.abs(x.c.tier-c.tier)<=2&&x.p.value<=Math.max(5000,c.finance.cash-S.owner.reserve):[x.p.name,x.c.name,x.p.pos,E.nationLabel(x.p.nation)].some(v=>String(v).toLowerCase().includes(q))));if(!q)targets=targets.filter(x=>E.playerInterest(x.p,x.c,c).ok);targets.sort((a,b)=>Math.abs(a.p.rating-strength-3)-Math.abs(b.p.rating-strength-3)||a.p.value-b.p.value);
-  h+='<p class="muted">'+(open?"Window open: submit bids, or search any player.":"Window closed: scout targets now and buy in the next window.")+'</p><input id="ownerSearch" type="search" placeholder="Player, club, country or position" value="'+esc(ownerSearch)+'"><button data-action="owner-search">Search</button><div class="panel">';
-  h+=targets.slice(0,60).map(({p,c:from})=>'<div class="listrow"><div>'+playerLink(p)+'<br><small>'+esc(from.name)+' · '+esc(E.nationLabel(p.nation))+' · '+esc(p.pos)+' · '+(p.age??"—")+' yrs · OVR '+p.rating+' / POT '+p.potential+'</small></div><div style="text-align:right"><b>'+money(p.value)+'</b><br>'+(E.playerInterest(p,from,c).ok?ob("bid",p.id,"Negotiate",open?"":"disabled"):'<small title="'+esc(E.playerInterest(p,from,c).reason)+'">Not interested</small>')+'</div></div>').join("")||empty("No players found.");h+='</div>';
+  h+=squadStrip(c,open);
+  h+='<div class="filters" role="group" aria-label="Position">'+[["fit","Best fits"],["GK","GK"],["DF","DF"],["MF","MF"],["FW","FW"]].map(([id,n])=>ob("market-pos",id,n,marketPos===id&&!ownerSearch?'class="primary"':"")).join("")+'</div>';
+  h+='<div class="filters"><input id="ownerSearch" type="search" placeholder="Search any player, club or country" value="'+esc(ownerSearch)+'"><button data-action="owner-search">Search</button>'+(ownerSearch?ob("market-pos",marketPos,"Clear"):"")+'</div>';
+  const targets=E.marketTargets(S,{pos:marketPos,query:ownerSearch,limit:40});
+  h+='<p class="muted">'+(ownerSearch?"Search results, including players you cannot afford or who will not come.":marketPos==="fit"?"Players you can afford who would start for you, best fit first.":"Affordable "+marketPos+" options, best fit first.")+(open?"":" The window is closed: scout now, bid when it opens.")+'</p><div class="panel">';
+  h+=targets.map(t=>{const {p,from,quote:q,fit}=t,interest=E.playerInterest(p,from,c);
+   const fitLine=fit.starts?'<span class="positive">Would start'+(fit.replaces?': replaces '+esc(fit.replaces.name)+' ('+fit.replaces.rating+') · +'+fit.gain:'')+'</span>':(fit.unknown?'<span class="muted">Position not recorded</span>':'<span class="muted">Squad depth ('+fit.depth+' '+esc(p.pos)+')</span>');
+   const action=!interest.ok?'<small title="'+esc(interest.reason)+'">Not interested</small>':!q.available?'<small>Not for sale</small>':ob("bid",p.id,"Negotiate",open?"":"disabled");
+   return '<div class="listrow"><div>'+playerLink(p)+'<br><small>'+esc(from.name)+' · '+esc(p.pos)+' · '+(p.age??"—")+' yrs · OVR '+p.rating+' / POT '+p.potential+'</small><br><small>'+fitLine+'</small></div><div style="text-align:right"><b>'+money(q.asking)+'</b><br><small>'+money(q.wage)+'/wk</small><br>'+action+'</div></div>';}).join("")||empty(ownerSearch?"No players found.":"No affordable player would improve your team right now. Sell or release players to free money and wage room.");
+  h+='</div>';
  }else if(ownerSection==="squad"){
-  h+='<p class="muted">Request offers from clubs with matching squad needs and sufficient funds.</p><div class="panel">'+c.players.slice().sort((a,b)=>b.rating-a.rating).map(p=>'<div class="listrow"><div>'+playerLink(p)+'<br><small>'+esc(E.nationLabel(p.nation))+' · '+esc(p.pos)+' · OVR '+p.rating+' / POT '+p.potential+' · '+(p.age??"—")+' yrs</small></div><div style="text-align:right"><b>'+money(p.value)+'</b><br>'+ob("offers",p.id,"Find buyers",open?"":"disabled")+'</div></div>').join("")+'</div>';
+  h+=squadStrip(c,open)+'<p class="muted">Find buyers among clubs that need the position, or release a player on a free: he joins a club further down and you pay part of his contract.</p><div class="panel">'+c.players.slice().sort((a,b)=>b.rating-a.rating).map(p=>{const r=E.releaseQuote(S,p.id);return '<div class="listrow"><div>'+playerLink(p)+'<br><small>'+esc(E.nationLabel(p.nation))+' · '+esc(p.pos)+' · OVR '+p.rating+' / POT '+p.potential+' · '+(p.age??"—")+' yrs · '+money(p.wage)+'/wk</small></div><div style="text-align:right"><b>'+money(p.value)+'</b><br>'+ob("offers",p.id,"Find buyers",open?"":"disabled")+' '+ob("release",p.id,"Release · "+money(r.cost),open&&r.allowed?"":"disabled")+'</div></div>';}).join("")+'</div>';
  }else if(ownerSection==="staff"){
   h+=panel("Current manager",'<b>'+esc(c.coach?.name||"Vacant")+'</b><p>Quality '+(c.coach?.quality||50)+' · '+esc(c.coach?.style||"Balanced")+'</p>');
   h+=panel("Your staff",E.staff(c).filter(x=>x.role!=="Head coach").map(x=>'<div class="listrow"><span><b>'+esc(x.name)+'</b><br><small>'+esc(x.role)+' · '+esc(E.nationLabel(x.nation))+'</small></span><b>'+x.quality+'/100</b></div>').join(""));h+=panel("Available managers",E.coachMarket(S).slice(0,35).map(p=>'<div class="listrow"><div><b>'+esc(p.name)+'</b><br><small>'+esc(p.style==="youth"?"Academy specialist":p.style==="results"?"Results-oriented":"Balanced")+' · Quality '+p.quality+' · '+money(p.wage)+'/week</small></div>'+ob("hire",p.id,"Appoint")+'</div>').join(""));
@@ -183,12 +203,14 @@ function ownerAction(a,id){
   else if(a==="owner-section"){ownerSection=id;}
   else if(a==="owner-search"){ownerSearch=$("ownerSearch").value;}
   else if(a==="delegate"){S.owner.delegate=!S.owner.delegate;ownerMessage=S.owner.delegate?(E.windowOpen(S)?"AI recruitment enabled. Close this transfer window to run the recruitment plan.":"AI recruitment enabled. The next transfer window is "+(S.winterDone?"summer.":"January.")):"You now control transfers manually.";}
-  else if(a==="bid"){const q=E.quote(S,id);if(!q?.available)throw Error(q?.reason||"Club is unwilling to sell this player.");const offer=prompt("Asking price: "+money(q.asking)+" · weekly wages "+money(q.wage)+". Enter bid in euros:",String(q.asking));if(offer===null)return;E.buyPlayer(S,id,Number(offer));ownerMessage="Transfer completed.";}
+  else if(a==="bid"){const q=E.quote(S,id);if(!q?.available)throw Error(q?.reason||"Club is unwilling to sell this player.");negotiation(id);return;}
+  else if(a==="market-pos"){marketPos=id;ownerSearch="";}
+  else if(a==="release"){const r=E.releaseQuote(S,id),p=team(S.owner.club).players.find(x=>x.id===id);if(!confirm("Release "+p.name+"? You pay "+money(r.cost)+" of his contract and he leaves on a free."))return;const out=E.releasePlayer(S,id);ownerMessage="Released "+p.name+". He joins "+team(out.to).name+".";}
   else if(a==="offers"){const offers=E.saleOffers(S,id);if(!offers.length)throw Error("No suitable buyers. Keep the player or try again later.");$("playerView").innerHTML="<h2>Transfer offers</h2>"+offers.map(x=>'<div class="listrow"><b>'+clubName(x.club)+'</b>'+ob("sell",id,money(x.fee),'data-buyer="'+esc(x.club)+'"')+'</div>').join("");$("playerDialog").showModal();return;}
   else if(a==="hire"){if(!confirm("Appoint this coach and pay compensation?"))return;E.hireCoach(S,id);ownerMessage="Manager appointed.";}
   else if(a==="invest"){const q=E.projectQuote(team(S.owner.club),id);if(!q||!confirm("Start "+q.name+" for "+money(q.cost)+"? Completion in "+q.weeks+" weeks."))return;E.invest(S,id);ownerMessage="Project started. Progress updates automatically as you play."; }
   else if(a==="inject"){E.inject(S,Number(id));ownerMessage="Capital transferred.";}
-  if(!["owner-section","owner-search"].includes(a))save();
+  if(!["owner-section","owner-search","market-pos"].includes(a))save();
  }catch(e){ownerMessage=e.message;}
  render();
 }
@@ -221,8 +243,9 @@ document.addEventListener("click",e=>{
  const b=e.target.closest("[data-action]");if(!b)return;const a=b.dataset.action,id=b.dataset.id;
  if(a==="close-player"){$("playerDialog").close();return;}
  if(busy)return;
+ if(ownerMode&&(a==="offer"||a==="offer-custom")){const fee=a==="offer"?Number(b.dataset.fee):Number($("offerFee").value);const p=E.allPlayers(S).find(x=>x.p.id===id)?.p;try{E.buyPlayer(S,id,fee);ownerMessage="Signed "+(p?.name||"player")+" for "+money(fee)+".";save();$("playerDialog").close();render();}catch(e){negotiation(id,e.message);}return;}
  if(ownerMode&&a==="sell"){try{E.sellPlayer(S,id,b.dataset.buyer);ownerMessage="Sale completed.";save();}catch(e){ownerMessage=e.message;}$("playerDialog").close();render();return;}
- if(ownerMode&&["take","new-career","owner-section","owner-search","delegate","bid","offers","hire","invest","inject"].includes(a)){ownerAction(a,id);return;}
+ if(ownerMode&&["take","new-career","owner-section","owner-search","market-pos","release","delegate","bid","offers","hire","invest","inject"].includes(a)){ownerAction(a,id);return;}
  if(["advance","owner-match","winter","season","five"].includes(a)){run(a==="advance"&&ownerMode?"owner-match":a);return;}
  if(a==="nav"){ui.nav=id;render();}
  else if(a==="league"){ui.league=id;ui.nav="league";render();window.scrollTo(0,0);}

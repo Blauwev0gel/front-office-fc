@@ -159,3 +159,23 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
  c.facilities.training=2;assert(Math.abs(E.matchStrength(c)-E.strength(c)-2*E.TRAINING_BONUS)<1e-9);
  console.log("PASS: investment effects match their promises (commercial, stadium, training)");
 }
+// Transfer market: recommendations, negotiation memory, full squads and release.
+{
+ const m=E.create(data,41),lg=Object.values(m.leagues).find(l=>l.country==="ENG"&&l.tier===2),id=lg.clubs[12],c=m.clubs[id];E.takeClub(m,id);
+ const list=E.marketTargets(m,{pos:"fit"}),per={};
+ assert(list.length>0,"Best fits should offer options at the start of a career");
+ for(const t of list){assert(t.quote.asking<=E.budget(m)&&t.quote.wage<=E.wageRoom(c));assert(["GK","DF","MF","FW"].includes(t.p.pos));per[t.from.id]=(per[t.from.id]||0)+1;assert(per[t.from.id]<=3);}
+ for(let i=1;i<list.length;i++)assert(list[i-1].score>=list[i].score);
+ assert(list.slice(0,5).every(t=>t.fit.starts),"Top recommendations should start for the club");
+ // Free squad room first if the squad is full.
+ while(c.players.length>=34){const p=c.players.slice().sort((a,b)=>a.rating-b.rating).find(p=>E.releaseQuote(m,p.id).allowed);const before=c.finance.cash,r=E.releasePlayer(m,p.id);assert(c.finance.cash===before-r.cost);assert(m.clubs[r.to].players.some(x=>x.id===p.id));assert(m.clubs[r.to].tier>c.tier);}
+ const t=list.find(x=>x.quote.minimum<x.quote.asking*.95)||list[0],q=E.quote(m,t.p.id);
+ assert.throws(()=>E.buyPlayer(m,t.p.id,Math.floor(q.minimum*.97)),/Bid rejected/);
+ if(q.minimum<q.asking)assert.throws(()=>E.buyPlayer(m,t.p.id,q.minimum),/hardened/,"After a rejection the seller holds out for the asking price");
+ E.buyPlayer(m,t.p.id,q.asking);assert(c.players.some(p=>p.id===t.p.id));
+ // A full squad is refused before any price talk.
+ while(c.players.length<34)c.players.push({...c.players[0],id:"filler"+c.players.length});
+ const other=E.marketTargets(m,{pos:"fit"})[0];if(other)assert.throws(()=>E.buyPlayer(m,other.p.id,other.quote.asking),/squad is full/i);
+ c.players=c.players.filter(p=>!String(p.id).startsWith("filler"));validate(m);
+ console.log("PASS: market recommendations, hidden walk-away price, hardened talks, release and full-squad guard");
+}

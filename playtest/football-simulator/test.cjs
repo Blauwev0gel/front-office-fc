@@ -379,3 +379,16 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
  assert(E.integrity(s).ok);
 }
 console.log("PASS: individual scout availability, independent reports, position benchmarks and hidden potential independence");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;c.finance.revenue=1000000;
+ E.updateRecruitment(s);const b=E.recruitmentDesk(s).brief;assert(b.targets.length>0);assert.equal(b.status,"scouting");
+ E.step(s);for(let i=0;i<6&&b.status==="scouting";i++)E.step(s);
+ assert.equal(b.status,"ready");assert(b.targets.every(t=>t.scout));const t=b.targets[0];E.decideRecruitment(s,"approve",t.id);
+ assert.equal(b.status,"approved");assert(!c.players.some(p=>p.id===t.id));
+ while(s.phase!=="winter"&&s.phase!=="complete")E.step(s);
+ if(s.phase==="winter"){E.step(s);assert(["signed","blocked"].includes(b.status));if(b.status==="signed")assert(c.players.some(p=>p.id===t.id));}
+ assert(E.integrity(s).ok);
+}
+console.log("PASS: autonomous brief, scouting, approval and window execution");

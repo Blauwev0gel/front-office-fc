@@ -771,7 +771,7 @@ function updateRecruitment(s,opening=false){
   }
   for(const p of s.freeAgents||[]){const from=s.clubs[p.previousClub]||c;if(!FORMATION[p.pos]||age(p)>37||!playerInterest(p,from,c).ok)continue;const fit=fitFor(c,p),wage=signingWage(p,c);if(wage>room||fit.gain<1&&fit.depth>=FORMATION[p.pos]+2)continue;list.push({id:p.id,name:p.name,club:"Free agent",clubId:"free:"+p.id,pos:p.pos,age:age(p),gain:fit.gain,replace:fit.replaces?.name,fee:0,wage,annualCost:wage*52,minutes:0,adjusted:null,value:null,free:true,score:fit.gain*2+5+(needs.find(n=>n.pos===p.pos)?.score||0)*.8-wage/room*3});}
  list.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));const selected=needs.find(n=>list.some(t=>t.pos===n.pos));if(selected){b.pos=selected.pos;b.depth=selected.depth;b.weak=selected.weak;b.reason=selected.depth<FORMATION[selected.pos]+2?"Insufficient depth":"Best available starting-squad improvement";}for(const t of list){if(t.pos!==b.pos)continue;if(!b.targets.some(x=>x.clubId===t.clubId))b.targets.push(t);if(b.targets.length===3)break;}
-  if(!b.targets.length){b.status="blocked";b.blocker="No affordable available improvement";logOwner(s,"Recruitment: "+b.blocker+" at "+need.pos);return;}
+  if(!b.targets.length){b.status="blocked";b.blocker="No affordable available improvement within cash or wage budget";logOwner(s,"Recruitment: "+b.blocker+" at "+need.pos);return;}
   logOwner(s,"Recruitment researching "+b.targets.length+" candidates for "+b.pos+".");
  }
  if(b.status!=="scouting")return;
@@ -785,14 +785,14 @@ function updateRecruitment(s,opening=false){
  if(now-b.created<2)return;
  if(b.targets.some(t=>!s.owner.scouting?.[t.id]?.observations)&&now-b.created<6)return;
  b.targets=b.targets.filter(t=>{const f=recruitmentLookup(s,t),q=f&&recruitmentQuote(s,t,f);if(!q?.available||q.asking>Math.max(0,c.finance.cash-Math.max(s.owner.reserve,reserveFor(c)))||q.wage>wageRoom(c)||!s.owner.scouting?.[t.id]?.observations)return false;Object.assign(t,{fee:q.asking,wage:q.wage,annualCost:Math.round(q.asking/3+q.wage*52),scout:scoutStatus(s,f.p,f.c)});return true;});
- if(!b.targets.length){b.status="blocked";b.blocker="No scouted target remains affordable";return;}
+ if(!b.targets.length){b.status="blocked";b.blocker="No scouted target remains affordable";logOwner(s,"Recruitment: "+b.blocker);return;}
  b.status="ready";b.recommendation=b.targets[0].id;logOwner(s,"Recruitment proposal ready: "+b.targets[0].name+" ("+b.pos+").");
  if(s.owner.delegate){b.status="approved";b.approved=b.recommendation;b.authority="delegated";}
 }
 function recruitmentLookup(s,t){if(t.free){const p=(s.freeAgents||[]).find(p=>p.id===t.id);return p?{p,c:s.clubs[p.previousClub]||own(s)}:null;}return allPlayers(s).find(x=>x.p.id===t.id);}
 function recruitmentQuote(s,t,f){if(!t.free)return quote(s,t.id,f);const c=own(s);return {available:playerInterest(f.p,f.c,c).ok,asking:0,wage:signingWage(f.p,c)};}
 function setRecruitmentAuthority(s,delegate){live(s);s.owner.delegate=!!delegate;const b=recruitmentDesk(s).brief;if(b?.status==="approved"&&b.authority==="delegated"&&!delegate){b.status="ready";delete b.approved;delete b.authority;}if(b?.status==="ready"&&delegate){b.status="approved";b.approved=b.recommendation;b.authority="delegated";}return s.owner.delegate;}
-function decideRecruitment(s,decision,id){live(s);const d=recruitmentDesk(s),b=d.brief;if(!b||!["ready","approved"].includes(b.status))throw Error("No active proposal");if(decision==="reject"){b.status="rejected";d.next=recruitmentClock(s)+4;return;}if(!b.targets.some(t=>t.id===id))throw Error("Unknown candidate");b.status="approved";b.approved=id;b.authority="owner";logOwner(s,"Recruitment proposal approved.");}
+function decideRecruitment(s,decision,id){live(s);const d=recruitmentDesk(s),b=d.brief;if(!b||!["ready","approved"].includes(b.status))throw Error("No active proposal");if(decision==="reject"){b.status="rejected";d.next=recruitmentClock(s)+4;delete b.approved;delete b.authority;logOwner(s,"Recruitment proposal rejected; review in four weeks.");return;}if(!b.targets.some(t=>t.id===id))throw Error("Unknown candidate");b.status="approved";b.approved=id;b.authority="owner";logOwner(s,"Recruitment proposal approved.");}
 function executeRecruitment(s,kind,moved,sales,result){const b=recruitmentDesk(s)?.brief;if(b?.status!=="approved")return;const c=own(s),t=b.targets.find(x=>x.id===b.approved),f=t&&recruitmentLookup(s,t),q=f&&recruitmentQuote(s,t,f);
  if(!q?.available||moved.has(t.id)||c.players.length>=34||q.asking>t.fee||q.wage>t.wage||c.finance.cash-q.asking<Math.max(s.owner.reserve,reserveFor(c))||q.wage>wageRoom(c)){b.status="blocked";b.blocker="Approved terms no longer available";logOwner(s,"Recruitment: "+b.blocker);return;}
  const tr=t.free?joinFreeAgent(s,c,f.p):move(s,f.p,f.c,c,q.asking,kind);result.push(tr);moved.add(t.id);if(!t.free)sales[tr.from]=(sales[tr.from]||0)+1;b.status="signed";b.transfer=tr;logOwner(s,"Recruitment signed "+t.name+".");

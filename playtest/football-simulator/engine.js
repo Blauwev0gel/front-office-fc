@@ -199,7 +199,7 @@ function transferWindow(s,kind){
   for(const buyer of order){
    const budget=buyer.finance.cash-Math.max(600000,buyer.finance.revenue*.065);
    if(budget<25000||buyer.players.length>=34||(pass>0&&rand(s)>.62))continue;
-   const need=squadNeeds(buyer)[0];if(!need)continue;
+   const need=squadNeeds(buyer)[0],buyerStrength=strength(buyer),buyerPayroll=payroll(buyer);if(!need)continue;
    const candidates=[];
    for(const seller of Object.values(s.clubs)){
     if(seller===buyer||seller.players.length<=19||(sales[seller.id]||0)>=4)continue;
@@ -210,10 +210,10 @@ function transferWindow(s,kind){
      if(moved.has(p.id)||p.stint==="loan_in"||age(p)>33||age(p)<18)continue;
      const starter=ranked.indexOf(p)<FORMATION[need.pos],up=p.rating-need.weak;
      if(up<1&&need.depth>=FORMATION[need.pos]+2)continue;
-     if(p.rating<strength(buyer)-13)continue;
-     if(p.rating>strength(buyer)+12&&buyer.tier===2)continue;
+     if(p.rating<buyerStrength-13)continue;
+     if(p.rating>buyerStrength+12&&buyer.tier===2)continue;
      const fee=cash(p.value*(starter?1.38:.88)*(seller.finance.cash<0?.85:1));
-     if(fee>budget||!affordable(buyer,fee,p.wage))continue;
+     if(fee>budget||buyerPayroll*52+p.wage*52>Math.max(buyer.finance.revenue*.78,buyerPayroll*52+100000))continue;
      if(starter&&seller.rating>buyer.rating+6&&seller.finance.cash>0)continue;
      const fit=up*1.6+(need.depth<FORMATION[need.pos]+1?9:0)+(seller.country===buyer.country?2:0)+(25-age(p))*.14-(fee/Math.max(budget,1))*5+rand(s)*2;
      candidates.push({p,seller,fee,fit});
@@ -268,7 +268,7 @@ function movement(s){
    const x=playoffTie(s,b[2].id,b[5].id,low.id),y=playoffTie(s,b[3].id,b[4].id,low.id);
    up.push(playoffTie(s,x,y,low.id,country!=="ENG"));down.push(t[t.length-3].id);
   }
-  out.push(exchange(s,top,low,down,up));
+  out.push({country:top.country,promoted:up,relegated:down});
  }
  return out;
 }
@@ -288,6 +288,7 @@ function youth(s,c,pos){
 }
 function nextSeason(s){
  if(s.phase!=="complete")throw Error("Season still active");
+ for(const move of s.history[0].movements){const top=Object.values(s.leagues).find(l=>l.country===move.country&&l.tier===1),low=Object.values(s.leagues).find(l=>l.country===move.country&&l.tier===2);exchange(s,top,low,move.relegated,move.promoted);}
  s.year++;
  for(const c of Object.values(s.clubs)){
   for(const p of c.players){

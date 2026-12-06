@@ -355,3 +355,62 @@ const team7=vTeam;
 vTeam=function(){const s=st.sub.team,head=teamHead7()+tabs7();
  if(s==='squad')return head+squad7();if(s==='table')return head+table7();if(s==='fix')return head+fixtures7();
  return head+team7().replace(/<div class="subtabs">[\s\S]*?<\/div>/,'');};
+
+/* ==========================================================================
+   CLUB · TOWN · FAMILY — the Team-tab logic everywhere: a header that says
+   where you stand, tabs as a strip, and long pages folded so each opens on
+   one screen. Folding is presentation; every section and action remains.
+   ========================================================================== */
+const OPEN7={};
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('fold7r'))OPEN7[d.dataset.k]=d.open;},true);
+function fold7(html,key,keep=1){
+ const t=document.createElement('template');t.innerHTML=html;const kids=[...t.content.childNodes];const out=document.createElement('div');
+ let sec=null,n=0;
+ for(const node of kids){
+  if(node.nodeType===1&&node.tagName==='H2'){n++;if(n>keep){const k=key+'|'+node.textContent.trim();sec=document.createElement('details');sec.className='fold7r';sec.dataset.k=k;if(OPEN7[k])sec.open=true;const s=document.createElement('summary');s.innerHTML=node.innerHTML;sec.appendChild(s);out.appendChild(sec);continue;}sec=null;}
+  (sec||out).appendChild(node);
+ }
+ return out.innerHTML;
+}
+function roomTone7(k){return (TONE7[k]||['Club','club'])[1];}
+
+/* --- Club: the ground and its people ------------------------------------ */
+const ROOMORDER7=['first','rec','acad','med','fin','com','ops','comm','board'];
+function workThisWeek7(k){return (dept50().history[k]||[]).some(e=>e.year===st.year&&e.week===st.week);}
+function clubHome7(base){
+ const build=(base.match(/<button class="btn"[^>]*>[^<]*<\/button>\s*$/)||[''])[0],x=support43(),f=forecast38();
+ const stat=(v,l,c='')=>`<span><b class="${c}">${v}</b><small>${l}</small></span>`;
+ let h=`<section class="hero7 clubhero7"><div class="scene7">${scene7(day7())}</div><div class="hero7-top"><span class="when7">MILL LANE</span><span class="pos7">${e7(division())}</span></div></section>`;
+ h+=`<div class="cl7-stats">${stat(money(st.cash),'cash',st.cash<0?'neg':'')}${stat((f>=0?'+':'')+money(f),'per week',f<0?'neg':'pos')}${stat(capacity(),'capacity')}${stat(st.supporterBase,'supporters')}${stat(x.ground+'%','pitch',x.ground<65?'neg':'')}</div>`;
+ const b=built7();h+=`<div class="built7">${b.length?b.map(([n,s])=>`<span class="${s==='open'?'on':'wip'}">${s==='open'?'✓':'⚒'} ${e7(n)}</span>`).join(''):'<span>Nothing built yet. What goes up here is your legacy.</span>'}</div>`;
+ h+=`<div class="k7">YOUR PEOPLE <span>tap a department</span></div><div class="cl7-grid">${ROOMORDER7.map(k=>{const p=PEOPLE[roomHead(k)],[c,txt]=roomStatus(k),[lab,tone]=TONE7[k]||['Club','club'];
+  return `<button class="cl7-room t-${tone} s-${c}" data-a="room" data-x="${k}">${workThisWeek7(k)?'<i class="cl7-new" title="Work filed this week"></i>':''}<span class="cl7-face">${p?face(p,40):''}</span><b>${e7(ROOMS[k].n)}</b><small>${e7(p?p.n:'Vacant')}</small><em>${e7(txt)}</em></button>`;}).join('')}</div>`;
+ if(build)h+=`<div class="cl7-build">${build}</div>`;
+ return h;
+}
+vClub=function(){const base=club7();if(st.room)return base;return clubHome7(base);};
+
+/* --- Rooms: a hero in the department's colour, folded sections ---------- */
+const room7=vRoom;
+vRoom=function(k){
+ let h=room7(k);const tone=roomTone7(k),[c,txt]=roomStatus(k);
+ h=h.replace('<div class="dept48">',`<div class="dept48 hero7r t-${tone} s-${c}">`).replace(/(<div class="grow"><h1>[\s\S]*?<\/div>)(<\/div>)/,`$1<span class="r7-status">${e7(txt)}</span>$2`);
+ const cut=h.indexOf('</div>',h.indexOf('<div class="depttabs48">'));if(cut<0)return h;const j=cut+6;
+ return h.slice(0,j)+fold7(h.slice(j),'room-'+k+'-'+deptTab48(k),1);
+};
+
+/* --- Town: where you stand in Little Harrow ----------------------------- */
+function gauge7(v,label,who){const c=v<40?'bad':v<60?'mid':'good';return `<button class="g7 ${c}"${who?` data-a="person" data-x="${who}"`:''}>${who&&PEOPLE[who]?face(PEOPLE[who],28):''}<span><b>${Math.round(v)}</b><small>${e7(label)}</small></span><i style="--v:${clamp(v,0,100)}%"></i></button>`;}
+const town7=vTown;
+vTown=function(){
+ const P=PEOPLE,head=`<section class="tw7-head"><div class="k7">YOUR STANDING IN LITTLE HARROW</div><div class="tw7-g">${gauge7(st.board,'Board','cyril')}${gauge7(st.fans,'Supporters','nicola')}${P.george?gauge7(P.george.rel,'Council','george'):''}${P.vic?gauge7(P.vic.rel,'Rivals','vic'):''}</div></section>`;
+ return head+fold7(town7(),'town-'+st.sub.town,1);
+};
+
+/* --- Family: the man behind the chairman -------------------------------- */
+const fam7=vFam;
+vFam=function(){
+ const kids=['laura','frank','joanne'].filter(id=>PEOPLE[id]);
+ const head=`<section class="fm7-head"><div class="fm7-row"><div><small>Personal wealth</small><b>${money(st.wealth)}</b></div><div><small>Your shares</small><b>${st.share}%</b></div><div><small>Legacy</small><b class="fm7-leg">${e7(st.legacy||'Not chosen')}</b></div></div><div class="fm7-faces">${kids.map(id=>`<button data-a="person" data-x="${id}">${face(PEOPLE[id],34)}<small>${e7(PEOPLE[id].n.split(' ')[0])}</small><i style="--v:${clamp(PEOPLE[id].rel,0,100)}%"></i></button>`).join('')}</div></section>`;
+ return head+fold7(fam7(),'fam-'+st.sub.fam,1);
+};

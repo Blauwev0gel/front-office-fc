@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Build a licensed, versioned real-world starting database for the simulator.
+Source: OpenFootballBase-Data (Wikipedia CC BY-SA 4.0, Wikidata CC0,
+OpenFootball historical results CC0). Ratings, finances and contracts are models.
+"""
+import argparse, datetime as dt, hashlib, json, math, pathlib, shutil, tarfile, tempfile
+from collections import defaultdict
+import duckdb
+
+LEAGUES = [
+    ("ENG-PL","Premier League","ENG",1,20,1570),("ENG-CH","Championship","ENG",2,24,1390),
+    ("ESP-LL","La Liga","ESP",1,20,1560),("ESP-SD","Segunda División","ESP",2,22,1370),
+    ("ITA-SA","Serie A","ITA",1,20,1545),("ITA-SB","Serie B","ITA",2,20,1360),
+    ("DEU-BL","Bundesliga","DEU",1,18,1545),("DEU-B2","2. Bundesliga","DEU",2,18,1375),
+    ("FRA-L1","Ligue 1","FRA",1,18,1515),("FRA-L2","Ligue 2","FRA",2,18,1335)]
+SEASON="2026/27"
+SNAPSHOT=dt.date(2026,12,3)
+RELEASE="data-1.38.1"
+BASE={x[0]:x[5] for x in LEAGUES}
+LEAGUE_IDS=set(BASE)
+IN_SQL="("+",".join("'"+x+"'" for x in sorted(LEAGUE_IDS))+")"
+
+def norm(s): return str(s or "").strip()
+def clamp(v,lo,hi): return max(lo,min(hi,v))
+def stable(s): return int(hashlib.sha256(str(s).encode()).hexdigest()[:8],16)/0xffffffff
+def date(s):
+    try: return dt.date.fromisoformat(str(s)[:10])
+    except (ValueError,TypeError): return None
+def age_at(s):
+    b=date(s)
+    return SNAPSHOT.year-b.year-((SNAPSHOT.month,SNAPSHOT.day)<(b.month,b.day)) if b else None
+def money(v): return int(round(v/1000))*1000
+
+def main(archive,output):
+    with tarfile.open(archive,"r:*") as tar, tempfile.TemporaryDirectory() as td:
+        members=[m for m in tar.getmembers() if m.isfile()]
+        def member(path):
+            found=[m for m in members if m.name.lstrip("./")==path or m.name.endswith("/"+path)]
+            if len(found)!=1: raise RuntimeError(f"Expected one archive member for {path}; got {len(found)}")
+            return found[0]
+        manifest=json.load(tar.extractfile(member("manifest.json")))
+        season=manifest["seasons"][SEASON]
+        paths={}
+        def unpack(key,entry):
+            if isinstance(entry,str): entry={"path":entry}
+            src=member(entry["path"])
+            dest=pathlib.Path(td)/(key+".parquet")
+            with tar.extractfile(src) as f, dest.open("wb") as out: shutil.copyfileobj(f,out)
+            if entry.get("sha256"):
+                got=hashlib.sha256(dest.read_bytes()).hexdigest()
+                if got!=entry["sha256"]: raise RuntimeError(f"Checksum mismatch: {key}")
+            paths[key]=str(dest)
+        for k in ("squad","club_season"): unpack(k,season["files"][k])
+        for k in ("club","birth","coach","career","national","match","stat_club"):
+            if k in manifest["tables"]: unpack(k,manifest["tables"][k])
+        db=duckdb.connect()
+        def rows(k,sql="SELECT * FROM read_parquet(?)",args=()):
+            if k not in paths: return []
+            cur=db.execute(sql,[paths[k],*args])
+            names=[d[0] for d in cur.description]
+            return [dict(zip(names,x)) for x in cur.fetchall()]
+        cs=rows("club_season","SELECT * FROM read_parquet(?) WHERE competition IN "+IN_SQL)
+        squads=rows("squad","SELECT * FROM read_parquet(?) WHERE competition IN "+IN_SQL)
+        clubs_meta={r["wikipedia_title"]:r for r in rows("club","SELECT wikipedia_title,wikidata_qid,name_en,name_local,city,stadium,stadium_capacity,colors_hex,wikipedia_en_url FROM read_parquet(?) WHERE wikipedia_title IS NOT NULL")}
+        selected={r["club"]:r for r in cs}
+        for code,name,country,tier,n,base in LEAGUES:
+            actual=sum(r["competition"]==code for r in cs)
+            if actual!=n: raise RuntimeError(f"{name}: expected {n} clubs, source returned {actual}")
+        birth={r["player_qid"]:r["birth_date"] for r in rows("birth","SELECT player_qid,birth_date FROM read_parquet(?) WHERE precision=11")}
+        coaches={}
+        for r in rows("coach"):
+            start,end=date(r.get("start_date")),date(r.get("end_date"))
+            if start and start<=SNAPSHOT and (not end or end>=SNAPSHOT):
+                old=coaches.get(r["club"])
+                if not old or start>date(old["start_date"]): coaches[r["club"]]=r
+        qids={r["player_qid"] for r in squads if norm(r.get("player_qid"))}
+        career=defaultdict(list)
+        for r in rows("career","SELECT player_qid,club_qid,club_link,seq,start_year,end_year,loan,apps,goals FROM read_parquet(?)"):
+            if r["player_qid"] in qids: career[r["player_qid"]].append(r)
+        caps=defaultdict(int)
+        for r in rows("national","SELECT player_qid,sum(coalesce(caps,0)) AS caps FROM read_parquet(?) WHERE NOT regexp_matches(lower(coalesce(team_name,'')), 'under|u[ -]?[0-9]|olympic|youth') GROUP BY player_qid"):
+            caps[r["player_qid"]]=int(r["caps"] or 0)
+        recent=defaultdict(int)
+        for r in rows("stat_club","SELECT player_qid,sum(coalesce(apps,0)) AS apps FROM read_parquet(?) WHERE regexp_matches(coalesce(season,''),'2025.?(26|2026)') AND lower(coalesce(competition_group,''))='league' GROUP BY player_qid"):
+            recent[r["player_qid"]]=int(r["apps"] or 0)
+        ratings={}
+        games=rows("match","SELECT competition,home_club,away_club,ft_home,ft_away,match_date FROM read_parquet(?) WHERE competition IN "+IN_SQL+" AND ft_home IS NOT NULL AND ft_away IS NOT NULL AND match_date>=DATE '2023-07-01' AND match_date<=DATE '2026-12-03' ORDER BY match_date,match_id")
+        used_games=0
+        for g in games:
+            h,a=g["home_club"],g["away_club"]
+            if not h or not a or h==a: continue
+            base=BASE[g["competition"]]
+            rh,ra=ratings.get(h,base),ratings.get(a,base)
+            expected=1/(1+10**((ra-rh-55)/400))
+            result=1 if g["ft_home"]>g["ft_away"] else .5 if g["ft_home"]==g["ft_away"] else 0
+            k=20*(1+.12*min(3,abs(g["ft_home"]-g["ft_away"])))
+            delta=k*(result-expected)
+            ratings[h],ratings[a]=rh+delta,ra-delta
+            used_games+=1
+        by_identity=defaultdict(list); excluded_left=0
+        for r in squads:
+            if r["club"] not in selected or not norm(r.get("player")): continue
+            if r.get("stint")=="left_mid": excluded_left+=1; continue
+            # Wikidata IDs distinguish namesakes; unresolved identities stay distinct by club.
+            key=norm(r.get("player_qid")) or "name:"+r["club"]+":"+norm(r["player"]).casefold()
+            by_identity[key].append(r)
+        duplicate_rows=0; unresolved_cross_club=0
+        active=defaultdict(list)
+        for key,rs in by_identity.items():
+            if len(rs)>1: duplicate_rows+=len(rs)-1
+            qid=norm(rs[0].get("player_qid"))
+            current=sorted([c for c in career.get(qid,[]) if (c.get("start_year") or 0)<=2026],key=lambda c:(c.get("start_year") or 0,c.get("seq") or 0),reverse=True)
+            latest=current[0] if current else {}
+            def priority(r):
+                cm=clubs_meta.get(r["club"],{})
+                career_match=bool((latest.get("club_qid") and latest["club_qid"]==cm.get("wikidata_qid")) or latest.get("club_link")==r["club"])
+                move=1 if r.get("stint") in ("loan_in","arrived_mid") else 0
+                return (norm(r.get("stint_date")),move,career_match,r.get("shirt_number") is not None,len(norm(r.get("listed_in"))),r["club"])
+            if len({r["club"] for r in rs})>1:
+                unresolved_cross_club+=1
+            r=max(rs,key=priority)
+            active[r["club"]].append((key,r))
+        out=[]; missing_age=missing_pos=0
+        for c in sorted(cs,key=lambda r:(r["competition"],r["club"])):
+            title=c["club"]; cm=clubs_meta.get(title,{})
+            code=c["competition"]; spec=next(x for x in LEAGUES if x[0]==code)
+            elo=ratings.get(title,BASE[code])
+            club_rating=clamp(55+(elo-1200)/17,43,91)
+            players=[]
+            for key,r in sorted(active[title],key=lambda a:(a[1].get("shirt_number") or 999,a[1]["player"])):
+                qid=norm(r.get("player_qid"))
+                b=birth.get(qid); age=age_at(b)
+                if age is not None and not 14<=age<=55: age=None; b=None
+                pos=norm(r.get("position")).upper()
+                if pos not in ("GK","DF","MF","FW"): pos="UNK"; missing_pos+=1
+                if age is None: missing_age+=1
+                a=age if age is not None else 25
+                apps=sum(max(0,int(x.get("apps") or 0)) for x in career.get(qid,[]) if (x.get("start_year") or 0)<=2026)
+                senior_caps=caps.get(qid,0)
+                exp=min(7,math.log1p(apps)*1.12)
+                recent_bonus=min(4,recent.get(qid,0)/9)
+                age_adj=-max(0,23-a)*.75-max(0,a-32)*.65
+                rating=round(clamp(club_rating-7+exp+recent_bonus+min(4,math.log1p(senior_caps)*.8)+age_adj+(stable(key)-.5)*7,38,94))
+                age_factor=clamp(1.25-(a-23)*.04,.28,1.5)
+                value=money(clamp(210000*math.exp((rating-55)/7.8)*age_factor,25000,190000000))
+                wage=money(clamp(1000*math.exp((rating-55)/10.7)*(1 if spec[3]==1 else .68),300,400000))
+                players.append({"id":key,"name":r["player"],"age":age,"birth":b,"pos":pos,"nation":norm(r.get("nationality")),"number":r.get("shirt_number"),"real":True,"rating":rating,"value":value,"wage":wage,"contractEnd":2027+int(stable(key+":contract")*4),"appsReal":apps,"capsReal":senior_caps,"source":{"lang":r.get("source_lang"),"title":r.get("source_title"),"revision":r.get("source_revid")},"stint":r.get("stint")})
+            coach=coaches.get(title)
+            capacity=cm.get("stadium_capacity")
+            out.append({"id":title,"name":cm.get("name_en") or title,"league":code,"country":spec[2],"tier":spec[3],"elo":round(elo),"rating":round(club_rating),"stadium":cm.get("stadium"),"capacity":capacity,"city":cm.get("city"),"colors":cm.get("colors_hex"),"source":cm.get("wikipedia_en_url"),"coach":None if not coach else {"id":coach.get("coach_qid") or "coach:"+coach["coach_name"],"name":coach["coach_name"],"since":str(coach["start_date"]),"real":True},"players":players,"sourceSquadRows":int(c.get("players") or 0)})
+        league_list=[{"id":code,"name":name,"country":country,"tier":tier,"size":size,"clubs":[c["id"] for c in out if c["league"]==code]} for code,name,country,tier,size,_ in LEAGUES]
+        total=sum(len(c["players"]) for c in out)
+        small=[{"club":c["name"],"players":len(c["players"])} for c in out if len(c["players"])<18]
+        if len(out)!=198 or total<3500 or any(len(c["players"])<11 for c in out):
+            raise RuntimeError(f"Insufficient source coverage: {len(out)} clubs, {total} players; small squads: {small}")
+        data={"meta":{"release":RELEASE,"snapshot":str(SNAPSHOT),"season":SEASON,"sourceGeneratedAt":manifest.get("generated_at"),"license":"CC BY-SA 4.0 (derived roster data); Wikidata and OpenFootball results CC0","sourceUrl":"https://github.com/florentfougeres/OpenFootballBase-Data","clubCount":len(out),"playerCount":total,"verifiedCoachRows":sum(c["coach"] is not None for c in out),"missingAge":missing_age,"missingPosition":missing_pos,"excludedDepartures":excluded_left,"deduplicatedRows":duplicate_rows,"crossClubConflicts":unresolved_cross_club,"historicalMatchesUsed":used_games,"smallSquads":small,"note":"December 2026 roster snapshot used for an alternate full season, not a reconstruction of actual August squads or results. Names, memberships, ages and coaches are sourced where available; ratings, values, wages, contracts, finances and future events are modelled. Cross-club duplicates resolved by recorded movement and career evidence; unresolved source identities and missing attributes remain visible."},"leagues":league_list,"clubs":out}
+        pathlib.Path(output).write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+        print(json.dumps(data["meta"],ensure_ascii=False,indent=2))
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("archive")
+    p.add_argument("output")
+    a=p.parse_args()
+    main(a.archive,a.output)

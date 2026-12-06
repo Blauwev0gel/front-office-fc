@@ -1,10 +1,10 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),E=require("./engine.js");
 const data=JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
-assert.equal(data.clubs.length,216);
-assert.equal(data.leagues.length,11);
+assert.equal(data.clubs.length,1280);
+assert.equal(data.leagues.length,62);
 assert.equal(data.clubs.filter(c=>c.tier===1).length,114);
-assert.equal(data.clubs.filter(c=>c.tier===2).length,102);
+assert.equal(data.clubs.filter(c=>c.tier===2).length,122);
 assert.equal(data.clubs.reduce((n,c)=>n+c.players.length,0),data.meta.playerCount);
 const ids=data.clubs.flatMap(c=>c.players.map(p=>p.id));assert.equal(new Set(ids).size,ids.length);
 assert(data.clubs.every(c=>c.players.length>=11));
@@ -13,7 +13,7 @@ function validate(s){
  for(const l of Object.values(s.leagues)){
   const rows=E.sortedTable(s,l.id);
   assert.equal(rows.length,l.size);
-  assert.equal(s.schedules[l.id].length,(l.size-1)*2);
+  assert.equal(s.schedules[l.id].length,(l.size-1+l.size%2)*2);
   const pairs=s.schedules[l.id].flat().map(x=>x.join("|"));
   assert.equal(pairs.length,l.size*(l.size-1));assert.equal(new Set(pairs).size,pairs.length);
   assert(rows.every(x=>x.p<=(l.size-1)*2));
@@ -34,11 +34,12 @@ validate(s);
 const totalMatches=data.leagues.reduce((a,l)=>a+l.size*(l.size-1),0);
 assert.equal(s.results.length,totalMatches);
 for(const l of Object.values(s.leagues))assert(E.sortedTable(s,l.id).every(r=>r.p===2*(l.size-1)));
-for(const m of s.history[0].movements){assert.equal(m.promoted.length,m.relegated.length);assert(m.promoted.length>=2&&m.promoted.length<=3);}
-const report={clubs:data.meta.clubCount,sourcePlayers:data.meta.playerCount,coachRecords:data.meta.verifiedCoachRows,leagueMatches:s.results.length,summerTransfers:first.count,winterTransfers:winter,goalsPerMatch:s.results.reduce((n,r)=>n+r.hg+r.ag,0)/s.results.length,champions:s.history[0].leagues.map(l=>[l.name,l.table[0].id]),movement:s.history[0].movements};
+for(const m of s.history[0].movements){assert.equal(m.promoted.length,m.relegated.length);assert(m.promoted.length>=2);if(m.moves){assert.equal(m.moves.length,m.promoted.length*2);assert(m.moves.every(x=>Math.abs(s.leagues[x.from].tier-s.leagues[x.to].tier)===1));assert(m.promoted.every(id=>!s.clubs[id].reserve));}}
+const report={clubs:data.meta.clubCount,sourcePlayers:data.meta.realPlayerCount,generatedStartingPlayers:data.meta.generatedPlayerCount,coachRecords:data.meta.verifiedCoachRows,leagueMatches:s.results.length,summerTransfers:first.count,winterTransfers:winter,goalsPerMatch:s.results.reduce((n,r)=>n+r.hg+r.ag,0)/s.results.length,champions:s.history[0].leagues.map(l=>[l.name,l.table[0].id]),movement:s.history[0].movements};
 const other=E.create(data,17);E.simulateSeason(other);assert.deepEqual(other.history[0],s.history[0],"Seed replay must be deterministic");
 E.nextSeason(s);validate(s);assert.equal(s.year,2027);
-for(const m of report.movement){for(const id of m.promoted)assert.equal(s.clubs[id].tier,1);for(const id of m.relegated)assert.equal(s.clubs[id].tier,2);}
+for(const m of report.movement){for(const id of m.promoted)assert.equal(s.clubs[id].tier,m.tier||1);for(const id of m.relegated)assert.equal(s.clubs[id].tier,(m.tier||1)+1);}
+assert.equal(report.movement.filter(m=>m.country==="ENG").length,9);assert.equal(report.movement.filter(m=>m.country==="NLD").length,1);
 E.simulateSeason(s);validate(s);assert.equal(s.history.length,2);assert.equal(s.results.length,totalMatches);
 report.secondSeason={matches:s.results.length,transfers:s.seasonTransfers,activePlayers:E.integrity(s).players,generated:E.allPlayers(s).filter(x=>!x.p.real).length};
-console.log(JSON.stringify(report,null,2));console.log("PASS: real data, schedules, transfers, accounting, deterministic replay, promotion and two seasons");
+console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:m.country,tier:m.tier||1,up:m.promoted.length,down:m.relegated.length}))},null,2));console.log("PASS: real data, schedules, transfers, accounting, deterministic replay, promotion and two seasons");

@@ -155,8 +155,44 @@ def main(archive,output):
         if len(out)!=216 or total<3500 or any(len(c["players"])<11 for c in out):
             raise RuntimeError(f"Insufficient source coverage: {len(out)} clubs, {total} players; small squads: {small}")
         data={"meta":{"release":RELEASE,"snapshot":str(SNAPSHOT),"season":SEASON,"sourceGeneratedAt":manifest.get("generated_at"),"license":"CC BY-SA 4.0 (derived roster data); Wikidata and OpenFootball results CC0","sourceUrl":"https://github.com/florentfougeres/OpenFootballBase-Data","clubCount":len(out),"playerCount":total,"verifiedCoachRows":sum(c["coach"] is not None for c in out),"missingAge":missing_age,"missingPosition":missing_pos,"excludedDepartures":excluded_left,"deduplicatedRows":duplicate_rows,"crossClubConflicts":unresolved_cross_club,"historicalMatchesUsed":used_games,"smallSquads":small,"note":"December 2026 roster snapshot used for an alternate full season, not a reconstruction of actual August squads or results. Names, memberships, ages and coaches are sourced where available; ratings, values, wages, contracts, finances and future events are modelled. Cross-club duplicates resolved by recorded movement and career evidence; unresolved source identities and missing attributes remain visible."},"leagues":league_list,"clubs":out}
+        extend_pyramid(data)
         pathlib.Path(output).write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
         print(json.dumps(data["meta"],ensure_ascii=False,indent=2))
+def extend_pyramid(data):
+    """FA 2026/27 initial allocations and EFL/KKD membership.
+    All supplementary squad identities, ratings, stadium capacities and financial values
+    are clearly marked as generated; they are not asserted to be real players."""
+    extra=json.loads(pathlib.Path(__file__).with_name("pyramid_allocations.json").read_text(encoding="utf-8"))
+    seen={c["id"] for c in data["clubs"]}
+    for l in extra["leagues"]:
+        tier=l["tier"]; country=l["country"]; ids=[]
+        base={2:64,3:60,4:55,5:50,6:46,7:42,8:38,9:34,10:31}[tier]
+        capacity={2:6500,3:8500,4:5500,5:3500,6:2200,7:1500,8:1000,9:650,10:400}[tier]
+        for name in l["clubs"]:
+            cid="allocation:"+l["id"]+":"+name
+            if cid in seen: raise RuntimeError("Duplicate allocation "+cid)
+            seen.add(cid); ids.append(cid)
+            rating=round(clamp(base+(stable(cid)-.5)*9,25,79))
+            reserve=name.startswith("Jong ") or any(x in name.casefold() for x in (" reserves"," u23"," development")) or name.endswith(" B")
+            players=[]
+            for j,pos in enumerate(["GK"]*3+["DF"]*7+["MF"]*7+["FW"]*5):
+                pid="generated:initial:"+cid+":"+str(j+1)
+                a=18+int(stable(pid+":age")*16)
+                pr=round(clamp(rating+(stable(pid)-.5)*10,25,85))
+                wage=round(max(10,700*math.exp((pr-55)/8.3)*(1 if tier<=4 else .6 if tier<=6 else .3 if tier<=8 else .12)))
+                value=max(500,round(210000*math.exp((pr-55)/7.8)*clamp(1.25-(a-23)*.04,.28,1.5)*(1 if tier<=4 else .75 if tier<=6 else .45 if tier<=8 else .2)))
+                players.append({"id":pid,"name":"Generated "+pos+" "+str(j+1),"age":a,"birth":None,"pos":pos,"nation":country,"number":j+1,"real":False,"rating":pr,"value":value,"wage":wage,"contractEnd":2027+int(stable(pid+":contract")*3),"appsReal":0,"capsReal":0,"source":None,"stint":"generated_initial"})
+            data["clubs"].append({"id":cid,"name":name,"league":l["id"],"country":country,"tier":tier,"region":l["region"],"reserve":reserve,"elo":round(1200+(rating-55)*17),"rating":rating,"stadium":None,"capacity":round(capacity*(.65+stable(cid+":ground")*.7)),"capacityModelled":True,"city":None,"colors":None,"source":extra["sources"][0] if country=="ENG" and tier>=5 else extra["sources"][1 if country=="ENG" else 2],"coach":None,"players":players,"sourceSquadRows":0,"generatedSquad":True})
+        data["leagues"].append({"id":l["id"],"name":l["name"],"country":country,"tier":tier,"region":l["region"],"size":len(ids),"clubs":ids})
+    meta=data["meta"]
+    meta["realPlayerCount"]=meta["playerCount"]
+    meta["clubCount"]=len(data["clubs"])
+    meta["playerCount"]=sum(len(c["players"]) for c in data["clubs"])
+    meta["generatedPlayerCount"]=meta["playerCount"]-meta["realPlayerCount"]
+    meta["allocationSources"]=extra["sources"]
+    meta["note"]+=" England levels 3–10 and Dutch level 2 use sourced club allocations with generated starting squads, estimated facilities and no verified coaches. Initial FA allocations are not a December audit."
+    if meta["clubCount"]!=1280 or len(data["leagues"])!=62: raise RuntimeError("Unexpected pyramid size")
+
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("archive")

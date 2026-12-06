@@ -634,6 +634,125 @@ html,body{background:#070b11}
 .fm7-faces i{position:absolute;bottom:0;left:0;height:3px;width:var(--v);background:var(--t-fam);border-radius:2px}
 @media (max-width:360px){.cl7-stats b{font-size:14px}.tw7-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+/* ==========================================================================
+   V8 HORIZONS — arrival, the ambition as a plan, the reign
+   ========================================================================== */
+/* arrival: the chrome steps aside until the club is yours */
+body.arr7-on #top,body.arr7-on #bar,body.arr7-on #nav,body.arr7-on #strip{display:none}
+body.arr7-on #main{padding-bottom:24px}
+.ar7-wrap{position:relative;min-height:100vh;padding:14px 16px 28px;background:radial-gradient(120% 60% at 50% 0%,#17324a 0%,var(--bg) 60%)}
+.ar7-skip{position:absolute;top:12px;right:14px;background:none;border:1px solid var(--line);color:var(--dim);border-radius:6px;padding:6px 12px;font:inherit;font-size:14px;z-index:2}
+.ar7-dots{display:flex;gap:6px;justify-content:center;margin:8px 0 16px}
+.ar7-dots i{width:22px;height:4px;border-radius:2px;background:var(--line)}
+.ar7-dots i.past{background:#5b6f86}.ar7-dots i.on{background:var(--hi)}
+.ar7{display:flex;flex-direction:column;gap:12px;animation:ar7in .35s ease-out}
+@keyframes ar7in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ar7{animation:none}}
+.ar7-scene{margin:0 -16px;border-bottom:2px solid #000;aspect-ratio:160/60;overflow:hidden}
+.ar7-scene svg{width:100%;height:100%;display:block}
+.ar7-crest{display:flex;justify-content:center;margin-top:-44px;filter:drop-shadow(0 4px 0 #000)}
+.ar7-k{margin:0;font-family:var(--head);letter-spacing:1.6px;font-size:14px;color:var(--dim);text-align:center}
+.ar7-k.gold{color:var(--hi);margin-top:6px}
+.ar7-h{margin:0;font-family:var(--head);font-weight:400;font-size:40px;line-height:1;text-align:center;color:var(--txt);letter-spacing:.5px}
+.ar7-h.sm{font-size:30px}
+.ar7-lead{margin:0;font-size:17px;line-height:1.45;color:#d8dfe8;text-align:center}
+.ar7-note{margin:0;font-size:15px;color:var(--dim);text-align:center;font-style:italic}
+.ar7-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ar7-facts span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center;font-size:12px;color:var(--dim);line-height:1.2}
+.ar7-facts b{display:block;font-family:var(--head);font-weight:400;font-size:20px;color:var(--txt)}
+.ar7-go{margin-top:6px;background:var(--go);color:#141008;border:0;border-radius:10px;padding:16px;font-family:var(--head);font-size:22px;letter-spacing:.6px;box-shadow:0 4px 0 #9b7a1c;cursor:pointer}
+.ar7-go:active{transform:translateY(2px);box-shadow:0 2px 0 #9b7a1c}
+.ar7-people{display:flex;flex-direction:column;gap:8px}
+.ar7-p{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.ar7-face{width:46px;height:46px;border-radius:8px;overflow:hidden;background:var(--panel2)}
+.ar7-pt{display:flex;flex-direction:column;min-width:0}
+.ar7-pt em{font-style:normal;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+.ar7-pt b{font-size:17px;color:var(--txt)}
+.ar7-pt q{font-size:15px;color:#d8dfe8;font-style:italic}
+.ar7-pt small{font-size:13px;color:var(--hi)}
+.ar7-beats{display:flex;flex-direction:column;gap:8px}
+.ar7-beats div{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--t-club);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.ar7-beats .b-mon{border-left-color:var(--t-board)}.ar7-beats .b-sat{border-left-color:var(--t-pitch)}.ar7-beats .b-sun{border-left-color:#e9e2cf}
+.ar7-beats b{font-family:var(--head);font-weight:400;letter-spacing:.6px;font-size:17px}
+.ar7-beats span{font-size:15px;color:#d8dfe8;line-height:1.35}
+.ar7-verbs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ar7-verbs span{background:var(--panel2);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--dim);line-height:1.25}
+.ar7-verbs b{display:block;font-family:var(--head);font-weight:400;font-size:19px;color:var(--txt);letter-spacing:.4px}
+.ar7-next{display:flex;align-items:center;gap:10px;justify-content:center;background:#0b121d;border:1px dashed var(--line);border-radius:8px;padding:10px;font-size:15px;color:#d8dfe8;text-align:center}
+.ar7-amb{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--txt);font:inherit;cursor:pointer}
+.ar7-amb.on{border-color:var(--hi);background:#1f2a1f;box-shadow:0 0 0 3px #f2c14e33}
+.ar7-amb-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ar7-amb-h b{font-family:var(--head);font-weight:400;font-size:20px;letter-spacing:.4px}
+.ar7-amb-h small{font-size:13px;color:var(--hi)}
+.ar7-amb-p{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:14px;color:#d8dfe8}
+.ar7-amb-p svg,.ar7-amb-p img{border-radius:6px}
+.ar7-amb-no{font-size:13px;color:var(--dim);font-style:italic}
+
+/* the ambition is a plan with a next move */
+.plan7{display:flex;flex-direction:column;gap:6px}
+.plan7-top{display:flex;justify-content:space-between;align-items:baseline}
+.plan7-top b{font-family:var(--head);font-weight:400;font-size:22px;letter-spacing:.4px}
+.plan7-goal{color:var(--dim);font-size:14px}
+.plan7 .amb7-bar{height:6px}
+.plan7-next{display:flex;flex-direction:column;gap:6px;background:#0b121d;border:1px solid var(--line);border-left:3px solid var(--hi);border-radius:8px;padding:9px 11px;margin-top:4px}
+.plan7-next.ok{border-left-color:var(--good)}
+.plan7-next small{font-size:11px;letter-spacing:1.2px;color:var(--hi)}
+.plan7-next.ok small{color:var(--good)}
+.plan7-next b{font-size:16px;font-weight:600;color:var(--txt);line-height:1.3}
+.plan7-go{align-self:flex-start;background:var(--hi);color:#141008;border:0;border-radius:6px;padding:8px 14px;font:inherit;font-weight:700;font-size:15px;box-shadow:0 2px 0 #9b7a1c;cursor:pointer}
+.plan7-all{margin-top:2px}
+.plan7-all>summary{display:block;list-style:none;font-size:14px;color:var(--dim);padding:6px 0;cursor:pointer}
+.plan7-all>summary::-webkit-details-marker{display:none}
+.plan7-all>summary::after{content:' ›'}
+.plan7-all[open]>summary::after{content:' ⌄'}
+
+/* the reign, the honours board and the legends */
+.rg7{margin:12px 0;background:linear-gradient(180deg,#1b2b20,var(--panel));border:1px solid #2f4a37;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.rg7-head{display:flex;flex-direction:column;gap:2px}
+.rg7-head .k7{margin:0}
+.rg7-head b{font-family:var(--head);font-weight:400;font-size:24px;letter-spacing:.4px}
+.rg7-head small{color:var(--dim);font-size:13px}
+.rg7-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rg7-stats span{background:#0b121d99;border-radius:8px;padding:7px 4px;text-align:center;font-size:11px;color:var(--dim);line-height:1.2}
+.rg7-stats b{display:block;font-family:var(--head);font-weight:400;font-size:20px;color:var(--txt)}
+.rg7-stats b.good{color:var(--good)}.rg7-stats b.bad{color:var(--bad)}
+.rg7-stats i{display:block;font-style:normal;font-size:10px}
+.rg7-climb{display:flex;align-items:flex-end;gap:4px;height:110px;padding:4px 0;border-bottom:2px solid #3a5a44;overflow-x:auto}
+.rg7-climb span{flex:1 0 26px;max-width:44px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.rg7-climb i{display:block;width:100%;background:#4c7a5a;border-radius:3px 3px 0 0;image-rendering:pixelated}
+.rg7-climb span.up i{background:var(--good)}.rg7-climb span.down i{background:var(--bad)}.rg7-climb span.now i{background:repeating-linear-gradient(180deg,var(--hi) 0 4px,#b8902e 4px 8px)}
+.rg7-climb b{position:absolute;top:0;font-size:10px;color:var(--dim);font-weight:600}
+.rg7-climb small{position:absolute;bottom:-17px;font-size:10px;color:var(--dim)}
+.rg7-cap{font-size:12px;color:var(--dim);margin-top:12px}
+.hb7{margin:12px 0;background:#2a1d10;border:3px solid #6b4a22;border-radius:6px;padding:10px 12px;box-shadow:inset 0 0 0 1px #000,0 3px 0 #000}
+.hb7-h{font-family:var(--head);text-align:center;letter-spacing:3px;color:#e8c56a;font-size:18px;border-bottom:1px solid #6b4a22;padding-bottom:6px;margin-bottom:4px}
+.hb7-row{border-bottom:1px dotted #6b4a2280}
+.hb7-row>summary{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:7px 2px;list-style:none;cursor:pointer;color:#f0dfb4;font-family:var(--serif);font-size:15px}
+.hb7-row>summary::-webkit-details-marker{display:none}
+.hb7-y{font-weight:700;color:#e8c56a}
+.hb7-yd{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.hb7-d{color:#d7c39a;font-size:13px}
+.hb7-p{font-family:var(--head);font-size:18px;color:#f6e7c2}
+.hb7-tag{font-style:normal;font-family:var(--head);font-size:11px;letter-spacing:1px;padding:2px 5px;border-radius:3px}
+.hb7-tag.up{background:#e8c56a;color:#2a1d10}.hb7-tag.down{background:#7a2a20;color:#f6d6cf}
+.hb7-a{width:18px;text-align:center;color:#6b4a22}.hb7-a.ok{color:#ffd65a}
+.hb7-more{padding:0 2px 10px;font-size:14px;color:#d7c39a;display:flex;flex-direction:column;gap:4px}
+.hb7-more p{margin:0}.hb7-more small{display:inline-block;min-width:44px;color:#a08560}
+.hb7-empty{margin:8px 0;color:#bda67a;font-size:14px;font-style:italic;text-align:center}
+.hb7-key{font-size:11px;color:#a08560;text-align:center;margin-top:6px}
+.lg7{margin:12px 0}
+.lg7-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lg7-grid>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+.lg7 h3{margin:0 0 4px;font-family:var(--head);font-weight:400;font-size:14px;letter-spacing:1px;color:var(--dim)}
+.lg7-r{display:grid;grid-template-columns:1fr auto;gap:0 6px;width:100%;text-align:left;background:none;border:0;border-top:1px solid #ffffff10;padding:6px 0;color:var(--txt);font:inherit;font-size:14px}
+.lg7-r b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.lg7-r span{grid-row:1/3;grid-column:2;align-self:center;font-family:var(--head);font-size:16px;color:var(--hi)}
+.lg7-r em{font-style:normal;font-size:10px;letter-spacing:1px;color:var(--t-acad)}
+.lg7-r small{font-size:11px;color:var(--dim)}
+.lg7-local{margin-top:8px;font-size:14px;color:#d8dfe8;background:#1d2a14;border:1px solid #3c5222;border-radius:8px;padding:8px 10px}
+.lg7-local b{font-family:var(--head);font-size:18px;color:var(--t-acad);margin-right:4px}
+.reign7{display:block;margin-top:8px;font-style:italic;font-size:14px;color:#f3e3b0}
+
 </style>
 </head>
 <body>
@@ -3469,11 +3588,20 @@ function diary7(){
 }
 
 /* --- the ambition, small and always present ----------------------------- */
+function plan7(){
+ // Read the effective ambition card (whichever version is wired) and lift out its next unmet step and the button that leads there.
+ const t=document.createElement('template');t.innerHTML=ambitionCard();
+ const lis=[...t.content.querySelectorAll('ul.path li')],done=lis.filter(li=>li.querySelector('.chk.on')).length,nx=lis.find(li=>!li.querySelector('.chk.on'));
+ let label='',go='';
+ if(nx){const b=nx.querySelector('button[data-a]');if(b){const attrs=[...b.attributes].filter(a=>a.name.startsWith('data-')).map(a=>`${a.name}="${e7(a.value)}"`).join(' ');go=`<button class="plan7-go" ${attrs}>${e7(b.textContent.replace(/\s*›\s*$/,''))} ›</button>`;b.remove();}
+  const g=nx.querySelector('.grow');label=(g?g.textContent:nx.textContent).trim();}
+ return {done,total:lis.length,label,go};
+}
 function ambition7(){
  const P=PLANS[st.plan];if(!P)return '';
- let prog='';if(st.plan==='academy'){const s=ambitionSteps(),n=s.filter(x=>x[0]).length,next=s.find(x=>!x[0]);prog=`<span class="amb7-n">${n}/${s.length}</span><span class="amb7-bar"><i style="width:${n/s.length*100}%"></i></span>${next?`<span class="amb7-next">Next: ${e7(next[1])}</span>`:''}`;}
- else prog=`<span class="amb7-next">${e7(P[1])}</span>`;
- return `<section class="sec7"><details class="amb7"><summary><span class="k7">YOUR AMBITION</span><b>${e7(P[0])}</b>${prog}</summary><div class="amb7-full">${ambitionCard()}</div></details></section>`;
+ const x=plan7(),left=Math.max(0,31-st.week),pct=x.total?x.done/x.total*100:0;
+ const next=x.label?`<div class="plan7-next"><small>${x.go?'YOUR NEXT MOVE':'WAITING ON'}</small><b>${e7(x.label)}</b>${x.go}</div>`:`<div class="plan7-next ok"><small>ON COURSE</small><b>Every step is in place. Now the club has to deliver.</b></div>`;
+ return `<section class="sec7"><div class="k7">YOUR AMBITION <span>${left?left+' week'+(left===1?'':'s')+' left':'Final day'}</span></div><div class="amb7 plan7"><div class="plan7-top"><b>${e7(P[0])}</b><span class="amb7-n">${x.done}/${x.total}</span></div><small class="plan7-goal">This season: ${e7(P[1].toLowerCase())}</small><span class="amb7-bar"><i style="width:${pct}%"></i></span>${next}<details class="plan7-all"><summary>The whole plan</summary><div class="amb7-full">${ambitionCard()}</div></details></div></section>`;
 }
 
 /* --- Sunday: the paper waits on the doormat ------------------------------ */
@@ -3495,12 +3623,12 @@ function hub7(){
  h+=doormat7();
  h+=stakes7();
  if(open.length)h+=`<section class="sec7"><div class="k7 gold">NEEDS YOU <span>${open.length}</span></div>${open.map(m=>voice7(m,fresh.includes(m.id))).join('')}</section>`;
+ h+=ambition7();
  h+=`<section class="sec7"><div class="k7">${st.phase==='sun'?'THIS WEEK AT THE CLUB':'AT THE CLUB THIS WEEK'} <span>${voices.length||''}</span></div>`;
  if(voices.length)h+=voices.slice().sort((a,b)=>Number(fresh.includes(b.id))-Number(fresh.includes(a.id))||Number(!b.read)-Number(!a.read)||b.id-a.id).map(m=>voice7(m,fresh.includes(m.id))).join('');
  else h+=`<div class="quiet7"><b>${day===0?'A quiet Monday':'Nothing new yet'}</b><span>${day<5?'The staff are at work. Continue and the week unfolds.':'Everything points to Saturday now.'}</span></div>`;
  h+='</section>';
  h+=diary7();
- h+=ambition7();
  h+=seasonStrip7();
  h+=`<div class="links7"><button data-a="mailbox7" data-x="all">All correspondence ›</button><button data-a="mailbox7" data-x="archive">Archive ›</button></div></div>`;
  return h;
@@ -3548,7 +3676,7 @@ const bar7=renderBar;
 renderBar=function(){bar7();const b=$('#bar');if(!b)return;const t=b.querySelector('.t'),go=b.querySelector('.go');
  if(go&&go.dataset.a==='continue59'&&t){const c=calendar59(),waiting=dueMail59().length,next=c.day+1;t.innerHTML='<b>'+DAYN7[c.day]+'</b>'+(waiting?waiting+' waiting at the club':next>=5?'Next: matchday':'Next: '+DAYN7[next]);go.innerHTML=(waiting?'NEXT ▶':(next>=5?'TO SATURDAY ▶':DAYS7[next]+' ▶'));}
  if(go&&go.dataset.a==='matchday'){go.textContent='MATCHDAY ▶';}
- if(go&&go.dataset.a==='nextweek'&&t&&!st.agm56){t.innerHTML='<b>Sunday</b>'+(st.week>=31?'The season is over':'Week '+(st.week+1)+' awaits');}
+ if(go&&go.dataset.a==='nextweek'&&t&&!st.agm56){const nf=FIX.find(f=>f[0]===st.week+1&&!f[3]),no=nf&&oppOf(nf);t.innerHTML='<b>Sunday</b>'+(st.week>=31?'The season is over':no?'Next: '+e7(nf[1]===RIVAL?'the derby':nf[1]==='CUP'?'the cup':clubShort7(no))+(nf[2]==='H'?' at Mill Lane':' away'):'Week '+(st.week+1)+' awaits');}
  const pg=b.querySelector('.pager62 [data-a="list62"]');if(pg)pg.textContent='This week';
  b.classList.toggle('sat7',!!(go&&go.dataset.a==='matchday'));
 };
@@ -3750,6 +3878,118 @@ vFam=function(){
  const kids=['laura','frank','joanne'].filter(id=>PEOPLE[id]);
  const head=`<section class="fm7-head"><div class="fm7-row"><div><small>Personal wealth</small><b>${money(st.wealth)}</b></div><div><small>Your shares</small><b>${st.share}%</b></div><div><small>Legacy</small><b class="fm7-leg">${e7(st.legacy||'Not chosen')}</b></div></div><div class="fm7-faces">${kids.map(id=>`<button data-a="person" data-x="${id}">${face(PEOPLE[id],34)}<small>${e7(PEOPLE[id].n.split(' ')[0])}</small><i style="--v:${clamp(PEOPLE[id].rel,0,100)}%"></i></button>`).join('')}</div></section>`;
  return head+fold7(fam7(),'fam-'+st.sub.fam,1);
+};
+
+/* ==== js/91-v8-horizons.js ==== */
+/* ============ V8 — Horizons ============
+   Presentation only. Reads existing state and calls existing actions (ACT.planv2,
+   goto56, room, person). No executor, no random draw, no simulation rule.
+   1. The first 30 minutes: an arrival that makes the club yours.
+   2. The dynasty: a reign, an honours board and the club's legends, from st.history,
+      st.memories and st.playerHistory.
+*/
+
+/* ---------- 1. Arrival ---------- */
+function arrival7On(){return !st.arrived7&&st.year===1992&&st.week===6&&st.phase==='mon'&&!(st.history||[]).length&&!st.agm56&&!st.last&&day7()===0;}
+function arrStep7(){return clamp(+st.arrStep7||0,0,3);}
+function arrDots7(i){return `<div class="ar7-dots">${[0,1,2,3].map(k=>`<i class="${k===i?'on':k<i?'past':''}"></i>`).join('')}</div>`;}
+function arrPerson7(id,label){const p=PEOPLE[id];if(!p)return '';
+ return `<div class="ar7-p"><div class="ar7-face">${face(p,46)}</div><div class="ar7-pt"><em>${e7(label)}</em><b>${e7(p.n)}</b><q>${e7(p.belief||'')}</q>${p.wants?`<small>Wants: ${e7(p.wants)}</small>`:''}</div></div>`;}
+function arrival7(){
+ const i=arrStep7(),S=sortTab(TAB),pos=S.findIndex(t=>t.id==='LHA')+1,f=nextFix(),o=f?oppOf(f):null,mgr=st.manager;
+ const skip=`<button class="ar7-skip" data-a="arrskip7">Skip</button>`;
+ let h='';
+ if(i===0){
+  h=`<section class="ar7 ar7s0"><div class="ar7-scene">${scene7(0)}</div><div class="ar7-crest">${badge(ME,64)}</div>
+  <p class="ar7-k">AUTUMN ${st.year} · MILL LANE</p><h1 class="ar7-h">Little Harrow Town</h1>
+  <p class="ar7-lead">You have just bought into your hometown club. The deal is signed, the kettle is on, and the pitch still floods at the Mill end.</p>
+  <div class="ar7-facts"><span><b>${st.share}%</b>yours</span><span><b>${money(st.cash)}</b>in the bank</span><span><b>${st.supporterBase||420}</b>regulars</span><span><b>${ord(pos)}</b>${e7(division())}</span></div>
+  <p class="ar7-note">The club ran before you came, and it will run without you. What it becomes is up to you.</p>
+  <button class="ar7-go" data-a="arr7" data-x="1">Walk into Mill Lane ▶</button></section>`;
+ }else if(i===1){
+  h=`<section class="ar7 ar7s1"><p class="ar7-k">THE PEOPLE</p><h1 class="ar7-h sm">They run the club</h1>
+  <p class="ar7-lead">Each of them has a view and wants something. They decide within their own remit. You never pick the team.</p>
+  <div class="ar7-people">${arrPerson7(mgr,'Your manager')}${arrPerson7('lars','Head of Academy')}${arrPerson7('meg','Treasurer')}${arrPerson7('cyril','On your board')}${arrPerson7('nicola','The terraces')}${arrPerson7('vic','Across town')}${arrPerson7('laura','At home')}</div>
+  <button class="ar7-go" data-a="arr7" data-x="2">And what do I do? ▶</button></section>`;
+ }else if(i===2){
+  h=`<section class="ar7 ar7s2"><p class="ar7-k">YOUR WEEK</p><h1 class="ar7-h sm">Every week builds to Saturday</h1>
+  <div class="ar7-beats"><div class="b-mon"><b>MON–FRI · The club</b><span>Your people report what they did and decided. When a matter is truly yours, it waits for you in gold.</span></div>
+  <div class="b-sat"><b>SATURDAY · The match</b><span>You watch from the directors' box. The crowd, the goals, the table moving.</span></div>
+  <div class="b-sun"><b>SUNDAY · The paper</b><span>The Gazette tells the town what happened, and why.</span></div></div>
+  <p class="ar7-k gold">WHAT A CHAIRMAN DOES</p>
+  <div class="ar7-verbs"><span><b>Appoint</b>the people</span><span><b>Fund</b>the work</span><span><b>Build</b>the ground</span><span><b>Deal</b>with banks, council, rivals</span></div>
+  ${o?`<div class="ar7-next">${badge(f[2]==='H'?ME:o,22)}<span>First up: <b>${e7(o.name)}</b>, ${f[2]==='H'?'at Mill Lane':'away'}, this Saturday.</span>${badge(f[2]==='H'?o:ME,22)}</div>`:''}
+  <button class="ar7-go" data-a="arr7" data-x="3">One more thing ▶</button></section>`;
+ }else{
+  const pick=PLANS[st.arrPick7]?st.arrPick7:st.plan;
+  h=`<section class="ar7 ar7s3"><p class="ar7-k">YOUR AMBITION</p><h1 class="ar7-h sm">What will Little Harrow become?</h1>
+  <p class="ar7-lead">The board have pencilled in <b>${e7((PLANS[st.plan]||PLANS.balanced)[0].toLowerCase())}</b>. Keep their plan or set your own. Every choice has a champion in the club, and a sceptic.</p>
+  ${Object.entries(PLANS).map(([k,pl])=>{const x=AMB56[k],p=x&&PEOPLE[x.who],ag=x&&x.against(),q=ag&&PEOPLE[ag];
+   return `<button class="ar7-amb${pick===k?' on':''}" data-a="arrpick7" data-x="${k}"><span class="ar7-amb-h"><b>${e7(pl[0])}</b><small>${e7(pl[1])}</small></span>${p?`<span class="ar7-amb-p">${face(p,28)}<span>“${e7(x.pitch)}”</span></span>`:''}${q?`<span class="ar7-amb-no">${e7(q.n.split(' ')[0])}: “${e7(x.no)}”</span>`:''}</button>`;}).join('')}
+  <button class="ar7-go" data-a="arrive7">This is my club ▶</button></section>`;
+ }
+ return `<div class="ar7-wrap">${i<3?skip:''}${arrDots7(i)}${h}</div>`;
+}
+ACT.arr7=d=>{st.arrStep7=clamp(+d.x||0,0,3);window.scrollTo(0,0);};
+ACT.arrpick7=d=>{if(PLANS[d.x])st.arrPick7=d.x;};
+ACT.arrive7=()=>{const k=PLANS[st.arrPick7]?st.arrPick7:st.plan;if(k!==st.plan)ACT.planv2({x:k});st.arrived7=1;delete st.arrStep7;delete st.arrPick7;st.tab='week';window.scrollTo(0,0);toast('Welcome to Mill Lane, chairman.');};
+ACT.arrskip7=()=>{st.arrived7=1;delete st.arrStep7;delete st.arrPick7;window.scrollTo(0,0);};
+const homeArr7=vWeek;
+vWeek=function(){return arrival7On()?arrival7():homeArr7();};officeHTML=vWeek;
+const barArr7=renderBar;
+renderBar=function(){barArr7();document.body.classList.toggle('arr7-on',arrival7On());};
+
+/* ---------- 2. The dynasty: reign, honours board, legends ---------- */
+function seasons7(){
+ // st.history is newest first; reconstruct the division each season was played in from today's tier.
+ let t=st.tier;return (st.history||[]).map(h=>{const r=String(h.result||'').toLowerCase(),d=/promot|champion/.test(r)?1:/relegat/.test(r)?-1:0;t-=d;return {...h,tier:t,move:d};});
+}
+function divName7(t){return ['District Two','District One','County League','Regional League','National League','League Two','League One'][t+2]||'League';}
+function legends7(){
+ const ph=Object.entries(st.playerHistory||{}).map(([n,h])=>({n,apps:h.seniorApps||0,goals:h.seniorGoals||0,local:/youth/i.test(h.origin||''),joined:h.joined,here:SQUAD.some(p=>p.n===n)}));
+ return {scorers:ph.filter(x=>x.goals>0).sort((a,b)=>b.goals-a.goals||b.apps-a.apps).slice(0,3),apps:ph.filter(x=>x.apps>0).sort((a,b)=>b.apps-a.apps||b.goals-a.goals).slice(0,3),local:ph.filter(x=>x.local&&x.apps>0).sort((a,b)=>b.apps-a.apps)};
+}
+function seasonMem7(y){return (st.memories||[]).filter(m=>m.year===y&&!/^Season /.test(m.text)).slice(-3).reverse();}
+function reign7(){
+ const S=seasons7(),n=S.length,best=S.reduce((b,s)=>!b||s.tier>b.tier||s.tier===b.tier&&s.pos<b.pos?s:b,null),met=S.filter(s=>s.met).length,ups=S.filter(s=>s.move>0).length,downs=S.filter(s=>s.move<0).length;
+ const L=legends7(),cur=sortTab(TAB),pos=cur.findIndex(t=>t.id==='LHA')+1,played=(t=>t?t.w+t.d+t.l:0)(TAB.find(t=>t.id==='LHA'));
+ let h=`<section class="rg7"><div class="rg7-head"><span class="k7">YOUR REIGN</span><b>${n?n+' season'+(n===1?'':'s'):'Your first season'} at Mill Lane</b><small>Since autumn 1992</small></div>
+ <div class="rg7-stats"><span><b>${best?ord(best.pos):'–'}</b>best finish${best?'<i>'+e7(divName7(best.tier))+'</i>':''}</span><span><b>${met}/${n}</b>ambitions met</span><span><b class="${ups?'good':''}">${ups}</b>promotions</span><span><b class="${downs?'bad':''}">${downs}</b>relegations</span></div>`;
+ // the climb: one bar per season, height = division + position
+ const bars=S.slice().reverse().concat(played>=5?[{year:st.year,pos,tier:st.tier,now:1}]:[]);
+ if(bars.length){const max=Math.max(...bars.map(b=>b.tier))+1,min=Math.min(...bars.map(b=>b.tier));
+  h+=`<div class="rg7-climb" aria-label="League position by season">${bars.map(b=>{const span=Math.max(1,max-min),v=(b.tier-min)+(1-(b.pos-1)/Math.max(2,TAB.length));return `<span class="${b.now?'now':b.move>0?'up':b.move<0?'down':''}"><i style="height:${Math.round(14+v/span*70)}%"></i><b>${ord(b.pos)}</b><small>${String(b.year).slice(-2)}</small></span>`;}).join('')}</div><div class="rg7-cap">Higher is better: each step is a division${played>=5?'; the striped bar is this season so far':''}.</div>`;}
+ h+='</section>';
+ // honours board
+ h+=`<section class="hb7"><div class="hb7-h">HONOURS BOARD</div>`;
+ h+=S.length?S.map(s=>{const r=String(s.result||''),tag=/champion/i.test(r)?'CHAMPIONS':s.move>0?'PROMOTED':s.move<0?'RELEGATED':'';const mem=seasonMem7(s.year);
+  return `<details class="hb7-row"><summary><span class="hb7-yd"><span class="hb7-y">${s.year}/${String(s.year+1).slice(-2)}</span><span class="hb7-d">${e7(divName7(s.tier))}</span></span><span class="hb7-p">${ord(s.pos)}</span>${tag?`<em class="hb7-tag ${s.move>0?'up':'down'}">${tag}</em>`:''}<span class="hb7-a ${s.met?'ok':'no'}" title="Ambition ${s.met?'achieved':'missed'}">${s.met?'★':'·'}</span></summary><div class="hb7-more"><div>${s.met?'Ambition achieved.':'Ambition missed.'} Cash at the close: ${money(s.cash)}.</div>${mem.map(m=>`<p><small>wk ${m.week}</small>${e7(m.text)}</p>`).join('')}</div></details>`;}).join('')
+  :`<p class="hb7-empty">The board is blank. Your first line goes up after the final day of ${st.year}/${String(st.year+1).slice(-2)}.</p>`;
+ h+=`<div class="hb7-key">★ ambition achieved · tap a season for what happened</div></section>`;
+ // legends
+ const row=(x,v,u)=>{const inner=`<b>${e7(x.n)}</b>${x.local?'<em>LOCAL</em>':''}${x.here?'':'<small>left</small>'}<span>${v} ${u}</span>`;return x.here?`<button class="lg7-r" data-a="player35" data-x="${e7(encodeURIComponent(x.n))}">${inner}</button>`:`<div class="lg7-r">${inner}</div>`;};
+ h+=`<section class="lg7"><div class="k7">LEGENDS OF MILL LANE</div><div class="lg7-grid"><div><h3>Goals</h3>${L.scorers.map(x=>row(x,x.goals,'g')).join('')||'<p class="hb7-empty">No goals yet.</p>'}</div><div><h3>Appearances</h3>${L.apps.map(x=>row(x,x.apps,'apps')).join('')||'<p class="hb7-empty">No games yet.</p>'}</div></div>
+ <div class="lg7-local"><b>${L.local.length}</b> ${L.local.length===1?'player':'players'} from Little Harrow's own youth ${L.local.length===1?'has':'have'} played for the first team${L.local.length?': '+L.local.slice(0,4).map(x=>e7(x.n)).join(', ')+(L.local.length>4?' and '+(L.local.length-4)+' more':''):''}.</div></section>`;
+ return h;
+}
+const famArr7=vFam;
+vFam=function(){
+ let h=famArr7();
+ if(st.sub.fam!=='legacy')return h;
+ // replace the plain club-history list with the reign; memories stay as the last fold
+ h=h.replace(/<details class="fold7r"[^>]*data-k="[^"]*\|CLUB HISTORY"[^>]*>[\s\S]*?<\/details>/,'');
+ h=h.replace(/<h2>CLUB HISTORY<\/h2>(?:<div class="panel">[^<]*<\/div>)*/,'');
+ const at=h.indexOf('<details class="fold7r"');
+ return at>=0?h.slice(0,at)+reign7()+h.slice(at):h+reign7();
+};
+
+/* ---------- 3. Your reign at the AGM: the line that makes a season part of a story ---------- */
+const agmArr7=agmView56;
+agmView56=function(){
+ const h=agmArr7(),S=seasons7(),v=st.agm56&&st.agm56.v;if(!v)return h;
+ const prev=S[0],n=S.length+1;
+ const line=prev?`Season ${n} of your reign. Last year: ${ord(prev.pos)} in the ${divName7(prev.tier)}. This year: ${ord(v.pos)}${v.result==='promoted'||v.result==='champions'?', and up':v.result==='relegated'?', and down':''}.`:`Your first season as chairman, in the books.`;
+ return h.replace('</div><div class="nums56">',`<em class="reign7">${e7(line)}</em></div><div class="nums56">`);
 };
 
 /* ==== js/99-boot.js ==== */

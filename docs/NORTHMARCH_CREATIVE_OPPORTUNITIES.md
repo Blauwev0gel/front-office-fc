@@ -117,3 +117,23 @@ Risky, strange, possibly wonderful.
 2. **Sim to the next moment** (#3), because it makes a season fit a phone.
 3. **Follow a kid** (#8) and **Naming the ground** (#5), which are cheap, emotional, and sit on existing data.
 4. **Deadline day** (#4), the set piece the game is missing.
+
+---
+
+## V8 — The five horizons (December 2026, after PR #86)
+I played from a fresh save at 390px, scripting 2.5 seasons with routine answers and playing the opening by hand. Per horizon below: what works, what blocks engagement, what V8 changed using only existing systems, and what still needs a new mechanic.
+
+| Horizon | What works | What blocked it | What V8 does (existing systems only) | Still open |
+|---|---|---|---|---|
+| **First 30 minutes** | The Matchweek home, the derby and the paper. | You start in week 6 with no idea who you are, who these people are or what you want. The first gold card asks for "backing" before you know anyone. | **Arrival:** Mill Lane with the real opening figures, then seven people with their beliefs and wants, then how a week works, then the ambition choice through the existing `planv2`, with each plan's champion and sceptic. You can skip it. | The first match is not special yet (#17). |
+| **First month** | The rhythm of Monday, Saturday and Sunday, and the stakes line. | The ambition sat at the bottom of home, collapsed. The plan's next step, and the button to take it, were two taps deep. On Sunday, "Week 7 awaits" gave you nothing to anticipate. | The ambition card sits under NEEDS YOU and shows **your next move** as a button to the room where it happens, plus weeks left. On Sunday the bar names next week's opponent. | — |
+| **First season** | The AGM: verdict, boardroom voices and choosing the next ambition. | A passive chairman finishes mid‑table with the ambition stuck at 1/4 all season, and nothing on home said what the blocking step was. | The next move is always visible ("Build it: bank loan or your own money ›"). The AGM header adds a reign line. | Seasons record little: no plan, top scorer or biggest win per season (#14). |
+| **Three seasons** | Board confidence and the ambition choice carry over. | History was two lines of text. Trajectory was invisible. | **Your reign:** best finish, ambitions met, promotions and relegations, and a climb chart in which each step is a division. The **honours board** shows the season memories behind each line. | — |
+| **Ten seasons** | People age, the squad turns over, and memories accumulate. | Nothing made a long‑serving player or a local lad matter once he left. Memories are capped at 60, so early seasons lose their stories. | **Legends of Mill Lane:** all‑time goals and appearances, players who left, and a count of local youth who reached the first team. | A permanent chronicle and testimonials (#14, #16). |
+
+### New mechanics recommended by V8 (not implemented)
+14. **The season archive.** At the AGM, store the season's plan, top scorer, record win and defeat, captain and attendance peak permanently. **Why:** the honours board and legends can only be as rich as what is recorded. Today `st.history` keeps just position, result, cash and whether the ambition was met. This is a tiny state addition that every dynasty screen feeds on. **S / high.**
+15. **Rival arc.** Give Vic Rowe's feud stages that are driven by derby results, poaching attempts and league votes, and remembered across seasons ("Third derby win in a row: Vic stops taking your calls"). **Why:** a recurring antagonist is the cheapest way to make seasons feel connected. It uses the existing `rel`, the derby flag and living‑league chairmen. **M / high.**
+16. **Testimonials and retired shirts.** A player who reaches 150 appearances, or a local lad who reaches 50, earns a testimonial. The chairman decides how to honour him: a match with real gate money and real supporter mood, or naming a terrace after him. **Why:** it turns the Legends list into moments, and loyalty becomes something you invest in. **S–M / medium‑high.**
+17. **The chairman's first home game.** Week 6 at Mill Lane is your debut. Let the crowd react to the ambition you chose (a banner, a chant, a heckle), and let the Gazette write the first editorial about you. **Why:** it closes the arrival with a felt outcome. It needs a small event hook in the existing match occasion, which is why it is listed here rather than built. **S / medium.**
+18. **Board ambition contract per reign phase.** After three seasons, the board's patience is measured against the reign you have built (the climb chart), not just this season. **Why:** it makes the three‑season horizon a real arc with pressure. It fits the owner‑approved three‑year plan, which needs owner instruction before any build. **M / high.**

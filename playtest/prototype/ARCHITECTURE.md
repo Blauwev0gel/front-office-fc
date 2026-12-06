@@ -67,3 +67,9 @@ Home hierarchy (charter §6.1):
 4. How the ambition is doing, the season strip, and links to the full correspondence archive.
 
 Colour means who is speaking. Gold only ever means "needs you".
+
+## V8 Horizons (presentation)
+`src/js/91-v8-horizons.js` loads after `90-v7-matchweek.js`. It is presentation only: no executor, no random draw.
+- **Arrival (first 30 minutes).** `arrival7On()` is true for a fresh 1992 week‑6 Monday until `st.arrived7` is set. Effective `vWeek` returns `arrival7()` (four steps), and `renderBar` toggles `body.arr7-on` to hide the chrome. The ambition choice calls the existing `ACT.planv2`; Skip keeps the board's plan.
+- **Ambition as a plan (week/season).** `plan7()` (in 90) parses the effective `ambitionCard()` and lifts its first unmet step and that step's existing button (`goto56`/`room`) into the home card, which sits under NEEDS YOU.
+- **Reign (dynasty).** The `vFam` wrapper replaces the plain Legacy history with `reign7()`. The division for each season is reconstructed backwards from `st.tier` and the recorded results. Legends come from `st.playerHistory` (`seniorApps`, `seniorGoals`, `origin`). The `agmView56` wrapper adds a reign line.

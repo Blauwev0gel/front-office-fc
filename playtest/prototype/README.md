@@ -25,6 +25,7 @@ src/js/
   73-ui-sunday.js     Sunday paper
   80-ui-shell.js      render(), top bar, nav, action bar, sheets, toasts
   90-v7-matchweek.js  V7 presentation (loaded AFTER 98-wiring): Matchweek home, reader, matchday programme, goal flash, Sunday broadsheet, Club hero
+  91-v8-horizons.js   V8 presentation: arrival for new saves, the reign / honours board / legends in Family › Legacy, AGM reign line
   98-wiring.js        remaining version layers: `X=X__vN` picks the active one
   99-boot.js          load the save and render
 ```

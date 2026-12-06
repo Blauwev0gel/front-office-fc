@@ -276,11 +276,12 @@ function fanDemand(c){return Math.max(50,Math.round(c.supporters||initialDemand(
 const STANDS=["North","East","South","West"];
 function ensureEstate(c){
  if(c.estate)return c.estate;
- const capacity=c.capacity||12000,unit=Math.floor(capacity/4);
- c.estate={stands:STANDS.map((name,i)=>({name,seats:i===3?capacity-unit*3:unit,condition:80+Math.floor(hash01(c.id+":stand:"+i)*16),roof:false})),land:Math.max(8,Math.ceil(capacity/1000)+8),extraLand:0,loans:[],capital:0};
+ const capacity=c.capacity||12000,unit=Math.floor(capacity/4);c.capacity=capacity;
+ c.estate={stands:STANDS.map((name,i)=>({name,seats:i===3?capacity-unit*3:unit,condition:80+Math.floor(hash01(c.id+":stand:"+i)*16),roof:false})),land:Math.max(8,Math.ceil(capacity/1000)+8+Object.keys(c.facilities||{}).filter(k=>k!=="stadium").reduce((n,k)=>n+(c.facilities[k]||0),0)),extraLand:0,loans:[],capital:0};
  return c.estate;
 }
-function landUsed(c){const e=ensureEstate(c);return Math.ceil(c.capacity/1000)+Object.keys(PROJECTS).filter(k=>k!=="stadium").reduce((n,k)=>n+facility(c,k),0);}
+function landUsed(c){ensureEstate(c);return Math.ceil(c.capacity/1000)+Object.keys(PROJECTS).filter(k=>k!=="stadium").reduce((n,k)=>n+facility(c,k),0);}
+function landCommitted(c){return landUsed(c)+(c.projects||[]).reduce((n,p)=>n+(p.estateKind==="expand"||p.type==="stadium"?Math.ceil((p.seats||0)/1000):!p.estateKind?1:0),0);}
 function stadiumCondition(c){const e=ensureEstate(c);return e.stands.reduce((n,x)=>n+x.condition*x.seats,0)/Math.max(1,c.capacity);}
 function stadiumUpkeep(c){return Math.round(c.capacity*(lowTier(c)?3:12)*(1+Math.max(0,75-stadiumCondition(c))*.018));}
 function usableCapacity(c){const e=ensureEstate(c);return Math.max(1,e.stands.reduce((n,x)=>n+Math.floor(x.seats*(x.condition<45?.75:1)),0)-(c.projects||[]).reduce((n,p)=>n+(p.closure||0),0));}
@@ -290,7 +291,7 @@ function estateQuote(s,c,kind,index=0){
  let cost,weeks,seats=0,closure=0,reason="",name,land=0;
  if(kind==="land"){name="Acquire adjacent land";cost=Math.max(1000,cash((low?12000:350000)*(1+e.extraLand/8)));weeks=10;land=4;}
  else if(!stand)return null;
- else if(kind==="expand"){name=stand.name+" stand extension";seats=low?Math.max(100,Math.round(stand.seats*.35/50)*50):Math.max(500,Math.round(stand.seats*.30/100)*100);cost=Math.max(1000,cash(seats*(low?110:1900)));weeks=low?12:24;closure=Math.floor(stand.seats*.45);if(Math.ceil((c.capacity+seats)/1000)+landUsed(c)-Math.ceil(c.capacity/1000)>e.land+e.extraLand)reason="Not enough land";}
+ else if(kind==="expand"){name=stand.name+" stand extension";seats=low?Math.max(100,Math.round(stand.seats*.35/50)*50):Math.max(500,Math.round(stand.seats*.30/100)*100);cost=Math.max(1000,cash(seats*(low?110:1900)));weeks=low?12:24;closure=Math.floor(stand.seats*.45);if(landCommitted(c)+Math.ceil(seats/1000)>e.land+e.extraLand)reason="Not enough land";}
  else if(kind==="renovate"){name=stand.name+" stand renovation";cost=Math.max(1000,cash(stand.seats*(low?18:180)*(1-stand.condition/150)));weeks=8;closure=Math.floor(stand.seats*.25);if(stand.condition>=95)reason="Stand already in excellent condition";}
  else if(kind==="roof"){name=stand.name+" stand roof";cost=Math.max(1000,cash(stand.seats*(low?35:300)));weeks=10;closure=Math.floor(stand.seats*.2);if(stand.roof)reason="Roof already installed";}
  else return null;
@@ -372,7 +373,7 @@ function projectQuote(c,type){
  const weeks=def.weeks+level*2;
  const cost=Math.max(1000,cash(investmentCost(c,type,level)*(def.factor||1)));
  const seats=type==="stadium"?capacityAdd(c):0;
- const prerequisite=type!=="stadium"&&landUsed(c)>=ensureEstate(c).land+ensureEstate(c).extraLand?"Not enough land":type==="hospitality"&&facility(c,"commercial")<1?"Requires Commercial facilities level 1":type==="analysis"&&facility(c,"training")<1?"Requires Training facilities level 1":type==="recovery"&&facility(c,"medical")<1?"Requires Medical facilities level 1":null;
+ const prerequisite=landCommitted(c)+(type==="stadium"?Math.ceil(seats/1000):1)>ensureEstate(c).land+ensureEstate(c).extraLand?"Not enough land":type==="hospitality"&&facility(c,"commercial")<1?"Requires Commercial facilities level 1":type==="analysis"&&facility(c,"training")<1?"Requires Training facilities level 1":type==="recovery"&&facility(c,"medical")<1?"Requires Medical facilities level 1":null;
  return {type,name:def.name,level,cost,weeks,seats,active:active||null,prerequisite,available:level<5&&!active&&!prerequisite&&(c.projects||[]).length<2};
 }
 const TRAINING_BONUS=.55;

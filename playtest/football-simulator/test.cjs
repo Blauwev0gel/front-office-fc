@@ -148,3 +148,14 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
  for(const tier of [1,2]){const r=Object.values(w.clubs).filter(c=>w.leagues[c.league].tier===tier&&!(w.leagues[c.league].country==="ENG"&&tier>=3)).map(c=>(c.finance.income-c.finance.expenses)/c.finance.revenue).sort((a,b)=>a-b);const med=r[Math.floor(r.length/2)];
   assert(med>0&&med<.12,"Tier "+tier+" median operating margin "+med.toFixed(3)+" outside the thin-margin band");console.log("Tier "+tier+" median operating margin: "+(100*med).toFixed(1)+"%");}
 }
+// Investments have concrete, visible effects.
+{
+ const v=E.create(data,37),lg=Object.values(v.leagues).find(l=>l.country==="ENG"&&l.tier===2),id=lg.clubs.slice().sort((a,b)=>v.clubs[b].supporters-v.clubs[a].supporters)[3],c=v.clubs[id];E.takeClub(v,id);
+ const base=E.growth(v).revenue,fx=E.projectEffect(v,c,"commercial");assert(fx.income>0&&fx.payback>1&&fx.payback<8,"Commercial facilities should pay back in a few seasons");
+ c.facilities.commercial=1;assert(Math.abs(E.growth(v).revenue-base-fx.income)<=fx.income*.02+1000,"Commercial income must match the promised effect");
+ c.supporters*=2;assert(E.growth(v).revenue-base>fx.income*1.5,"Commercial income grows with the supporter base");c.supporters/=2;c.facilities.commercial=0;
+ const st=E.projectEffect(v,c,"stadium");if(c.supporters<c.capacity*.85)assert.equal(st.income,0,"No stadium income promised while the ground is half empty");
+ c.supporters=c.capacity*1.5;assert(E.projectEffect(v,c,"stadium").income>0,"Sold-out clubs gain gate income from new seats");
+ c.facilities.training=2;assert(Math.abs(E.matchStrength(c)-E.strength(c)-2*E.TRAINING_BONUS)<1e-9);
+ console.log("PASS: investment effects match their promises (commercial, stadium, training)");
+}

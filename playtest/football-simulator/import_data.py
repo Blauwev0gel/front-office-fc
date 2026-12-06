@@ -12,7 +12,8 @@ LEAGUES = [
     ("ESP-LL","La Liga","ESP",1,20,1560),("ESP-SD","Segunda División","ESP",2,22,1370),
     ("ITA-SA","Serie A","ITA",1,20,1545),("ITA-SB","Serie B","ITA",2,20,1360),
     ("DEU-BL","Bundesliga","DEU",1,18,1545),("DEU-B2","2. Bundesliga","DEU",2,18,1375),
-    ("FRA-L1","Ligue 1","FRA",1,18,1515),("FRA-L2","Ligue 2","FRA",2,18,1335)]
+    ("FRA-L1","Ligue 1","FRA",1,18,1515),("FRA-L2","Ligue 2","FRA",2,18,1335),
+    ("NLD-ED","Eredivisie","NLD",1,18,1460)]
 SEASON="2026/27"
 SNAPSHOT=dt.date(2026,12,3)
 RELEASE="data-1.38.1"
@@ -151,7 +152,7 @@ def main(archive,output):
         league_list=[{"id":code,"name":name,"country":country,"tier":tier,"size":size,"clubs":[c["id"] for c in out if c["league"]==code]} for code,name,country,tier,size,_ in LEAGUES]
         total=sum(len(c["players"]) for c in out)
         small=[{"club":c["name"],"players":len(c["players"])} for c in out if len(c["players"])<18]
-        if len(out)!=198 or total<3500 or any(len(c["players"])<11 for c in out):
+        if len(out)!=216 or total<3500 or any(len(c["players"])<11 for c in out):
             raise RuntimeError(f"Insufficient source coverage: {len(out)} clubs, {total} players; small squads: {small}")
         data={"meta":{"release":RELEASE,"snapshot":str(SNAPSHOT),"season":SEASON,"sourceGeneratedAt":manifest.get("generated_at"),"license":"CC BY-SA 4.0 (derived roster data); Wikidata and OpenFootball results CC0","sourceUrl":"https://github.com/florentfougeres/OpenFootballBase-Data","clubCount":len(out),"playerCount":total,"verifiedCoachRows":sum(c["coach"] is not None for c in out),"missingAge":missing_age,"missingPosition":missing_pos,"excludedDepartures":excluded_left,"deduplicatedRows":duplicate_rows,"crossClubConflicts":unresolved_cross_club,"historicalMatchesUsed":used_games,"smallSquads":small,"note":"December 2026 roster snapshot used for an alternate full season, not a reconstruction of actual August squads or results. Names, memberships, ages and coaches are sourced where available; ratings, values, wages, contracts, finances and future events are modelled. Cross-club duplicates resolved by recorded movement and career evidence; unresolved source identities and missing attributes remain visible."},"leagues":league_list,"clubs":out}
         pathlib.Path(output).write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")

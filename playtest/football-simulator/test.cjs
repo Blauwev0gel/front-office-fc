@@ -1,9 +1,9 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),E=require("./engine.js");
 const data=JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
-assert.equal(data.clubs.length,198);
-assert.equal(data.leagues.length,10);
-assert.equal(data.clubs.filter(c=>c.tier===1).length,96);
+assert.equal(data.clubs.length,216);
+assert.equal(data.leagues.length,11);
+assert.equal(data.clubs.filter(c=>c.tier===1).length,114);
 assert.equal(data.clubs.filter(c=>c.tier===2).length,102);
 assert.equal(data.clubs.reduce((n,c)=>n+c.players.length,0),data.meta.playerCount);
 const ids=data.clubs.flatMap(c=>c.players.map(p=>p.id));assert.equal(new Set(ids).size,ids.length);

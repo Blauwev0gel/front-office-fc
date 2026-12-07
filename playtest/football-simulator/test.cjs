@@ -412,7 +412,7 @@ console.log("PASS: single recruitment route, multiple opening signings, authorit
  const old={...s.clubs.b.players[0],age:36,id:"old-free",previousClub:"b",pos:"GK",rating:45};s.freeAgents=[old];
  E.step(s);
  const b=E.recruitmentDesk(s).brief;
- assert.equal(b.status,"signed");assert.equal(b.transfer.age,22);
+ assert.equal(b.status,"signed");assert.equal(s.owner.recruitment.transfers.find(t=>t.to==="a").age,22);
  assert(!b.targets.some(t=>t.id==="old-free"));
  assert(!E.recruitmentAgePolicy(c,{age:30,pos:"FW"},{gain:1}).allowed);
  assert(E.recruitmentAgePolicy(c,{age:30,pos:"FW"},{gain:6}).allowed);
@@ -423,7 +423,7 @@ console.log("PASS: youth preference, veteran exceptions and delegated signing ag
 
 
 {
- const run=key=>{const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");for(const club of Object.values(s.clubs).filter(x=>x!==c))for(const p of club.players){p.age=p.id.endsWith("2")?22:28;p.rating=p.id.endsWith("2")?37:39;}E.setRecruitmentAuthority(s,true);E.setRecruitmentPolicy(s,key);E.step(s);const b=E.recruitmentDesk(s).brief;assert.equal(b.status,"signed");return b.transfer.age;};
+ const run=key=>{const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");for(const club of Object.values(s.clubs).filter(x=>x!==c))for(const p of club.players){p.age=p.id.endsWith("2")?22:28;p.rating=p.id.endsWith("2")?37:39;}E.setRecruitmentAuthority(s,true);E.setRecruitmentPolicy(s,key);E.step(s);const b=E.recruitmentDesk(s).brief;assert.equal(b.status,"signed");return s.owner.recruitment.transfers.find(t=>t.to==="a").age;};
  assert.equal(run("youth"),22);assert.equal(run("trading"),22);assert.equal(run("experience"),28);assert.equal(run("promotion"),28);
  const s=delegationFixture();E.takeClub(s,"a");E.setRecruitmentAuthority(s,true);E.setRecruitmentPolicy(s,"experience");const old=E.recruitmentDesk(s).brief;E.setRecruitmentPolicy(s,"youth");assert.equal(old.status,"expired");assert.equal(E.recruitmentDesk(s).brief.policy,"youth");assert(E.recruitmentDesk(s).brief.targets.every(t=>t.age<=23));assert(E.integrity(s).ok);
 }
@@ -465,3 +465,14 @@ console.log("PASS: named department heads, independent authority and infrastruct
  const x=E.departmentMarket(s,"infrastructure").find(p=>p.willing);E.appointDepartmentLeader(s,"infrastructure",x.id);assert.equal(E.departmentStatus(s).infrastructure.person.id,x.id);assert(E.integrity(s).ok);
 }
 console.log("PASS: staff candidate hiring, volunteer availability, salaries, forecast, compensation and persistent identity");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;c.estate.land=E.estateSummary(c).used;c.estate.extraLand=0;
+ E.setDepartmentAuthority(s,"infrastructure","delegate");E.updateDepartments(s);assert(c.projects.some(p=>p.estateKind==="land"));
+ E.step(s);for(let i=0;i<15;i++)E.step(s);
+ assert(c.estate.extraLand>=4);assert(c.projects.some(p=>p.type!=="estate")||c.completedProjects.some(p=>p.type!=="estate"));
+ const x=delegationFixture();E.takeClub(x,"a");E.setRecruitmentAuthority(x,true);E.step(x);assert(x.owner.recruitment.buys>=2);assert(new Set(x.owner.recruitment.priorities).size>=2);
+ assert(E.integrity(s).ok);assert(E.integrity(x).ok);
+}
+console.log("PASS: land acquisition unlocks construction, multiple positional signings in a single window");

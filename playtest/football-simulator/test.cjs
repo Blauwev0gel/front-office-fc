@@ -490,3 +490,16 @@ console.log("PASS: land acquisition unlocks construction, multiple positional si
  assert(E.integrity(s).ok);
 }
 console.log("PASS: annual department plans, actual transfers and projects, final report and historical preservation");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");const initial=c.supporters;
+ E.step(s);for(let i=0;i<8;i++)E.step(s);
+ assert.equal(c.supporters,initial);const f=E.supporterOverview(c,s.year);assert(f.season.wins+f.season.draws+f.season.losses>0);
+ assert(f.sentiment>=0&&f.sentiment<=100);assert(f.demand>0);
+ E.simulateSeason(s);const r=s.owner.departmentReports[0],d=r.supporters.settlement;
+ assert(d);assert.equal(d.end,d.beforeSettlement+d.components.reduce((n,x)=>n+x.change,0));assert.equal(r.current.supporters,d.end);assert.equal(r.baseline.supporters,d.start);
+ const end=c.supporters;const saved=JSON.stringify(r);if(!s.owner.ended){E.nextSeason(s);assert.equal(c.supporters,end);assert.equal(E.annualDepartmentReport(s).baseline.supporters,end);assert.equal(JSON.stringify(s.owner.departmentReports[0]),saved);}
+ assert(E.integrity(s).ok);
+}
+console.log("PASS: supporter sentiment separated from fanbase; annual reconciliation and no hidden offseason growth");

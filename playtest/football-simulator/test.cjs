@@ -52,7 +52,7 @@ assert(E.playerInterest({rating:61,age:20,potential:78,season:{}},elite,{...ado,
 const identity=delegationFixture(),clubBefore=identity.clubs.a,repBefore=E.reputation(clubBefore);
 const identitiesBefore=E.staff(clubBefore).map(p=>[p.id,p.name,p.quality]);
 assert(identitiesBefore.every(p=>p[1]&&!/simulated|generated|unverified/i.test(p[1])));
-assert.equal(new Set(identitiesBefore.map(p=>p[0])).size,7);
+assert.equal(new Set(identitiesBefore.map(p=>p[0])).size,8);
 clubBefore.finance.cash=1e9;clubBefore.rating=90;assert.equal(E.reputation(clubBefore),repBefore);
 E.migratePlayers(identity);assert.deepEqual(E.staff(clubBefore).map(p=>[p.id,p.name,p.quality]),identitiesBefore);
 E.takeClub(identity,"a");const blockedTarget=identity.clubs.b.players[15];blockedTarget.rating=88;blockedTarget.peakReputation=93;blockedTarget.age=34;

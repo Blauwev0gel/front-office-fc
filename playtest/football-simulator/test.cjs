@@ -52,7 +52,7 @@ assert(E.playerInterest({rating:61,age:20,potential:78,season:{}},elite,{...ado,
 const identity=delegationFixture(),clubBefore=identity.clubs.a,repBefore=E.reputation(clubBefore);
 const identitiesBefore=E.staff(clubBefore).map(p=>[p.id,p.name,p.quality]);
 assert(identitiesBefore.every(p=>p[1]&&!/simulated|generated|unverified/i.test(p[1])));
-assert.equal(new Set(identitiesBefore.map(p=>p[0])).size,6);
+assert.equal(new Set(identitiesBefore.map(p=>p[0])).size,7);
 clubBefore.finance.cash=1e9;clubBefore.rating=90;assert.equal(E.reputation(clubBefore),repBefore);
 E.migratePlayers(identity);assert.deepEqual(E.staff(clubBefore).map(p=>[p.id,p.name,p.quality]),identitiesBefore);
 E.takeClub(identity,"a");const blockedTarget=identity.clubs.b.players[15];blockedTarget.rating=88;blockedTarget.peakReputation=93;blockedTarget.age=34;
@@ -517,3 +517,18 @@ console.log("PASS: supporter sentiment separated from fanbase; annual reconcilia
  assert.equal(s.owner.agmArchive[0].year,s.year);E.step(s);assert(E.integrity(s).ok);
 }
 console.log("PASS: AGM transition reconciliation, binding capital priority and delegated mandates");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=100000;c.finance.overheadRate=.65;
+ const before=E.financeForecast(s),personal=s.owner.personal;
+ E.setDepartmentAuthority(s,"finance","delegate");E.updateFinance(s);
+ assert(c.finance.efficiency>0);assert(E.financeForecast(s).annualOperating>before.annualOperating);assert.equal(s.owner.personal,personal);
+ assert(E.annualDepartmentReport(s).finance.actions.some(x=>x.kind==="saving"));
+ const x=delegationFixture();E.takeClub(x,"a");x.clubs.a.finance.cash=0;x.clubs.a.finance.overheadRate=.23;
+ E.setDepartmentAuthority(x,"finance","delegate");E.updateFinance(x);
+ const p=E.departmentStatus(x).finance.proposal;assert(p);assert.equal(x.owner.personal,personal);
+ if(p.kind==="capital"){assert.equal(p.status,"ready");E.decideFinance(x,"approve");assert(x.owner.personal<personal);}
+ assert(E.integrity(s).ok);
+}
+console.log("PASS: finance director implements savings, updates forecast and preserves owner consent for capital");

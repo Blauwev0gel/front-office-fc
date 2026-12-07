@@ -52,7 +52,7 @@ assert(E.playerInterest({rating:61,age:20,potential:78,season:{}},elite,{...ado,
 const identity=delegationFixture(),clubBefore=identity.clubs.a,repBefore=E.reputation(clubBefore);
 const identitiesBefore=E.staff(clubBefore).map(p=>[p.id,p.name,p.quality]);
 assert(identitiesBefore.every(p=>p[1]&&!/simulated|generated|unverified/i.test(p[1])));
-assert.equal(new Set(identitiesBefore.map(p=>p[0])).size,7);
+assert.equal(new Set(identitiesBefore.map(p=>p[0])).size,8);
 clubBefore.finance.cash=1e9;clubBefore.rating=90;assert.equal(E.reputation(clubBefore),repBefore);
 E.migratePlayers(identity);assert.deepEqual(E.staff(clubBefore).map(p=>[p.id,p.name,p.quality]),identitiesBefore);
 E.takeClub(identity,"a");const blockedTarget=identity.clubs.b.players[15];blockedTarget.rating=88;blockedTarget.peakReputation=93;blockedTarget.age=34;
@@ -620,3 +620,20 @@ console.log("PASS: repeated poor performance, no duplicate evidence, owner manda
  assert.equal(E.annualDepartmentReport(s).technical.meetings.current.choice,"coach");
 }
 console.log("PASS: conflicting sporting priorities block automatic scouting and owner decision changes recruitment");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;
+ const director=E.departmentStatus(s).commercial.person;
+ Object.assign(director,{quality:90,philosophy:"Partnerships",skills:{sales:95,negotiation:95,relationships:95}});
+ const revenue=E.clubBudget(s).revenue,cash=c.finance.cash;
+ E.updateCommercial(s);assert.equal(E.clubBudget(s).revenue,revenue);assert.equal(c.finance.cash,cash);
+ E.setDepartmentAuthority(s,"commercial","delegate");s.week=2;E.updateCommercial(s);
+ assert.equal(E.commercialStatus(s).proposal.status,"signed");assert.equal(E.clubBudget(s).revenue,revenue);assert.equal(c.finance.cash,cash);
+ s.week=0;E.simulateSeason(s);const report=s.owner.departmentReports[0].commercial;assert(report.received>0);assert.equal(report.history.length,2);
+ const expected=report.contracts.reduce((n,x)=>n+x.renewal.annual,0);
+ E.nextSeason(s);assert.equal(E.commercialStatus(s).annual,expected);assert.equal(E.commercialStatus(s).received,0);assert(E.integrity(s).ok);
+ E.approveAGM(s,{commercial:false});assert.equal(E.departmentStatus(s).commercial.authority,"ask");
+ const x=delegationFixture();E.takeClub(x,"a");const p=E.departmentStatus(x).commercial.person;Object.assign(p,{quality:90,philosophy:"Growth",skills:{sales:95,negotiation:95,relationships:95}});E.setDepartmentAuthority(x,"commercial","delegate");E.updateCommercial(x);x.week=2;E.updateCommercial(x);assert.equal(E.commercialStatus(x).proposal.status,"ready");assert(E.commercialStatus(x).proposal.exclusive);
+}
+console.log("PASS: sponsor baseline replacement, delegated renewals, no early cash, rollover and exclusive owner consent");

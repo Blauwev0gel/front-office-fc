@@ -1,6 +1,6 @@
 # Het Bestuur — conceptdocument
 
-> Status: **concept, nog niet goedgekeurd.** Er wordt niets gebouwd voordat dit document akkoord is.
+> Status: **concept goedgekeurd, eerste speelbare versie gebouwd** (`board.html`). Zie §10.
 
 ## 1. De pitch
 
@@ -142,10 +142,25 @@ Zo ontstaat de spanning: je wil je eigen doel, maar als iedereen alleen aan zich
 
 Testvraag voor de MVP: **wil je na één seizoen nog een keer spelen, met andere agenda's aan tafel?** Zo niet, dan klopt de kern niet en schaven we eerst daaraan.
 
-## 9. Open vragen voor de eigenaar
+## 9. Besluiten van de eigenaar
 
-1. **Club**: een echte club uit de bestaande data, of een fictieve?
-2. **Toon**: serieus politiek drama, of satirisch met een knipoog naar de Nederlandse voetbalbestuurscultuur?
-3. **Lengte**: blijft de MVP één seizoen, of gaan we meteen voor een carrière van meerdere seizoenen?
-4. **Jouw geheime doel**: trek je het willekeurig, of kies je het aan het begin?
-5. **Zichtbaarheid**: zien de AI-leden elkaars agenda, of tasten zij ook in het duister?
+1. **Club:** een echte club uit de bestaande data. De bestuursleden zijn verzonnen.
+2. **Toon:** serieus politiek drama, met een knipoog in geruchten en uitspraken.
+3. **Lengte:** de eerste versie is één seizoen.
+4. **Geheim doel:** je doel wordt getrokken. De AI-leden kennen elkaars agenda ook niet.
+
+## 10. De eerste speelbare versie
+
+Speel via `board.html` (naast `index.html`). Football Owner blijft ongewijzigd.
+
+- **Bestanden:** `board.js` (bestuurslogica, laadt in de browser en in Node) en `board.html` (scherm, in het Nederlands, mobiel eerst).
+- **De tafel:** vier AI-leden met een geheime agenda uit zeven (Verkoper, Projectontwikkelaar, Oom, Idealist, Uitbetaler, Supportersman, Gloriezoeker), een publieke rol, vertrouwen in jou en een eigen voorkeur per onderwerp. De neef van de Oom is een echte trainerskandidaat uit de engine, met dezelfde achternaam.
+- **Agendapunten (8):** trainer vervangen, topspeler verkopen, speler kopen, ticketprijzen omhoog, bouwproject, gokbedrijf als sponsor, dividend en overnamebod. Elk punt wordt gemaakt uit de echte clubstaat en voert bij een meerderheid echt uit in de engine: `hireCoach`, `sellPlayer`, `buyPlayer`, `invest` en `decideTicketing`, of een kasmutatie met een reactie van de fans.
+- **Lobby (3 acties per vergadering):** praten (stemintentie plus een aanwijzing over de agenda; na twee gesprekken ken je de agenda), steun vragen (ruil voor een belofte, of een tegoed inlossen), lekken naar de pers (druk op de stemming; word je twee keer betrapt, dan is het een schandaal) en zelf agenderen. Daarnaast neemt elke vergadering één lid je apart met een verzoek.
+- **Geheugen:** een gehouden belofte geeft +3 vertrouwen. Een gebroken belofte kost −25 bij dat lid, −4 bij de rest en −4 geloofwaardigheid. Drie leden op −35 of lager dienen een motie van wantrouwen in.
+- **Gevolgen:** na elk blok wordt je geloofwaardigheid bijgesteld op basis van de resultaten en van de besluiten waar je voor of tegen stemde. Het verslag meldt ook wat de technische staf zelf deed (transfers, trainerswissels).
+- **Einde:** bij de ALV telt de stem van de leden voor 60% (je geloofwaardigheid tegenover die van de sterkste rivaal) en die van het bestuur voor 40% (vertrouwen). Daarna wordt onthuld wie wat wilde en of dat lukte. Je verliest ook bij een faillissement, een motie van wantrouwen of een schandaal.
+- **Test:** `test.cjs` speelt een volledig bestuursseizoen. Gecontroleerd worden: meerderheid is uitvoering, verkopen en aankopen zijn echt, een gebroken belofte kost vertrouwen, het seizoen eindigt en de wereld blijft consistent.
+- **Engine-fix:** een onbeantwoord trainersdilemma kon een seizoen laten crashen als de kandidaat intussen weg was. Dat is opgelost voor beide modi. In de bestuursmodus staan de dilemma's van de eigenaar uit; het bestuur krijgt agendapunten.
+
+Nog niet gebouwd: dossiers en chantage, AI-leden die onderling lobbyen, meerdere seizoenen.

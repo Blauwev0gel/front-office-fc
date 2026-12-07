@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3a20"><title>Het Bestuur</title>
+<style>
+:root{color-scheme:light;--bg:#edf0eb;--ink:#1d2923;--muted:#5d6b62;--line:#d5ddd3;--paper:#fff;--deep:#0f3a20;--green:#204d38;--yellow:#f2c230;--red:#9f3f31;--ok:#2e7d4f;--display:"Arial Black","Arial Bold",Impact,system-ui,sans-serif}
+[hidden]{display:none!important}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,select{font:inherit}button{cursor:pointer;border:2px solid var(--deep);background:#fff;color:var(--deep);border-radius:4px;padding:9px 12px;min-height:44px;font-weight:700;box-shadow:2px 2px 0 var(--deep)}
+button:disabled{opacity:.45;cursor:default;box-shadow:none}button:focus-visible,select:focus-visible{outline:3px solid #ba8c38;outline-offset:2px}
+button.primary{background:var(--deep);color:var(--yellow)}button.on{background:var(--yellow)}
+select{min-height:44px;border:2px solid var(--deep);border-radius:4px;padding:6px 8px;background:#fff;max-width:100%}
+header{background:var(--deep);color:#fff;padding:10px 16px;border-bottom:4px solid var(--yellow)}
+header h1{font-family:var(--display);text-transform:uppercase;letter-spacing:.5px;font-size:18px;margin:0;color:var(--yellow)}
+header .sub{font-size:13px;color:#d0ddd1}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.bar span{background:rgba(255,255,255,.1);border-radius:3px;padding:2px 7px;font-size:12px;white-space:nowrap}.bar b{color:var(--yellow)}
+main{max-width:720px;margin:0 auto;padding:12px 16px 120px}
+h2{font-family:var(--display);text-transform:uppercase;letter-spacing:.4px;font-size:17px;color:var(--deep);margin:22px 0 8px;border-bottom:3px solid var(--yellow);padding-bottom:3px}
+h2:first-child{margin-top:4px}
+.card{background:var(--paper);border:2px solid var(--deep);border-radius:5px;padding:12px;margin:10px 0;box-shadow:3px 3px 0 rgba(15,58,32,.25)}
+.card h3{margin:0 0 4px;font-size:16px}.muted{color:var(--muted);font-size:13px}p{margin:6px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.row>*{flex:0 1 auto}
+.vote button{flex:1}.chip{display:inline-block;font-size:12px;border-radius:3px;padding:1px 6px;margin:2px 4px 2px 0;background:#e6ece4}.chip.yes{background:#d6ecd9;color:#1d5a35}.chip.no{background:#f4dcd7;color:#7d2b1f}.chip.deal{background:var(--yellow);color:var(--deep);font-weight:700}
+.member{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}.member .t{grid-column:1/3}
+.trust{height:8px;background:#e3e8e1;border-radius:4px;position:relative;overflow:hidden}.trust i{position:absolute;top:0;bottom:0;background:var(--green)}.trust i.neg{background:var(--red)}.trust:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--deep)}
+.notes p{background:#fff8dc;border-left:5px solid var(--yellow);padding:7px 10px;margin:6px 0}
+.warn{background:#f4dcd7;border-left:5px solid var(--red);padding:8px 10px;font-weight:700}
+.stamp{display:inline-block;font-family:var(--display);text-transform:uppercase;border:3px solid currentColor;padding:2px 8px;transform:rotate(-3deg);font-size:14px}.stamp.pass{color:var(--ok)}.stamp.fail{color:var(--red)}
+.big{font-family:var(--display);font-size:26px;color:var(--deep);text-transform:uppercase;margin:6px 0}
+.matches{display:flex;gap:4px;flex-wrap:wrap}.matches i{font-style:normal;font-weight:800;font-size:12px;width:22px;height:22px;display:inline-grid;place-items:center;border-radius:3px;color:#fff}.W{background:var(--ok)}.D{background:#8d8a6a}.L{background:var(--red)}
+.cta{position:fixed;left:0;right:0;bottom:0;background:var(--deep);padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:4px solid var(--yellow);z-index:6}.cta .in{max-width:720px;margin:0 auto;display:flex;gap:10px;align-items:center}.cta button{flex:1;background:var(--yellow);color:var(--deep);border-color:var(--yellow);box-shadow:none;font-family:var(--display);text-transform:uppercase}.cta small{color:#d0ddd1;white-space:nowrap}
+.dots i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--yellow);margin-right:3px}.dots i.used{background:transparent;border:2px solid var(--yellow)}
+.secret{background:var(--deep);color:#fff;border-color:var(--yellow)}.secret h3{color:var(--yellow)}
+ul{margin:6px 0;padding-left:20px}li{margin:3px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:5px 4px;border-bottom:1px solid var(--line)}
+</style></head>
+<body>
+<header><h1>Het Bestuur</h1><div class="sub" id="sub">Vijf zetels. Eén club. Iedereen heeft een agenda.</div><div class="bar" id="bar"></div></header>
+<main id="view"><p>De voetbalwereld wordt geladen…</p></main>
+<div class="cta" id="cta" hidden><div class="in" id="ctaIn"></div></div>
+<script src="engine.js?v=board-v1"></script>
+<script src="board.js?v=board-v1"></script>
+<script>
+"use strict";
+const E=window.FootballSim,B=window.Bestuur,$=id=>document.getElementById(id),KEY="het-bestuur-v1";
+let D=null,S=null,busy=false,msg="",pickCountry="NLD",pickClub=null;
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const euro=B.euro,team=id=>S.clubs[id]||{name:id};
+const COUNTRIES={NLD:"Nederland",ENG:"Engeland",DEU:"Duitsland",ESP:"Spanje",ITA:"Italië",FRA:"Frankrijk"};
+const side=v=>v==="yes"?"voor":"tegen";
+// ---- saving ----
+let dbp;function db(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open("het-bestuur",1);r.onupgradeneeded=()=>r.result.createObjectStore("saves");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));}
+async function save(){try{const d=await db();await new Promise((res,rej)=>{const t=d.transaction("saves","readwrite");t.objectStore("saves").put(S,KEY);t.oncomplete=res;t.onerror=()=>rej(t.error);});}catch(e){console.warn(e);}}
+async function restore(){try{const d=await db();const x=await new Promise((res,rej)=>{const r=d.transaction("saves","readonly").objectStore("saves").get(KEY);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});if(x?.board&&x.meta?.release===D.meta.release)return x;}catch(e){console.warn(e);}return null;}
+async function wipe(){try{const d=await db();await new Promise(res=>{const t=d.transaction("saves","readwrite");t.objectStore("saves").delete(KEY);t.oncomplete=res;});}catch(e){}}
+async function boot(){try{const r=await fetch("world.json?v=pyramid1",{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);D=await r.json();S=await restore();render();}catch(e){$("view").innerHTML='<p class="warn">De wereld kon niet worden geladen: '+esc(e.message)+'</p>';}}
+
+// ---- shared pieces ----
+function header(){
+ const b=S?.board;if(!b){$("bar").innerHTML="";$("sub").textContent="Vijf zetels. Eén club. Iedereen heeft een agenda.";return;}
+ const v=B.view(S),s=v.snap;
+ $("sub").textContent=v.club.name+" · "+(b.phase==="end"?"Einde":v.meetingInfo.name);
+ $("bar").innerHTML='<span>Plek <b>'+s.rank+'/'+s.size+'</b></span><span>'+s.w+'-'+s.d+'-'+s.l+'</span><span>Kas <b>'+euro(s.cash)+'</b></span><span>Fans <b>'+s.fans+'</b></span><span>Geloofwaardigheid <b>'+b.cred+'</b></span>';
+}
+function cta(html){if(!html){$("cta").hidden=true;return;}$("cta").hidden=false;$("ctaIn").innerHTML=html;}
+function trustBar(t){const v=Math.max(-100,Math.min(100,t)),w=Math.abs(v)/2;return '<div class="trust" aria-label="Vertrouwen '+v+'"><i class="'+(v<0?"neg":"")+'" style="'+(v<0?"right:50%":"left:50%")+';width:'+w+'%"></i></div>';}
+function trustWord(t){return t>=25?"Bondgenoot":t>=8?"Welwillend":t>-8?"Neutraal":t>-35?"Wantrouwig":"Vijandig";}
+function who(b,id){return id==="me"?"jij":id==="board"?"de directie":(b.members.find(m=>m.id===id)?.name||id);}
+function resultLetter(r,id){const m=r.h===id?r.hg:r.ag,t=r.h===id?r.ag:r.hg;return m>t?"W":m<t?"L":"D";}
+function recapHTML(rc,b){
+ if(!rc)return "";const id=b.club,a=rc.after,bf=rc.before;
+ let h='<h2>Sinds de vorige vergadering</h2><div class="card">';
+ if(rc.matches.length){const w=rc.matches.filter(r=>resultLetter(r,id)==="W").length,d=rc.matches.filter(r=>resultLetter(r,id)==="D").length,l=rc.matches.length-w-d;
+  h+='<p><b>'+w+' gewonnen, '+d+' gelijk, '+l+' verloren.</b> Van plek '+bf.rank+' naar plek '+a.rank+'.</p><div class="matches">'+rc.matches.map(r=>{const x=resultLetter(r,id),opp=team(r.h===id?r.a:r.h).name;return '<i class="'+x+'" title="'+esc(opp+" "+r.hg+"-"+r.ag)+'">'+({W:"W",D:"G",L:"V"}[x])+'</i>';}).join("")+'</div>';
+  const last=rc.matches.slice(-3);h+='<p class="muted">'+last.map(r=>esc(team(r.h).name+" "+r.hg+"-"+r.ag+" "+team(r.a).name)).join(" · ")+'</p>';}
+ if(rc.news?.length)h+='<ul>'+rc.news.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
+ if(rc.lines.length)h+='<p><b>Jouw geloofwaardigheid '+(rc.cred>=0?"+":"")+rc.cred+'</b></p><ul>'+rc.lines.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
+ return h+'</div>';
+}
+
+// ---- screens ----
+function startView(){
+ const clubs=D.clubs.filter(c=>c.country===pickCountry&&!c.reserve&&c.tier<=3).sort((a,b)=>a.tier-b.tier||a.name.localeCompare(b.name));
+ if(!clubs.some(c=>c.id===pickClub))pickClub=clubs[0]?.id;
+ return '<h2>Een zetel aan tafel</h2><div class="card"><p>Je bent een van de vijf bestuursleden van een voetbalclub. Niemand beslist alleen: alles gaat via de stemming. De andere vier hebben elk een geheime agenda, en jij ook.</p><p>De club speelt het seizoen. Jij speelt het bestuur. Vijf vergaderingen, en aan het eind kiezen de leden een voorzitter.</p></div>'+
+ '<h2>Kies je club</h2><div class="card"><div class="row"><select id="country" aria-label="Land">'+Object.entries(COUNTRIES).map(([k,n])=>'<option value="'+k+'"'+(k===pickCountry?" selected":"")+'>'+n+'</option>').join("")+'</select><select id="clubPick" aria-label="Club">'+clubs.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===pickClub?" selected":"")+'>'+esc(c.name)+' (niveau '+c.tier+')</option>').join("")+'</select></div><p class="muted">Echte clubs en selecties. De bestuursleden zijn verzonnen.</p></div>';
+}
+function lobbyView(b){
+ const v=B.view(S);let h=recapHTML(b.recap,b);
+ h+='<h2>'+esc(v.meetingInfo.name)+'</h2>';
+ if(b.warning)h+='<p class="warn">'+esc(b.warning)+'</p>';
+ if(b.notes.length)h+='<div class="notes">'+b.notes.slice().reverse().map(n=>'<p>'+esc(n)+'</p>').join("")+'</div>';
+ if(b.approach){const m=b.members.find(x=>x.id===b.approach.mid),it=b.agenda.find(x=>x.id===b.approach.itemId);
+  h+='<div class="card"><h3>'+esc(m.name)+' neemt je apart</h3><p>"Steun mijn voorstel <b>'+esc(it.title)+'</b>. Dan sta ik bij je in het krijt."</p><div class="row"><button data-a="approach" data-v="1">Beloven</button><button data-a="approach" data-v="0">Weigeren</button></div></div>';}
+ h+='<div class="card"><h3>Geruchten in de wandelgangen</h3><ul>'+b.rumours.map(r=>'<li>'+esc(r)+'</li>').join("")+'</ul><p class="muted">Geruchten kloppen meestal, niet altijd.</p></div>';
+ h+='<h2>De agenda</h2>';
+ for(const it of b.agenda){
+  const mine=b.myVotes[it.id],intel=b.members.filter(m=>b.intel[m.id]?.[it.id]).map(m=>{const x=b.intel[m.id][it.id];return '<span class="chip '+x.vote+'">'+esc(m.name.split(" ")[0])+': '+side(x.vote)+(x.sure?"":"?")+'</span>';}).join("");
+  const deals=b.deals.filter(d=>d.itemId===it.id).map(d=>'<span class="chip deal">'+esc(b.members.find(m=>m.id===d.mid).name.split(" ")[0])+': '+side(d.side)+' (afspraak)</span>').join("");
+  const prom=b.promises.filter(p=>!p.done&&p.itemId===it.id).map(p=>'<span class="chip deal">Je beloofde '+side(p.side)+'</span>').join("");
+  const free=b.members.filter(m=>!b.deals.some(d=>d.mid===m.id&&d.itemId===it.id));
+  h+='<div class="card"><h3>'+esc(it.title)+'</h3><p>'+esc(it.text)+'</p><p class="muted">Voorgesteld door '+esc(who(b,it.proposer))+'</p>'+(intel||deals||prom?'<p>'+prom+deals+intel+'</p>':'')+
+   '<div class="row vote"><button data-a="vote" data-id="'+esc(it.id)+'" data-v="yes" class="'+(mine==="yes"?"on":"")+'">Voor</button><button data-a="vote" data-id="'+esc(it.id)+'" data-v="no" class="'+(mine==="no"?"on":"")+'">Tegen</button></div>'+
+   (mine&&b.actions>0?'<div class="row"><select id="tr-'+esc(it.id)+'" aria-label="Bestuurslid">'+free.map(m=>'<option value="'+m.id+'">'+esc(m.name)+'</option>').join("")+'</select><button data-a="trade" data-id="'+esc(it.id)+'"'+(free.length?"":" disabled")+'>Vraag steun</button><button data-a="leak" data-id="'+esc(it.id)+'">Lek naar de pers</button></div><p class="muted">Steun vragen of lekken kost een actie en werkt voor jouw stem ('+side(mine)+').</p>':'')+'</div>';
+ }
+ if(v.proposable.length&&b.agenda.length<4&&b.actions>0)h+='<div class="card"><h3>Zelf iets agenderen</h3><p class="muted">Kost een actie. Wordt het verworpen, dan kost het je geloofwaardigheid.</p><div class="row">'+v.proposable.map(k=>'<button data-a="propose" data-v="'+k+'">'+esc(B.KIND_LABEL[k])+'</button>').join("")+'</div></div>';
+ h+='<h2>De tafel</h2>';
+ for(const m of b.members){const known=m.known?B.AGENDAS[m.agenda].name:"Agenda onbekend",cr=b.credits[m.id]||0,owe=b.promises.filter(p=>!p.done&&p.mid===m.id);
+  h+='<div class="card member"><div><h3>'+esc(m.name)+'</h3><div class="muted">'+esc(m.role)+' · '+esc(known)+'</div></div><button data-a="talk" data-id="'+m.id+'"'+(b.actions>0?"":" disabled")+'>Praat</button><div class="t">'+trustBar(m.trust)+'<div class="muted">'+trustWord(m.trust)+(cr?' · staat '+cr+'× bij je in het krijt':'')+(owe.length?' · jij beloofde: '+owe.map(p=>side(p.side)+' '+esc(p.title)).join(", "):'')+'</div></div></div>';}
+ h+='<div class="card secret"><h3>Jouw geheime doel</h3><p><b>'+esc(v.myAgenda.name)+'.</b> '+esc(v.myAgenda.goal)+'</p><p>Je rol aan tafel: '+esc(b.me.role)+'. Of je doel haalt of voorzitter wordt: allebei is winst.</p></div>';
+ const missing=b.agenda.filter(it=>!b.myVotes[it.id]).length;
+ cta('<small class="dots" aria-label="'+b.actions+' acties over">'+Array.from({length:B.ACTIONS_PER_MEETING},(_,i)=>'<i class="'+(i<b.actions?"":"used")+'"></i>').join("")+'</small><button data-a="hold"'+(missing?" disabled":"")+'>'+(missing?"Kies nog "+missing+" stem"+(missing>1?"men":""):"Naar de vergadering")+'</button>');
+ return h;
+}
+function resultView(b){
+ const next=B.MEETINGS[b.meeting+1];let h='<h2>De stemming</h2>';
+ if(b.notes.length)h+='<div class="notes">'+b.notes.slice(-2).reverse().map(n=>'<p>'+esc(n)+'</p>').join("")+'</div>';
+ for(const r of b.last.results){
+  h+='<div class="card"><h3>'+esc(r.title)+'</h3><p><span class="stamp '+(r.passed?"pass":"fail")+'">'+(r.passed?"Aangenomen":"Verworpen")+'</span> <b>'+r.yes+' tegen '+(5-r.yes)+'</b></p><p>'+
+  '<span class="chip '+r.votes.me+'">Jij: '+side(r.votes.me)+'</span>'+b.members.map(m=>'<span class="chip '+r.votes[m.id]+'">'+esc(m.name.split(" ")[0])+': '+side(r.votes[m.id])+'</span>').join("")+'</p>'+
+  (r.passed?(r.executed?'<p>Wordt uitgevoerd.</p>':'<p class="warn">Aangenomen, maar het lukt niet: '+esc(r.error)+'</p>'):'')+
+  (r.changes.length?'<p class="muted">Vertrouwen: '+esc(r.changes.join(" · "))+'</p>':'')+'</div>';
+ }
+ cta(busy?'<button disabled>Bezig… week '+S.week+'</button>':'<button data-a="play">Speel door tot '+esc(next.short)+'</button>');
+ return h;
+}
+function alvView(b){
+ const s=B.snap(S);let h=recapHTML(b.recap,b);
+ h+='<h2>Algemene ledenvergadering</h2><div class="card"><p>Het seizoen is voorbij. '+esc(team(b.club).name)+' eindigt op plek <b>'+s.rank+' van '+s.size+'</b>.</p><p>Vanavond kiezen de leden een voorzitter. De leden kijken naar jouw geloofwaardigheid ('+b.cred+'). Het bestuur stemt op wie het vertrouwt.</p></div>';
+ cta('<button data-a="elect">Naar de stemming</button>');return h;
+}
+function endView(b){
+ const e=b.ended,x=b.election,win=e.reason==="elected"||e.goal;
+ let h='<h2>Einde</h2><div class="card"><div class="big">'+(e.reason==="elected"?"Voorzitter":win?"Doel gehaald":"Verloren")+'</div><p>'+esc(e.text)+'</p><p>Jouw geheime doel ('+esc(B.AGENDAS[b.me.agenda].name)+'): <b>'+(e.goal?"gehaald":"niet gehaald")+'</b>.</p></div>';
+ if(x)h+='<h2>De verkiezing</h2><div class="card"><table><tr><td>Leden</td><td><b>'+x.leden+'%</b> voor jou</td></tr><tr><td>Bestuur</td><td>'+x.boardVotes.map(v=>esc(v.name)+(v.me?" ✓":" ✗")).join(", ")+'</td></tr><tr><td>Totaal</td><td><b>'+x.total+'%</b> (leden 60%, bestuur 40%)</td></tr><tr><td>Tegenkandidaat</td><td>'+esc(x.rival)+'</td></tr></table></div>';
+ h+='<h2>Wie wilde wat</h2>';
+ for(const m of b.members)h+='<div class="card"><h3>'+esc(m.name)+' · '+esc(B.AGENDAS[m.agenda].name)+'</h3><p class="muted">'+esc(m.role)+'</p><p>'+esc(B.AGENDAS[m.agenda].goal)+' <b>'+(B.goalMet(S,m.agenda)?"Gehaald.":"Niet gehaald.")+'</b></p></div>';
+ if(b.recap&&e.reason==="bankrupt")h+=recapHTML(b.recap,b);
+ cta('<button data-a="new">Nieuw spel</button>');return h;
+}
+function render(){
+ header();const b=S?.board;let h;
+ if(!b){h=startView();cta('<button data-a="start">Neem plaats aan tafel</button>');}
+ else if(b.phase==="lobby")h=lobbyView(b);else if(b.phase==="result")h=resultView(b);else if(b.phase==="alv")h=alvView(b);else h=endView(b);
+ $("view").innerHTML=(msg?'<p class="warn">'+esc(msg)+'</p>':'')+h;msg="";
+}
+// ---- input ----
+document.addEventListener("change",e=>{if(e.target.id==="country"){pickCountry=e.target.value;pickClub=null;render();}if(e.target.id==="clubPick")pickClub=e.target.value;});
+document.addEventListener("click",async e=>{
+ const el=e.target.closest("button[data-a]");if(!el||busy)return;const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;let top=false;
+ try{
+  if(a==="start"){S=E.create(D,2026);B.newGame(S,pickClub,(Date.now()%100000)+1);top=true;}
+  else if(a==="talk")B.talk(S,id);
+  else if(a==="approach")B.answerApproach(S,v==="1");
+  else if(a==="vote")B.setVote(S,id,v);
+  else if(a==="trade")B.trade(S,$("tr-"+id).value,id,S.board.myVotes[id]);
+  else if(a==="leak")B.leak(S,id,S.board.myVotes[id]);
+  else if(a==="propose")B.propose(S,v);
+  else if(a==="hold"){B.hold(S);top=true;}
+  else if(a==="play"){busy=true;render();await B.playAsync(S,()=>{const btn=document.querySelector("#ctaIn button");if(btn)btn.textContent="Bezig… week "+S.week;});busy=false;top=true;}
+  else if(a==="elect"){B.election(S);top=true;}
+  else if(a==="new"){if(!confirm("Een nieuw spel beginnen? Dit seizoen gaat verloren."))return;await wipe();S=null;top=true;}
+  if(S)await save();
+ }catch(err){busy=false;msg=err.message;top=true;console.error(err);}
+ const y=window.scrollY;render();window.scrollTo(0,top?0:y);
+});
+boot();
+</script>
+</body></html>

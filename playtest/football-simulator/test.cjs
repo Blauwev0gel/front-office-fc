@@ -545,3 +545,17 @@ console.log("PASS: finance director implements savings, updates forecast and pre
  assert(E.integrity(s).ok);
 }
 console.log("PASS: proactive delegated retention, planned non-renewal and no duplicate renewal events");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;
+ const before=E.squadPlan(s);
+ for(const p of c.players.filter(p=>p.pos==="FW")){p.age=36;p.contractEnd=s.year+1;}
+ const after=E.squadPlan(s),fw=after.positions.find(x=>x.pos==="FW");
+ assert.equal(fw.projected,0);assert(fw.succession>0);assert.equal(after.priority,"FW");
+ E.updateSquadPlan(s,true);const events=s.owner.departmentSeason.counts["technical:squad-plan"];E.updateSquadPlan(s,true);assert.equal(s.owner.departmentSeason.counts["technical:squad-plan"],events);
+ E.updateRecruitment(s,true);assert.equal(E.recruitmentDesk(s).brief.pos,"FW");
+ assert.equal(E.annualDepartmentReport(s).technical.squadPlan.priority,"FW");
+ assert(E.integrity(s).ok);
+}
+console.log("PASS: succession risk changes recruitment priority and report; unchanged plan does not spam updates");

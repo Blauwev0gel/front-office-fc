@@ -339,9 +339,13 @@ function ownerView(){
  }else if(ownerSection.startsWith("transition-")){
   const t=(o.seasonTransitions||[]).find(t=>t.from===Number(ownerSection.slice(11)));h+=roomBack("reports","Reports")+panel("Off-season changes",transitionPanel(t));
  }else if(ownerSection==="market"){
-  h+=fold("Technical Director",departmentPanel("technical"));h+=recruitmentPolicyPanel();
-  h+=fold("Recruitment department",recruitmentPanel(c),o.recruitmentDesk?.brief?.status==="ready");
-  h+=fold("Transfer budget & squad",squadStrip(c,open));
+  const d=E.departmentStatus(S).technical,b=o.recruitmentDesk?.brief;
+  h+=panel("Recruitment office",departmentPanel("technical"));if(b)h+=panel("Current assignment",recruitmentPanel(c));
+  h+='<div class="club-rooms">'+roomTile("market-search","Transfer market","Find players","Search and negotiate")+roomTile("market-policy","Recruitment policy",E.RECRUITMENT_POLICIES[o.recruitmentPolicy||"balanced"].name,"Set recruitment direction")+roomTile("squad-budget","Squad budget",money(E.wageRoom(c))+"/wk","Available wage space")+'</div>';
+ }else if(ownerSection==="market-policy"){
+  h+=roomBack("market","Transfers")+panel("Recruitment policy",recruitmentPolicyPanel());
+ }else if(ownerSection==="market-search"){
+  h+=roomBack("market","Transfers");
   const free=E.freeAgentOffers(S,c).filter(({p})=>!ownerSearch||[p.name,p.pos,E.nationLabel(p.nation)].some(x=>String(x).toLowerCase().includes(ownerSearch.toLowerCase()))).slice(0,8);
   if(free.length)h+=panel("Free agents",free.map(({p,wage})=>'<div class="listrow"><div><b>'+esc(p.name)+'</b><br><small>'+esc(p.pos)+' · '+p.age+' yrs · Rating '+p.rating+' · '+money(wage)+'/wk</small></div>'+ob("sign-free",p.id,"Sign free",open&&c.players.length<34?"":"disabled")+'</div>').join(""));
   h+='<div class="filters" role="group" aria-label="Position">'+[["fit","Best fits"],["GK","GK"],["DF","DF"],["MF","MF"],["FW","FW"]].map(([id,n])=>ob("market-pos",id,n,marketPos===id&&!ownerSearch?'class="primary"':"")).join("")+'</div>';
@@ -427,7 +431,7 @@ function ownerAction(a,id){
   else if(a==="scout"){const [player,scout]=id.split("|");E.requestScout(S,player,scout);ownerMessage="Scout assigned. Report due in two playing weeks.";save();playerDetail(player);return;}
   else if(a==="invest"){const q=E.projectQuote(team(S.owner.club),id);if(!q||!confirm("Start "+q.name+" for "+money(q.cost)+"? Completion in "+q.weeks+" weeks."))return;E.invest(S,id);ownerMessage="Project started. Progress updates automatically as you play."; }
   else if(a==="inject"){E.inject(S,Number(id));ownerMessage="Capital transferred.";}
-  if(!["owner-section","owner-search","market-pos","market-page"].includes(a))save();
+  if(!["owner-section","owner-search","market-pos","market-page","agm-choice","agm-page"].includes(a))save();
  }catch(e){ownerMessage=e.message;}
  render();
 }

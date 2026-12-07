@@ -607,3 +607,16 @@ console.log("PASS: individual pathway targets, real match minutes, injury-aware 
  const fresh=E.sportingStatus(s).reviews.find(x=>x.role==="coach");assert.equal(fresh.games,0);assert.equal(fresh.score,null);assert.equal(fresh.id,candidate.id);
 }
 console.log("PASS: repeated poor performance, no duplicate evidence, owner mandate and new staff baseline");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;E.setRecruitmentAuthority(s,true);E.setRecruitmentPolicy(s,"youth");
+ for(const p of c.players.filter(p=>p.pos==="DF")){p.age=35;p.contractEnd=s.year+1;}
+ for(const p of c.players.filter(p=>p.pos==="FW"))p.injury=5;
+ s.week=8;E.updateSportingMeeting(s,true);const m=E.sportingMeetingStatus(s).current;
+ assert.equal(m.status,"pending");assert.equal(m.coachAsk.pos,"FW");assert.equal(m.tdAsk.pos,"DF");
+ const d=E.recruitmentDesk(s);d.brief=null;d.next=0;E.updateRecruitment(s,true);assert(!["DF","FW"].includes(d.brief.pos));
+ E.decideSportingMeeting(s,"coach");assert.equal(m.status,"agreed");assert.equal(m.pos,"FW");d.brief=null;d.next=0;E.updateRecruitment(s,true);assert.equal(d.brief.pos,"FW");
+ assert.equal(E.annualDepartmentReport(s).technical.meetings.current.choice,"coach");
+}
+console.log("PASS: conflicting sporting priorities block automatic scouting and owner decision changes recruitment");

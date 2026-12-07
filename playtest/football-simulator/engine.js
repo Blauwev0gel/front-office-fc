@@ -957,8 +957,8 @@ function commercialStatus(s){
 function updateCommercial(s){
  if(!s.owner||s.owner.ended||s.phase==="complete")return;
  const c=own(s),sp=ensureSponsorship(s,c),d=departmentDesk(s).commercial,leader=ensureDepartmentLeaders(c).commercial,now=recruitmentClock(s);
- if(d.proposal?.status==="ready"&&now>d.proposal.expires){d.proposal.status="expired";d.next=now+4;}
- if(d.proposal?.status==="ready"){if(d.authority==="delegate"&&!d.proposal.exclusive)decideCommercial(s,"approve");return;}
+ if(d.proposal?.status==="ready"&&(now>d.proposal.expires||d.proposal.year!==s.year)){d.proposal.status="expired";d.next=now+4;}
+ if(d.proposal?.status==="ready"){if(d.authority==="delegate"&&!d.proposal.exclusive&&d.proposal.annual>=d.proposal.oldAnnual)decideCommercial(s,"approve");return;}
  if(now<(d.next||0))return;
  const slots=Object.keys(SPONSOR_SLOTS),slot=slots.find(k=>!sp.contracts[k]||sp.contracts[k].end<=s.year+1&&!sp.contracts[k].renewal);
  if(!slot){d.next=now+4;return;}
@@ -970,7 +970,7 @@ function updateCommercial(s){
  const name=names[Math.floor(hash01(c.id+slot+s.year)*names.length)],exclusive=slot==="shirt"&&leader.philosophy==="Growth";
  d.proposal={slot,name,annual,end:s.year+(exclusive?3:2),exclusive,status:"ready",year:s.year,expires:now+6,oldAnnual:old?.annual||0};
  delete d.search;d.last={week:s.week,report:"Offer from "+name+" · "+euro(annual)+"/year"};departmentEvent(s,"commercial","sponsor-offer",d.last.report);logOwner(s,leader.name+" (Commercial): "+d.last.report);
- if(d.authority==="delegate"&&!exclusive)decideCommercial(s,"approve");
+ if(d.authority==="delegate"&&!exclusive&&annual>=d.proposal.oldAnnual)decideCommercial(s,"approve");
 }
 function decideCommercial(s,decision){
  live(s);const c=own(s),sp=ensureSponsorship(s,c),d=departmentDesk(s).commercial,p=d.proposal,now=recruitmentClock(s);
@@ -1440,8 +1440,9 @@ function approveAGM(s,options={}){
  if(options.strategy&&options.strategy!==o.strategy?.key)setClubStrategy(s,options.strategy);
  if(typeof options.technical==="boolean")setDepartmentAuthority(s,"technical",options.technical?"delegate":"ask");
  if(typeof options.finance==="boolean")setDepartmentAuthority(s,"finance",options.finance?"delegate":"ask");
+ if(typeof options.commercial==="boolean")setDepartmentAuthority(s,"commercial",options.commercial?"delegate":"ask");
  if(typeof options.infrastructure==="boolean")setDepartmentAuthority(s,"infrastructure",options.infrastructure?"delegate":"ask");
- a.approved=true;a.decisions={mode,reserve,technical:o.delegate,infrastructure:departmentStatus(s).infrastructure.authority,finance:departmentStatus(s).finance.authority,strategy:o.strategy?.key||null};a.budget=clubBudget(s);
+ a.approved=true;a.decisions={mode,reserve,technical:o.delegate,infrastructure:departmentStatus(s).infrastructure.authority,finance:departmentStatus(s).finance.authority,commercial:departmentStatus(s).commercial.authority,strategy:o.strategy?.key||null};a.budget=clubBudget(s);
  o.agmArchive=o.agmArchive||[];o.agmArchive.unshift(copy(a));logOwner(s,"AGM approved: "+mode+" capital priority; reserve "+euro(reserve));return a;
 }
 function nextSeason(s){
@@ -1755,7 +1756,7 @@ function appointDepartmentLeader(s,role,id){
  const old=ensureDepartmentLeaders(c)[role],p=q.candidate;
  c.finance.cash-=q.fee;c.finance.expenses+=q.fee;
  c.departmentLeaders[role]=p?{...p,appointed:s.year}:leaderProfile(c,staffIdentity({id:"interim:"+c.id+":"+role+":"+s.year+":"+s.week,quality:Math.max(20,old.quality-15),wage:0,employment:"Interim volunteer",real:false},c,role),role);
- const d=departmentDesk(s)[role];d.next=0;d.last=null;
+ const d=departmentDesk(s)[role];d.next=0;d.last=null;if(role==="commercial")delete d.search;
  if(role==="technical"){const b=recruitmentDesk(s).brief;if(b&&["ready","approved","scouting"].includes(b.status)&&b.authority!=="owner"){b.status="expired";recruitmentDesk(s).next=0;} }
  else if(d.proposal?.status==="ready")d.proposal.status="expired";
  s.staffLog.unshift({year:s.year,week:s.week,window:s.phase,club:c.id,role,before:old.name,after:c.departmentLeaders[role].name});

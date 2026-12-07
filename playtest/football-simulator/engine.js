@@ -1719,7 +1719,7 @@ function sportingReview(s,role){
  const item=(label,actual,target,met,eligible=true)=>({label,actual,target:eligible?target:null,met:eligible?met:null});
  const depth=squadNeeds(c).filter(x=>x.depth>=FORMATION[x.pos]+1).length,change=Math.round((strength(c)-m.strength)*10)/10,core=contracts.filter(x=>x.core&&x.expiring&&x.decision==="renew"&&s.owner.delegate).length;
  const youth=paths.length?Math.round(100*paths.filter(x=>x.minutes>=x.expected*.65||x.status==="Injured").length/paths.length):0;
- const enough=games>=4,full=games>=8,resources=m.affordable&&b.available>0;
+ const minimum=Math.min(4,Math.max(2,Math.ceil((s.leagues[c.league].size*2-2)/4))),enough=games>=minimum,full=games>=Math.min(8,minimum*2),resources=m.affordable&&b.available>0;
  const items=role==="technical"?[
  item("Squad depth",depth,Math.min(4,m.depth+1),depth>=Math.min(4,m.depth+1),resources&&full&&s.owner.delegate),
  item("Squad quality change",change,0,change>=0,resources&&full&&s.owner.delegate),
@@ -1736,10 +1736,10 @@ function sportingReview(s,role){
 function updateSportingReviews(s,final=false){
  if(!s.owner)return;const a=sportingMandate(s),now=recruitmentClock(s);
  for(const role of ["technical","coach"]){
- const m=a.roles[role];if(!final&&now<m.next)continue;if(m.review?.year===s.year&&m.review.week===s.week)continue;
+ const m=a.roles[role];if(!final&&now<m.next)continue;if(m.review?.year===s.year&&(m.review.week===s.week||(!final&&m.review.games===(s.tables[own(s).league]?.[own(s).id]?.p||0)-m.games)))continue;
  const r=sportingReview(s,role);m.next=now+8;if(r.score===null){m.review=r;continue;}
  m.poor=r.score<50?m.poor+1:0;r.poor=m.poor;
- if(m.poor>=2){r.recommendation="Owner review required";if(m.decision==="retain"&&m.decisionWeek+8>s.week)r.recommendation="Improvement period";}
+ if(m.poor>=2)r.recommendation="Owner review required";else if(m.decision==="retain"&&m.decisionWeek+8>s.week)r.recommendation="Improvement period";
  m.review=r;departmentEvent(s,"technical","staff-review",r.name+" · "+r.score+"% · "+r.recommendation);
  if(r.recommendation==="Owner review required"&&m.poor===2)logOwner(s,"Sporting review: "+r.name+" has missed objectives in two reviews. Owner decision required.");
  }

@@ -396,14 +396,14 @@ console.log("PASS: autonomous brief, scouting, approval and window execution");
 
 {
  const s=delegationFixture();E.takeClub(s,"a");E.setRecruitmentAuthority(s,true);E.step(s);
- const b=E.recruitmentDesk(s).brief;assert.equal(b.status,"signed");assert.equal(b.authority,"delegated");assert.equal(s.owner.recruitment.buys,1);
- assert.equal(s.owner.recruitment.transfers.filter(t=>t.to==="a")[0].id,b.approved);assert(b.targets.find(t=>t.id===b.approved).preliminary);
+ const b=E.recruitmentDesk(s).brief;assert.equal(b.status,"signed");assert.equal(b.authority,"delegated");assert(s.owner.recruitment.buys>=2&&s.owner.recruitment.buys<=3);
+ assert(s.owner.recruitment.transfers.some(t=>t.to==="a"&&t.id===b.approved));assert(b.targets.find(t=>t.id===b.approved).preliminary);
  const x=delegationFixture();E.takeClub(x,"a");E.updateRecruitment(x);E.step(x);for(let i=0;i<6&&E.recruitmentDesk(x).brief.status==="scouting";i++)E.step(x);
  const p=E.recruitmentDesk(x).brief;assert.equal(p.status,"ready");E.setRecruitmentAuthority(x,true);assert.equal(p.status,"approved");E.setRecruitmentAuthority(x,false);assert.equal(p.status,"ready");assert(!p.approved);
  E.decideRecruitment(x,"reject");assert.equal(p.status,"rejected");assert(!p.approved);
  assert(E.integrity(x).ok);
 }
-console.log("PASS: single recruitment route, one opening signing, authority revocation and rejection");
+console.log("PASS: single recruitment route, multiple opening signings, authority revocation and rejection");
 
 
 {

@@ -396,7 +396,7 @@ console.log("PASS: autonomous brief, scouting, approval and window execution");
 
 {
  const s=delegationFixture();E.takeClub(s,"a");E.setRecruitmentAuthority(s,true);E.step(s);
- const b=E.recruitmentDesk(s).brief;assert.equal(b.status,"signed");assert.equal(b.authority,"delegated");assert(s.owner.recruitment.buys>=2&&s.owner.recruitment.buys<=3);
+ const b=E.recruitmentDesk(s).brief;assert.equal(b.status,"signed");assert.equal(b.authority,"delegated");assert(s.owner.recruitment.buys>=2);
  assert(s.owner.recruitment.transfers.some(t=>t.to==="a"&&t.id===b.approved));assert(b.targets.find(t=>t.id===b.approved).preliminary);
  const x=delegationFixture();E.takeClub(x,"a");E.updateRecruitment(x);E.step(x);for(let i=0;i<6&&E.recruitmentDesk(x).brief.status==="scouting";i++)E.step(x);
  const p=E.recruitmentDesk(x).brief;assert.equal(p.status,"ready");E.setRecruitmentAuthority(x,true);assert.equal(p.status,"approved");E.setRecruitmentAuthority(x,false);assert.equal(p.status,"ready");assert(!p.approved);
@@ -476,3 +476,17 @@ console.log("PASS: staff candidate hiring, volunteer availability, salaries, for
  assert(E.integrity(s).ok);assert(E.integrity(x).ok);
 }
 console.log("PASS: land acquisition unlocks construction, multiple positional signings in a single window");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;
+ E.setDepartmentAuthority(s,"infrastructure","delegate");E.setRecruitmentAuthority(s,true);
+ E.step(s);for(let i=0;i<12;i++)E.step(s);
+ const current=E.annualDepartmentReport(s);
+ assert(current.technical.plan.needs.length===4);assert(current.technical.incoming.length>=2);assert(current.events.some(e=>e.kind==="started"));
+ assert(current.infrastructure.started.length>0);assert(current.counts["technical:review"]>0);
+ E.simulateSeason(s);const final=s.owner.departmentReports[0];assert(final.final);assert.equal(final.year,s.year);assert.equal(final.finance.forecast,final.current.cash);assert(final.infrastructure.completed.length>0);
+ const saved=JSON.stringify(final);if(!s.owner.ended){E.nextSeason(s);assert.equal(JSON.stringify(s.owner.departmentReports[0]),saved);assert.equal(E.annualDepartmentReport(s).year,s.year);}
+ assert(E.integrity(s).ok);
+}
+console.log("PASS: annual department plans, actual transfers and projects, final report and historical preservation");

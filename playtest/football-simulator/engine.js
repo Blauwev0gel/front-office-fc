@@ -759,14 +759,18 @@ function decideFinance(s,decision){
 }
 function updateFinance(s){
  if(!s.owner||s.owner.ended)return;const d=departmentDesk(s).finance,now=recruitmentClock(s),b=financeForecast(s),leader=ensureDepartmentLeaders(own(s)).finance;
- if(d.proposal?.status==="ready"){if(d.authority==="delegate"&&d.proposal.kind!=="capital")decideFinance(s,"approve");return;}
+ if(d.proposal?.status==="ready"){
+  if(d.proposal.kind==="capital"&&now-d.proposal.created>=4){d.proposal.status="expired";}
+  else if(!financeActions(s).some(x=>x.kind===d.proposal.kind&&x.id===d.proposal.id)){d.proposal.status="expired";}
+  else {if(d.authority==="delegate"&&d.proposal.kind!=="capital")decideFinance(s,"approve");return;}
+ }
  if(now<(d.next||0))return;d.next=now+(leader.quality>=65?2:4);
  d.last={year:s.year,week:s.week,forecast:b,report:"Forecast cash "+euro(b.endCash)+" · "+b.risk+(b.gap?" · Reserve gap "+euro(b.gap):"")};
  departmentEvent(s,"finance","review",d.last.report);
  if(d.proposal){d.history.unshift(d.proposal);d.history=d.history.slice(0,20);}
  const q=financeActions(s).find(x=>x.kind!=="sale"||!d.saleMandate||d.saleMandate.status!=="pending");
  d.proposal=q?{...q,status:"ready",created:now}:null;
- if(b.gap&&!q)departmentBlocker(s,"finance","Reserve gap "+euro(b.gap)+"; no viable recovery action");
+ if(b.gap&&(!q||q.kind==="capital"))departmentBlocker(s,"finance","Reserve gap "+euro(b.gap)+(q?"; owner decision required":"; no viable recovery action"));
  if(d.authority==="delegate"&&q&&q.kind!=="capital")decideFinance(s,"approve");
 }
 function financeWindow(s,kind,moved,sales,result){

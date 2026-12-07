@@ -975,12 +975,12 @@ function decideTicketing(s,key){
  const c=own(s),d=departmentDesk(s).commercial,options=ticketingOptions(s),x=options.find(o=>o.key===key);
  if(!x)throw Error("Unknown ticketing policy");
  const old=c.ticketing||{factor:1,discount:.22,policy:"balanced",history:[]};
- if(old.factor===x.factor&&old.discount===x.discount){if(d.ticketProposal)d.ticketProposal.status="retained";d.ticketNext=recruitmentClock(s)+8;return;}
+ if(old.factor===x.factor&&old.discount===x.discount&&old.policy===key){if(d.ticketProposal)d.ticketProposal.status="retained";d.ticketNext=recruitmentClock(s)+8;return;}
  // Existing season ticket holders keep their agreed per-match price and allocation.
  if(c.fans&&c.fans.homeGames>0&&c.fans.seasonTicketUnit==null)c.fans.seasonTicketUnit=seasonTicketUnit(c,s.leagues[c.league]);
  c.ticketing={...old,policy:key,factor:x.factor,discount:x.discount,history:[{year:s.year,week:s.week,policy:key,price:x.price,sentimentChange:x.sentimentChange},...(old.history||[])].slice(0,30)};
- if(x.early)resetFans(c,s.leagues[c.league]);
  const f=supporterState(c);f.sentiment=clamp(f.sentiment+x.sentimentChange,0,100);
+ if(x.early)resetFans(c,s.leagues[c.league]);
  if(d.ticketProposal)d.ticketProposal.status="accepted";d.ticketNext=recruitmentClock(s)+8;
  departmentEvent(s,"commercial","ticketing",x.name+" · "+euro(x.price)+" per match");logOwner(s,"Commercial ticketing: "+x.name+" · "+x.price+" per match.");
 }
@@ -991,11 +991,11 @@ function updateTicketing(s,opening=false){
  if(d.ticketProposal?.status==="ready"&&d.ticketProposal.year===s.year&&now<d.ticketProposal.expires)return;
  d.ticketNext=now+8;
  const options=ticketingOptions(s),current=c.ticketing?.policy||"balanced",sentiment=supporterState(c).sentiment,occupancy=c.fans?.seatsOffered?c.fans.attendance/c.fans.seatsOffered:Math.min(1,matchDemand(c)/usableCapacity(c));
- const key=sentiment<40||occupancy<.65||leader.philosophy==="Community"?"accessible":occupancy>.90&&sentiment>=60&&leader.philosophy==="Growth"?"premium":"balanced";
+ const key=sentiment<40||occupancy<.65||leader.philosophy==="Community"?"accessible":occupancy>.90&&sentiment>=60&&leader.philosophy==="Growth"?"premium":current;
  if(key===current){d.ticketProposal=null;return;}
  const x=options.find(o=>o.key===key);
  d.ticketProposal={...x,year:s.year,week:s.week,status:"ready",expires:now+8,reason:key==="accessible"?"Improve access and attendance":key==="premium"?"Strong demand supports higher prices":"Restore balanced pricing"};
- if(d.authority==="delegate"&&x.sentimentChange>=0&&x.factor<=(c.ticketing?.factor||1))decideTicketing(s,key);
+ if(d.authority==="delegate"&&x.sentimentChange>=0&&x.factor<=(c.ticketing?.factor||1)&&x.remainingGate>=options.find(o=>o.key===current).remainingGate*.90)decideTicketing(s,key);
  else {departmentEvent(s,"commercial","ticket-proposal",d.ticketProposal.reason);logOwner(s,"Commercial proposes "+x.name+" ticket policy.");}
 }
 function commercialStatus(s){

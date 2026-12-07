@@ -157,6 +157,30 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
  assert(!E.ambitionOpen(skip));assert.equal(skip.owner.objective.target,base);
  console.log("PASS: season ambition sets target and stakes once, before the first match");
 }
+// Stakeholders: fans, staff and board react to owner decisions, raise in-season dilemmas and vote at season end.
+{
+ const t=E.create(data,37),lg=Object.values(t.leagues).find(l=>l.country==="ENG"&&l.tier===2),id=lg.clubs[9];
+ E.takeClub(t,id);const o=t.owner,st0=E.stakeholders(t);
+ assert.deepEqual(st0.demands.map(x=>x.who),["fans","staff","board"]);assert(st0.fans>0&&st0.staff===60&&st0.board===60);
+ E.setDepartmentAuthority(t,"finance","delegate");assert.equal(E.stakeholders(t).staff,62);assert(o.moodLog[0].who==="staff"&&/freedom/.test(o.moodLog[0].reason));
+ // Play into the season until a dilemma comes up, answer it, and check its real effect.
+ let g=0;while(!E.stakeholders(t).event&&t.phase!=="complete"&&g++<60)E.step(t);
+ const ev=E.stakeholders(t).event;assert(ev,"An in-season dilemma must come up");assert(ev.options.length>=2);
+ const opt=ev.options.find(x=>!x.disabled),before=E.stakeholders(t);E.decideEvent(t,opt.key);const after=E.stakeholders(t);
+ assert.equal(after.event,null);assert.equal(o.eventHistory[0].choice,opt.key);
+ for(const [who,d] of Object.entries(opt.effects))if(!(ev.kind==="coach"&&opt.key==="sack"))assert(Math.sign(after[who]-before[who])===Math.sign(d)||after[who]===0||after[who]===100,who+" must move with the choice");
+ assert.throws(()=>E.decideEvent(t,opt.key),/Nothing to decide/);
+ // Unanswered dilemmas resolve themselves with a penalty.
+ g=0;while(!E.stakeholders(t).event&&t.phase!=="complete"&&g++<60)E.step(t);
+ if(E.stakeholders(t).event){g=0;while(E.stakeholders(t).event&&g++<10)E.step(t);assert(o.eventHistory[0].automatic,"Ignored dilemmas resolve automatically");}
+ while(t.phase!=="complete"&&!o.ended)E.step(t);
+ if(!o.ended){assert(o.lastVote&&o.lastVote.year===t.year);assert.equal(Object.keys(o.lastVote.votes).length,3);assert.equal(o.lastVote.demands.length,3);assert(["backed","warning","removed"].includes(o.lastVote.result));}
+ // Two groups against after an earlier warning removes the owner.
+ const r=E.create(data,37);E.takeClub(r,id);r.owner.agmWarned=r.year-1;while(r.phase!=="complete"&&!r.owner.ended){E.step(r);if(r.phase==="league"){r.owner.staffMood=10;r.clubs[id].supporterState.sentiment=10;}}
+ assert(r.owner.ended&&/Voted out/.test(r.owner.ended.reason),"A second lost vote must cost the club");
+ validate(t);
+ console.log("PASS: stakeholder reactions, in-season dilemmas with real effects, demands and annual meeting vote");
+}
 // Economy: clubs plan for a thin margin instead of hoarding a third of revenue every season.
 {
  // Operating margin excludes transfer fees, which clubs fund from the cash they hold.

@@ -653,6 +653,7 @@ function loanDesk(s){
  const o=s.owner;return o.loanDesk||(o.loanDesk={proposals:{},history:[],next:0});
 }
 function activeLoans(s,c=own(s)){
+ if(!Object.keys(c.loanWages||{}).length)return [];
  return Object.values(s.clubs).flatMap(host=>host.players.filter(p=>p.loan?.parent===c.id).map(p=>({id:p.id,name:p.name,pos:p.pos,age:age(p),rating:p.rating,host:host.id,club:host.name,minutes:pathwayMinutes(host,p)-p.loan.startMinutes,originalWage:p.loan.originalWage,hostWage:p.wage,parentWage:p.loan.originalWage-p.wage,year:p.loan.year,week:p.loan.week,returnYear:p.loan.year+1,startRating:p.loan.startRating})));
 }
 function loanStatus(s){
@@ -672,8 +673,8 @@ function updateLoans(s,force=false){
  if(!s.owner||s.owner.ended||s.phase==="complete")return;
  const c=own(s),d=loanDesk(s),now=recruitmentClock(s);if(!force&&now<d.next)return;d.next=now+4;
  for(const x of pathwayStatus(s).plans){
- const p=c.players.find(p=>p.id===x.id),old=d.proposals[x.id];if(!canLoan(c,p)||p.contractEnd<=s.year+1||p.injury>0||x.route==="First-team regular")continue;
- if(!(x.status==="Behind target"||(s.phase==="summer"&&x.route==="Development prospect")))continue;
+ const p=c.players.find(p=>p.id===x.id),old=d.proposals[x.id];if(!canLoan(c,p)||p.contractEnd<=s.year+1||p.injury>0||x.route==="First-team regular"){if(old?.year===s.year&&["ready","approved"].includes(old.status)){old.status="blocked";old.reason="Player no longer eligible or needed in first team";}continue;}
+ if(!(x.status==="Behind target"||(s.phase==="summer"&&x.route==="Development prospect"))){if(old?.year===s.year&&["ready","approved"].includes(old.status)&&old.authority!=="owner"){old.status="blocked";old.reason="Playing time has recovered";}continue;}
  if(old?.year===s.year&&["approved","declined","loaned"].includes(old.status))continue;
  const target=loanDestination(s,p);
  if(!target){if(old?.status!=="blocked"||old.year!==s.year){d.proposals[p.id]={id:p.id,name:p.name,year:s.year,status:"blocked",reason:"No suitable club with first-team opportunity and wage capacity"};departmentEvent(s,"technical","loan-blocked",p.name+" · no suitable club");}continue;}
@@ -690,7 +691,7 @@ function executeLoans(s,moved){
  for(const x of Object.values(d.proposals)){
  if(x.year!==s.year||!(x.status==="approved"&&(s.owner.delegate||x.authority==="owner")||x.status==="ready"&&s.owner.delegate))continue;
  const p=c.players.find(p=>p.id===x.id),target=p&&loanDestination(s,p),h=target&&s.clubs[target.host];
- if(!canLoan(c,p)||!target||!h||p.contractEnd<=s.year+1||p.injury>0||moved.has(p.id)||target.host!==x.host||target.hostWage>x.hostWage){x.status="blocked";x.reason="Squad needs or receiving club terms changed";continue;}
+ if(!canLoan(c,p)||!target||!h||p.contractEnd<=s.year+1||p.injury>0||moved.has(p.id)||target.host!==x.host||target.hostWage<x.hostWage){x.status="blocked";x.reason="Squad needs or receiving club terms changed";continue;}
  const originalWage=p.wage;p.loan={parent:c.id,host:h.id,year:s.year,week:s.week,originalWage,stint:p.stint,startRating:p.rating,startMinutes:pathwayMinutes(h,p)};
  c.loanWages=c.loanWages||{};c.loanWages[p.id]=originalWage-target.hostWage;
  c.players=c.players.filter(q=>q.id!==p.id);h.players.push(p);p.wage=target.hostWage;p.stint="loan_in";moved.add(p.id);x.status="loaned";
@@ -1392,7 +1393,7 @@ function simulateSeason(s){let n=0;while(s.phase!=="complete"&&n++<WEEKS+8)step(
 function integrity(s){
  const issues=[],clubs=new Set(),players=new Set();
  for(const l of Object.values(s.leagues)){if(l.clubs.length!==l.size)issues.push("Wrong size "+l.id);for(const id of l.clubs){if(clubs.has(id))issues.push("Duplicate club "+id);clubs.add(id);if(!s.clubs[id]||s.clubs[id].league!==l.id)issues.push("League membership mismatch "+id);}}
- for(const c of Object.values(s.clubs)){if(!clubs.has(c.id))issues.push("Unassigned club "+c.id);if(c.players.length<11)issues.push("Small squad "+c.id);if(!Number.isFinite(c.finance.cash))issues.push("Invalid cash "+c.id);if(c.estate&&(c.estate.stands.reduce((n,x)=>n+x.seats,0)!==c.capacity||c.estate.loans.some(x=>!Number.isFinite(x.balance)||x.balance<0)))issues.push("Invalid stadium estate "+c.id);for(const p of c.players){if(players.has(p.id))issues.push("Duplicate player "+p.id);players.add(p.id);if(!Number.isFinite(p.rating)||!Number.isFinite(p.wage))issues.push("Invalid player "+p.name);}}
+ for(const c of Object.values(s.clubs)){if(!clubs.has(c.id))issues.push("Unassigned club "+c.id);if(c.players.length<11)issues.push("Small squad "+c.id);if(!Number.isFinite(c.finance.cash))issues.push("Invalid cash "+c.id);if(c.estate&&(c.estate.stands.reduce((n,x)=>n+x.seats,0)!==c.capacity||c.estate.loans.some(x=>!Number.isFinite(x.balance)||x.balance<0)))issues.push("Invalid stadium estate "+c.id);for(const p of c.players){if(players.has(p.id))issues.push("Duplicate player "+p.id);players.add(p.id);if(!Number.isFinite(p.rating)||!Number.isFinite(p.wage))issues.push("Invalid player "+p.name);if(p.loan&&(p.loan.host!==c.id||!s.clubs[p.loan.parent]||s.clubs[p.loan.parent].loanWages?.[p.id]!==p.loan.originalWage-p.wage))issues.push("Invalid loan "+p.id);}}
  for(const [id,t] of Object.entries(s.tables)){
   const rows=Object.values(t);
   if(rows.some(r=>r.p!==r.w+r.d+r.l||r.pts!==3*r.w+r.d))issues.push("Table arithmetic "+id);

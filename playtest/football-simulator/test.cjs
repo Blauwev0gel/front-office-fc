@@ -573,3 +573,22 @@ console.log("PASS: succession risk changes recruitment priority and report; unch
  assert(E.integrity(s).ok);
 }
 console.log("PASS: individual pathway targets, real match minutes, injury-aware training, annual report and seasonal reset");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;
+ for(const p of c.players){p.rating=48;p.peakReputation=48;p.age=27;}
+ const p=c.players.find(p=>p.pos==="FW");p.age=20;p.rating=40;p.peakReputation=40;p.academyClub=c.id;p.contractEnd=s.year+4;
+ c.players.push({...c.players.find(x=>x.pos==="GK"),id:"extra-loan-fixture",name:"Extra goalkeeper",age:28});
+ for(const h of Object.values(s.clubs).filter(h=>h!==c)){h.finance.cash=100000;h.finance.revenue=100000;h.reputation=45;}
+ E.updatePathways(s,true);E.updateLoans(s,true);
+ const proposal=E.loanStatus(s).proposals.find(x=>x.id===p.id);assert.equal(proposal.status,"ready");
+ const original=p.wage,contract=p.contractEnd;E.decideLoan(s,p.id,"approve");E.step(s);
+ const loan=E.loanStatus(s).active.find(x=>x.id===p.id);assert(loan);assert.equal(loan.parentWage+loan.hostWage,original);assert.equal(c.loanWages[p.id],loan.parentWage);
+ assert(!c.players.some(x=>x.id===p.id));assert.equal(s.clubs[loan.host].players.filter(x=>x.id===p.id).length,1);
+ assert.equal(E.quote(s,p.id).available,false);assert.equal(p.contractEnd,contract);
+ E.simulateSeason(s);const active=E.loanStatus(s).active.find(x=>x.id===p.id);assert(active.minutes>0);
+ assert(s.owner.departmentReports[0].technical.loans.active.some(x=>x.id===p.id&&x.minutes>0));
+ E.nextSeason(s);assert(c.players.includes(p));assert.equal(p.wage,original);assert.equal(p.contractEnd,contract);assert(!p.loan);assert(!c.loanWages[p.id]);assert.equal(E.loanStatus(s).history[0].minutes,active.minutes);assert(E.integrity(s).ok);
+ console.log("PASS: loan consent, actual host minutes, split wages, retained contract and unique identity on return ("+active.minutes+" minutes)");
+}

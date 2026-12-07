@@ -914,9 +914,10 @@ function squadPlan(s){
  const desired=slots+1+(pos==="GK"?0:1),gap=Math.max(0,desired-future.length),quality=current.at(-1)?.rating??Math.max(30,strength(c)-10);
  const succession=Math.max(0,coreRisk.length-successors.length);
  const coachConcern=unavailable>0&&players.length-unavailable<slots+1?"Availability":style==="youth"&&succession>0?"Youth pathway":style==="results"&&quality<strength(c)-2?"Immediate quality":"Stable";
- const priority=gap*5+succession*4+Math.max(0,strength(c)-quality)*.6+(coachConcern==="Availability"?3:coachConcern==="Immediate quality"?2:0);
+ const baseline=squadNeeds(c).find(n=>n.pos===pos)?.score||0;
+ const priority=baseline+Math.max(0,players.length-future.length)*5+succession*4+(coachConcern==="Availability"?3:coachConcern==="Immediate quality"?2:0);
  return {pos,slots,depth:players.length,projected:future.length,target:desired,weak:quality,gap,succession,unavailable,coachConcern,score:priority,core:current.map(p=>({id:p.id,name:p.name,age:age(p),rating:p.rating})),risk:risk.map(p=>({id:p.id,name:p.name,age:age(p),reason:age(p)>=35?"Age / retirement exposure":contracts.get(p.id)?.reason})),successors:successors.map(p=>({id:p.id,name:p.name,age:age(p),rating:p.rating}))};
- }).sort((a,b)=>b.score-a.score||a.pos.localeCompare(b.pos));
+ }).sort((a,b)=>b.score-a.score);
  return {year:s.year,week:s.week,policy,coach:c.coach?.name||"Vacant",style,td:td.name,positions,priority:positions[0]?.pos,projectedSquad:positions.reduce((n,p)=>n+p.projected,0),wageRoom:strategyWageRoom(s,c)};
 }
 function updateSquadPlan(s,force=false){

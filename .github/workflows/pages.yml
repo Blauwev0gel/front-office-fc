@@ -72,7 +72,7 @@ jobs:
           python -m pip install --quiet duckdb==1.4.3
           python "$src/import_data.py" "$archive" "$RUNNER_TEMP/football-data/world.json"
           node "$src/test.cjs" "$RUNNER_TEMP/football-data/world.json"
-          cp "$src/index.html" "$src/engine.js" "$dest/"
+          cp "$src/index.html" "$src/engine.js" "$src/board.html" "$src/board.js" "$dest/"
           cp "$RUNNER_TEMP/football-data/world.json" "$dest/world.json"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

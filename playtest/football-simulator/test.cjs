@@ -503,3 +503,17 @@ console.log("PASS: annual department plans, actual transfers and projects, final
  assert(E.integrity(s).ok);
 }
 console.log("PASS: supporter sentiment separated from fanbase; annual reconciliation and no hidden offseason growth");
+
+
+{
+ const s=delegationFixture();E.takeClub(s,"a");s.clubs.a.finance.cash=1000000;
+ E.simulateSeason(s);const prior=JSON.stringify(s.owner.departmentReports[0]),year=s.year;
+ E.nextSeason(s);assert.equal(s.year,year+1);assert(E.agmStatus(s).pending);
+ const t=E.agmStatus(s).meeting.transition;assert.equal(t.before.supporters,t.after.supporters);assert.equal(t.after.cash,s.clubs.a.finance.cash);assert.equal(JSON.stringify(s.owner.departmentReports[0]),prior);
+ const reserve=E.reserveFor(s.clubs.a);
+ E.approveAGM(s,{mode:"infrastructure",reserve,technical:true,infrastructure:true,strategy:"homegrown"});
+ assert(!E.agmStatus(s).pending);assert.equal(s.owner.recruitmentPolicy,"youth");assert(s.owner.delegate);
+ assert(E.capitalAllowance(s,s.clubs.a,"technical")<E.capitalAllowance(s,s.clubs.a,"infrastructure"));
+ assert.equal(s.owner.agmArchive[0].year,s.year);E.step(s);assert(E.integrity(s).ok);
+}
+console.log("PASS: AGM transition reconciliation, binding capital priority and delegated mandates");

@@ -765,7 +765,7 @@ function recruitmentPolicy(s){return RECRUITMENT_POLICIES[s.owner?.recruitmentPo
 function setRecruitmentPolicy(s,key){
  live(s);if(!Object.hasOwn(RECRUITMENT_POLICIES,key))throw Error("Unknown recruitment policy");
  if((s.owner.recruitmentPolicy||"balanced")===key)return;
- s.owner.recruitmentPolicy=key;const d=recruitmentDesk(s),b=d.brief;
+ s.owner.recruitmentPolicy=key;const d=recruitmentDesk(s),b=d.brief;delete d.secondary;
  if(b&&["scouting","ready","approved"].includes(b.status)&&b.authority!=="owner"){b.status="expired";b.blocker="Recruitment policy changed";delete b.approved;delete b.authority;for(const t of b.targets||[]){const q=s.owner.scouting?.[t.id];if(q?.automatic&&q.due!=null)delete q.due;}}
  d.next=0;logOwner(s,"Recruitment policy: "+RECRUITMENT_POLICIES[key].name+".");
  if(!b||b.status!=="approved")updateRecruitment(s,windowOpen(s)&&s.week===0);
@@ -787,7 +787,7 @@ function updateRecruitment(s,opening=false){
  if(b&&b.policyVersion!==2&&["scouting","ready","approved"].includes(b.status)&&b.authority!=="owner"){b.status="expired";d.next=0;}
  if(b?.status==="approved"&&b.authority==="delegated"&&!s.owner.delegate){b.status="ready";delete b.approved;delete b.authority;}
  if(b?.status==="ready"&&s.owner.delegate){b.status="approved";b.approved=b.recommendation;b.authority="delegated";}
- if(b&&["ready","approved"].includes(b.status)){if(now-b.created<=14||b.status==="approved")return;b.status="expired";}
+ if(b&&["ready","approved"].includes(b.status)){if(now-b.created<=14||b.status==="approved"){if(!opening&&!d.excludePositions?.length)prepareSecondaryRecruitment(s,b);return;}b.status="expired";}
  if(!b||!["scouting","ready","approved"].includes(b.status)){
   if(now<d.next&&!opening)return;if(b){d.archive.unshift(b);d.archive=d.archive.slice(0,12);}
   const excluded=new Set(d.excludePositions||[]),allNeeds=squadNeeds(c),needs=allNeeds.filter(n=>!excluded.has(n.pos)),need=needs[0]||allNeeds[0],cash=s.owner.strategy?clubBudget(s).available:Math.max(0,c.finance.cash-Math.max(s.owner.reserve,reserveFor(c))),room=strategyWageRoom(s,c);
@@ -819,9 +819,18 @@ function updateRecruitment(s,opening=false){
  b.status="ready";b.recommendation=b.targets[0].id;logOwner(s,"Recruitment proposal ready: "+b.targets[0].name+" ("+b.pos+").");
  if(s.owner.delegate){b.status="approved";b.approved=b.recommendation;b.authority="delegated";}
 }
+function prepareSecondaryRecruitment(s,primary){
+ const d=recruitmentDesk(s),now=recruitmentClock(s);
+ if(d.secondary?.policy!==(s.owner.recruitmentPolicy||"balanced")||d.secondary?.pos===primary.pos)d.secondary=null;
+ if(d.secondary&&["ready","approved"].includes(d.secondary.status)&&now-d.secondary.created<14)return;
+ if(d.secondaryNext>now&&!d.secondary)return;
+ const saved=d.brief,next=d.next,archive=d.archive,exclude=d.excludePositions;
+ d.brief=d.secondary||null;d.next=0;d.archive=[];d.excludePositions=[primary.pos];
+ try{updateRecruitment(s,false);d.secondary=d.brief;d.secondaryNext=now+4;}finally{d.brief=saved;d.next=next;d.archive=archive;d.excludePositions=exclude;}
+}
 function recruitmentLookup(s,t){if(t.free){const p=(s.freeAgents||[]).find(p=>p.id===t.id);return p?{p,c:s.clubs[p.previousClub]||own(s)}:null;}return allPlayers(s).find(x=>x.p.id===t.id);}
 function recruitmentQuote(s,t,f){if(!t.free)return quote(s,t.id,f);const c=own(s);return {available:playerInterest(f.p,f.c,c).ok,asking:0,wage:signingWage(f.p,c)};}
-function setRecruitmentAuthority(s,delegate){live(s);s.owner.delegate=!!delegate;const b=recruitmentDesk(s).brief;if(b?.status==="approved"&&b.authority==="delegated"&&!delegate){b.status="ready";delete b.approved;delete b.authority;}if(b?.status==="ready"&&delegate){b.status="approved";b.approved=b.recommendation;b.authority="delegated";}return s.owner.delegate;}
+function setRecruitmentAuthority(s,delegate){live(s);s.owner.delegate=!!delegate;const desk=recruitmentDesk(s);if(!delegate&&desk.secondary?.authority==="delegated"){desk.secondary.status="ready";delete desk.secondary.approved;delete desk.secondary.authority;}const b=desk.brief;if(b?.status==="approved"&&b.authority==="delegated"&&!delegate){b.status="ready";delete b.approved;delete b.authority;}if(b?.status==="ready"&&delegate){b.status="approved";b.approved=b.recommendation;b.authority="delegated";}return s.owner.delegate;}
 function decideRecruitment(s,decision,id){live(s);const d=recruitmentDesk(s),b=d.brief;if(!b||!["ready","approved"].includes(b.status))throw Error("No active proposal");if(decision==="reject"){b.status="rejected";d.next=recruitmentClock(s)+4;delete b.approved;delete b.authority;logOwner(s,"Recruitment proposal rejected; review in four weeks.");return;}if(!b.targets.some(t=>t.id===id))throw Error("Unknown candidate");b.status="approved";b.approved=id;b.authority="owner";logOwner(s,"Recruitment proposal approved.");}
 function executeRecruitment(s,kind,moved,sales,result){const b=recruitmentDesk(s)?.brief;if(b?.status!=="approved")return;const c=own(s),t=b.targets.find(x=>x.id===b.approved),f=t&&recruitmentLookup(s,t),q=f&&recruitmentQuote(s,t,f);
  if(!t||!q?.available||(b.authority==="delegated"&&!recruitmentAgePolicy(c,f.p,fitFor(c,f.p),s.owner.recruitmentPolicy||"balanced").allowed)||moved.has(t.id)||c.players.length>=34||q.asking>t.fee||q.wage>t.wage||c.finance.cash-q.asking<strategyReserve(s,c)||q.wage>strategyWageRoom(s,c)||!strategyCanSign(s,c,q.asking,q.wage)){b.status="blocked";b.blocker="Approved terms no longer available";logOwner(s,"Recruitment: "+b.blocker);return;}
@@ -848,14 +857,16 @@ function processRecruitmentWindow(s,kind,moved,sales,result){
  recruitmentSales(s,kind,moved,sales,result);
  // Existing approvals are executed once; never bypass a rejected or failed proposal.
  if(d.brief&&d.brief.policyVersion!==2&&d.brief.authority!=="owner"&&["ready","approved","scouting"].includes(d.brief.status)){d.brief.status="expired";d.next=0;}
- const initial=d.brief,priorities=[],signed=[],max=kind==="summer"?3:2;
+ const initial=d.brief,priorities=[],signed=[],completed=[],max=kind==="summer"?3:2;
  // Honour existing approvals first, then let delegated staff review other needs
  // with a labelled desk assessment using the same policy and budget checks.
- const run=()=>{const before=result.length;executeRecruitment(s,kind,moved,sales,result);if(result.length>before){signed.push(result[result.length-1]);priorities.push(d.brief.pos);return true;}return false;};
+ const run=()=>{const before=result.length;executeRecruitment(s,kind,moved,sales,result);if(result.length>before){signed.push(result[result.length-1]);completed.push(d.brief);priorities.push(d.brief.pos);return true;}return false;};
  if(initial?.status==="approved"){if(initial.authority==="delegated"&&!s.owner.delegate)setRecruitmentAuthority(s,false);else run();}
  else if(s.owner.delegate&&initial?.status==="ready"){setRecruitmentAuthority(s,true);run();}
  else if(!initial||initial.status==="expired"){d.next=0;updateRecruitment(s,true);if(s.owner.delegate)run();}
  if(s.owner.delegate&&initial?.status!=="rejected"){
+  const secondary=d.secondary;delete d.secondary;
+  if(signed.length<max&&secondary&&secondary.policy===(s.owner.recruitmentPolicy||"balanced")&&!priorities.includes(secondary.pos)&&["approved","ready"].includes(secondary.status)){if(d.brief)d.archive.unshift(d.brief);d.brief=secondary;setRecruitmentAuthority(s,true);run();}
   for(let j=signed.length;j<max;j++){
    if(c.players.length>=34||strategyWageRoom(s,c)<=0)break;
    if(d.brief?.status==="scouting"){updateRecruitment(s,true);}
@@ -864,9 +875,10 @@ function processRecruitmentWindow(s,kind,moved,sales,result){
   }
  }
  delete d.excludePositions;
+ if(completed.length&&d.brief?.status!=="signed"){const failed=d.brief;d.archive.unshift(failed);d.brief=completed[completed.length-1];d.archive=d.archive.filter(x=>x!==d.brief).slice(0,12);}
  if(!s.owner.delegate&&(!d.brief||["signed","blocked","expired"].includes(d.brief.status)))updateRecruitment(s,false);
  const brief=d.brief;
- return {year:s.year,week:s.week,window:kind,buys:0,sales:0,spent:0,received:0,examined:brief?.targets?.length||0,priorities:priorities.length?priorities:[brief?.pos].filter(Boolean),reason:signed.length?signed.length+" approved recruitment proposals completed":brief?.blocker|| (brief?.status==="scouting"?"Scouting in progress; no unapproved signing":brief?.status==="ready"?"Awaiting owner approval":brief?.status==="rejected"?"Proposal rejected":"No approved recruitment proposal")};
+ return {year:s.year,week:s.week,window:kind,buys:0,sales:0,spent:0,received:0,examined:completed.reduce((n,b)=>n+b.targets.length,0)||(brief?.targets?.length||0),priorities:priorities.length?priorities:[brief?.pos].filter(Boolean),reason:signed.length?signed.length+" approved recruitment proposals completed":brief?.blocker|| (brief?.status==="scouting"?"Scouting in progress; no unapproved signing":brief?.status==="ready"?"Awaiting owner approval":brief?.status==="rejected"?"Proposal rejected":"No approved recruitment proposal")};
 }
 function transferWindow(s,kind){
  if(kind!=="summer"&&kind!=="winter")throw Error("Invalid transfer window");

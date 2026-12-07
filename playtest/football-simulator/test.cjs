@@ -592,3 +592,18 @@ console.log("PASS: individual pathway targets, real match minutes, injury-aware 
  E.nextSeason(s);assert(c.players.includes(p));assert.equal(p.wage,original);assert.equal(p.contractEnd,contract);assert(!p.loan);assert(!c.loanWages[p.id]);assert.equal(E.loanStatus(s).history[0].minutes,active.minutes);assert(E.integrity(s).ok);
  console.log("PASS: loan consent, actual host minutes, split wages, retained contract and unique identity on return ("+active.minutes+" minutes)");
 }
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;s.owner.sporting.roles.coach.rankTarget=1;
+ const row=s.tables[c.league][c.id];row.p=4;row.pts=0;for(const other of Object.values(s.tables[c.league]))if(other!==row){other.p=4;other.pts=9;}
+ s.week=8;E.updateSportingReviews(s);
+ const first=E.sportingStatus(s).reviews.find(x=>x.role==="coach");assert.equal(first.score,0);assert.equal(first.poor,1);
+ s.week=16;E.updateSportingReviews(s);assert.equal(E.sportingStatus(s).reviews.find(x=>x.role==="coach").poor,1);
+ row.p=5;s.week=24;E.updateSportingReviews(s);
+ const second=E.sportingStatus(s).reviews.find(x=>x.role==="coach");assert.equal(second.recommendation,"Owner review required");
+ E.decideSportingReview(s,"coach","retain");assert.equal(E.sportingStatus(s).reviews.find(x=>x.role==="coach").recommendation,"Improvement period");
+ const candidate=E.coachMarket(s)[0];E.hireCoach(s,candidate.id);
+ const fresh=E.sportingStatus(s).reviews.find(x=>x.role==="coach");assert.equal(fresh.games,0);assert.equal(fresh.score,null);assert.equal(fresh.id,candidate.id);
+}
+console.log("PASS: repeated poor performance, no duplicate evidence, owner mandate and new staff baseline");

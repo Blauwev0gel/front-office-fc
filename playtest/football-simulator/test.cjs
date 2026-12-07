@@ -559,3 +559,17 @@ console.log("PASS: proactive delegated retention, planned non-renewal and no dup
  assert(E.integrity(s).ok);
 }
 console.log("PASS: succession risk changes recruitment priority and report; unchanged plan does not spam updates");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;
+ E.updatePathways(s,true);const initial=E.pathwayStatus(s);assert(initial.plans.length>0);assert(initial.plans.every(p=>p.target>0&&!Object.hasOwn(p,"potential")));
+ const p=c.players.find(p=>p.id===initial.plans[0].id),x=s.owner.pathways.plans[p.id];p.injury=2;const weeks=x.trainingWeeks;E.trainPathways(s);assert.equal(x.trainingWeeks,weeks);p.injury=0;
+ E.step(s);for(let i=0;i<8;i++)E.step(s);
+ const active=E.pathwayStatus(s);assert(active.plans.some(p=>p.minutes>0));assert(active.plans.some(p=>p.trainingWeeks>0));
+ assert(E.lineup(c).every(p=>p.injury<=0&&p.ban<=0));
+ E.simulateSeason(s);assert(s.owner.departmentReports[0].technical.pathways.plans.length>0);
+ if(!s.owner.ended){E.nextSeason(s);assert.equal(E.pathwayStatus(s).plans.length,0);assert(!c.pathwaySelection);}
+ assert(E.integrity(s).ok);
+}
+console.log("PASS: individual pathway targets, real match minutes, injury-aware training, annual report and seasonal reset");

@@ -532,3 +532,16 @@ console.log("PASS: AGM transition reconciliation, binding capital priority and d
  assert(E.integrity(s).ok);
 }
 console.log("PASS: finance director implements savings, updates forecast and preserves owner consent for capital");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;
+ const core=c.players[0],surplus=c.players[2];core.rating=35;core.contractEnd=s.year+1;surplus.age=30;surplus.rating=30;surplus.contractEnd=s.year+1;
+ E.setRecruitmentAuthority(s,true);const before=core.contractEnd;
+ E.updateContracts(s,true);assert(core.contractEnd>before);assert.equal(E.contractPlan(s).records.find(x=>x.id===core.id).status,"renewed");
+ assert.equal(E.contractPlan(s).records.find(x=>x.id===surplus.id).status,"release");assert.equal(surplus.contractEnd,before);
+ const count=s.owner.departmentSeason.counts["technical:contract-renewed"];E.updateContracts(s,true);assert.equal(s.owner.departmentSeason.counts["technical:contract-renewed"],count);
+ E.simulateSeason(s);assert(s.owner.departmentReports[0].technical.contracts.records.some(x=>x.id===core.id&&x.status==="renewed"));
+ assert(E.integrity(s).ok);
+}
+console.log("PASS: proactive delegated retention, planned non-renewal and no duplicate renewal events");

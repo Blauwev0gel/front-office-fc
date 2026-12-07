@@ -285,12 +285,55 @@ function contractQuote(s,c,p){
  const affordable=wage<=p.wage||payroll(c)*52+(wage-p.wage)*52<=c.finance.revenue*.78;
  return {id:p.id,wage,market,willing,affordable,due,gap,underpaid,years:age(p)>=32?1:3,reason:!willing?"Wants a bigger club":!affordable?"Wage budget insufficient":gap>0?"Needs a premium to stay":underpaid?"Wants a market-rate contract":p.contractEnd<=s.year+1?"Contract expiring":"Contract settled"};
 }
-function renewContract(s,id){
+function contractPlan(s){
+ const c=own(s),d=s.owner.contractDesk||(s.owner.contractDesk={records:{},next:0});
+ const entries=careerAlerts(s,c).map(({p,q})=>{
+ const peers=c.players.filter(x=>x.pos===p.pos).sort((a,b)=>b.rating-a.rating||a.id.localeCompare(b.id)),rank=peers.findIndex(x=>x.id===p.id),core=rank<(FORMATION[p.pos]||1),depth=rank<(FORMATION[p.pos]||1)+1,young=age(p)<=23,expiring=p.contractEnd<=s.year+1;
+ const important=core||depth||young,delta=Math.max(0,q.wage-p.wage),budget=clubBudget(s),remaining=Math.max(0,WEEKS-s.week)*52/WEEKS;
+ const affordable=q.affordable&&(delta===0||(delta<=strategyWageRoom(s,c)&&delta*remaining<=budget.available));
+ const old=d.records[p.id],settled=p.contractEnd>s.year+1&&!q.underpaid&&old?.status==="renewed";
+ const decision=settled?"monitor":!important&&expiring?"release":!q.willing?"market":!affordable?"budget":!important&&!expiring?"monitor":"renew";
+ const routine=delta<=Math.max(lowTier(c)?5:100,p.wage*.15)&&q.gap<=0;
+ const requiresOwner=(decision==="renew"&&!routine&&!s.owner.delegate)||(decision==="budget"&&important&&expiring);
+ return {id:p.id,name:p.name,pos:p.pos,age:age(p),rating:p.rating,end:p.contractEnd,wage:p.wage,requested:q.wage,delta,core,important,expiring,decision,routine,requiresOwner,reason:decision==="release"?"Surplus to squad plan; let contract expire":decision==="budget"?"Finance limit prevents renewal":decision==="market"?"Player wants a bigger club; seek transfer if possible":decision==="monitor"?"Monitor career expectations":q.reason};
+ }).sort((a,b)=>Number(b.expiring)-Number(a.expiring)||Number(b.core)-Number(a.core)||Number(b.important)-Number(a.important)||b.rating-a.rating);
+ return {entries,records:Object.values(d.records).sort((a,b)=>b.year-a.year||b.week-a.week),pending:entries.filter(x=>x.requiresOwner&&!((d.records[x.id]?.status==="declined")&&d.records[x.id]?.end===x.end)),next:d.next};
+}
+function recordContract(s,p,status,detail,delta=0){
+ const d=s.owner.contractDesk||(s.owner.contractDesk={records:{},next:0}),old=d.records[p.id];
+ if(old?.status===status&&old.end===p.contractEnd&&old.detail===detail)return;
+ d.records[p.id]={id:p.id,name:p.name,status,detail,delta,end:p.contractEnd,year:s.year,week:s.week};
+ departmentEvent(s,"technical","contract-"+status,p.name+" · "+detail,delta);
+}
+function updateContracts(s,force=false){
+ if(!s.owner||s.owner.ended||s.phase==="complete")return;
+ const c=own(s),d=s.owner.contractDesk||(s.owner.contractDesk={records:{},next:0}),now=recruitmentClock(s);
+ if(!force&&now<d.next)return;d.next=now+(ensureDepartmentLeaders(c).technical.quality>=65?2:4);
+ let renewed=0,wageChange=0,released=0;
+ for(const entry of contractPlan(s).entries){
+ const p=c.players.find(x=>x.id===entry.id);if(!p)continue;
+ const x=contractPlan(s).entries.find(v=>v.id===p.id);if(!x)continue;
+ if(d.records[p.id]?.status==="declined"&&d.records[p.id]?.end===p.contractEnd)continue;
+ if(x.decision==="renew"&&(s.owner.delegate||x.routine)){
+ const before=p.wage,oldEnd=p.contractEnd;const q=contractQuote(s,c,p);
+ if(q.wage===before&&Math.max(oldEnd,s.year+q.years)===oldEnd)continue;
+ renewContract(s,p.id,true);renewed++;wageChange+=p.wage-before;
+ }else if(x.decision==="release"&&s.owner.delegate){const old=d.records[p.id];recordContract(s,p,"release",x.reason);if(old?.status!=="release")released++;}
+ else if(x.decision==="budget"||x.decision==="market"){recordContract(s,p,"blocked",x.reason);}
+ }
+ if(renewed||released)logOwner(s,"TD contract update: "+renewed+" renewed; "+released+" planned departures; weekly wage change "+euro(wageChange)+".");
+}
+function declineContract(s,id){live(s);const p=own(s).players.find(x=>x.id===id);if(!p)throw Error("Player not found");recordContract(s,p,"declined","Owner declined renewal");}
+function renewContract(s,id,automatic=false){
  live(s);const c=own(s),p=c.players.find(x=>x.id===id);if(!p)throw Error("Player not found");
  const q=contractQuote(s,c,p);if(!q.willing||!q.affordable)throw Error(q.reason);
  if(!q.due)throw Error("Contract already settled");
+ const oldWage=p.wage,oldEnd=p.contractEnd,entry=contractPlan(s).entries.find(x=>x.id===id);
+ if(entry?.decision==="budget")throw Error("Finance limit prevents renewal. Adjust the budget or reduce other wages first.");
+ if(q.wage===oldWage&&Math.max(oldEnd,s.year+q.years)===oldEnd)throw Error("No improved contract terms available");
  p.wage=q.wage;p.contractEnd=Math.max(p.contractEnd,s.year+q.years);
- logOwner(s,p.name+" renewed until "+p.contractEnd+" at €"+p.wage.toLocaleString("en-GB")+"/week.");return q;
+ recordContract(s,p,"renewed","Until "+p.contractEnd+" at "+euro(p.wage)+"/week",p.wage-oldWage);
+ if(!automatic)logOwner(s,p.name+" renewed until "+p.contractEnd+" at €"+p.wage.toLocaleString("en-GB")+"/week.");return q;
 }
 function careerAlerts(s,c){
  return c.players.map(p=>({p,q:contractQuote(s,c,p)})).filter(x=>x.q.due).sort((a,b)=>Number(b.p.contractEnd<=s.year+1)-Number(a.p.contractEnd<=s.year+1)||b.q.gap-a.q.gap||b.p.rating-a.p.rating);
@@ -308,12 +351,14 @@ function expireContracts(s,c){
   if(p.contractEnd>s.year)continue;
   const q=contractQuote(s,c,p),manual=s.owner?.club===c.id&&!s.owner.delegate;
   const routine=q.wage<=p.wage*1.15&&q.gap<=0;
-  if(q.willing&&q.affordable&&(!manual||routine)){
+  const owned=s.owner?.club===c.id,record=owned?s.owner.contractDesk?.records?.[p.id]:null,planned=record&&record.end===p.contractEnd&&["release","declined"].includes(record.status);
+  const delta=Math.max(0,q.wage-p.wage),withinBudget=!owned||delta===0||(delta<=strategyWageRoom(s,c)&&delta*52<=Math.max(0,c.finance.cash-strategyReserve(s,c)));
+  if(!planned&&q.willing&&q.affordable&&withinBudget&&(!manual||routine)){
    p.wage=q.wage;p.contractEnd=s.year+q.years;
    if(s.owner?.club===c.id)logOwner(s,p.name+" renewed at €"+p.wage.toLocaleString("en-GB")+"/week.");
   }else{
    c.players=c.players.filter(x=>x.id!==p.id);p.previousClub=c.id;p.freeSince=s.year;p.stint="free_agent";p.unattachedYears=0;s.freeAgents.push(p);
-   if(s.owner?.club===c.id)logOwner(s,p.name+" left on a free: "+(!q.willing||!q.affordable?q.reason:"contract not agreed")+".");
+   if(s.owner?.club===c.id)logOwner(s,p.name+" left on a free: "+(planned?"planned contract departure":!q.willing||!q.affordable?q.reason:"contract not agreed")+".");
   }
  }
 }
@@ -917,10 +962,11 @@ function executeRecruitment(s,kind,moved,sales,result){const b=recruitmentDesk(s
 function recruitmentSales(s,kind,moved,sales,result){
  const c=own(s),d=recruitmentDesk(s),targets={GK:3,DF:7,MF:7,FW:5};
  const risk=careerAlerts(s,c).find(({p,q})=>p.contractEnd<=s.year+1&&!q.willing&&saleAllowed(c,p));
+ const planned=contractPlan(s).entries.find(x=>x.decision==="release"&&saleAllowed(c,c.players.find(p=>p.id===x.id)));
  const surplus=c.players.filter(p=>saleAllowed(c,p)&&c.players.filter(q=>q.pos===p.pos).length>(targets[p.pos]||1)&&c.players.filter(q=>q.pos===p.pos&&q.rating>p.rating).length>=(FORMATION[p.pos]||1)).sort((a,b)=>b.wage-a.wage||a.rating-b.rating);
  const pressure=c.players.length>=27||strategyWageRoom(s,c)<=0||budget(s)<(lowTier(c)?1500:50000);
  const trading=s.owner.strategy?.key==="talent"||s.owner.strategy?.key==="sustainable";const profitable=trading?surplus.find(p=>age(p)>=23&&p.acquisitionFee!=null&&p.value>p.acquisitionFee*1.35):null;
- const p=risk?.p||(pressure?surplus[0]:profitable);
+ const p=risk?.p||(s.owner.delegate&&planned?c.players.find(p=>p.id===planned.id):null)||(pressure?surplus[0]:profitable);
  if(!p){delete d.outgoing;return;}
  const offer=saleOffers(s,p.id).find(x=>!moved.has(p.id)&&(!profitable||p!==profitable||x.fee>p.acquisitionFee*1.35));if(!offer)return;
  const action={id:p.id,name:p.name,kind:"sale",fee:offer.fee,buyer:offer.club,reason:risk?"Contract flight risk":profitable===p?"Realize value on surplus player":"Surplus / financial capacity",status:"ready"};
@@ -1181,7 +1227,7 @@ function step(s){
  if(s.owner?.agm?.year===s.year&&!s.owner.agm.approved&&s.phase==="summer"&&!s.owner.ended)approveAGM(s,{mode:s.owner.capitalPriority||"balanced",reserve:Math.max(reserveFor(own(s)),Math.min(s.owner.reserve,own(s).finance.cash))});
  if(s.phase==="complete")return {type:"complete"};
  if(s.phase==="summer"||s.phase==="winter"){
-  const phase=s.phase,result=transferWindow(s,phase);if(phase==="winter")s.winterDone=true;s.phase="league";
+  const phase=s.phase;if(s.owner&&!s.owner.ended)updateContracts(s,true);const result=transferWindow(s,phase);if(phase==="winter")s.winterDone=true;s.phase="league";
   // The season budget is set once the summer squad is known.
   if(phase==="summer")for(const c of Object.values(s.clubs))if(!c.finance.overheadLocked)c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);
   return {type:"window",window:phase,count:result.length};
@@ -1526,7 +1572,7 @@ function annualDepartmentReport(s,final=false){
  const transfers=(s.transferLog||[]).filter(t=>t.year===s.year&&t.week>=a.fromWeek&&(t.from===c.id||t.to===c.id)),incoming=transfers.filter(t=>t.to===c.id),outgoing=transfers.filter(t=>t.from===c.id);
  const completed=(c.completedProjects||[]).filter(p=>p.completedYear===s.year&&p.completedWeek>=a.fromWeek),started=[...completed,...c.projects].filter(p=>p.startYear===s.year&&p.startWeek>=a.fromWeek);
  const report={year:s.year,fromWeek:a.fromWeek,throughWeek:s.week,final,rank:ownerRank(s),target:s.owner.objective?.target,confidence:s.owner.confidence,baseline:{...a.baseline},current:{cash:f.cash,strength:strength(c),value:g.value,supporters:g.supporters,capacity:e.capacity,condition:e.condition,land:e.land,facilities:{...c.facilities},wages:payroll(c),squad:c.players.length},technical:{leader:d.technical.person.name,plan:a.plans.technical,incoming,outgoing,needs:squadNeeds(c),current:d.technical.last,blocker:recruitmentDesk(s).brief?.blocker},infrastructure:{leader:d.infrastructure.person.name,plan:a.plans.infrastructure,started,completed,ongoing:c.projects.map(p=>({...p})),current:d.infrastructure.last,blocker:d.infrastructure.proposal?.status==="blocked"?d.infrastructure.proposal.reason:null},finance:{income:f.income,expenses:f.expenses,feesIn:f.feesIn,feesOut:f.feesOut,forecast:b.endCash,reserve:b.reserve,debt:e.debt,available:b.available},strategy:strategyStatus(s)?.targets||[],counts:{...a.counts},blockers:Object.values(a.blockers),events:a.events.slice()};
- report.finance.director=departmentStatus(s).finance.person.name;report.finance.recovery=copy(departmentStatus(s).finance.last||null);report.finance.efficiency=c.finance.efficiency||0;report.finance.actions=a.events.filter(x=>x.role==="finance");report.supporters=supporterOverview(c,s.year);report.performance=departmentPerformance(s,report);report.issues=copy(a.issues||[]);
+ report.technical.contracts=copy(contractPlan(s));report.finance.director=departmentStatus(s).finance.person.name;report.finance.recovery=copy(departmentStatus(s).finance.last||null);report.finance.efficiency=c.finance.efficiency||0;report.finance.actions=a.events.filter(x=>x.role==="finance");report.supporters=supporterOverview(c,s.year);report.performance=departmentPerformance(s,report);report.issues=copy(a.issues||[]);
  if(final){report.finance.forecast=f.cash;s.owner.departmentReports=s.owner.departmentReports||[];s.owner.departmentReports=s.owner.departmentReports.filter(x=>x.year!==s.year);s.owner.departmentReports.unshift(copy(report));}
  return report;
 }
@@ -1548,7 +1594,7 @@ function coordinateDepartments(s){
  for(const x of issues)if(!old.some(y=>y.key===x.key&&y.detail===x.detail))departmentEvent(s,x.role,"coordination",x.detail);
 }
 function updateDepartments(s){
- if(!s.owner||s.owner.ended)return;updateFinance(s);const c=own(s),d=departmentDesk(s),now=recruitmentClock(s),people=ensureDepartmentLeaders(c);departmentPlan(s);
+ if(!s.owner||s.owner.ended)return;updateFinance(s);updateContracts(s);const c=own(s),d=departmentDesk(s),now=recruitmentClock(s),people=ensureDepartmentLeaders(c);departmentPlan(s);
  if(d.technical.next==null||now>=d.technical.next){
  const n=squadNeeds(c)[0],plan=CLUB_STRATEGIES[s.owner.strategy?.key],alignment=!plan||plan.coach===c.coach?.style,injured=c.players.filter(p=>p.injury>0).length;
  const gaps=squadNeeds(c).slice(0,3),desk=recruitmentDesk(s),active=desk.brief;d.technical.last={year:s.year,week:s.week,priority:n.pos,depth:n.depth,injured,coachAligned:alignment,priorities:gaps.map(x=>({pos:x.pos,depth:x.depth,weak:x.weak})),recruitmentStatus:active?.status||"review pending",report:"Priority: "+n.pos+" · "+n.depth+" players · "+injured+" injured"+(alignment?"":" · Coach philosophy differs from club strategy")};
@@ -1600,5 +1646,5 @@ function endTenure(s,reason){
 function ensureTenure(s){const o=s.owner;if(!o||o.confidence!=null)return s;const c=s.clubs[o.club];if(!c)return s;o.confidence=60;o.trend=0;o.warned=0;o.objective=objectiveFor(s,c);if(!c.finance.overheadLocked){c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);c.finance.overheadLocked=true;}return s;}
 function newCareer(s){if(!s.owner?.ended)throw Error("Your current tenure is still active");s.pastOwners=s.pastOwners||[];s.pastOwners.unshift({...s.owner.ended,history:s.owner.history||[]});s.pastOwners=s.pastOwners.slice(0,10);const c=s.clubs[s.owner.club];if(c)c.finance.overheadLocked=false;s.owner=null;return s;}
 function growth(s){const c=own(s),supporters=c.supporters||initialDemand(c),value=c.players.reduce((n,p)=>n+p.value,0),base=newFinance(c,s.leagues[c.league]);const f=c.fans;return {supporters,capacity:c.capacity||12000,value,revenue:base.revenue,commercial:base.commercial,gate:base.gateEstimate,available:Math.max(0,c.finance.cash-s.owner.reserve),strength:strength(c),seasonTickets:f?.seasonTickets||0,attendance:f?.homeGames?Math.round(f.attendance/f.homeGames):0,occupancy:f?.seatsOffered?Math.round(100*f.attendance/f.seatsOffered):0,homeGames:f?.homeGames||0,sellouts:f?.sellouts||0,gateIncome:f?.gate||0,lastGate:f?.last||null};}
-return {financeForecast,financeActions,decideFinance,updateFinance,agmStatus,approveAGM,capitalAllowance,supporterOverview,annualDepartmentReport,departmentMarket,departmentContractQuote,appointDepartmentLeader,departmentPayroll,departmentStatus,setDepartmentAuthority,decideInfrastructure,updateDepartments,CLUB_STRATEGIES,clubStrategy,clubBudget,strategyStatus,setClubStrategy,strategyReserve,strategyWageRoom,RECRUITMENT_POLICIES,recruitmentPolicy,setRecruitmentPolicy,recruitmentAgePolicy,recruitmentDesk,updateRecruitment,decideRecruitment,setRecruitmentAuthority,benchmarkIndex,moneyballProfile,scoutNetwork,performance,evidenceScore,scoutStatus,requestScout,estateSummary,estateQuote,buildEstate,usableCapacity,stadiumCondition,stadiumUpkeep,infrastructureSummary,weeklyUpkeep,facility,recoveryBonus,analysisBonus,communityGrowth,hospitalityBoost,tacticalPlan,phaseRates,lineProfile,marketWage,modelValue,signingWage,careerFloor,contractQuote,careerAlerts,renewContract,freeAgentOffers,signFreeAgent,marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
+return {contractPlan,updateContracts,declineContract,financeForecast,financeActions,decideFinance,updateFinance,agmStatus,approveAGM,capitalAllowance,supporterOverview,annualDepartmentReport,departmentMarket,departmentContractQuote,appointDepartmentLeader,departmentPayroll,departmentStatus,setDepartmentAuthority,decideInfrastructure,updateDepartments,CLUB_STRATEGIES,clubStrategy,clubBudget,strategyStatus,setClubStrategy,strategyReserve,strategyWageRoom,RECRUITMENT_POLICIES,recruitmentPolicy,setRecruitmentPolicy,recruitmentAgePolicy,recruitmentDesk,updateRecruitment,decideRecruitment,setRecruitmentAuthority,benchmarkIndex,moneyballProfile,scoutNetwork,performance,evidenceScore,scoutStatus,requestScout,estateSummary,estateQuote,buildEstate,usableCapacity,stadiumCondition,stadiumUpkeep,infrastructureSummary,weeklyUpkeep,facility,recoveryBonus,analysisBonus,communityGrowth,hospitalityBoost,tacticalPlan,phaseRates,lineProfile,marketWage,modelValue,signingWage,careerFloor,contractQuote,careerAlerts,renewContract,freeAgentOffers,signFreeAgent,marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
 });

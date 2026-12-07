@@ -87,6 +87,33 @@ body.in-club main{max-width:640px;padding:0 14px calc(92px + env(safe-area-inset
 .matchcard .primary.big{box-shadow:3px 3px 0 #000}
 .mc-skip{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}.mc-skip span{color:#e2ecd8;font-size:14px;margin-right:auto}
 .mc-skip button{background:transparent;color:#fff;border:2px solid #e2ecd8;box-shadow:none;font-size:14px;padding:6px 12px}
+/* Game feel: people talk to you, blocks become lines. */
+.ask{background:#fff;border:2px solid var(--deep);border-left:10px solid var(--yellow);border-radius:6px;box-shadow:3px 3px 0 var(--deep);padding:12px;margin:0 0 10px}
+.ask-who{display:flex;align-items:center;gap:10px;margin:0 0 6px}.ask-who b{display:block;color:var(--deep);font-size:16px}.ask-who small{display:block;font-size:13px;color:var(--muted)}
+.avatar{flex:none;width:40px;height:40px;border-radius:50%;background:var(--deep);color:var(--yellow);display:grid;place-items:center;font-family:var(--display);font-size:20px;border:2px solid var(--yellow)}
+.ask-say{font-size:17px;line-height:1.4;margin:4px 0 10px;color:var(--ink)}
+.ask-actions{display:flex;flex-wrap:wrap;gap:8px}.ask-actions button{font-size:15px;padding:8px 12px}
+.news{border-top:2px solid var(--deep);margin-bottom:6px}
+.news p,.news .line{display:block;width:100%;margin:0;padding:10px 2px;border:0;border-bottom:1px dashed #13241a66;border-radius:0;background:none;box-shadow:none;text-align:left;font-weight:400;font-size:16px;line-height:1.4;color:var(--ink)}
+.news .line b{color:var(--deep)}.news .line small{display:inline-block;margin-left:4px;padding:0 6px;border-radius:10px;background:var(--yellow-soft);border:1px solid var(--deep);font-size:12px;font-weight:700;color:var(--deep)}
+.navrow{border:0;border-bottom:1px dashed #13241a66;border-radius:0;box-shadow:none;background:none;margin:0;padding:12px 2px}
+.navrow.waiting{border-left:0;box-shadow:inset 6px 0 0 var(--yellow);padding-left:14px}
+.recap{background:var(--deep) repeating-linear-gradient(90deg,transparent 0 36px,#ffffff0a 36px 72px);color:#fff;border:2px solid #000;border-radius:6px;box-shadow:3px 3px 0 #000;padding:16px 14px;margin-bottom:6px}
+.rc-kicker{margin:0;color:var(--yellow);font-family:var(--display);text-transform:uppercase;letter-spacing:.6px;font-size:15px}
+body.in-club .recap .rc-head{color:#fff;font-size:28px;line-height:1.1;margin:8px 0 6px}
+.rc-why{margin:0 0 12px;color:#e2ecd8}
+.rc-rank{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:2px solid #ffffff33;border-bottom:2px solid #ffffff33}
+.rc-rank small{display:block;color:#e2ecd8;text-transform:uppercase;letter-spacing:.6px;font-size:12px;font-weight:700}
+.rc-rank b{font-family:var(--display);font-size:44px;line-height:1;color:var(--yellow);margin-right:8px}.rc-rank span{color:#e2ecd8}
+.rc-move{font-family:var(--display);font-size:28px;text-align:right}.rc-move.up{color:#7fe08f}.rc-move.down{color:#ff9b8a}.rc-move small{display:block;font-family:system-ui,sans-serif;font-size:13px;color:#e2ecd8}
+.rc-form{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0 6px}
+.rc-scores p{margin:4px 0;font-size:15px}.rc-scores .muted{color:#e2ecd8}
+.rc-deltas{margin-top:10px;border-top:2px solid #ffffff33;padding-top:6px}
+.dl{display:grid;grid-template-columns:1fr auto 20px;gap:8px;align-items:center;padding:5px 0;font-size:15px}.dl span{color:#e2ecd8}.dl b{color:#fff;font-variant-numeric:tabular-nums}.dl i{font-style:normal;text-align:right}
+.dl .positive{color:#7fe08f}.dl .negative{color:#ff9b8a}
+.rc-verdict{margin:10px 0 0;padding:8px 10px;background:#ffffff14;border-left:4px solid var(--yellow);font-size:15px}
+.mc-skip{justify-content:center}
+
 .sec-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:22px 2px 8px}
 .sec-title h3{margin:0;font-family:var(--display);text-transform:uppercase;letter-spacing:.6px;font-size:17px}
 .sec-title .textlink{min-height:44px;font-size:15px}
@@ -401,69 +428,115 @@ function pageHead(back,backLabel,title){return '<div class="pagehead">'+ob("owne
 function navRow(id,label,main,sub,waiting=false){return '<button class="navrow'+(waiting?' waiting':'')+'" data-action="owner-section" data-id="'+esc(id)+'"><span><small>'+esc(label)+'</small><b>'+esc(main)+'</b>'+(sub?'<span class="t">'+esc(sub)+'</span>':'')+'</span>'+(waiting?'<i class="dotflag" aria-label="Decision waiting"></i>':'')+'<span class="chev" aria-hidden="true">›</span></button>';}
 function subnav(items){return '<nav class="subnav" aria-label="Sections">'+items.map(([id,label,n])=>'<button data-action="owner-section" data-id="'+id+'"'+(ownerSection===id?' class="on" aria-current="page"':'')+'>'+esc(label)+(n?' <span class="count">'+n+'</span>':'')+'</button>').join("")+'</nav>';}
 function advanceInfo(){
- const agm=E.agmStatus(S)?.pending;
- if(busy)return {label:"Playing…",action:"advance"};
- if(agm)return {label:"Open annual meeting",action:"agm"};
- if(S.phase==="complete")return {label:"Go to annual meeting ▶",action:"advance"};
- if(E.windowOpen(S))return {label:"Close transfer window ▶",action:"advance"};
- return {label:"Play next match ▶",action:"advance"};
+ if(busy)return {label:"Playing…",action:"play-on"};
+ if(E.agmStatus(S)?.pending)return {label:"Open annual meeting",action:"agm"};
+ if(S.phase==="complete")return {label:"Go to annual meeting ▶",action:"play-on"};
+ if(E.windowOpen(S))return {label:"Close transfer window ▶",action:"play-on"};
+ return {label:"Play on ▶",action:"play-on"};
 }
-function advanceButton(cls){const a=advanceInfo();return a.action==="agm"?ob("owner-section","agm",a.label,'class="primary '+cls+'"'):'<button class="primary '+cls+'" data-action="advance"'+(busy?' disabled':'')+'>'+esc(a.label)+'</button>';}
-// Every decision the owner can take right now, with where it is taken.
+function advanceButton(cls){const a=advanceInfo();return a.action==="agm"?ob("owner-section","agm",a.label,'class="primary '+cls+'"'):'<button class="primary '+cls+'" data-action="play-on"'+(busy?' disabled':'')+'>'+esc(a.label)+'</button>';}
+const lastName=n=>String(n||"").split(" ").slice(-1)[0];
+// Every decision the owner can take right now: who asks, what they say, and the answers (inline where the engine allows).
 function ownerDecisions(c){
  const o=S.owner,open=E.windowOpen(S),d=E.departmentStatus(S),t=E.ticketingStatus(S),cm=E.commercialStatus(S),b=o.recruitmentDesk?.brief,out=[];
- const add=(who,title,text,to)=>out.push({who,title,text,to});
- if(E.agmStatus(S)?.pending)add("Board","Annual meeting","Look back at last season and agree next year's plan.","agm");
- if(b?.status==="ready")add("Football","Choose a new "+posName(b.pos),d.technical.person.name+" has shortlisted "+plural(b.targets?.length||0,"player")+".","market-picks");
- const cp=E.contractPlan(S).pending.length;if(cp)add("Football","Contracts to approve",plural(cp,"player")+" need your answer before they can stay.","squad-contracts");
- const lp=E.loanStatus(S).proposals.filter(x=>x.status==="ready").length;if(lp)add("Football","Loan proposals",plural(lp,"young player")+" could gain minutes elsewhere.","squad-youth");
- const m=E.sportingMeetingStatus(S).current;if(m?.status==="pending")add("Football","Director and coach disagree",m.reason,"sporting-meeting");
- const rv=E.sportingStatus(S).reviews.filter(x=>x.recommendation==="Owner review required");if(rv.length)add("Football","Staff missing their targets",rv.map(x=>x.name).join(", "),"sporting-review");
- const interest=(o.careerInterest||[]).filter(x=>c.players.some(p=>p.id===x.id));if(open&&interest.length)add("Transfers","Clubs want your players",plural(interest.length,"player")+" attracted interest.","market-selling");
- const ip=d.infrastructure.proposal;if(ip?.status==="ready")add("Buildings",ip.name,money(ip.cost)+" · "+ip.reason,"invest");
- const fp=d.finance.proposal;if(fp?.status==="ready")add("Money",fp.name,fp.reason,"finance-room");
- if(t.proposal?.status==="ready")add("Commercial","New ticket prices",t.proposal.reason,"commercial-room");
- if(cm.proposal?.status==="ready")add("Commercial","Sponsor offer",cm.proposal.name+" · "+money(cm.proposal.annual)+" a year","commercial-room");
+ const td=d.technical.person.name,link=(to,label)=>ob("owner-section",to,label);
+ const add=(who,person,title,say,to,actions)=>out.push({who,person,title,say,to,actions:actions||link(to,"Take a look")});
+ if(E.agmStatus(S)?.pending)add("Board","The board","Annual meeting","The annual meeting is ready. We need your budget and plan for the new season.","agm",ob("owner-section","agm","Go to the meeting",'class="primary"'));
+ if(b?.status==="ready"){const ts=(b.targets||[]).slice().sort((x,y)=>(y.id===b.recommendation)-(x.id===b.recommendation)).slice(0,3),rec=ts.find(x=>x.id===b.recommendation);
+  add("Football",td,"Choose a new "+posName(b.pos),"We need a "+posName(b.pos)+". I've found "+plural(ts.length,"option")+(rec?"; my pick is "+(rec.name||"the first one"):"")+".","market-picks",ts.map(x=>ob("recruit-approve",x.id,"Sign "+lastName(x.name)+" · "+money(x.fee),x.id===b.recommendation?'class="primary"':"")).join("")+ob("recruit-reject","","None of them"));}
+ const cp=E.contractPlan(S).pending.length;if(cp)add("Football",td,"Contracts to approve",plural(cp,"player")+(cp===1?" wants":" want")+" a new contract. I can't keep them without your answer.","squad-contracts",link("squad-contracts","Go through them"));
+ const lp=E.loanStatus(S).proposals.filter(x=>x.status==="ready").length;if(lp)add("Football",td,"Loan proposals",plural(lp,"youngster")+" would play more football on loan elsewhere.","squad-youth",link("squad-youth","See the proposals"));
+ const m=E.sportingMeetingStatus(S).current;if(m?.status==="pending")add("Football",(m.coachName||"Coach")+" & "+(m.tdName||td),"Coach and director disagree",m.reason+".","sporting-meeting",m.kind==="budget"?ob("meeting-decision","internal","Solve it with our own players",'class="primary"'):ob("meeting-decision","coach","Back the coach"+(m.coachAsk?.pos?" ("+posName(m.coachAsk.pos)+")":""))+ob("meeting-decision","td","Back the director"+(m.tdAsk?.pos?" ("+posName(m.tdAsk.pos)+")":""))+ob("meeting-decision","internal","Use our own players"));
+ const rv=E.sportingStatus(S).reviews.filter(x=>x.recommendation==="Owner review required");if(rv.length)add("Football","The board","Staff missing their targets",rv.map(x=>x.name).join(", ")+" keep missing their targets. Do they stay?","sporting-review",link("sporting-review","Review them"));
+ const interest=(o.careerInterest||[]).filter(x=>c.players.some(p=>p.id===x.id));if(open&&interest.length)add("Transfers",td,"Clubs want your players","Clubs are asking about "+interest.slice(0,3).map(x=>lastName(c.players.find(p=>p.id===x.id)?.name)).join(", ")+".","market-selling",link("market-selling","See the offers"));
+ const ip=d.infrastructure.proposal;if(ip?.status==="ready")add("Buildings",d.infrastructure.person.name,ip.name,"I want to build "+ip.name+": "+money(ip.cost)+", ready in "+plural(ip.weeks,"week")+".","invest",ob("infrastructure-decision","approve","Build it",'class="primary"')+ob("infrastructure-decision","reject","Not now"));
+ const fp=d.finance.proposal;if(fp?.status==="ready")add("Money",d.finance.person.name,fp.name,fp.reason+(fp.benefit?". It should save about "+money(fp.benefit)+".":"."),"finance-room",ob("finance-decision","approve","Do it",'class="primary"')+ob("finance-decision","reject","No"));
+ if(t.proposal?.status==="ready")add("Commercial",cm.director||d.commercial.person.name,"New ticket prices","I'd switch to "+(t.proposal.name||"new")+" prices. "+t.proposal.reason+".","commercial-room",ob("ticketing-decision",t.proposal.key,"Agree",'class="primary"')+ob("ticketing-decision",t.policy,"Keep prices"));
+ if(cm.proposal?.status==="ready")add("Commercial",cm.director||d.commercial.person.name,"Sponsor offer",cm.proposal.name+" offers "+money(cm.proposal.annual)+" a year until "+cm.proposal.end+".","commercial-room",ob("commercial-decision","approve","Sign",'class="primary"')+ob("commercial-decision","decline","Decline"));
  return out;
 }
-function todoRow(x){return '<button class="todo" data-action="owner-section" data-id="'+esc(x.to)+'"><span><small class="who">'+esc(x.who)+'</small><b>'+esc(x.title)+'</b><span class="t">'+esc(x.text)+'</span></span><span class="chev" aria-hidden="true">›</span></button>';}
-// Your club at work: who runs each department, what they do now, what they did last and how free they are.
-function deptCards(c,dec){
- const ds=E.departmentStatus(S),b=S.owner.recruitmentDesk?.brief,waits=k=>dec.some(x=>x.who===k);
- const tech=!b?"Reviewing the squad after the next match.":b.status==="ready"?"Has shortlisted a "+posName(b.pos)+". Your pick.":b.status==="approved"?"Will sign your chosen "+posName(b.pos)+" in the transfer window.":b.status==="blocked"?"Stuck finding a "+posName(b.pos)+": "+(b.blocker||"no suitable player")+".":"Scouting for a "+posName(b.pos)+".";
+function decisionCard(x){return '<article class="ask"><p class="ask-who"><span class="avatar" aria-hidden="true">'+esc(String(x.person||"?").charAt(0))+'</span><span><b>'+esc(x.person)+'</b><small>'+esc(x.who)+' · '+esc(x.title)+'</small></span></p><p class="ask-say">“'+esc(x.say)+'”</p><div class="ask-actions">'+x.actions+'</div></article>';}
+// Around the club: one plain line per department head about what they are doing.
+function staffLines(c){
+ const ds=E.departmentStatus(S),b=S.owner.recruitmentDesk?.brief;
+ const tech=!b?"is reviewing the squad.":b.status==="ready"?"has shortlisted a "+posName(b.pos)+".":b.status==="approved"?"will sign your chosen "+posName(b.pos)+" in the window.":b.status==="blocked"?"is stuck finding a "+posName(b.pos)+".":"is scouting for a "+posName(b.pos)+".";
  const ip=ds.infrastructure.proposal,job=c.projects?.[0];
- const infra=ip?.status==="ready"?"Proposes "+ip.name+" for "+money(ip.cost)+".":job?"Building "+job.name+": "+plural(job.remaining,"week")+" to go.":ip?"Preparing "+ip.name+".":"Keeping the stadium and training ground in shape.";
- const f=E.financeForecast(S),fp=ds.finance.proposal;
- const fin=fp?.status==="ready"?"Proposes: "+fp.name+".":"Expects "+money(f.endCash)+" in the bank at season end"+(f.risk&&f.risk!=="stable"?" ("+f.risk+")":"")+".";
- const cm=E.commercialStatus(S);
- const com=cm.proposal?.status==="ready"?"Offer from "+cm.proposal.name+": "+money(cm.proposal.annual)+" a year.":"Sponsors bring in "+money(cm.annual)+" a year.";
- const rows=[["technical","Football",tech,"staff-technical"],["infrastructure","Buildings",infra,"invest"],["finance","Money",fin,"finance-room"],["commercial","Commercial",com,"commercial-room"]];
- return rows.map(([role,title,now,to])=>{const d=ds[role],who=d.person||{},free=d.authority==="delegate",w=waits(title),last=d.last?.report;
-  return '<article class="dept'+(w?' waiting':'')+'"><button class="dept-open" data-action="owner-section" data-id="'+to+'"><span class="dept-title">'+esc(title)+'</span><span class="dept-who">'+esc(who.name||"Vacant")+(who.quality?' · '+who.quality+'/100':'')+'</span><span class="chev" aria-hidden="true">›</span></button>'+
-  '<p class="dept-now">'+(w?'<b class="flag">Your decision</b> ':'')+esc(now)+'</p>'+(last?'<p class="dept-last">Last: '+esc(last)+'</p>':'')+
-  '<div class="dept-foot"><span class="auth '+(free?'free':'ask')+'">'+(free?"Decides alone":"Asks you first")+'</span>'+ob("department-authority",role,free?"Ask me first":"Let them decide")+'</div></article>';}).join("");
+ const infra=job?"is building "+job.name+" ("+plural(job.remaining,"week")+" to go).":ip?.status==="ready"?"wants to build "+ip.name+".":"is keeping the grounds in shape.";
+ const f=E.financeForecast(S),fin="expects "+money(f.endCash)+" in the bank at season end"+(f.risk&&f.risk!=="stable"?" ("+f.risk+")":"")+".";
+ const cm=E.commercialStatus(S),com=cm.proposal?.status==="ready"?"has a sponsor offer on the table.":"has sponsors paying "+money(cm.annual)+" a year.";
+ return [["technical",tech,"staff-technical"],["infrastructure",infra,"invest"],["finance",fin,"finance-room"],["commercial",com,"commercial-room"]].map(([r,t,to])=>{const d=ds[r];return '<button class="line" data-action="owner-section" data-id="'+to+'"><b>'+esc(d.person.name)+'</b> '+esc(t)+(d.authority==="delegate"?'':' <small>Asks you first</small>')+'</button>';}).join("");
 }
 function miniTable(l,c){
  const rows=E.sortedTable(S,l.id),i=rows.findIndex(x=>x.id===c.id),from=Math.max(0,Math.min(i-2,rows.length-5));
  return '<div class="minitable">'+rows.slice(from,from+5).map((r,k)=>'<div class="mt-row'+(r.id===c.id?' me':'')+'"><span class="mt-pos">'+(from+k+1)+'</span><span class="mt-team">'+esc(team(r.id).name)+'</span><span>'+r.p+'</span><b>'+r.pts+'</b></div>').join("")+'</div>';
 }
 function resultFor(r,id){const mine=r.h===id?r.hg:r.ag,theirs=r.h===id?r.ag:r.hg;return mine>theirs?"W":mine<theirs?"L":"D";}
+// ---- Playing in blocks, and the summary of what happened in that block. ----
+let recap=null;
+function ownerSnapshot(){const o=S.owner,c=team(o.club),rows=E.sortedTable(S,c.league),i=rows.findIndex(x=>x.id===c.id);return {year:S.year,week:S.week,rank:i+1,size:rows.length,pts:rows[i]?.pts||0,played:rows[i]?.p||0,cash:c.finance.cash,conf:Math.round(o.confidence??50),mood:Math.round(E.supporterOverview(c,S.year)?.sentiment??50),log:o.log[0],verdict:(o.verdicts||[])[0],target:o.objective?.target,goal:o.objective?.text};}
+const decisionKeys=()=>new Set(ownerDecisions(team(S.owner.club)).map(x=>x.to+"|"+x.title));
+async function ownerPlay(mode){
+ if(busy)return;if(E.agmStatus(S)?.pending){recap=null;ownerSection="agm";render();window.scrollTo(0,0);return;}
+ busy=true;recap=null;ownerMessage="";render();
+ const id=S.owner.club,before=ownerSnapshot(),known=decisionKeys(),matches=[];let stop="",final=null,n=0;
+ const grab=()=>{for(const r of S.lastRound||[])if(r.h===id||r.a===id)matches.push(r);};
+ try{
+  if(S.phase!=="complete"&&E.windowOpen(S)){E.step(S);grab();stop="window-closed";}
+  else while(S.phase!=="complete"&&n++<200){
+   const wasOpen=E.windowOpen(S),played=matches.length;E.step(S);grab();
+   if(S.owner.ended){stop="ended";break;}
+   if(mode!=="season"&&E.windowOpen(S)&&!wasOpen){stop="window";break;}
+   if(mode==="match"&&matches.length>played){stop="match";break;}
+   if(mode==="on"&&[...decisionKeys()].some(k=>!known.has(k))){stop="decision";break;}
+   if(n%4===0){await new Promise(r=>setTimeout(r,0));}
+  }
+  if(S.phase==="complete"&&!S.owner.ended){final=ownerSnapshot();stop="season";E.nextSeason(S);}
+  const after=final||ownerSnapshot(),idx=S.owner.log.indexOf(before.log),news=(idx<0?S.owner.log.slice(0,8):S.owner.log.slice(0,idx)).map(x=>x.text);
+  recap={before,after,matches,stop,news,season:!!final,verdict:(S.owner.verdicts||[])[0]!==before.verdict?(S.owner.verdicts||[])[0]:null,year:before.year};
+  ownerSection="home";await save();
+ }catch(e){ownerMessage="Simulation error: "+e.message;console.error(e);}
+ busy=false;render();window.scrollTo(0,0);
+}
+function recapHeadline(r,c){
+ const name=c.name,a=r.after,ms=r.matches,w=ms.filter(x=>resultFor(x,c.id)==="W").length,d=ms.filter(x=>resultFor(x,c.id)==="D").length,l=ms.length-w-d,move=r.before.rank-a.rank;
+ if(r.season)return a.target&&a.rank<=a.target?name+" finish "+nth(a.rank)+": target met":name+" finish "+nth(a.rank)+(a.target?", "+plural(a.rank-a.target,"place")+" short of the target":"");
+ if(ms.length===1){const m=ms[0],opp=team(m.h===c.id?m.a:m.h).name,res=resultFor(m,c.id),score=Math.max(m.hg,m.ag)+"–"+Math.min(m.hg,m.ag);return res==="W"?name+" beat "+opp+" "+score:res==="L"?name+" lose "+score+" to "+opp:name+" draw "+m.hg+"–"+m.ag+" with "+opp;}
+ if(!ms.length)return r.stop==="window-closed"?"The window is shut: the squad is set":"A quiet spell at the club";
+ if(l===0&&ms.length>=3)return "Unbeaten in "+ms.length+": "+name+" up to "+nth(a.rank);
+ if(w===0&&ms.length>=3)return "No wins in "+ms.length+" for "+name;
+ if(move>=3)return name+" climb to "+nth(a.rank);
+ if(move<=-3)return name+" slide to "+nth(a.rank);
+ return plural(w,"win")+", "+plural(d,"draw")+", "+plural(l,"defeat");
+}
+function delta(label,from,to,fmt=v=>String(v)){const dlt=to-from,cls=dlt>0?"positive":dlt<0?"negative":"";return '<div class="dl"><span>'+esc(label)+'</span><b>'+esc(fmt(from))+' → '+esc(fmt(to))+'</b>'+(dlt?'<i class="'+cls+'">'+(dlt>0?"▲":"▼")+'</i>':'')+'</div>';}
+function recapView(c,dec){
+ const r=recap,a=r.after,b=r.before,move=b.played?b.rank-a.rank:0,why={decision:"Play stopped because someone at the club needs you.",window:"The transfer window is open: time to trade.","window-closed":"Your squad is set until the next window.",season:"The season is over.",match:"",ended:"Your time at the club has ended."}[r.stop]||"";
+ let h='<section class="recap"><p class="rc-kicker">'+(r.season?"Season "+yearLabel(r.year)+" · final":yearLabel(r.year)+" · week "+b.week+(a.week!==b.week?" → "+a.week:""))+'</p><h2 class="rc-head">'+esc(recapHeadline(r,c))+'</h2>'+(why?'<p class="rc-why">'+esc(why)+'</p>':'');
+ if(a.played)h+='<div class="rc-rank"><div><small>League position</small><b>'+nth(a.rank)+'</b><span>of '+a.size+' · '+a.pts+' pts</span></div>'+(b.played&&move?'<div class="rc-move '+(move>0?"up":"down")+'">'+(move>0?"▲ ":"▼ ")+Math.abs(move)+'<small>from '+nth(b.rank)+'</small></div>':'')+'</div>';
+ if(r.matches.length){const ms=r.matches;h+='<div class="rc-form">'+ms.slice(-12).map(m=>{const x=resultFor(m,c.id);return '<span class="res '+x+'" title="'+esc(team(m.h).name+" "+m.hg+"–"+m.ag+" "+team(m.a).name)+'">'+x+'</span>';}).join("")+'</div><div class="rc-scores">'+ms.slice(-4).reverse().map(m=>'<p><span class="res '+resultFor(m,c.id)+'">'+resultFor(m,c.id)+'</span> '+esc(team(m.h).name)+' <b>'+m.hg+'–'+m.ag+'</b> '+esc(team(m.a).name)+'</p>').join("")+(ms.length>4?'<p class="muted">and '+plural(ms.length-4,"more match")+'</p>':'')+'</div>';}
+ h+='<div class="rc-deltas">'+delta("Money",b.cash,a.cash,money)+delta("Fans' mood",b.mood,a.mood)+delta("Board confidence",b.conf,a.conf)+'</div>';
+ if(r.verdict)h+='<p class="rc-verdict"><b>The board:</b> '+esc(r.verdict.reason)+' ('+(r.verdict.delta>=0?"+":"")+r.verdict.delta+')</p>';
+ h+='</section>';
+ if(r.news.length)h+='<div class="sec-title"><h3>Meanwhile at the club</h3></div><section class="news">'+r.news.slice(0,6).map(t=>'<p>'+esc(t)+'</p>').join("")+'</section>';
+ h+='<div class="sec-title"><h3>Waiting for you</h3><small>'+(dec.length?plural(dec.length,"decision"):"")+'</small></div>'+(dec.length?dec.map(decisionCard).join(""):'<p class="allclear">Nothing waiting. Your staff have it covered.</p>');
+ h+='<button class="primary big" data-action="recap-close">'+(E.agmStatus(S)?.pending?"To the annual meeting ▶":"Back to the club ▶")+'</button>';
+ return h;
+}
 function homeView(o,c,l,rank,played,open,next,last){
  const dec=ownerDecisions(c),agm=E.agmStatus(S)?.pending;
- const why=S.phase==="complete"?"The season is over. Next up: the annual meeting.":agm?"Your annual meeting is waiting. It sets the budget and plan for the new season.":open?"The transfer window is open. Buy or sell now, or close the window to "+(S.week?"carry on with the season.":"start the season."):"";
+ if(recap)return recapView(c,dec);
+ const why=S.phase==="complete"?"The season is over. Next up: the annual meeting.":agm?"Your annual meeting is waiting. It sets the budget and plan for the new season.":open?"The transfer window is open. Buy or sell now, or close the window to "+(S.week?"carry on with the season.":"start the season."):"Play on until something needs you. Your staff run the club in between.";
  let h='<section class="matchcard" aria-labelledby="mcTitle"><h3 id="mcTitle" class="mc-phase">'+esc(stage())+' · '+yearLabel(S.year)+'</h3>';
  if(next){const home=next[0]===c.id;h+='<div class="mc-fixture"><span class="'+(home?'me':'')+'">'+esc(team(next[0]).name)+'</span><b>v</b><span class="'+(home?'':'me')+'">'+esc(team(next[1]).name)+'</span></div><p class="mc-sub">Next match · '+(home?"at home":"away")+'</p>';}
  if(last){const res=resultFor(last,c.id);h+='<p class="mc-last"><span class="res '+res+'">'+res+'</span>'+esc(team(last.h).name)+' <b>'+last.hg+'–'+last.ag+'</b> '+esc(team(last.a).name)+'</p>';}
- if(why)h+='<p class="mc-why">'+esc(why)+'</p>';
- h+=advanceButton("big");
- if(!agm&&S.phase!=="complete")h+='<div class="mc-skip"><span>Skip ahead</span><button data-action="winter"'+(busy||S.winterDone?' disabled':'')+'>To January</button><button data-action="season"'+(busy?' disabled':'')+'>To season end</button></div>';
+ h+='<p class="mc-why">'+esc(why)+'</p>'+advanceButton("big");
+ if(!agm&&S.phase!=="complete"&&!open)h+='<div class="mc-skip"><button data-action="play-match"'+(busy?' disabled':'')+'>One match</button>'+(S.winterDone?'':'<button data-action="play-january"'+(busy?' disabled':'')+'>To January</button>')+'<button data-action="play-season"'+(busy?' disabled':'')+'>To season end</button></div>';
  h+='</section>';
  h+='<div class="sec-title"><h3>Waiting for you</h3><small>'+(dec.length?plural(dec.length,"decision"):"")+'</small></div>';
- h+=dec.length?dec.map(todoRow).join(""):'<p class="allclear">Nothing waiting. Your staff have it covered. Play on and see what they do.</p>';
- h+='<div class="sec-title"><h3>Your club at work</h3></div>'+deptCards(c,dec);
+ h+=dec.length?dec.map(decisionCard).join(""):'<p class="allclear">Nothing waiting. Your staff have it covered. Play on and see what they do.</p>';
+ h+='<div class="sec-title"><h3>Around the club</h3></div><section class="news">'+staffLines(c)+'</section>';
  const obj=o.objective;
  h+='<div class="sec-title"><h3>Your season</h3>'+ob("owner-section","season","Full table",'class="textlink"')+'</div><section class="panel goal">'+(obj?'<p class="goal-text"><small>Board target</small><b>'+esc(obj.text)+'</b>'+(played?(rank<=obj.target?' <span class="positive">On target</span>':' <span class="negative">'+(rank-obj.target)+' short</span>'):'')+'</p>':'')+confidenceBar(o.confidence??50)+miniTable(l,c)+'</section>';
- h+='<div class="sec-title"><h3>Club diary</h3></div><section class="panel diary">'+o.log.slice(0,4).map(x=>'<p><small>W'+x.week+'</small> '+esc(x.text)+'</p>').join("")+'</section>';
  return h;
 }
 function squadView(o,c,open){
@@ -576,7 +649,7 @@ function ownerAction(a,id){
   ownerMessage="";
   if(a==="take"){E.takeClub(S,id);ui.nav="owner";ownerSection="home";window.scrollTo(0,0);}
   else if(a==="new-career"){E.newCareer(S);ownerSection="home";window.scrollTo(0,0);}
-  else if(a==="owner-section"){if(ownerSection==="agm"&&agmDraft&&$("agmReserve"))agmDraft.reserve=Number($("agmReserve").value);ownerSection=sectionOf(id);window.scrollTo(0,0);}
+  else if(a==="owner-section"){if(ownerSection==="agm"&&agmDraft&&$("agmReserve"))agmDraft.reserve=Number($("agmReserve").value);recap=null;ownerSection=sectionOf(id);window.scrollTo(0,0);}
   else if(a==="owner-search"){marketPage=0;ownerSearch=$("ownerSearch").value;}
   else if(a==="delegate"){E.setRecruitmentAuthority(S,!S.owner.delegate);ownerMessage=S.owner.delegate?(E.windowOpen(S)?"Delegated authority enabled. Only approved recruitment proposals will execute.":"AI recruitment enabled. The next transfer window is "+(S.winterDone?"summer.":"January.")):"You now control transfers manually.";}
   else if(a==="bid"){const q=E.quote(S,id);if(!q?.available)throw Error(q?.reason||"Club is unwilling to sell this player.");negotiation(id);return;}
@@ -670,6 +743,8 @@ document.addEventListener("click",e=>{
  if(a==="close-player"){$("playerDialog").close();return;}
  if(busy)return;
  if(a==="new-game"){startNewGame();return;}
+ if(ownerMode&&S?.owner&&["play-on","play-match","play-january","play-season"].includes(a)){ownerPlay(a.slice(5));return;}
+ if(ownerMode&&a==="recap-close"){recap=null;ownerSection=E.agmStatus(S)?.pending?"agm":"home";render();window.scrollTo(0,0);return;}
  if(ownerMode&&(a==="offer"||a==="offer-custom")){const fee=a==="offer"?Number(b.dataset.fee):Number($("offerFee").value);const p=E.allPlayers(S).find(x=>x.p.id===id)?.p;try{E.buyPlayer(S,id,fee);ownerMessage="Signed "+(p?.name||"player")+" for "+money(fee)+".";save();$("playerDialog").close();render();}catch(e){negotiation(id,e.message);}return;}
  if(ownerMode&&a==="sell"){try{E.sellPlayer(S,id,b.dataset.buyer);ownerMessage="Sale completed.";save();}catch(e){ownerMessage=e.message;}$("playerDialog").close();render();return;}
  if(ownerMode&&["take","new-career","owner-section","owner-search","market-pos","release","delegate","bid","offers","hire","invest","inject","renew-contract","decline-contract","loan-decision","sporting-retain","meeting-decision","sign-free","estate","estate-finance","scout","moneyball","recruit-approve","recruit-reject","market-page","department-authority","infrastructure-decision","appoint-leader","dismiss-leader","approve-agm","finance-decision","commercial-decision","ticketing-decision","agm-choice","agm-page"].includes(a)){ownerAction(a,id);return;}

@@ -85,6 +85,8 @@ body.in-club main{max-width:640px;padding:0 14px calc(92px + env(safe-area-inset
 .res{display:inline-block;min-width:26px;text-align:center;border-radius:4px;font-weight:800;color:#fff;border:1px solid #fff}.res.W{background:#2f8a4a}.res.D{background:#7d6f22}.res.L{background:#b23a2a}
 .mc-why{margin:12px 0 0;font-size:16px;color:#fff}
 .matchcard .primary.big{box-shadow:3px 3px 0 #000}
+.mc-skip{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}.mc-skip span{color:#e2ecd8;font-size:14px;margin-right:auto}
+.mc-skip button{background:transparent;color:#fff;border:2px solid #e2ecd8;box-shadow:none;font-size:14px;padding:6px 12px}
 .sec-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:22px 2px 8px}
 .sec-title h3{margin:0;font-family:var(--display);text-transform:uppercase;letter-spacing:.6px;font-size:17px}
 .sec-title .textlink{min-height:44px;font-size:15px}
@@ -453,7 +455,9 @@ function homeView(o,c,l,rank,played,open,next,last){
  if(next){const home=next[0]===c.id;h+='<div class="mc-fixture"><span class="'+(home?'me':'')+'">'+esc(team(next[0]).name)+'</span><b>v</b><span class="'+(home?'':'me')+'">'+esc(team(next[1]).name)+'</span></div><p class="mc-sub">Next match · '+(home?"at home":"away")+'</p>';}
  if(last){const res=resultFor(last,c.id);h+='<p class="mc-last"><span class="res '+res+'">'+res+'</span>'+esc(team(last.h).name)+' <b>'+last.hg+'–'+last.ag+'</b> '+esc(team(last.a).name)+'</p>';}
  if(why)h+='<p class="mc-why">'+esc(why)+'</p>';
- h+=advanceButton("big")+'</section>';
+ h+=advanceButton("big");
+ if(!agm&&S.phase!=="complete")h+='<div class="mc-skip"><span>Skip ahead</span><button data-action="winter"'+(busy||S.winterDone?' disabled':'')+'>To January</button><button data-action="season"'+(busy?' disabled':'')+'>To season end</button></div>';
+ h+='</section>';
  h+='<div class="sec-title"><h3>Waiting for you</h3><small>'+(dec.length?plural(dec.length,"decision"):"")+'</small></div>';
  h+=dec.length?dec.map(todoRow).join(""):'<p class="allclear">Nothing waiting. Your staff have it covered. Play on and see what they do.</p>';
  h+='<div class="sec-title"><h3>Your club at work</h3></div>'+deptCards(c,dec);
@@ -549,7 +553,7 @@ function seasonView(o,c,l,rank,played){
  h+=fold("Your 3-year plan"+(o.strategy?": "+E.CLUB_STRATEGIES[o.strategy.key].name:" (not chosen yet)"),clubStrategyPanel());
  h+='<div class="sec-title"><h3>Reports</h3></div>'+navRow("report-"+S.year,yearLabel(S.year),"This season so far",played?nth(rank)+" place":"Pre-season")+reports.filter(r=>r.year!==S.year).map(r=>navRow("report-"+r.year,yearLabel(r.year),"Final report",nth(r.rank)+" place · "+money(r.current.cash))).join("")+(o.seasonTransitions||[]).map(t=>navRow("transition-"+t.from,yearLabel(t.from)+" → "+yearLabel(t.to),"Summer changes",plural(t.arrivals.length,"arrival")+" · "+plural(t.departures.length,"departure"))).join("");
  h+=fold("Full club diary",o.log.slice(0,30).map(x=>'<div class="listrow"><span>'+esc(x.text)+'</span><small>W'+x.week+'</small></div>').join(""));
- h+=fold("Game options",'<p>Watch the rest of the world, or start over.</p><div class="filters">'+ob("nav","overview","Browse other leagues")+'<button data-action="five">Simulate to annual meeting</button><button data-action="new-game">Start new game</button><a class="btn" href="./">Observer mode</a></div>');
+ h+=fold("Game options",'<p>Watch the rest of the world, or start over.</p><div class="filters">'+ob("nav","overview","Browse other leagues")+'<button data-action="new-game">Start new game</button><a class="btn" href="./">Observer mode</a></div>');
  return h;
 }
 function ownerView(){

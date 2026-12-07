@@ -1587,7 +1587,7 @@ function takeClub(s,id){
  const c=s.clubs[id];s.owner={club:id,delegate:false,log:[],initialCash:c.finance.cash,initialStrength:strength(c),initialValue:c.players.reduce((n,p)=>n+p.value,0),reserve:reserveFor(c),personal:lowTier(c)?Math.max(10000,Math.round(c.finance.revenue*.25)):c.country==="ENG"&&c.tier>=3?Math.round(c.finance.revenue*.35):10000000};
  c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);c.finance.overheadLocked=true;
  s.owner.confidence=60;s.owner.trend=0;s.owner.warned=0;s.owner.objective=objectiveFor(s,c);
- departmentPlan(s);sportingMandate(s);logOwner(s,"Took control of "+c.name);logOwner(s,"Objective: "+s.owner.objective.text+".");if(windowOpen(s))refreshCareerInterest(s);return s.owner;
+ departmentPlan(s);sportingMandate(s);logOwner(s,"Took control of "+c.name);logOwner(s,"Objective: "+s.owner.objective.text+".");ensureDemands(s);if(windowOpen(s))refreshCareerInterest(s);return s.owner;
 }
 function windowOpen(s){return ["summer","winter"].includes(s.phase);}
 function requireWindow(s){if(!windowOpen(s))throw Error("The transfer window is closed");}
@@ -1780,9 +1780,110 @@ function setAmbition(s,key){
  obj.base=obj.base??obj.target;obj.target=x.target;obj.ambition=key;obj.reward=x.reward;obj.penalty=x.penalty;
  const size=obj.size||s.leagues[obj.league].size;
  obj.text=x.target<=3?"Challenge at the top: finish in the top "+x.target:x.target>=size-3?"Survive: finish above the bottom three ("+x.target+"th or higher)":"Finish in the top "+x.target;
- if(x.now)shiftConfidence(s,x.now,x.name+": "+x.text);
+ if(x.now){shiftConfidence(s,x.now,x.name+": "+x.text);shiftStakeholder(s,"fans",x.now,x.name+": "+x.text);}
  logOwner(s,"Season ambition: "+x.name.toLowerCase()+". Target: "+obj.text+".");
  return obj;
+}
+// ---- Stakeholders: three groups the owner must keep on side to survive the annual meeting. ----
+// Fans = supporter sentiment (it already drives attendance), board = confidence,
+// staff = the department heads and coach. Each wants different things.
+const STAKE_ROLES=["technical","infrastructure","finance","commercial"];
+function staffMood(s){const o=s.owner;if(o.staffMood==null)o.staffMood=60;return o.staffMood;}
+function shiftStakeholder(s,who,delta,reason){
+ const o=s.owner;if(!o||o.ended||!delta)return;
+ if(who==="board")shiftConfidence(s,delta,null);
+ else if(who==="fans"){const st=supporterState(own(s));st.sentiment=clamp(Math.round((st.sentiment+delta)*10)/10,0,100);}
+ else o.staffMood=clamp(Math.round((staffMood(s)+delta)*10)/10,0,100);
+ if(reason){o.moodLog=o.moodLog||[];o.moodLog.unshift({year:s.year,week:s.week,who,delta:Math.round(delta*10)/10,reason});o.moodLog=o.moodLog.slice(0,80);}
+}
+function starPlayer(c){return c.players.slice().sort((a,b)=>b.rating-a.rating)[0];}
+function demandsFor(s){
+ const o=s.owner,c=own(s),star=starPlayer(c),d=departmentDesk(s),free=STAKE_ROLES.filter(r=>d[r]?.authority==="delegate").length;
+ return {year:s.year,list:[
+  {who:"fans",kind:"keep",id:star?.id,name:star?.name,text:"Keep "+(star?.name||"our best player")+" at the club"},
+  free<2?{who:"staff",kind:"trust",n:2,text:"Let at least two departments decide for themselves"}:{who:"staff",kind:"backing",text:"Back our advice: say yes more often than no"},
+  {who:"board",kind:"cash",start:Math.round(c.finance.cash),text:"Do not end the season with less money than you started with"}
+ ]};
+}
+function ensureDemands(s){const o=s.owner;if(o&&!o.ended&&(!o.demands||o.demands.year!==s.year)&&s.phase!=="complete"){o.demands=demandsFor(s);o.backing={year:s.year,yes:0,no:0};o.eventsUsed=[];}return o?.demands;}
+function demandStatus(s,x){
+ const o=s.owner,c=own(s);
+ if(x.kind==="keep")return c.players.some(p=>p.id===x.id);
+ if(x.kind==="trust"){const d=departmentDesk(s);return STAKE_ROLES.filter(r=>d[r]?.authority==="delegate").length>=x.n;}
+ if(x.kind==="backing"){const b=o.backing||{yes:0,no:0};return b.yes>=b.no;}
+ if(x.kind==="cash")return c.finance.cash>=x.start;
+ return false;
+}
+function backing(s,yes){const o=s.owner;if(!o.backing||o.backing.year!==s.year)o.backing={year:s.year,yes:0,no:0};o.backing[yes?"yes":"no"]++;}
+// In-season choices: roughly every seven league weeks something comes up that
+// pulls the three groups in different directions. Deterministic (no shared RNG).
+const EVENT_KINDS=["raise","protest","coach","budget","community"];
+function eventCandidates(s){
+ const o=s.owner,c=own(s),star=starPlayer(c),t=c.ticketing||{policy:"balanced"},mine=s.results.filter(r=>r.h===c.id||r.a===c.id).slice(-5),lost=mine.filter(r=>(r.h===c.id?r.hg<r.ag:r.ag<r.hg)).length,rev=Math.max(20000,c.finance.revenue||0),used=o.eventsUsed||[];
+ const out=[];
+ if(star&&star.contractEnd>s.year)out.push({kind:"raise",player:star.id,name:star.name,wage:Math.round(star.wage*1.35/100)*100,old:star.wage});
+ if(t.policy!=="accessible"&&supporterState(c).sentiment<58)out.push({kind:"protest",policy:t.policy});
+ if(lost>=3&&c.coach){const cand=coachMarket(s).filter(x=>x.quality>=(c.coach.quality||50)).sort((a,b)=>b.quality-a.quality)[0];out.push({kind:"coach",coach:c.coach.name,candidate:cand?.id||null,candidateName:cand?.name||null});}
+ out.push({kind:"budget",amount:Math.round(rev*.03/1000)*1000||5000});
+ out.push({kind:"community",amount:Math.round(rev*.008/1000)*1000||2000});
+ return out.filter(x=>!used.includes(x.kind));
+}
+function makeEvent(s){
+ const o=s.owner,list=eventCandidates(s);if(!list.length)return;
+ const x=list[(s.year*7+s.week)%list.length],now=recruitmentClock(s);
+ o.event={...x,year:s.year,week:s.week,expires:now+3,status:"pending"};o.eventsUsed=(o.eventsUsed||[]).concat(x.kind);
+ logOwner(s,eventTitle(o.event)+".");
+}
+function eventTitle(e){return {raise:e.name+" wants a pay rise",protest:"Supporters plan a protest about ticket prices",coach:"Pressure grows on coach "+e.coach,budget:"Your director of football asks for extra money",community:"Supporters ask for a community day"}[e.kind];}
+// Each option: key, label and what it does. Effects are applied in decideEvent.
+function eventOptions(s,e){
+ const o=s.owner,c=own(s);
+ if(e.kind==="raise")return [{key:"pay",label:"Pay him",effects:{fans:4,staff:2,board:-4}},{key:"refuse",label:"Refuse",effects:{fans:-5,staff:-2,board:2}}];
+ if(e.kind==="protest")return [{key:"cut",label:"Cut prices",effects:{fans:7,board:-4}},{key:"hold",label:"Hold firm",effects:{fans:-7,board:3}}];
+ if(e.kind==="coach")return [{key:"back",label:"Back the coach",effects:{staff:5,board:-6,fans:-2}},{key:"sack",label:e.candidateName?"Sack him, appoint "+e.candidateName:"Sack him",effects:{staff:-5,board:4,fans:3},disabled:!e.candidate}];
+ if(e.kind==="budget")return [{key:"give",label:"Put in your own money",effects:{staff:6,board:2},cost:e.amount,disabled:o.personal<e.amount},{key:"refuse",label:"Refuse",effects:{staff:-5,board:1}}];
+ if(e.kind==="community")return [{key:"host",label:"Host it",effects:{fans:6,board:-1},cost:e.amount,disabled:c.finance.cash<e.amount},{key:"skip",label:"Not this year",effects:{fans:-3}}];
+ return [];
+}
+function decideEvent(s,key,automatic=false){
+ live(s);const o=s.owner,c=own(s),e=o.event;if(!e||e.status!=="pending")throw Error("Nothing to decide");
+ const opt=eventOptions(s,e).find(x=>x.key===key);if(!opt||opt.disabled&&!automatic)throw Error("That option is not available");
+ if(e.kind==="raise"&&key==="pay"){const p=c.players.find(p=>p.id===e.player);if(p)p.wage=e.wage;}
+ if(e.kind==="protest"&&key==="cut"&&ticketingOptions(s).some(x=>x.key==="accessible"))decideTicketing(s,"accessible");
+ if(e.kind==="coach"&&key==="sack")hireCoach(s,e.candidate);
+ if(e.kind==="budget"&&key==="give")inject(s,e.amount);
+ if(e.kind==="community"&&key==="host"){c.finance.cash-=e.amount;c.finance.expenses+=e.amount;}
+ const title=eventTitle(e);
+ for(const [who,d] of Object.entries(opt.effects))shiftStakeholder(s,who,d,title+": "+opt.label.toLowerCase());
+ if(automatic)for(const who of ["fans","staff","board"])shiftStakeholder(s,who,-2,"No answer from you: "+title);
+ e.status="decided";e.choice=key;e.automatic=automatic;o.eventHistory=o.eventHistory||[];o.eventHistory.unshift({...e,label:opt.label});o.eventHistory=o.eventHistory.slice(0,30);
+ logOwner(s,(automatic?"No answer: ":"")+title+": "+opt.label+".");
+ return e;
+}
+function stakeholderWeek(s){
+ const o=s.owner;if(!o||o.ended||s.phase!=="league")return;ensureDemands(s);
+ const d=departmentDesk(s),free=STAKE_ROLES.filter(r=>d[r]?.authority==="delegate").length;
+ o.staffMood=clamp(Math.round((staffMood(s)+(free-2)*.12)*10)/10,0,100);
+ const e=o.event,now=recruitmentClock(s);
+ if(e?.status==="pending"&&now>e.expires){const opts=eventOptions(s,e);decideEvent(s,opts[opts.length-1].key,true);}
+ if(o.event?.status!=="pending"&&(s.playedRounds?.[own(s).league]||0)>=4&&now>=(o.nextEvent||0)){makeEvent(s);o.nextEvent=now+7;}
+}
+// Season end: each group judges its demand, then the annual meeting votes.
+function agmVote(s){
+ const o=s.owner;if(!o||o.ended)return;const dm=o.demands;
+ const results=(dm?.year===s.year?dm.list:[]).map(x=>{const met=demandStatus(s,x);shiftStakeholder(s,x.who,met?10:-10,(met?"Demand met: ":"Demand missed: ")+x.text);return {...x,met};});
+ const st=stakeholders(s),votes={fans:st.fans>=40,staff:st.staff>=40,board:st.board>=40},against=Object.entries(votes).filter(([,v])=>!v).map(([k])=>k);
+ const result=against.length<2?"backed":o.agmWarned?"removed":"warning";
+ o.lastVote={year:s.year,votes,against,result,demands:results,fans:st.fans,staff:st.staff,board:st.board};
+ o.votes=(o.votes||[]);o.votes.unshift(o.lastVote);o.votes=o.votes.slice(0,20);
+ if(result==="backed"){if(!against.length)o.agmWarned=null;logOwner(s,"Annual meeting vote: backed ("+(3-against.length)+" of 3 groups).");}
+ else if(result==="warning"){o.agmWarned=s.year;shiftConfidence(s,-5,"Vote of no confidence: "+against.join(" and ")+" voted against you. A second defeat costs you the club");logOwner(s,"Vote of no confidence: "+against.join(" and ")+" voted against you. Final warning.");}
+ else endTenure(s,"Voted out at the annual meeting by the "+against.join(" and "));
+}
+function stakeholders(s){
+ const o=s.owner;if(!o)return null;const c=own(s);ensureDemands(s);
+ const dm=o.demands?.list||[];
+ return {fans:Math.round(supporterState(c).sentiment),staff:Math.round(staffMood(s)),board:Math.round(o.confidence),demands:dm.map(x=>({...x,met:demandStatus(s,x)})),event:o.event?.status==="pending"?{...o.event,title:eventTitle(o.event),options:eventOptions(s,o.event)}:null,warned:o.agmWarned||null,lastVote:o.lastVote||null,log:o.moodLog||[]};
 }
 function ownerRank(s){const c=own(s);return sortedTable(s,c.league).findIndex(x=>x.id===c.id)+1;}
 function shiftConfidence(s,delta,reason){
@@ -2012,6 +2113,7 @@ function ownerWeek(s){
  o.trend=Math.round(((o.trend||0)+d)*10)/10;shiftConfidence(s,d,null);
  if(c.finance.cash<0&&!o.debtWarned){o.debtWarned=true;logOwner(s,"The club is overdrawn. Every week in the red costs confidence.");}
  if(c.finance.cash>=0)o.debtWarned=false;
+ stakeholderWeek(s);
 }
 function seasonVerdict(s,rank){
  const o=s.owner;if(o.ended||!o.objective)return;
@@ -2022,6 +2124,7 @@ function seasonVerdict(s,rank){
  shiftConfidence(s,delta,gap<=0?"Objective met: finished #"+rank+" (target top "+obj.target+")":"Objective missed: finished #"+rank+" (target top "+obj.target+")");
  o.history[0].confidence=Math.round(o.confidence);
  logOwner(s,(gap<=0?"Objective met":"Objective missed")+": #"+rank+" against a target of top "+obj.target+". Confidence "+Math.round(o.confidence)+"/100.");
+ agmVote(s);
 }
 function ownerNewSeason(s,oldTier){
  const o=s.owner,c=own(s);if(o.ended)return;
@@ -2039,5 +2142,25 @@ function endTenure(s,reason){
 function ensureTenure(s){const o=s.owner;if(!o||o.confidence!=null)return s;const c=s.clubs[o.club];if(!c)return s;o.confidence=60;o.trend=0;o.warned=0;o.objective=objectiveFor(s,c);if(!c.finance.overheadLocked){c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);c.finance.overheadLocked=true;}return s;}
 function newCareer(s){if(!s.owner?.ended)throw Error("Your current tenure is still active");s.pastOwners=s.pastOwners||[];s.pastOwners.unshift({...s.owner.ended,history:s.owner.history||[]});s.pastOwners=s.pastOwners.slice(0,10);const c=s.clubs[s.owner.club];if(c)c.finance.overheadLocked=false;s.owner=null;return s;}
 function growth(s){const c=own(s),supporters=c.supporters||initialDemand(c),value=c.players.reduce((n,p)=>n+p.value,0),base=newFinance(c,s.leagues[c.league]);const f=c.fans;return {supporters,capacity:c.capacity||12000,value,revenue:base.revenue,commercial:base.commercial,gate:base.gateEstimate,available:Math.max(0,c.finance.cash-s.owner.reserve),strength:strength(c),seasonTickets:f?.seasonTickets||0,attendance:f?.homeGames?Math.round(f.attendance/f.homeGames):0,occupancy:f?.seatsOffered?Math.round(100*f.attendance/f.seatsOffered):0,homeGames:f?.homeGames||0,sellouts:f?.sellouts||0,gateIncome:f?.gate||0,lastGate:f?.last||null};}
-return {AMBITIONS,ambitionOptions,ambitionOpen,setAmbition,ticketingStatus,ticketingOptions,decideTicketing,updateTicketing,ticketPrice,commercialStatus,updateCommercial,decideCommercial,sponsorBase,sportingMeetingStatus,updateSportingMeeting,decideSportingMeeting,sportingStatus,updateSportingReviews,decideSportingReview,loanStatus,updateLoans,decideLoan,activeLoans,pathwayStatus,updatePathways,trainPathways,squadPlan,updateSquadPlan,contractPlan,updateContracts,declineContract,financeForecast,financeActions,decideFinance,updateFinance,agmStatus,approveAGM,capitalAllowance,supporterOverview,annualDepartmentReport,departmentMarket,departmentContractQuote,appointDepartmentLeader,departmentPayroll,departmentStatus,setDepartmentAuthority,decideInfrastructure,updateDepartments,CLUB_STRATEGIES,clubStrategy,clubBudget,strategyStatus,setClubStrategy,strategyReserve,strategyWageRoom,RECRUITMENT_POLICIES,recruitmentPolicy,setRecruitmentPolicy,recruitmentAgePolicy,recruitmentDesk,updateRecruitment,decideRecruitment,setRecruitmentAuthority,benchmarkIndex,moneyballProfile,scoutNetwork,performance,evidenceScore,scoutStatus,requestScout,estateSummary,estateQuote,buildEstate,usableCapacity,stadiumCondition,stadiumUpkeep,infrastructureSummary,weeklyUpkeep,facility,recoveryBonus,analysisBonus,communityGrowth,hospitalityBoost,tacticalPlan,phaseRates,lineProfile,marketWage,modelValue,signingWage,careerFloor,contractQuote,careerAlerts,renewContract,freeAgentOffers,signFreeAgent,marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
+const api={AMBITIONS,ambitionOptions,ambitionOpen,setAmbition,ticketingStatus,ticketingOptions,decideTicketing,updateTicketing,ticketPrice,commercialStatus,updateCommercial,decideCommercial,sponsorBase,sportingMeetingStatus,updateSportingMeeting,decideSportingMeeting,sportingStatus,updateSportingReviews,decideSportingReview,loanStatus,updateLoans,decideLoan,activeLoans,pathwayStatus,updatePathways,trainPathways,squadPlan,updateSquadPlan,contractPlan,updateContracts,declineContract,financeForecast,financeActions,decideFinance,updateFinance,agmStatus,approveAGM,capitalAllowance,supporterOverview,annualDepartmentReport,departmentMarket,departmentContractQuote,appointDepartmentLeader,departmentPayroll,departmentStatus,setDepartmentAuthority,decideInfrastructure,updateDepartments,CLUB_STRATEGIES,clubStrategy,clubBudget,strategyStatus,setClubStrategy,strategyReserve,strategyWageRoom,RECRUITMENT_POLICIES,recruitmentPolicy,setRecruitmentPolicy,recruitmentAgePolicy,recruitmentDesk,updateRecruitment,decideRecruitment,setRecruitmentAuthority,benchmarkIndex,moneyballProfile,scoutNetwork,performance,evidenceScore,scoutStatus,requestScout,estateSummary,estateQuote,buildEstate,usableCapacity,stadiumCondition,stadiumUpkeep,infrastructureSummary,weeklyUpkeep,facility,recoveryBonus,analysisBonus,communityGrowth,hospitalityBoost,tacticalPlan,phaseRates,lineProfile,marketWage,modelValue,signingWage,careerFloor,contractQuote,careerAlerts,renewContract,freeAgentOffers,signFreeAgent,marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
+api.stakeholders=stakeholders;api.decideEvent=decideEvent;api.eventTitle=eventTitle;
+// Owner decisions are judged by the people they affect.
+const react=(name,fn)=>{const base=api[name];api[name]=(s,...a)=>{const pre=s.owner&&!s.owner.ended?fn.before?.(s,...a):null;const out=base(s,...a);if(s.owner&&!s.owner.ended)fn.after(s,pre,...a);return out;};};
+const top3=(s,id)=>own(s).players.slice().sort((a,b)=>b.rating-a.rating).slice(0,3).some(p=>p.id===id);
+react("decideFinance",{after:(s,_,d)=>{backing(s,d==="approve");if(d==="approve"){shiftStakeholder(s,"board",3,"You approved the cost review");shiftStakeholder(s,"staff",1,"You followed the finance director");}else{shiftStakeholder(s,"staff",-3,"You turned down the finance director");shiftStakeholder(s,"board",-2,"You rejected savings");}}});
+react("decideInfrastructure",{after:(s,_,d)=>{backing(s,d==="approve");if(d==="approve"){shiftStakeholder(s,"staff",2,"You approved a building plan");shiftStakeholder(s,"fans",1,"The club is investing in its grounds");shiftStakeholder(s,"board",-1,"Big spending on buildings");}else shiftStakeholder(s,"staff",-3,"You turned down the head of buildings");}});
+react("decideCommercial",{after:(s,_,d)=>{backing(s,d==="approve");if(d==="approve")shiftStakeholder(s,"board",3,"New sponsorship income");else{shiftStakeholder(s,"board",-2,"You declined sponsor money");shiftStakeholder(s,"staff",-2,"You turned down the commercial director");}}});
+react("decideRecruitment",{after:(s,_,d)=>{backing(s,d==="approve");if(d==="approve")shiftStakeholder(s,"staff",2,"You backed the director's signing");else shiftStakeholder(s,"staff",-3,"You rejected the director's shortlist");}});
+react("decideSportingMeeting",{after:(s,_,ch)=>{if(ch==="internal"){shiftStakeholder(s,"staff",-2,"You overruled both coach and director");shiftStakeholder(s,"board",1,"No extra spending");}else shiftStakeholder(s,"staff",-1,"You sided with the "+(ch==="coach"?"coach":"director"));}});
+react("decideTicketing",{before:s=>own(s).ticketing?.factor||1,after:(s,pre)=>{const now=own(s).ticketing?.factor||1;if(now>pre){shiftStakeholder(s,"fans",-5,"You raised ticket prices");shiftStakeholder(s,"board",3,"Higher gate income");}else if(now<pre){shiftStakeholder(s,"fans",5,"You lowered ticket prices");shiftStakeholder(s,"board",-3,"Lower gate income");}}});
+react("setDepartmentAuthority",{after:(s,_,role,a)=>{if(a==="delegate")shiftStakeholder(s,"staff",2,"You gave the "+role+" department more freedom");else shiftStakeholder(s,"staff",-3,"You took decisions back from the "+role+" department");}});
+react("sellPlayer",{before:(s,id)=>{const p=own(s).players.find(x=>x.id===id);return p&&top3(s,id)?p.name:null;},after:(s,name)=>{if(name)shiftStakeholder(s,"fans",-6,"You sold "+name);}});
+react("releasePlayer",{before:(s,id)=>{const p=own(s).players.find(x=>x.id===id);return p&&top3(s,id)?p.name:null;},after:(s,name)=>{if(name)shiftStakeholder(s,"fans",-5,"You let "+name+" go");}});
+react("buyPlayer",{after:(s,_,id)=>{if(top3(s,id))shiftStakeholder(s,"fans",4,"An exciting new signing");if(departmentDesk(s).technical?.authority==="delegate")shiftStakeholder(s,"staff",-1,"You went over the director's head");}});
+react("hireCoach",{after:s=>{shiftStakeholder(s,"staff",-3,"A new coach unsettles the staff");shiftStakeholder(s,"fans",2,"Fresh start with a new coach");}});
+react("appointDepartmentLeader",{after:s=>shiftStakeholder(s,"staff",-2,"A department head was replaced")});
+react("inject",{after:s=>{shiftStakeholder(s,"board",2,"You put your own money in");}});
+react("renewContract",{before:(s,id)=>top3(s,id)?own(s).players.find(x=>x.id===id)?.name:null,after:(s,name)=>{backing(s,true);if(name)shiftStakeholder(s,"fans",2,name+" signs a new contract");}});
+react("declineContract",{before:(s,id)=>top3(s,id)?own(s).players.find(x=>x.id===id)?.name:null,after:(s,name)=>{backing(s,false);if(name)shiftStakeholder(s,"fans",-3,name+" will leave");}});
+return api;
 });

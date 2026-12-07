@@ -1080,7 +1080,7 @@ function updateSportingMeeting(s,force=false){
  if(valid&&old.status==="pending"){
  const candidate=meetingCandidate(s);if(candidate.conflict&&candidate.kind===old.kind&&candidate.pos===old.pos&&now<old.expires)return;
  }
- if(valid&&!force&&now<d.next)return;
+ if(valid&&!force&&now<d.next&&old.status!=="pending")return;
  if(valid&&old.week===s.week)return;
  const x=meetingCandidate(s);
  if(old){const archived=copy(old);if(old.kind==="develop"){const p=c.players.find(p=>p.id===old.player);archived.outcome=p?Math.max(0,pathwayMinutes(c,p)-(old.baselineMinutes||0))+" additional minutes":"Player no longer in squad";}else if(old.kind==="recruit"){const ids=new Set(c.players.filter(p=>p.pos===old.pos).map(p=>p.id));archived.outcome=(s.transferLog||[]).filter(t=>t.year===old.year&&t.to===c.id&&t.week>=old.week&&ids.has(t.id)).length+" arrivals in agreed position still at club";}else archived.outcome=old.status==="pending"?"Unresolved at review":"Existing resources retained";d.history.unshift(archived);d.history=d.history.slice(0,24);}
@@ -1095,6 +1095,7 @@ function decideSportingMeeting(s,choice){
  if(choice!=="internal"&&(clubBudget(s).available<=0||strategyWageRoom(s,own(s))<=0))throw Error("No budget for recruitment");
  applySportingAgreement(s,m,choice);d.next=recruitmentClock(s)+4;logOwner(s,"Sporting meeting decision: "+m.reason+".");
 }
+function sportingRecruitmentHold(s,pos){const m=s.owner?.sportingMeeting?.current;return m?.year===s.year&&m.status==="pending"&&m.kind==="priority"&&recruitmentClock(s)<m.expires&&[m.coachAsk.pos,m.tdAsk.pos].includes(pos);}
 function sportingPriority(s){
  const m=s.owner?.sportingMeeting?.current;return m?.year===s.year&&m.status==="agreed"&&m.kind==="recruit"&&recruitmentClock(s)<m.expires?m.pos:null;
 }
@@ -1120,7 +1121,7 @@ function updateRecruitment(s,opening=false){
  if(b&&["ready","approved"].includes(b.status)){if(now-b.created<=14||b.status==="approved"){if(!opening&&!d.excludePositions?.length)prepareSecondaryRecruitment(s,b);return;}b.status="expired";}
  if(!b||!["scouting","ready","approved"].includes(b.status)){
   if(now<d.next&&!opening)return;if(b){d.archive.unshift(b);d.archive=d.archive.slice(0,12);}
-  const excluded=new Set(d.excludePositions||[]),allNeeds=squadPlan(s).positions.sort((a,b)=>Number(b.pos===sportingPriority(s))-Number(a.pos===sportingPriority(s))),needs=allNeeds.filter(n=>!excluded.has(n.pos)),need=needs[0]||allNeeds[0],cash=s.owner.strategy?clubBudget(s).available:Math.max(0,c.finance.cash-Math.max(s.owner.reserve,reserveFor(c))),room=strategyWageRoom(s,c);
+  const excluded=new Set(d.excludePositions||[]),allNeeds=squadPlan(s).positions.sort((a,b)=>Number(b.pos===sportingPriority(s))-Number(a.pos===sportingPriority(s))),needs=allNeeds.filter(n=>!excluded.has(n.pos)&&!sportingRecruitmentHold(s,n.pos)),need=needs[0]||allNeeds[0],cash=s.owner.strategy?clubBudget(s).available:Math.max(0,c.finance.cash-Math.max(s.owner.reserve,reserveFor(c))),room=strategyWageRoom(s,c);
   b=d.brief={policyVersion:2,policy:key,created:now,pos:need.pos,depth:need.depth,weak:need.weak,status:"scouting",targets:[],reason:need.succession?"Succession planning":need.gap?"Projected squad shortage":"Weakest starting position"};d.next=now+6;
   if(!needs.length||c.players.length>=34||cash<0||room<=0){b.status="blocked";b.blocker=!needs.length?"All priority positions reviewed":c.players.length>=34?"Squad full":cash<=0?"No cash above reserve":"Wage capacity exhausted";logOwner(s,"Recruitment: "+b.blocker);return;}
   const index=benchmarkIndex(s),level=strength(c),list=[];
@@ -1163,6 +1164,7 @@ function recruitmentQuote(s,t,f){if(!t.free)return quote(s,t.id,f);const c=own(s
 function setRecruitmentAuthority(s,delegate){live(s);s.owner.delegate=!!delegate;if(!delegate&&s.owner.loanDesk)for(const x of Object.values(s.owner.loanDesk.proposals))if(x.status==="approved"&&x.authority!=="owner")x.status="ready";const desk=recruitmentDesk(s);if(!delegate&&desk.secondary?.authority==="delegated"){desk.secondary.status="ready";delete desk.secondary.approved;delete desk.secondary.authority;}const b=desk.brief;if(b?.status==="approved"&&b.authority==="delegated"&&!delegate){b.status="ready";delete b.approved;delete b.authority;}if(b?.status==="ready"&&delegate){b.status="approved";b.approved=b.recommendation;b.authority="delegated";}return s.owner.delegate;}
 function decideRecruitment(s,decision,id){live(s);const d=recruitmentDesk(s),b=d.brief;if(!b||!["ready","approved"].includes(b.status))throw Error("No active proposal");if(decision==="reject"){b.status="rejected";d.next=recruitmentClock(s)+4;delete b.approved;delete b.authority;logOwner(s,"Recruitment proposal rejected; review in four weeks.");return;}if(!b.targets.some(t=>t.id===id))throw Error("Unknown candidate");b.status="approved";b.approved=id;b.authority="owner";logOwner(s,"Recruitment proposal approved.");}
 function executeRecruitment(s,kind,moved,sales,result){const b=recruitmentDesk(s)?.brief;if(b?.status!=="approved")return;const c=own(s),t=b.targets.find(x=>x.id===b.approved),f=t&&recruitmentLookup(s,t),q=f&&recruitmentQuote(s,t,f);
+ if(b.authority==="delegated"&&sportingRecruitmentHold(s,b.pos)){b.status="blocked";b.blocker="Awaiting owner decision on sporting priority";return;}
  if(!t||!q?.available||(b.authority==="delegated"&&fitFor(c,f.p).gain<( ["youth","trading"].includes(s.owner.recruitmentPolicy)?-2:1)&&fitFor(c,f.p).depth>=FORMATION[f.p.pos]+2)||(b.authority==="delegated"&&!recruitmentAgePolicy(c,f.p,fitFor(c,f.p),s.owner.recruitmentPolicy||"balanced").allowed)||moved.has(t.id)||c.players.length>=34||q.asking>t.fee||q.wage>t.wage||c.finance.cash-q.asking<strategyReserve(s,c)||q.wage>strategyWageRoom(s,c)||!strategyCanSign(s,c,q.asking,q.wage)){b.status="blocked";b.blocker="Approved terms no longer available";departmentBlocker(s,"technical",b.blocker);logOwner(s,"Recruitment: "+b.blocker);return;}
  const tr=t.free?joinFreeAgent(s,c,f.p):move(s,f.p,f.c,c,q.asking,kind);result.push(tr);moved.add(t.id);if(!t.free)sales[tr.from]=(sales[tr.from]||0)+1;b.status="signed";b.transfer=tr;departmentEvent(s,"technical","signed",t.name+" · "+t.pos,q.asking);logOwner(s,"Recruitment signed "+t.name+".");
 }

@@ -453,3 +453,15 @@ console.log("PASS: strategy changes recruitment, financial ceilings and investme
  const x=delegationFixture();E.takeClub(x,"a");x.clubs.a.finance.cash=1000000;E.setDepartmentAuthority(x,"infrastructure","delegate");E.updateDepartments(x);assert.equal(x.clubs.a.projects.length,1);assert(!x.owner.delegate);assert(E.integrity(x).ok);
 }
 console.log("PASS: named department heads, independent authority and infrastructure proposal execution");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;
+ const market=E.departmentMarket(s,"technical");assert(market.some(p=>p.employment==="Volunteer"));const p=market.find(x=>x.wage>0&&x.willing);
+ const q=E.departmentContractQuote(s,"technical",p.id),before=c.finance.cash,forecast=E.clubBudget(s).annualOperating;
+ E.appointDepartmentLeader(s,"technical",p.id);assert.equal(c.finance.cash,before-q.fee);assert.equal(E.departmentStatus(s).technical.person.id,p.id);assert.equal(E.departmentPayroll(c),p.wage);assert.equal(E.clubBudget(s).annualOperating,forecast-p.wage*52);
+ const save=JSON.parse(JSON.stringify(s));assert.equal(E.departmentStatus(save).technical.person.id,p.id);
+ const dismiss=E.departmentContractQuote(s,"technical",null);assert(dismiss.compensation>0);E.appointDepartmentLeader(s,"technical",null);assert.equal(E.departmentPayroll(c),0);assert.equal(E.departmentStatus(s).technical.person.employment,"Interim volunteer");
+ const x=E.departmentMarket(s,"infrastructure").find(p=>p.willing);E.appointDepartmentLeader(s,"infrastructure",x.id);assert.equal(E.departmentStatus(s).infrastructure.person.id,x.id);assert(E.integrity(s).ok);
+}
+console.log("PASS: staff candidate hiring, volunteer availability, salaries, forecast, compensation and persistent identity");

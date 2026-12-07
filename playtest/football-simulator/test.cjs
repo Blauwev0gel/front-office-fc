@@ -690,3 +690,32 @@ console.log("PASS: sponsor baseline replacement, delegated renewals, no early ca
  const x=delegationFixture();E.takeClub(x,"a");x.clubs.a.supporters=600;E.departmentStatus(x).commercial.person.philosophy="Community";E.setDepartmentAuthority(x,"commercial","delegate");E.updateTicketing(x,true);assert.equal(E.ticketingStatus(x).policy,"accessible");
 }
 console.log("PASS: ticket elasticity, delegated access policy, season ticket protection and gate ledger");
+{
+ // Het Bestuur: the majority decides, decisions execute in the engine, promises have memory, the season ends in an election.
+ const B=require("./board.js"),s=E.create(data,2026),id=data.clubs.find(c=>c.country==="NLD"&&c.tier===1&&!c.reserve).id;
+ const b=B.newGame(s,id,11);assert.equal(b.members.length,4);assert.equal(b.phase,"lobby");assert(b.agenda.length>=2&&b.agenda.length<=4);
+ assert.equal(new Set(b.members.map(m=>m.name)).size,4);assert(b.agenda.every(it=>it.title&&it.id&&it.proposer));
+ assert.throws(()=>B.hold(s),/Kies eerst/);
+ B.talk(s,b.members[0].id);assert.equal(b.actions,B.ACTIONS_PER_MEETING-1);assert(Object.keys(b.intel[b.members[0].id]).length===b.agenda.length);
+ let broke=false,executedCash=false;
+ while(b.phase!=="end"){
+  if(b.phase==="alv"){B.election(s);break;}
+  // Break a promise once and check that the member remembers it.
+  for(const it of b.agenda)B.setVote(s,it.id,"yes");
+  const p=!broke&&b.promises.find(p=>!p.done&&p.itemId&&b.agenda.some(it=>it.id===p.itemId));
+  if(p){B.setVote(s,p.itemId,p.side==="yes"?"no":"yes");}
+  const trustBefore=p?b.members.find(m=>m.id===p.mid).trust:0,cashBefore=s.clubs[id].finance.cash;
+  const r=B.hold(s);
+  for(const x of r){assert.equal(x.passed,x.yes>=3);if(!x.passed)assert(!x.executed);}
+  if(r.some(x=>x.executed&&["sell","buy","dividend","sponsor","takeover","project","coach"].includes(x.kind))){assert.notEqual(s.clubs[id].finance.cash,cashBefore);executedCash=true;}
+  for(const x of b.pending.filter(x=>x.kind==="sell"))assert(!s.clubs[id].players.some(pl=>pl.id===x.data.id)&&s.clubs[x.data.to].players.some(pl=>pl.id===x.data.id));
+  for(const x of b.pending.filter(x=>x.kind==="buy"))assert(s.clubs[id].players.some(pl=>pl.id===x.data.id));
+  if(p){broke=true;assert(b.members.find(m=>m.id===p.mid).trust<=trustBefore-20);}
+  if(b.phase==="end")break;
+  const before=s.week;B.play(s);assert(s.week>before||s.phase==="complete"||b.phase==="end");
+ }
+ assert.equal(b.phase,"end");assert(b.ended.reason);assert(executedCash);
+ if(b.ended.reason==="elected"||b.ended.reason==="lost"){assert(s.phase==="complete");assert.equal(b.election.goals.length,4);assert(b.election.total>=0&&b.election.total<=100);}
+ assert(E.integrity(s).ok);
+}
+console.log("PASS: Het Bestuur board votes execute in the engine, broken promises cost trust and the season ends in a chairman election");

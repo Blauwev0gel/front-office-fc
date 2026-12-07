@@ -637,3 +637,16 @@ console.log("PASS: conflicting sporting priorities block automatic scouting and 
  const x=delegationFixture();E.takeClub(x,"a");const p=E.departmentStatus(x).commercial.person;Object.assign(p,{quality:90,philosophy:"Growth",skills:{sales:95,negotiation:95,relationships:95}});E.setDepartmentAuthority(x,"commercial","delegate");E.updateCommercial(x);x.week=2;E.updateCommercial(x);assert.equal(E.commercialStatus(x).proposal.status,"ready");assert(E.commercialStatus(x).proposal.exclusive);
 }
 console.log("PASS: sponsor baseline replacement, delegated renewals, no early cash, rollover and exclusive owner consent");
+
+
+{
+ const s=delegationFixture(),c=s.clubs.a;E.takeClub(s,"a");c.finance.cash=1000000;c.supporters=600;
+ const opts=E.ticketingOptions(s),a=opts[0],b=opts[1],p=opts[2];assert(a.crowd>b.crowd&&b.crowd>p.crowd);assert(a.tickets>p.tickets);
+ E.decideTicketing(s,"accessible");assert.equal(E.ticketingStatus(s).price,4.25);
+ E.step(s);for(let i=0;i<8;i++)E.step(s);assert(c.fans.homeGames>0);
+ const old=E.ticketingStatus(s);E.decideTicketing(s,"premium");const next=E.ticketingStatus(s);
+ assert.equal(next.price,5.75);assert.equal(next.seasonPrice,old.seasonPrice);assert.equal(next.tickets,old.tickets);assert.equal(next.gate,old.gate);
+ E.simulateSeason(s);assert.equal(s.owner.departmentReports[0].commercial.ticketing.gate,c.fans.gate);assert(E.integrity(s).ok);
+ const x=delegationFixture();E.takeClub(x,"a");x.clubs.a.supporters=600;E.departmentStatus(x).commercial.person.philosophy="Community";E.setDepartmentAuthority(x,"commercial","delegate");E.updateTicketing(x,true);assert.equal(E.ticketingStatus(x).policy,"accessible");
+}
+console.log("PASS: ticket elasticity, delegated access policy, season ticket protection and gate ledger");

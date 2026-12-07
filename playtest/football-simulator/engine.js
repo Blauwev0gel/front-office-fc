@@ -1761,6 +1761,29 @@ function objectiveFor(s,c){
  const text=target<=3?"Challenge at the top: finish in the top "+target:target>=size-3?"Survive: finish above the bottom three ("+target+"th or higher)":"Finish in the top "+target;
  return {year:s.year,league:l.id,target,expected,paper,size,text};
 }
+// Season ambition: before the first match the owner may aim lower or higher than
+// the board's target. Aiming low disappoints supporters now and earns little;
+// aiming high excites them now and pays more, but the bar is harder to clear.
+const AMBITIONS={
+ safe:{name:"Play it safe",shift:3,now:-5,reward:.5,penalty:1.25,text:"Supporters are disappointed by the modest aim."},
+ board:{name:"The board's target",shift:0,now:0,reward:1,penalty:1,text:"You accept the board's target."},
+ bold:{name:"Go for it",shift:-3,now:5,reward:1.75,penalty:1,text:"Supporters are excited by your ambition."}
+};
+function ambitionOptions(s){
+ const o=s.owner,obj=o?.objective;if(!obj)return [];const base=obj.base??obj.target,size=obj.size||s.leagues[obj.league].size;
+ return Object.entries(AMBITIONS).map(([key,a])=>({key,...a,target:clamp(base+a.shift,1,size-3)}));
+}
+function ambitionOpen(s){const o=s.owner,obj=o?.objective;return !!(obj&&!o.ended&&obj.year===s.year&&!obj.ambition&&s.phase==="summer"&&(s.playedRounds?.[obj.league]||0)===0);}
+function setAmbition(s,key){
+ live(s);if(!ambitionOpen(s))throw Error("Ambition can only be set before the season starts");
+ const o=s.owner,obj=o.objective,x=ambitionOptions(s).find(a=>a.key===key);if(!x)throw Error("Unknown ambition");
+ obj.base=obj.base??obj.target;obj.target=x.target;obj.ambition=key;obj.reward=x.reward;obj.penalty=x.penalty;
+ const size=obj.size||s.leagues[obj.league].size;
+ obj.text=x.target<=3?"Challenge at the top: finish in the top "+x.target:x.target>=size-3?"Survive: finish above the bottom three ("+x.target+"th or higher)":"Finish in the top "+x.target;
+ if(x.now)shiftConfidence(s,x.now,x.name+": "+x.text);
+ logOwner(s,"Season ambition: "+x.name.toLowerCase()+". Target: "+obj.text+".");
+ return obj;
+}
 function ownerRank(s){const c=own(s);return sortedTable(s,c.league).findIndex(x=>x.id===c.id)+1;}
 function shiftConfidence(s,delta,reason){
  const o=s.owner,before=o.confidence;o.confidence=clamp(Math.round((o.confidence+delta)*10)/10,0,100);
@@ -1994,7 +2017,7 @@ function seasonVerdict(s,rank){
  const o=s.owner;if(o.ended||!o.objective)return;
  const obj=o.objective,gap=rank-obj.target;
  // One or two places short is a disappointment; far short is a failure.
- const delta=gap<=0?Math.min(20,8+2*-gap):gap<=2?-5*gap:-Math.min(40,10+5*(gap-2));
+ const raw=gap<=0?Math.min(20,8+2*-gap):gap<=2?-5*gap:-Math.min(40,10+5*(gap-2)),delta=Math.round(raw*(raw>0?obj.reward??1:obj.penalty??1));
  o.history=o.history||[];o.history.unshift({year:s.year,league:obj.league,target:obj.target,rank,met:gap<=0,confidence:null});
  shiftConfidence(s,delta,gap<=0?"Objective met: finished #"+rank+" (target top "+obj.target+")":"Objective missed: finished #"+rank+" (target top "+obj.target+")");
  o.history[0].confidence=Math.round(o.confidence);
@@ -2016,5 +2039,5 @@ function endTenure(s,reason){
 function ensureTenure(s){const o=s.owner;if(!o||o.confidence!=null)return s;const c=s.clubs[o.club];if(!c)return s;o.confidence=60;o.trend=0;o.warned=0;o.objective=objectiveFor(s,c);if(!c.finance.overheadLocked){c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);c.finance.overheadLocked=true;}return s;}
 function newCareer(s){if(!s.owner?.ended)throw Error("Your current tenure is still active");s.pastOwners=s.pastOwners||[];s.pastOwners.unshift({...s.owner.ended,history:s.owner.history||[]});s.pastOwners=s.pastOwners.slice(0,10);const c=s.clubs[s.owner.club];if(c)c.finance.overheadLocked=false;s.owner=null;return s;}
 function growth(s){const c=own(s),supporters=c.supporters||initialDemand(c),value=c.players.reduce((n,p)=>n+p.value,0),base=newFinance(c,s.leagues[c.league]);const f=c.fans;return {supporters,capacity:c.capacity||12000,value,revenue:base.revenue,commercial:base.commercial,gate:base.gateEstimate,available:Math.max(0,c.finance.cash-s.owner.reserve),strength:strength(c),seasonTickets:f?.seasonTickets||0,attendance:f?.homeGames?Math.round(f.attendance/f.homeGames):0,occupancy:f?.seatsOffered?Math.round(100*f.attendance/f.seatsOffered):0,homeGames:f?.homeGames||0,sellouts:f?.sellouts||0,gateIncome:f?.gate||0,lastGate:f?.last||null};}
-return {ticketingStatus,ticketingOptions,decideTicketing,updateTicketing,ticketPrice,commercialStatus,updateCommercial,decideCommercial,sponsorBase,sportingMeetingStatus,updateSportingMeeting,decideSportingMeeting,sportingStatus,updateSportingReviews,decideSportingReview,loanStatus,updateLoans,decideLoan,activeLoans,pathwayStatus,updatePathways,trainPathways,squadPlan,updateSquadPlan,contractPlan,updateContracts,declineContract,financeForecast,financeActions,decideFinance,updateFinance,agmStatus,approveAGM,capitalAllowance,supporterOverview,annualDepartmentReport,departmentMarket,departmentContractQuote,appointDepartmentLeader,departmentPayroll,departmentStatus,setDepartmentAuthority,decideInfrastructure,updateDepartments,CLUB_STRATEGIES,clubStrategy,clubBudget,strategyStatus,setClubStrategy,strategyReserve,strategyWageRoom,RECRUITMENT_POLICIES,recruitmentPolicy,setRecruitmentPolicy,recruitmentAgePolicy,recruitmentDesk,updateRecruitment,decideRecruitment,setRecruitmentAuthority,benchmarkIndex,moneyballProfile,scoutNetwork,performance,evidenceScore,scoutStatus,requestScout,estateSummary,estateQuote,buildEstate,usableCapacity,stadiumCondition,stadiumUpkeep,infrastructureSummary,weeklyUpkeep,facility,recoveryBonus,analysisBonus,communityGrowth,hospitalityBoost,tacticalPlan,phaseRates,lineProfile,marketWage,modelValue,signingWage,careerFloor,contractQuote,careerAlerts,renewContract,freeAgentOffers,signFreeAgent,marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
+return {AMBITIONS,ambitionOptions,ambitionOpen,setAmbition,ticketingStatus,ticketingOptions,decideTicketing,updateTicketing,ticketPrice,commercialStatus,updateCommercial,decideCommercial,sponsorBase,sportingMeetingStatus,updateSportingMeeting,decideSportingMeeting,sportingStatus,updateSportingReviews,decideSportingReview,loanStatus,updateLoans,decideLoan,activeLoans,pathwayStatus,updatePathways,trainPathways,squadPlan,updateSquadPlan,contractPlan,updateContracts,declineContract,financeForecast,financeActions,decideFinance,updateFinance,agmStatus,approveAGM,capitalAllowance,supporterOverview,annualDepartmentReport,departmentMarket,departmentContractQuote,appointDepartmentLeader,departmentPayroll,departmentStatus,setDepartmentAuthority,decideInfrastructure,updateDepartments,CLUB_STRATEGIES,clubStrategy,clubBudget,strategyStatus,setClubStrategy,strategyReserve,strategyWageRoom,RECRUITMENT_POLICIES,recruitmentPolicy,setRecruitmentPolicy,recruitmentAgePolicy,recruitmentDesk,updateRecruitment,decideRecruitment,setRecruitmentAuthority,benchmarkIndex,moneyballProfile,scoutNetwork,performance,evidenceScore,scoutStatus,requestScout,estateSummary,estateQuote,buildEstate,usableCapacity,stadiumCondition,stadiumUpkeep,infrastructureSummary,weeklyUpkeep,facility,recoveryBonus,analysisBonus,communityGrowth,hospitalityBoost,tacticalPlan,phaseRates,lineProfile,marketWage,modelValue,signingWage,careerFloor,contractQuote,careerAlerts,renewContract,freeAgentOffers,signFreeAgent,marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
 });

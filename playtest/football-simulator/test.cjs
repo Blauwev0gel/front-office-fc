@@ -141,6 +141,22 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
  E.simulateSeason(d);if(!d.owner.ended){d.owner.confidence=100;d.clubs[dl.clubs[3]].finance.cash=-1e9;E.nextSeason(d);assert(/Administration/.test(d.owner.ended.reason));}
  console.log("PASS: season objectives, confidence verdicts, forced sale, administration and new career");
 }
+// Season ambition: chosen once before the first match, changes the target and the stakes.
+{
+ const t=E.create(data,31),lg=Object.values(t.leagues).find(l=>l.country==="ENG"&&l.tier===2),id=lg.clubs[7];
+ E.takeClub(t,id);const o=t.owner,base=o.objective.target;
+ assert(E.ambitionOpen(t));const opts=E.ambitionOptions(t);assert.deepEqual(opts.map(x=>x.key),["safe","board","bold"]);
+ assert(opts[0].target>=base&&opts[2].target<=base&&opts.every(x=>x.target>=1&&x.target<=lg.size-3));
+ E.setAmbition(t,"bold");assert.equal(o.objective.target,opts[2].target);assert.equal(o.confidence,65);assert.equal(o.objective.reward,1.75);
+ assert(!E.ambitionOpen(t));assert.throws(()=>E.setAmbition(t,"safe"),/before the season starts/);
+ // The verdict is scaled by the stakes: a bold target that is met pays more than the board's.
+ const met=E.create(data,31);E.takeClub(met,id);E.setAmbition(met,"bold");met.owner.objective.target=lg.size-3;const c0=met.owner.confidence;
+ E.simulateSeason(met);const v=met.owner.verdicts.find(x=>/Objective met/.test(x.reason));if(v)assert(v.delta>=Math.round(8*1.75)-1,"Bold ambition must pay more when met");
+ // Not choosing keeps the board's target, and the choice closes once matches are played.
+ const skip=E.create(data,31);E.takeClub(skip,id);while(skip.phase==="summer")E.step(skip);let g=0;while(skip.playedRounds[lg.id]===0&&g++<5)E.step(skip);
+ assert(!E.ambitionOpen(skip));assert.equal(skip.owner.objective.target,base);
+ console.log("PASS: season ambition sets target and stakes once, before the first match");
+}
 // Economy: clubs plan for a thin margin instead of hoarding a third of revenue every season.
 {
  // Operating margin excludes transfer fees, which clubs fund from the cash they hold.

@@ -1,7 +1,7 @@
 "use strict";
 /* The Commissioner — phone-first interface. All game logic lives in commissioner.js and the engine. */
 const E=FootballSim,C=Commissioner,app=document.getElementById("app"),bar=document.getElementById("status"),KEY="commissioner-save-v7";
-let D,S,G=null,tab="office",busy=false,progress="",pick={country:"ENG",stage:"choose",platform:null},chapter=null;
+let lastVote=null,D,S,G=null,tab="office",busy=false,progress="",pick={country:"ENG",stage:"choose",platform:null},chapter=null;
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=C.money,pct=x=>Math.round(x);
 const moodColor=m=>m<30?"#b55247":m<45?"#d9a24a":m<60?"#9aa889":"#3c7a50";
@@ -104,6 +104,29 @@ function seasonStrip(){
  let s='<div class="season">';for(let i=1;i<=46;i++){const cls=[i<=w?"done":"",C.CHECKPOINTS.includes(i)?"cp":"",fx.has(i)||past.has(i)?"nt":"",i===w?"now":""].join(" ");s+='<i class="'+cls+'" title="Week '+i+'"></i>';}
  return s+'</div><div class="legend"><span><i style="background:#234b37"></i>Played</span><span><i style="background:#f6d06f"></i>Quarterly review</span><span><i style="background:#b55247"></i>National team</span></div>';
 }
+function spark(d,T){
+ const v=d.hist.map(x=>x.v);if(v.length<2)v.push(v[0]);const lo=Math.min(...v,d.target),hi=Math.max(...v,d.target),sp=hi-lo||1,W=120,H=34,x=i=>i*(W-6)/(v.length-1)+3,y=val=>H-4-(val-lo)/sp*(H-8);
+ const good=T.dir>0?v.at(-1)<=v[0]:v.at(-1)>=v[0];
+ return '<svg class="spark" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'"><line x1="0" x2="'+W+'" y1="'+y(d.target)+'" y2="'+y(d.target)+'" stroke="#3c7a50" stroke-dasharray="3 3"/><polyline fill="none" stroke="'+(good?"#3c7a50":"#b55247")+'" stroke-width="2" points="'+v.map((q,i)=>x(i)+","+y(q)).join(" ")+'"/><circle cx="'+x(v.length-1)+'" cy="'+y(v.at(-1))+'" r="3" fill="'+(good?"#3c7a50":"#b55247")+'"/></svg>';
+}
+function dossierCard(d,withActions=true){
+ const T=C.DOSSIER_TYPES[d.type],stage=C.STAGES[d.stage],taken=T.routes.filter(r=>G.laws[r]).concat(d.acted||[]);
+ let h='<div class="card dossier st'+d.stage+'"><div class="dhead"><span class="stage">'+esc(stage)+'</span><small>Opened week '+d.opened.week+(d.opened.year!==S.year?' · '+d.opened.year:'')+' · '+esc(C.BLOC_INFO[T.bloc].name)+' care most</small></div><h3>'+PILLAR_ICON[T.pillar]+' '+esc(T.title)+'</h3>';
+ h+='<div class="dmetric">'+spark(d,T)+'<div><b>'+esc(T.fmt(d.now??d.start))+'</b><br><small>Solved at '+esc(T.fmt(d.target))+'</small></div></div><p class="ev">'+esc(d.evidence)+'</p>';
+ h+='<div class="chips">'+T.routes.map(r=>'<span class="chip '+(G.laws[r]?"support":"")+'">'+(G.laws[r]?"✓ ":"")+esc(C.law(r).title)+((G.drafts?.[r]||0)?' '+pips(G.drafts[r],3):'')+'</span>').join("")+'</div>';
+ if(taken.length)h+='<small>Your answer so far: '+esc(taken.map(x=>C.law(x)?.title||x).join(", "))+'. It closes as solved once the numbers reach the target.</small>';
+ else h+='<small>'+(d.stage>=2?"This is now a crisis. ":"")+'Still unanswered after next summer\'s Congress, the dossier fails and '+esc(C.BLOC_INFO[T.bloc].name)+' blame you.</small>';
+ if(withActions&&!C.congressOpen(S,G)&&S.phase!=="complete")h+='<details'+(d.stage>=1?' open':'')+'><summary>Work on it this week</summary><div class="options">'+C.dossierActions(E,S,G,d).map(o=>'<button data-dossier="'+esc(o.id)+'"'+(o.tab?' data-goto="'+o.tab+'"':'')+' '+(o.disabled||busy?"disabled":"")+'>'+esc(o.label)+'<small>'+esc(o.disabled||o.detail)+'</small></button>').join("")+'</div></details>';
+ return h+'</div>';
+}
+function deskDossiers(){
+ const open=C.openDossiers(G),closed=(G.dossiers||[]).filter(d=>d.status!=="open").slice(-3).reverse();
+ let h='<div class="label" style="margin-top:14px">On your desk · '+open.length+' open dossier'+(open.length===1?"":"s")+'</div>';
+ if(!open.length)h+='<p class="muted">No dossiers yet. Problems surface as the season unfolds: clubs in the red, talent leaving, the national team, empty grounds.</p>';
+ h+=open.sort((a,b)=>b.stage-a.stage).map(d=>dossierCard(d)).join("");
+ if(closed.length)h+='<div class="card"><div class="label">Closed dossiers</div>'+closed.map(d=>{const T=C.DOSSIER_TYPES[d.type];return '<div class="law"><span class="tag" style="background:'+(d.status==="solved"?"#3c7a50":d.status==="failed"?"#b55247":"#8a8f80")+';color:#fff">'+esc(d.status)+'</span> <b>'+esc(T.title)+'</b><br><small>'+esc(T.fmt(d.start))+' → '+esc(T.fmt(d.hist.at(-1).v))+(d.by?.length?' · '+esc(d.by.map(x=>C.law(x)?.title||x).join(", ")):'')+'</small></div>';}).join("")+'</div>';
+ return h;
+}
 function headline(b,country){
  const worst=b.weakest[0],L={competition:"Two-speed league: the gap at the top has never been wider",finance:"Lower divisions running on empty",talent:"Where are the young players?",europe:"Europe slips out of reach",fans:"Empty seats across the top flight",national:"National team falls behind Europe's best"};
  return L[worst]||"A new president takes office";
@@ -145,7 +168,7 @@ function office(){
  if(!G.ended)h+=mandateCard();
  if(G.crisis)h+=crisisCard();h+=deskCards();h+=agendaCard();h+=campaignCard();h+=promisesCard();
  if(G.election&&!G.ended)h+='<div class="card good"><div class="label">Election</div><h3>Re-elected for mandate '+G.mandate+'</h3><p>Congress backed you '+G.election.yes+'–'+(G.election.total-G.election.yes)+(G.election.rival?' over '+esc(G.election.rival.name)+' ('+esc(G.election.rival.club)+')':'')+'. The next three seasons are yours.</p>'+(G.election.review?.status&&G.election.review.status!=="unmeasured"?'<p class="muted">'+esc(G.election.review.reason)+'</p>':'')+'</div>';
- if(!G.ended){h+=nextCard();h+=diaryCard();}
+ if(!G.ended){h+=nextCard();h+=deskDossiers();h+=diaryCard();}
  h+=weekCard();h+=calendarCard();h+=pillarCard();
  if(G.platform.includes("talent")||G.laws.academy||G.laws.homegrown)h+=youthCard();
  h+='<div class="card"><div class="label">Congress blocs</div>'+C.BLOCS.map(b=>{const m=G.blocs[b].mood,lead=G.blocMap.leader[b],n=b==="league"?G.blocMap.leagueVotes:G.blocMap.members[b].length;return '<div class="bloc"><div class="head"><b>'+C.BLOC_INFO[b].name+'</b><small>'+n+' vote'+(n>1?"s":"")+' · '+moodWord(m)+'</small></div><div class="mood"><i style="width:'+m+'%;background:'+moodColor(m)+'"></i></div><small>'+esc(C.BLOC_INFO[b].about)+(lead?' Led by '+esc(C.person(lead))+', '+esc(club(lead))+'.':'')+'</small></div>';}).join("")+'</div>';
@@ -220,7 +243,7 @@ function campaignCard(){
 function blocMotionCards(){
  if(!C.congressOpen(S,G)||C.extraOpen(G))return "";const due=C.blocMotionsDue(S,G);if(!due.length)return "";
  let h='<div class="card crisis"><div class="label">Motions from the blocs · voted when Congress closes</div><p class="muted">Blocs you turned down table their own motions. At most two reach the floor, the best supported first. You cannot stop them being tabled, only win or lose the vote.</p>';
- for(const m of due){const v=C.blocMotionView(E,S,G,m),L=C.law(m.law);h+='<div class="law"><b>'+esc(C.BLOC_INFO[m.bloc].name)+': '+(m.kind==="adopt"?"adopt ":"repeal ")+esc(L.title)+'</b>'+effectChips(m.law)+'<p class="muted">Forecast: '+v.support+' of '+v.total+' votes, '+v.needed+' needed'+(m.whip?' · you have campaigned against it'+(m.whip>1?" ("+m.whip+"×)":""):"")+(m.backed?" · you back it":"")+(v.blocked?' · out of order: '+esc(v.blocked):'')+'</p><div class="chips"><button class="small" data-bm="'+m.id+'|against" '+(G.influence<1||busy?"disabled":"")+'>Campaign against · 1 influence</button>'+(m.backed?'':'<button class="small" data-bm="'+m.id+'|back" '+(G.influence<1||busy?"disabled":"")+'>Back it · 1 influence</button>')+'</div></div>';}
+ for(const m of due){const v=C.blocMotionView(E,S,G,m),L=C.law(m.law);h+='<div class="law"><b>'+esc(C.BLOC_INFO[m.bloc].name)+': '+(m.kind==="adopt"?"adopt ":"repeal ")+esc(L.title)+'</b>'+effectChips(m.law)+'<p class="muted">Forecast: '+v.support+' of '+v.total+' votes, '+v.needed+' needed'+(m.whip?' · you have campaigned against it'+(m.whip>1?" ("+m.whip+"×)":""):"")+(m.backed?" · you back it":"")+(v.blocked?' · out of order: '+esc(v.blocked):'')+'</p><div class="chips" style="flex-wrap:nowrap"><button class="small" style="flex:1" data-bm="'+m.id+'|against" '+(G.influence<1||busy?"disabled":"")+'>Campaign against · 1 influence</button>'+(m.backed?'':'<button class="small" style="flex:1" data-bm="'+m.id+'|back" '+(G.influence<1||busy?"disabled":"")+'>Back it · 1 influence</button>')+'</div></div>';}
  return h+'</div>';
 }
 function deskCards(){
@@ -257,23 +280,32 @@ function rules(){
 /* ---------- congress ---------- */
 function congress(){
  const c=G.season.congress,extra=C.extraOpen(G),open=C.congressOpen(S,G);let h='<div class="label">'+(extra||c?.result?.extra?"Extraordinary congress · "+S.year:"Annual Congress · "+S.year)+'</div>';
- for(const r of (c?.results||(c?.result?[c.result]:[])).slice().reverse())h+=resultCard(r);
- h+=blocMotionCards();
- if(!open){if(!c?.results?.length&&!c?.result)h+='<p class="notice">'+(G.ended?"Your presidency is over.":c?.skipped?"You tabled no motion this year.":"Congress meets again next summer. Prepare bills in the rulebook; an extraordinary congress costs 2 influence.")+'</p>';return h;}
+ const res=(c?.results||(c?.result?[c.result]:[]));res.slice().reverse().forEach((r,i)=>{h+=resultCard(r,i===0&&lastVote===r);});
+ if(!open){h+=blocMotionCards();if(!c?.results?.length&&!c?.result)h+='<p class="notice">'+(G.ended?"Your presidency is over.":c?.skipped?"You tabled no motion this year.":"Congress meets again next summer. Prepare bills in the rulebook; an extraordinary congress costs 2 influence.")+'</p>';return h;}
  const m=c?.motion;
  if(!m){
   const left=C.motionsLeft(G);
-  h+='<h2>Table a motion</h2><p>'+left+' of '+C.motionLimit(G)+' motion'+(C.motionLimit(G)>1?"s":"")+' left. Rules pass with 60% of Congress. Each top-flight club has one vote; the Football League casts a bloc vote.</p>';
+  h+='<h2>The agenda</h2><p>'+left+' of '+C.motionLimit(G)+' motion'+(C.motionLimit(G)>1?"s":"")+' left. Rules pass with 60% of Congress. Each top-flight club has one vote; the Football League casts a bloc vote.</p>';
+  const dm=C.dossierMotions(G);
+  if(dm.length){h+='<div class="label">Your dossiers · the problems you can answer today</div>';for(const x of dm){const d=x.dossier,T=x.type;h+='<div class="card dossier st'+d.stage+'"><div class="dhead"><span class="stage">'+esc(C.STAGES[d.stage])+'</span><small>'+esc(C.BLOC_INFO[T.bloc].name)+' care most</small></div><h3>'+PILLAR_ICON[T.pillar]+' '+esc(T.title)+'</h3><div class="dmetric">'+spark(d,T)+'<div><b>'+esc(T.fmt(d.now??d.start))+'</b><br><small>Solved at '+esc(T.fmt(d.target))+'</small></div></div><p class="ev">'+esc(d.evidence)+'</p>';
+   for(const r of x.routes){const o=r.option,L=C.law(r.law),f=!o.blocked?C.forecast(E,S,G,{law:r.law,repeal:false,player:true,deals:[],terms:C.defaultTerms(r.law)}):null;if(G.laws[r.law]&&!o.amendable)continue;
+    h+='<div class="law"><b>'+esc(L.title)+'</b>'+(G.laws[r.law]?' <small>· in force at '+esc(C.termsLabel(r.law,G.laws[r.law].terms))+'</small>':'')+(r.drafts?' <small>· bill drafted '+pips(r.drafts,3)+'</small>':'')+'<p class="muted" style="margin:3px 0">'+esc(L.desc)+'</p>'+effectChips(r.law)+(f&&!G.laws[r.law]?'<small>Whip count today: '+f.support+' for, '+f.undecided+' undecided, '+f.oppose+' against · '+f.needed+' needed</small>':'')+'<div class="chips">'+(o.blocked?'<small>'+esc(o.blocked)+'</small>':G.laws[r.law]?'<button class="small" data-propose="'+r.law+'" data-mode="amend">Raise the level</button>':'<button class="small" data-propose="'+r.law+'">Put it to Congress</button>')+'</div></div>';}
+   h+='</div>';}}
+  else h+='<p class="notice">No open dossiers. You can still change the rulebook below, but Congress listens best to a president who answers a real problem.</p>';
+  h+=blocMotionCards();
+  h+='<details><summary><b>The rest of the rulebook</b></summary>';
   for(const ch of C.CHAPTERS){
    h+='<div class="card"><div class="label">'+esc(ch.name)+'</div>';
    for(const o of C.motionOptions(G).filter(x=>x.law.chapter===ch.id)){const L=o.law,dr=G.drafts?.[L.id]||0;h+='<div class="law">'+(o.repeal?'<span class="tag" style="background:#234b37;color:#fff">In force</span> ':'')+'<b>'+esc(L.title)+'</b>'+(dr?' <small>· bill drafted '+pips(dr,3)+'</small>':'')+effectChips(L.id)+(o.blocked?'<small>'+esc(o.blocked)+'</small>':'<div class="chips"><button class="small" data-propose="'+L.id+'">'+(o.repeal?"Table repeal":"Table motion")+'</button>'+(o.amendable?'<button class="small" data-propose="'+L.id+'" data-mode="amend">Change level</button>':'')+'</div>')+'</div>';}
    h+='</div>';
   }
-  h+='<button class="secondary" data-a="skip">'+(extra?"Close without a vote":"Close Congress")+'</button>';
+  h+='</details><button class="secondary" data-a="skip">'+(extra?"Close without a vote":"Close Congress")+'</button>';
   return h;
  }
  const L=C.law(m.law),f=C.forecast(E,S,G,m),w=x=>(x/f.total*100)+"%",gw=C.groundwork(G,m);
  h+='<h2>'+(m.repeal?"Repeal: ":m.amend?"Change: ":"")+esc(L.title)+'</h2>'+(m.repeal?'<p class="muted">Repealing reverses these expected effects:</p>':'')+effectChips(m.law)+'<p class="muted" style="font-size:14px">'+esc(L.desc)+'</p>';
+ const dos=C.dossierOf(G,m.law);if(dos)h+='<div class="notice"><b>Answers the dossier “'+esc(C.DOSSIER_TYPES[dos.type].title)+'”</b><br><small>'+esc(C.DOSSIER_TYPES[dos.type].fmt(dos.now??dos.start))+' · solved at '+esc(C.DOSSIER_TYPES[dos.type].fmt(dos.target))+'</small></div>';
+ const fl=C.floorLevels(E,S,G,m);if(fl.length)h+='<div class="card"><div class="label">How the floor sees each level</div>'+fl.map(x=>'<div class="line"><span>'+(x.level===C.levelOf(m.law,m.terms)?'<b>▶ '+esc(x.label)+'</b>':'<button class="small" data-level="'+x.level+'" style="padding:4px 8px">'+esc(x.label)+'</button>')+'</span><span><b style="color:'+(x.likely>=x.needed?"#3c7a50":"#b55247")+'">'+x.likely+'</b> likely of '+x.needed+' needed</span></div>').join("")+'<small>Likely = declared support plus half of the undecided.</small></div>';
  if(!m.repeal&&L.levels){const lv=C.levelOf(m.law,m.terms);h+='<div class="card"><div class="label">Level</div><select data-term="level" style="width:100%">'+L.levels.map((x,i)=>'<option value="'+(i+1)+'" '+(lv===i+1?"selected":"")+'>'+esc(x)+(m.amend&&C.levelOf(m.law,G.laws[m.law].terms)===i+1?" (current)":"")+'</option>').join("")+'</select><small>A higher level does more, and the blocs that pay push back harder.</small></div>';}
  if(C.YOUTH_LAWS.has(m.law)&&!m.repeal){const terms=m.terms||C.defaultTerms(m.law);h+='<div class="card"><div class="label">Design the reform</div>';const controls=m.law==="academy"?[["rate","Media levy",[.04,.08,.12]]]:[["target","Minimum youth share",[.08,.12,.16]],["fine","Revenue fine",[.015,.03,.045]]];for(const [k,label,values] of controls){h+='<label>'+label+' <select data-term="'+k+'">'+values.map(v=>'<option value="'+v+'" '+(v===terms[k]?"selected":"")+'>'+(v*100).toFixed(v*100%1?1:0)+'%</option>').join("")+'</select></label><br>';}h+='</div>';}
  if(C.MONEY.has(m.law)&&!m.repeal){const p=C.plan(E,S,G,m.law,m.deals,1,m.terms);h+=line("Money moved per season (estimate)",'<b>'+money(p.pool)+'</b>');}
@@ -292,10 +324,10 @@ function congress(){
  h+='<div style="display:flex;gap:8px"><button class="secondary" data-a="withdraw" style="flex:1">Withdraw</button><button class="primary" data-a="vote" style="flex:2">Call the vote</button></div><small>Withdrawing refunds the influence spent on deals.</small>';
  return h;
 }
-function resultCard(r){
- const L=C.law(r.law);let h='<div class="card '+(r.passed?"good":"bad")+'"><div class="label">Congress has voted</div><h3>'+(r.passed?"Carried":"Defeated")+': '+(r.repeal?"repeal of ":r.amend?"change to ":"")+esc(L.title)+(L.levels&&!r.repeal?' ('+esc(C.termsLabel(r.law,r.terms))+')':'')+'</h3><p><b>'+r.yes+'</b> for, '+(r.total-r.yes)+' against · '+r.needed+' needed</p>';
- h+='<details><summary>How they voted</summary>';
- for(const b of C.BLOCS){const rows=r.ballots.filter(x=>x.bloc===b);h+='<div class="chips"><b style="font:600 12px system-ui;width:100%">'+C.BLOC_INFO[b].name+'</b>'+rows.map(x=>'<span class="chip '+(x.yes?"support":"oppose")+'">'+esc(short(x.name))+(x.votes>1?" ×"+x.votes:"")+'</span>').join("")+'</div>';}
+function resultCard(r,fresh=false){
+ const L=C.law(r.law);let h='<div class="card '+(r.passed?"good":"bad")+(fresh?" roll":"")+'"><div class="label">Congress has voted</div><h3>'+(r.passed?"Carried":"Defeated")+': '+(r.repeal?"repeal of ":r.amend?"change to ":"")+esc(L.title)+(L.levels&&!r.repeal?' ('+esc(C.termsLabel(r.law,r.terms))+')':'')+'</h3><p><b>'+r.yes+'</b> for, '+(r.total-r.yes)+' against · '+r.needed+' needed</p>';
+ h+='<details'+(fresh?' open':'')+'><summary>Roll call</summary>';let k=0;
+ for(const b of C.BLOCS){const rows=r.ballots.filter(x=>x.bloc===b);h+='<div class="chips"><b style="font:600 12px system-ui;width:100%">'+C.BLOC_INFO[b].name+'</b>'+rows.map(x=>'<span class="chip '+(x.yes?"support":"oppose")+'" style="animation-delay:'+(k++*70)+'ms">'+esc(short(x.name))+(x.votes>1?" ×"+x.votes:"")+'</span>').join("")+'</div>';}
  return h+'</details></div>';
 }
 /* ---------- national team ---------- */
@@ -346,6 +378,8 @@ app.addEventListener("click",e=>{
   if(b.dataset.case){const [id,opt]=b.dataset.case.split("|");C.resolveCase(E,S,G,id,opt);save();render();return;}
   if(b.dataset.bm){const [id,side]=b.dataset.bm.split("|");C.whipBlocMotion(G,id,side);save();render();return;}
   if(b.dataset.act){C.weekAct(E,S,G,b.dataset.act);save();render();return;}
+  if(b.dataset.dossier){if(b.dataset.goto){C.dossierAct(E,S,G,b.dataset.dossier);tab=b.dataset.goto;save();render();window.scrollTo(0,0);return;}C.dossierAct(E,S,G,b.dataset.dossier);save();render();return;}
+  if(b.dataset.level){C.configureMotion(G,"level",b.dataset.level);save();render();return;}
   if(b.dataset.draft){C.draftBill(S,G,b.dataset.draft);save();render();return;}
   if(b.dataset.chapter){chapter=b.dataset.chapter;render();return;}
   if(b.dataset.coach){if(!confirm("Appoint this coach?"+(G.national.coach?" "+G.national.coach.name+" will be dismissed.":"")))return;C.hireCoach(E,S,G,b.dataset.coach);save();render();return;}
@@ -363,7 +397,7 @@ app.addEventListener("click",e=>{
   else if(a==="back"){pick.stage="choose";render();}
   else if(a==="start"){G=C.newGame(E,S,pick.country,pick.platform);tab="office";save();render();window.scrollTo(0,0);}
   else if(a==="withdraw"){C.withdraw(G);save();render();}
-  else if(a==="vote"){C.callVote(E,S,G);save();render();window.scrollTo(0,0);}
+  else if(a==="vote"){lastVote=C.callVote(E,S,G);save();render();window.scrollTo(0,0);}
   else if(a==="skip"){C.skipCongress(S,G,E);tab="office";save();render();}
   else if(a==="week")play("week");
   else if(a==="event")play("event");

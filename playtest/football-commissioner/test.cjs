@@ -57,6 +57,7 @@ for(let season=0;season<seasons&&!G.ended;season++){
    const acts0=C.weekActions(E,S,G).filter(x=>!x.disabled);
    const want=[acts0.find(x=>x.id==="camp"),acts0.find(x=>x.id==="lunch:"+C.BLOCS.slice().sort((a,b)=>G.blocs[a].mood-G.blocs[b].mood)[0]),acts0.find(x=>x.id==="press:"+G.platform[S.week%2])].filter(Boolean);
    for(const a of want.slice(0,2)){if(C.slotsLeft(S,G)<=0)break;C.weekAct(E,S,G,a.id);acts++;}
+   for(const ds of C.openDossiers(G)){if(C.slotsLeft(S,G)<=0)break;const a=C.dossierActions(E,S,G,ds).find(x=>!x.disabled&&x.id.startsWith("prep:"));if(a){C.dossierAct(E,S,G,a.id);acts++;}}
    const d=next.map(([l])=>l).find(l=>C.draftOptions(S,G).find(x=>x.law===l&&!x.disabled));if(d&&C.slotsLeft(S,G)>0){C.draftBill(S,G,d);acts++;}
   }
   const r=C.advance(E,S,G,{audit:true});weeks++;
@@ -76,6 +77,7 @@ for(let season=0;season<seasons&&!G.ended;season++){
 const top=Object.values(S.leagues).find(l=>l.country===country&&l.tier===1);assert.equal(top.clubs.length,top.size,"top flight size changed");
 log.push(`weeks ${weeks} stops ${stopsSeen} checkpoints ${checkpoints} events ${JSON.stringify(evCount)} agendas ${agendas} actions ${acts}`);
 log.push(`national results: ${G.national.results.slice(0,12).map(r=>r.gf+"-"+r.ga+" "+r.opp).join(", ")}; tournaments ${JSON.stringify(G.national.tournaments.map(t=>t.year+" "+t.text+" "+t.score.toFixed(1)))}`);
+log.push(`dossiers ${JSON.stringify((G.dossiers||[]).map(d=>d.type+":"+d.status+":stage"+d.stage+":"+(d.by||[]).join("+")))}`);
 log.push(`promises ${JSON.stringify((G.promises||[]).map(p=>p.kind+":"+p.law+":"+p.status))}`);
 if(G.election)log.push("mandate review: "+JSON.stringify({status:G.election.review.status,score:+G.election.review.score.toFixed(2),reason:G.election.review.reason}));
 log.push("pillars: "+JSON.stringify(Object.fromEntries(Object.entries(C.platformStatus(E,S,G)).map(([k,x])=>[k,(x.platform?"*":"")+C.pillarFormat(k,x.start)+"->"+C.pillarFormat(k,x.now)+" "+x.status]))));

@@ -193,7 +193,7 @@ function careerFit(p,seller,buyer){
  const preference=careerPreference(p),fit=preference==="minutes"?minutes*5+prestige:preference==="ambition"?prestige*4+europe*2+minutes:preference==="earnings"?pay*4+minutes:minutes*2+prestige+(seller.country===buyer.country?2:0);
  return fit;
 }
-function recruitmentFit(c,p){const a=age(p),id=recruitmentIdentity(c);return id==="development"?(a<=23?4-(a-18)*.3:-Math.max(0,a-24)*.6):id==="trading"?(a<=25?3:-Math.max(0,a-25)*.7):id==="immediate"?(a>=24&&a<=29?2:-1):0;}
+function recruitmentFit(c,p){const a=age(p),id=recruitmentIdentity(c);return (id==="development"?(a<=23?4-(a-18)*.3:-Math.max(0,a-24)*.6):id==="trading"?(a<=25?3:-Math.max(0,a-25)*.7):id==="immediate"?(a>=24&&a<=29?2:-1):0)+(a<=21?(c.commissionerYouth?.recruitment||0):0);}
 
 function playerInterest(p,seller,buyer){
  const target=reputation(buyer),origin=reputation(seller),a=age(p),prestige=playerPrestige(p);
@@ -919,7 +919,7 @@ function trainPathways(s){
  for(const x of Object.values(d.plans)){const p=c.players.find(p=>p.id===x.id);if(!p||p.injury>0||p.fitness<65)continue;x.trainingWeeks++;x.qualityWeeks+=quality*(.65+training*.12);}
 }
 function lineup(c){
- const score=p=>p.rating+(p.fitness-100)*.13+(c.coach?.style==="youth"&&age(p)<=23?3:0)+(c.pathwaySelection?.bonuses?.[p.id]||0);
+ const score=p=>p.rating+(p.fitness-100)*.13+(c.coach?.style==="youth"&&age(p)<=23?3:0)+(c.pathwaySelection?.bonuses?.[p.id]||0)+(age(p)<=21?(c.commissionerYouth?.selection||0):0);
  const sort=a=>a.slice().sort((x,y)=>score(y)-score(x)||x.id.localeCompare(y.id));
  const eligible=c.players.filter(p=>p.injury<=0&&p.ban<=0);
  const used=new Set(),xi=[];

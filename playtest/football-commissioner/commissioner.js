@@ -16,7 +16,7 @@ const weights=recipients.map(c=>p.kind==="youth"?sum(c.players.filter(x=>x.age<=
 let left=pool;const grants=recipients.map((c,i)=>{const amount=i===recipients.length-1?left:Math.floor(pool*weights[i]/totalWeight);left-=amount;return {id:c.id,amount};});
 return {levies,grants,pool};}
 function vote(s,country,id,concession=false){const p=plan(s,country,id),cs=scope(s,country).filter(c=>c.tier===1),net={};for(const x of p.levies)net[x.id]=(net[x.id]||0)-x.amount;for(const x of p.grants)net[x.id]=(net[x.id]||0)+x.amount;
-const votes=cs.map(c=>{const impact=(net[c.id]||0)/Math.max(1,c.finance.revenue),yes=impact>=-.035||(concession&&impact>=-.085);return {name:c.name,yes,impact};});return {votes,yes:votes.filter(x=>x.yes).length,needed:Math.ceil(votes.length*.6),pool:p.pool};}
+const votes=cs.map(c=>{const impact=(net[c.id]||0)*(concession?.5:1)/Math.max(1,c.finance.revenue),tolerance=c.finance.cash<0?.015:c.finance.cash>c.finance.revenue*.5?.085:.055,yes=impact>=-tolerance;return {name:c.name,yes,impact};});return {votes,yes:votes.filter(x=>x.yes).length,needed:Math.ceil(votes.length*.6),pool:p.pool};}
 function settle(s,country,id,concession=false){const p=plan(s,country,id),factor=concession?.5:1;let pool=0;for(const x of p.levies){const amount=Math.floor(x.amount*factor),f=s.clubs[x.id].finance;f.cash-=amount;f.expenses+=amount;pool+=amount;}let left=pool;for(const [i,x] of p.grants.entries()){const amount=i===p.grants.length-1?left:Math.floor(pool*x.amount/Math.max(1,p.pool));const f=s.clubs[x.id].finance;f.cash+=amount;f.income+=amount;left-=amount;}return pool;}
 return {policies,scope,snapshot,plan,vote,settle};
 });

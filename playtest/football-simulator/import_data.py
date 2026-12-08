@@ -156,6 +156,7 @@ def main(archive,output):
             raise RuntimeError(f"Insufficient source coverage: {len(out)} clubs, {total} players; small squads: {small}")
         data={"meta":{"release":RELEASE,"snapshot":str(SNAPSHOT),"season":SEASON,"sourceGeneratedAt":manifest.get("generated_at"),"license":"CC BY-SA 4.0 (derived roster data); Wikidata and OpenFootball results CC0","sourceUrl":"https://github.com/florentfougeres/OpenFootballBase-Data","clubCount":len(out),"playerCount":total,"verifiedCoachRows":sum(c["coach"] is not None for c in out),"missingAge":missing_age,"missingPosition":missing_pos,"excludedDepartures":excluded_left,"deduplicatedRows":duplicate_rows,"crossClubConflicts":unresolved_cross_club,"historicalMatchesUsed":used_games,"smallSquads":small,"note":"December 2026 roster snapshot used for an alternate full season, not a reconstruction of actual August squads or results. Names, memberships, ages and coaches are sourced where available; ratings, values, wages, contracts, finances and future events are modelled. Cross-club duplicates resolved by recorded movement and career evidence; unresolved source identities and missing attributes remain visible."},"leagues":league_list,"clubs":out}
         extend_pyramid(data)
+        extend_continental(data)
         pathlib.Path(output).write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
         print(json.dumps(data["meta"],ensure_ascii=False,indent=2))
 def extend_pyramid(data):
@@ -192,6 +193,34 @@ def extend_pyramid(data):
     meta["allocationSources"]=extra["sources"]
     meta["note"]+=" England levels 3–10 and Dutch level 2 use sourced club allocations with generated starting squads, estimated facilities and no verified coaches. Initial FA allocations are not a December audit."
     if meta["clubCount"]!=1280 or len(data["leagues"])!=62: raise RuntimeError("Unexpected pyramid size")
+
+
+def extend_continental(data):
+    """Alternate-world league allocations, not verified 2026/27 memberships.
+    Club names are real; all added starting squads and attributes are modelled."""
+    specs=[
+      ("PRT","Portugal","Primeira Liga",72,"Benfica|Porto|Sporting CP|Braga|Vitória Guimarães|Boavista|Famalicão|Rio Ave|Gil Vicente|Estoril|Moreirense|Arouca"),
+      ("BEL","Belgium","Belgian First Division",69,"Club Brugge|Anderlecht|Genk|Gent|Union Saint-Gilloise|Antwerp|Standard Liège|Mechelen|Cercle Brugge|Westerlo|Charleroi|OH Leuven"),
+      ("SCO","Scotland","Scottish Premiership",64,"Celtic|Rangers|Aberdeen|Hearts|Hibernian|Dundee|Dundee United|Kilmarnock|Motherwell|St Mirren|Ross County|St Johnstone"),
+      ("TUR","Türkiye","Süper Lig",69,"Galatasaray|Fenerbahçe|Beşiktaş|Trabzonspor|Başakşehir|Konyaspor|Antalyaspor|Sivasspor|Alanyaspor|Kasımpaşa|Rizespor|Kayserispor"),
+      ("AUT","Austria","Austrian Bundesliga",65,"Red Bull Salzburg|Sturm Graz|Rapid Wien|Austria Wien|LASK|Wolfsberger AC|Hartberg|Altach|WSG Tirol|Blau-Weiß Linz|Grazer AK|Austria Klagenfurt"),
+      ("SUI","Switzerland","Swiss Super League",65,"Young Boys|Basel|Zürich|Servette|Lugano|St Gallen|Luzern|Lausanne-Sport|Grasshoppers|Sion|Winterthur|Yverdon")
+    ]
+    for country,label,league,base,names in specs:
+        code=country+"-TOP"; ids=[]
+        for j,name in enumerate(names.split("|")):
+            cid="continental:"+country+":"+name;ids.append(cid)
+            rating=round(clamp(base+9-j*1.35+(stable(cid)-.5)*5,45,85))
+            players=[]
+            for k,pos in enumerate(["GK"]*3+["DF"]*7+["MF"]*7+["FW"]*5):
+                pid="generated:initial:"+cid+":"+str(k)
+                a=18+int(stable(pid+":age")*16)
+                pr=round(clamp(rating+(stable(pid)-.5)*12,35,90))
+                players.append({"id":pid,"name":"Generated "+pos+" "+str(k),"age":a,"birth":None,"pos":pos,"nation":country,"real":False,"rating":pr,"value":money(210000*math.exp((pr-55)/7.8)),"wage":max(300,round(700*math.exp((pr-55)/8.3))),"contractEnd":2027+int(stable(pid+":contract")*3),"appsReal":0,"capsReal":0,"source":None,"stint":"generated_initial"})
+            data["clubs"].append({"id":cid,"name":name,"country":country,"league":code,"tier":1,"rating":rating,"elo":round(1200+(rating-55)*17),"capacity":max(5000,round(10000+(rating-55)*900)),"capacityModelled":True,"generatedSquad":True,"players":players,"sourceSquadRows":0})
+        data["leagues"].append({"id":code,"name":league,"country":country,"tier":1,"size":len(ids),"clubs":ids,"modelledAllocation":True})
+    m=data["meta"];m["clubCount"]=len(data["clubs"]);m["playerCount"]=sum(len(c["players"]) for c in data["clubs"]);m["generatedPlayerCount"]=m["playerCount"]-m["realPlayerCount"]
+    m["note"]+=" Six supplementary European leagues use illustrative club allocations, generated squads and modelled attributes; not verified current league membership."
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()

@@ -50,7 +50,7 @@ function strengthOf(E,c){return E.strength(c);}
 
 /* Youth dossier: measured domestic league minutes, not projected or cup minutes.
    Club incentives are bounded, opt-in and based on expected financial return. */
-function leagueMinutes(c,p){return p.clubSeason?.[c.id]?.minutes!=null?(p.season?.[c.league]?.minutes||0):0;}
+function leagueMinutes(c,p){return p.commissionerLeagueMinutes?.[c.id]??(Object.keys(p.clubSeason||{}).length===1&&p.clubSeason?.[c.id]?(p.season?.[c.league]?.minutes||0):0);}
 function youthDossier(E,S,G){
  const top=scope(S,G.country).filter(c=>c.tier===1),rows=top.map(c=>{
   const eligible=c.players.filter(p=>p.age!=null&&p.age<=21);
@@ -76,9 +76,10 @@ function youthResponse(E,S,G){
 }
 function youthReview(E,S,G){
  const d=youthDossier(E,S,G),prev=G.youthReview?.year===S.year?G.youthReview:null;
- const baseline=G.youthBaseline??null,active=!!(G.laws.academy||G.laws.homegrown);
+ const active=!!(G.laws.academy||G.laws.homegrown);
  if(d.share!=null&&G.youthBaseline==null&&!active)G.youthBaseline=d.share;
- const changed=prev?d.share-prev.share:null;
+ const baseline=G.youthBaseline??null;
+ const changed=prev?.share!=null&&d.share!=null?d.share-prev.share:null;
  const responding=d.rows.filter(r=>r.policy&&(r.policy.selection>0||r.policy.recruitment>0)).length;
  G.youthReview={year:S.year,week:S.week,share:d.share,low:d.low,responding,baseline,changed,active,rows:d.rows.map(r=>({id:r.id,share:r.share,young:r.young,available:r.available}))};
  if(active&&d.share!=null){
@@ -317,12 +318,12 @@ function goalProgress(G,snap){
  const b=G.base;if(!G.seasonsDone&&!G.season.q)return null;if(G.goal==="pyramid")return snap.lowerCash>b.lowerCash;
  if(G.goal==="balance")return snap.gap<b.gap;
  if(snap.youthShare==null)return null;
- const ref=G.history.length?G.history.at(-1).after.youthShare:null;return ref==null?null:snap.youthShare>ref;
+ const ref=G.youthBaseline??(G.history.length?G.history.at(-1).after.youthShare:null);return ref==null?null:snap.youthShare>ref;
 }
 function goalText(G,snap){
  if(G.goal==="pyramid")return {label:"Median cash, divisions 2–4",now:money(snap.lowerCash),start:money(G.base.lowerCash)};
  if(G.goal==="balance")return {label:"Top-flight strength gap",now:snap.gap.toFixed(1),start:G.base.gap.toFixed(1)};
- const ref=G.history.length?G.history.at(-1).after.youthShare:null,pct=x=>x==null?"—":(x*100).toFixed(1)+"%";
+ const ref=G.youthBaseline??(G.history.length?G.history.at(-1).after.youthShare:null),pct=x=>x==null?"—":(x*100).toFixed(1)+"%";
  return {label:"Under-21 share of top-flight minutes",now:pct(snap.youthShare),start:ref==null?"after season 1":pct(ref)};
 }
 /* Each top-flight club and the League bloc vote on mood and on what your laws did to their finances. */

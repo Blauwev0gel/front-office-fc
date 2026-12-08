@@ -87,6 +87,14 @@ Regel: elk moment heeft een beslissing die ertoe doet, of het spel gaat door zon
 - **Gecontroleerd:** headless carrières van drie seizoenen (ENG, NLD, ESP, DEU, FRA en ITA met verschillende strategieën). Geld is bij elke kwartaalafrekening behouden, rekening houdend met extern tv- en prijzengeld en uitgaven aan coach, staf en programma. De integriteit van de engine blijft intact. Speelsessie op telefoonformaat (390 px) zonder horizontaal scrollen en zonder fouten in de console.
 - **Open:** verkiezingen blijven soms extreem (unaniem herkozen bij een hoog humeur). Moties van blokken gaan vaak door op humeur in plaats van belang.
 
+*Status dossiers (gebouwd):* het spel draait om problemen, niet om een sandbox. Referentie: *No. 10: Full Confidence* (een stroom kwesties, facties die je kunnen afzetten, problemen die zich opstapelen). Wat we daar bewust anders doen: de problemen komen uit de engine en herhalen zich niet, en een dossier sluit alleen als de cijfers dat zeggen.
+- Tien soorten dossiers: clubs in het rood, de lagere divisies, talent dat vertrekt, geen plek voor jeugd, een competitie met twee snelheden, Europa, lege tribunes, het nationale team, degradanten die failliet gaan, en de loonkosten. Elk dossier heeft een meetwaarde, een doel, bewijs met namen, het blok dat het meest geraakt is en twee tot vier routes in het regelboek.
+- Het verloop gaat van signaal naar druk (een eis van een blok, of het verslechtert) en dan naar crisis. Een dossier sluit als opgelost (een eigen route was van kracht toen het doel werd gehaald: vertrouwen en blok gaan omhoog), als weggezakt (het verbeterde vanzelf: geen eer) of als mislukt (na een Congres nog steeds niets gedaan: vertrouwen en blok gaan omlaag).
+- Op het bureau in het weekscherm werk je per dossier: een wetsvoorstel per route voorbereiden, noodgeld, een lunch met het geraakte blok, of de bondscoach en de staf aanpakken.
+- Het Congres opent met de dossiers als agenda: elke route met haar context en de stemmingsprognose van vandaag. De rest van het regelboek staat ingeklapt. Bij een motie zie je hoe de vloer elk niveau ziet ("waarschijnlijk 18 van de 17 nodig"). De hoofdelijke stemming verschijnt club voor club.
+- Opgeloste, mislukte en onbeantwoorde dossiers wegen mee bij de verkiezing.
+- Bug hersteld: de hoofdelijke stemming toonde vrijwel alle clubs als "voor", omdat de stem per club naar de lopende telling verwees.
+
 **Fase B — macht en geld**
 4. TV-contract per mandaat (vraagt een engine-aanpassing achter een vlag).
 5. Licentiecommissie en sancties.

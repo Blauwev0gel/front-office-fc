@@ -37,10 +37,12 @@ table{width:100%;border-collapse:collapse;font:14px system-ui}td,th{padding:7px 
 .season{display:grid;grid-template-columns:repeat(46,1fr);gap:1px;margin:6px 0 4px}.season i{height:12px;background:#e3e0d4;border-radius:1px}.season i.done{background:#234b37}.season i.cp{background:#f6d06f}.season i.done.cp{background:#b6962b}.season i.nt{box-shadow:inset 0 -4px 0 #b55247}.season i.now{outline:2px solid #152e25;outline-offset:1px}
 .goal .track{position:relative;height:10px;background:#e3e0d4;border-radius:5px;margin:5px 0 3px}.goal .track i{display:block;height:100%;border-radius:5px}.goal .track em{position:absolute;top:-3px;bottom:-3px;width:2px;background:#152e25}.goal .ends{display:flex;justify-content:space-between;gap:6px}
 .mini{display:flex;flex-wrap:wrap;gap:6px 12px;font:13px system-ui;margin-top:10px;padding-top:8px;border-top:1px solid #e3e0d4}
+.dossier{border-left:6px solid #d9a24a}.dossier.st1{border-left-color:#d97a2b}.dossier.st2{border-left-color:#9e352d;background:#fff6f2}.dhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.stage{font:700 10px system-ui;letter-spacing:1.5px;text-transform:uppercase;background:#d9a24a;color:#fff;padding:3px 7px;border-radius:3px}.st1 .stage{background:#d97a2b}.st2 .stage{background:#9e352d}.dmetric{display:flex;gap:12px;align-items:center;margin:6px 0}.dmetric b{font:700 16px system-ui}.ev{font-size:15px;margin:6px 0}.spark{flex:none}
+.roll .chip{opacity:0;animation:pop .25s forwards}@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 .law{padding:10px 0;border-top:1px solid #e3e0d4}.law:first-child{border-top:0}.tag{font:700 10px system-ui;letter-spacing:1px;text-transform:uppercase;padding:2px 6px;border-radius:3px;background:#e6e2d4;color:#4a564b}
 </style>
 <header><small>Football world · experimental game</small><h1>The Commissioner</h1><div id="mast">A mandate to change the game.</div><a href="../football-simulator/">← Football Simulator</a></header>
 <div id="status" class="status"></div><main id="app"><p>Loading the football world…</p></main>
 <footer><small>Experimental mode · independent save · real engine outcomes</small></footer>
-<script src="../football-simulator/engine.js?v=commissioner-full-v1"></script><script src="commissioner.js?v=8"></script><script src="ui.js?v=8"></script>
+<script src="../football-simulator/engine.js?v=commissioner-full-v1"></script><script src="commissioner.js?v=9"></script><script src="ui.js?v=9"></script>
 </html>

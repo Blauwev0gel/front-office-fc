@@ -638,28 +638,36 @@ function fixtures(s,ids){
  }
  function initEurope(s){
  const previous=s.history[0]?.leagues||[],pools=[[],[],[]],used=new Set();
+ if(Object.values(s.leagues).filter(l=>l.tier===1).length<6){s.europe=null;return;}
  const leagues=Object.values(s.leagues).filter(l=>l.tier===1).sort((a,b)=>(s.associationCoefficients?.[b.country]??EURO_BASE[b.country]??20)-(s.associationCoefficients?.[a.country]??EURO_BASE[a.country]??20));
  const ranks=leagues.map(l=>{const old=previous.find(x=>x.id===l.id);return {l,ids:old?old.table.map(x=>x.id):l.clubs.slice().sort((a,b)=>strength(s.clubs[b])-strength(s.clubs[a]))};});
- const add=(pool,id)=>{if(id&&!used.has(id)&&pool.length<36){pool.push(id);used.add(id);}};
+ const add=(pool,id)=>{if(id&&!used.has(id)&&pool.length<44){pool.push(id);used.add(id);}};
  for(const x of ranks)add(pools[0],x.ids[0]);
  for(const x of ranks.slice(0,6))for(let k=1;k<=4;k++)add(pools[0],x.ids[k]);
- for(const x of ranks)for(const id of x.ids)if(pools[0].length<36)add(pools[0],id);
+ for(const x of ranks)for(const id of x.ids)if(pools[0].length<44)add(pools[0],id);
  // Spread remaining places across associations, favoring highest domestic finish.
- for(const pool of pools.slice(1))for(let k=0;k<20&&pool.length<36;k++)for(const x of ranks)add(pool,x.ids[k]);
+ for(const pool of pools.slice(1))for(let k=0;k<20&&pool.length<44;k++)for(const x of ranks)add(pool,x.ids[k]);
  s.europe={year:s.year,competitions:{},associationPoints:{}};
  for(const c of Object.values(s.clubs))c.europeIncome=0;
  for(const [i,name] of ["Champions League","Europa League","Conference League"].entries()){
- const ids=pools[i].slice(0,pools[i].length-pools[i].length%2),id=["UCL","UEL","UECL"][i];if(ids.length<4)continue;
- // Circle scheduling, opponents unique; pot and association restrictions not yet enforced.
- const rounds=fixtures(s,ids).slice(0,Math.min(i===2?6:8,ids.length-1));
- s.tables[id]=Object.fromEntries(ids.map(x=>[x,tableRow(x)]));
- s.europe.competitions[id]={id,name,ids,rounds,played:0,results:[],knockout:[],champion:null,stage:"League phase"};
- for(const x of ids)euroCredit(s,s.clubs[x],[12000000,4000000,1500000][i]);
+ const candidates=pools[i].slice(0,pools[i].length-pools[i].length%2),id=["UCL","UEL","UECL"][i];if(candidates.length<4)continue;
+ const n=Math.max(0,candidates.length-36),direct=candidates.slice(0,candidates.length-2*n),qualifiers=candidates.slice(direct.length);
+ const e=s.europe.competitions[id]={id,name,ids:direct.slice(),candidates,qualifiers,rounds:[],played:0,results:[],knockout:[],champion:null,stage:n?"Qualifying":"League phase"};
+ if(!n)startEuroLeague(s,e);
+
  }
+ }
+ function startEuroLeague(s,e){
+ e.stage="League phase";e.rounds=fixtures(s,e.ids).slice(0,Math.min(e.id==="UECL"?6:8,e.ids.length-1));
+ s.tables[e.id]=Object.fromEntries(e.ids.map(x=>[x,tableRow(x)]));
+ for(const x of e.ids)euroCredit(s,s.clubs[x],e.id==="UCL"?12000000:e.id==="UEL"?4000000:1500000);
  }
  function europeWeek(s){
  if(!s.europe||s.europe.year!==s.year)return;
  for(const e of Object.values(s.europe.competitions)){
+ if(s.week===1&&e.stage==="Qualifying"){
+ for(let i=0;i<e.qualifiers.length/2;i++)e.ids.push(euroTie(s,e,e.qualifiers[i],e.qualifiers[e.qualifiers.length-1-i]));startEuroLeague(s,e);
+ }
  if([2,5,8,11,14,17,20,23].includes(s.week)&&e.played<e.rounds.length){
  for(const [h,a] of e.rounds[e.played++]){const r=match(s,h,a,e.id,false,true);e.results.push(r);
  for(const [id,g,o] of [[h,r.hg,r.ag],[a,r.ag,r.hg]]){const c=s.clubs[id],pts=g>o?2:g===o?1:0;c.europeCoefficient=(c.europeCoefficient||0)+pts;s.europe.associationPoints[c.country]=(s.europe.associationPoints[c.country]||0)+pts;euroCredit(s,c,Math.round((g>o?1:g===o?.33:0)*(e.id==="UCL"?1800000:e.id==="UEL"?600000:250000)));}}
@@ -682,12 +690,16 @@ function fixtures(s,ids){
  return teams;
  }
  function initInternational(s){
+ if(Object.values(s.leagues).filter(l=>l.tier===1).length<6){s.international=null;return;}
  const teams=nationalSquads(s),europe=new Set([...Object.keys(EURO_BASE),"WAL","IRL","POL","DEN","SWE","NOR","CRO","SRB","CZE","GRE","UKR","HUN","ROU","SVK","FIN","ISL","SVN"]);
  const type=s.year%4===3?"World Cup":s.year%4===1?"European Championship":"Nations League",limit=type==="World Cup"?48:24;
+ const prior=s.history.find(h=>h.qualifiers?.target===type)?.qualifiers;const qualified=prior?Object.values(prior.table).sort(cmp).map(x=>x.id):[];
  const ids=Object.keys(teams).filter(k=>type==="World Cup"||europe.has(k)).sort((a,b)=>mean(teams[b].slice().sort((x,y)=>y.rating-x.rating).slice(0,11).map(p=>p.rating))-mean(teams[a].slice().sort((x,y)=>y.rating-x.rating).slice(0,11).map(p=>p.rating)));
+ if(qualified.length)ids.sort((a,b)=>(qualified.includes(a)?qualified.indexOf(a):999)-(qualified.includes(b)?qualified.indexOf(b):999));
  const count=Math.floor(Math.min(limit,ids.length)/4)*4,groups=[];for(let k=0;k<count/4;k++)groups.push([]);
  for(let k=0;k<count;k++)groups[k%groups.length].push(ids[k]);
  s.international={year:s.year,type,groups,table:Object.fromEntries(ids.slice(0,count).map(id=>[id,tableRow(id)])),results:[],knockout:[],champion:null,round:0,stage:"Group phase"};
+ s.qualifiers=null;if(s.year%2===0){const target=s.year%4===0?"European Championship":"World Cup",qids=Object.keys(teams).filter(k=>target==="World Cup"||europe.has(k));const n=Math.floor(qids.length/4)*4,qgroups=[];for(let i=0;i<n/4;i++)qgroups.push([]);for(let i=0;i<n;i++)qgroups[i%qgroups.length].push(qids[i]);s.qualifiers={year:s.year,target,type:target+" Qualifiers",groups:qgroups,table:Object.fromEntries(qids.slice(0,n).map(id=>[id,tableRow(id)])),results:[],round:0};}
  }
  function nationalMatch(s,t,h,a,teams,knockout=false){
  if(!teams[h]||!teams[a])return null;
@@ -702,10 +714,11 @@ function fixtures(s,ids){
  return winner;
  }
  function internationalWeek(s){
+ const q=s.qualifiers;if(q&&[7,19,30].includes(s.week)&&q.round<3){const teams=nationalSquads(s),pairs=[[[0,3],[1,2]],[[0,2],[3,1]],[[0,1],[2,3]]][q.round++];for(const g of q.groups)for(const [i,j] of pairs)nationalMatch(s,q,g[i],g[j],teams);}
  const t=s.international;if(!t||t.champion||!t.groups.length||![4,12,24,28,32,36,41,45].includes(s.week))return;
  const teams=nationalSquads(s);
  if(t.round<3){const pairs=[[[0,3],[1,2]],[[0,2],[3,1]],[[0,1],[2,3]]][t.round++];for(const g of t.groups)for(const [i,j] of pairs)nationalMatch(s,t,g[i],g[j],teams);return;}
- if(!t.remaining){const ranked=t.groups.map(g=>g.map(x=>t.table[x]).sort(cmp));let ids=ranked.flatMap(g=>g.slice(0,2)),target=2**Math.ceil(Math.log2(ids.length));const thirds=ranked.map(g=>g[2]).sort(cmp);ids=ids.concat(thirds.slice(0,target-ids.length));while(ids.length&(ids.length-1))ids.pop();t.remaining=ids.map(x=>x.id);}
+ if(!t.remaining){const ranked=t.groups.map(g=>g.map(x=>t.table[x]).sort(cmp));let ids=ranked.flatMap(g=>g.slice(0,2)),target=2**Math.ceil(Math.log2(ids.length));const thirds=ranked.map(g=>g[2]).sort(cmp);if(target>ids.length+thirds.length)target/=2;if(ids.length>target)ids=ranked.map(g=>g[0]).concat(ranked.map(g=>g[1]).sort(cmp)).slice(0,target);else ids=ids.concat(thirds.slice(0,target-ids.length));t.remaining=ids.map(x=>x.id);}
  const ids=t.remaining;if(ids.length<2){t.champion=ids[0]||null;return;}t.stage=ids.length===2?"Final":"Round of "+ids.length;const next=[];for(let i=0;i<ids.length/2;i++){const h=ids[i],a=ids[ids.length-1-i];next.push(nationalMatch(s,t,h,a,teams,true)||h);}t.remaining=next;if(next.length===1)t.champion=next[0];
  }
 function initSeason(s){
@@ -740,7 +753,7 @@ function create(data,seed=2026){
   if(c.coach)c.coach.quality=clamp(c.rating-6+Math.round(rand(s)*12),40,95);
   c.trust=65;s.clubs[c.id]=c;
  }
- initSeason(s);initEurope(s);initInternational(s);migratePlayers(s,data,true);return s;
+ initSeason(s);migratePlayers(s,data,true);initEurope(s);initInternational(s);return s;
 }
 function recover(s){
  for(const c of Object.values(s.clubs))for(const p of c.players){
@@ -1546,7 +1559,7 @@ function finish(s){
  const leagues=Object.values(s.leagues).map(l=>({id:l.id,name:l.name,country:l.country,tier:l.tier,table:copy(sortedTable(s,l.id)),top:leaderboard(s,l.id).slice(0,5)}));
  const movements=movement(s);
  settleSupporters(s,leagues,movements);
- s.history.unshift({year:s.year,leagues,movements,transfers:s.seasonTransfers,playoffs:copy(s.playoffResults),europe:copy(s.europe||null),international:copy(s.international||null)});
+ s.history.unshift({year:s.year,leagues,movements,transfers:s.seasonTransfers,playoffs:copy(s.playoffResults),europe:copy(s.europe||null),international:copy(s.international||null),qualifiers:copy(s.qualifiers||null)});
  if(s.owner){const c=own(s),g=growth(s),rank=sortedTable(s,c.league).findIndex(x=>x.id===c.id)+1;s.owner.seasons=s.owner.seasons||[];s.owner.seasons.unshift({year:s.year,rank,league:c.league,cash:c.finance.cash,value:g.value,supporters:g.supporters,attendance:g.attendance,occupancy:g.occupancy,seasonTickets:g.seasonTickets,gateIncome:g.gateIncome,strength:strength(c),income:c.finance.income,expenses:c.finance.expenses});logOwner(s,"Season finished: #"+rank+" in "+s.leagues[c.league].name+"; cash €"+c.finance.cash.toLocaleString("en-GB"));seasonVerdict(s,rank);reviewClubStrategy(s);annualDepartmentReport(s,true);}
  s.history=s.history.slice(0,30);s.phase="complete";
 }
@@ -1657,7 +1670,7 @@ function step(s){
  if(s.week===23&&!s.winterDone){s.phase="winter";refreshCareerInterest(s);return {type:"winter"};}
  s.week++;advanceScouting(s);if(s.week===1)autonomousConstruction(s);recover(s);s.lastRound=[];
  for(const l of Object.values(s.leagues)){
-  const rounds=s.schedules[l.id],target=Math.ceil(s.week*rounds.length/WEEKS);
+  const rounds=s.schedules[l.id],breaks=s.international?.groups.length?[4,12,24,28,32,36,41,45,...(s.qualifiers?[7,19,30]:[])]:[],elapsed=s.week-breaks.filter(w=>w<=s.week).length,target=Math.ceil(elapsed*rounds.length/(WEEKS-breaks.length));
   while(s.playedRounds[l.id]<target){const index=s.playedRounds[l.id]++;for(const [h,a] of rounds[index])s.lastRound.push(match(s,h,a,l.id));}
  }
  europeWeek(s);internationalWeek(s);financeWeek(s);advanceProjects(s);trainPathways(s);ownerWeek(s);updateDepartments(s);updateRecruitment(s);

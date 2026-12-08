@@ -36,6 +36,12 @@ jobs:
           path: playtest-source
           sparse-checkout: playtest
           persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: experiment/chairman-2
+          path: chairman-source
+          sparse-checkout: playtest/football-chairman
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
@@ -83,6 +89,10 @@ jobs:
           mkdir -p site/commissioner-chronicle
           cp playtest-source/playtest/commissioner-chronicle/index.html site/commissioner-chronicle/index.html
           node -e 'const s=require("fs").readFileSync("site/commissioner-chronicle/index.html","utf8");new Function(s.split("<script>").pop().split("</script>")[0]);'
+      - name: Publish isolated Football Chairman
+        run: |
+          mkdir -p site/football-chairman
+          cp chairman-source/playtest/football-chairman/index.html site/football-chairman/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -607,7 +607,7 @@ function newFinance(c,l){
   const revenue=media+gate+commercial;return {cash:Math.round(Math.max(10000,revenue*.18)),revenue,media,commercial,gateEstimate:gate,income:0,expenses:0,feesIn:0,feesOut:0,startCash:0};
  }
  const r=clamp(c.rating||65,45,91),top=l.tier===1,scale=top?1:.31;
- const media=(l.country==="ENG"?45:l.country==="ESP"?30:l.country==="DEU"?28:l.country==="ITA"?27:l.country==="NLD"?12:20)*1e6*scale;
+ const media=(l.country==="ENG"?45:l.country==="ESP"?30:l.country==="DEU"?28:l.country==="ITA"?27:l.country==="NLD"?12:({PRT:8,BEL:7,SCO:5,TUR:9,AUT:4,SUI:4}[l.country]||20))*1e6*scale;
  const commercial=Math.max(.4,Math.exp((r-59)/10))*1.6e6*scale+commercialBoost(c,l)+sponsorAdjustment(c,l);
  const gate=gateForecast(c,l);
  const revenue=Math.max(2e6,media+commercial+gate);
@@ -629,12 +629,17 @@ function fixtures(s,ids){
  // All three league phases use 36 clubs when enough associations are available.
  const EURO_BASE={ENG:100,ESP:95,ITA:92,DEU:90,FRA:78,NLD:67,PRT:65,BEL:55,TUR:48,SCO:40,AUT:38,SUI:35};
  function euroCredit(s,c,n){c.finance.cash+=n;c.finance.income+=n;c.europeIncome=(c.europeIncome||0)+n;}
- function euroTie(s,e,h,a,final=false){
- const first=match(s,h,a,e.id,true,true),second=final?null:match(s,a,h,e.id,true,true);
- const hg=first.hg+(second?.ag||0),ag=first.ag+(second?.hg||0),winner=hg===ag?(rand(s)<.5?h:a):hg>ag?h:a;
- e.knockout.push({...first,stage:e.stage,winner,aggregate:[hg,ag],penalties:hg===ag});if(second)e.knockout.push({...second,stage:e.stage,winner,aggregate:[ag,hg],penalties:hg===ag});
- euroCredit(s,s.clubs[winner],e.id==="UCL"?2500000:e.id==="UEL"?1000000:400000);
- return winner;
+ function euroFirst(s,e,ids,stage){
+ e.stage=stage;e.pending=[];for(let i=0;i<Math.floor(ids.length/2);i++){const h=ids[i],a=ids[ids.length-1-i],first=match(s,h,a,e.id,true,true);e.knockout.push({...first,stage,leg:1});e.pending.push({h,a,hg:first.hg,ag:first.ag,index:e.knockout.length-1});}
+ e.byes=ids.length%2?[ids[Math.floor(ids.length/2)]]:[];
+ }
+ function euroSecond(s,e){
+ const winners=[...(e.byes||[])];for(const t of e.pending||[]){const r=match(s,t.a,t.h,e.id,true,true),hg=t.hg+r.ag,ag=t.ag+r.hg,winner=hg===ag?(rand(s)<.5?t.h:t.a):hg>ag?t.h:t.a;Object.assign(e.knockout[t.index],{winner,aggregate:[hg,ag]});e.knockout.push({...r,stage:e.stage,leg:2,winner,aggregate:[ag,hg],penalties:hg===ag});winners.push(winner);euroCredit(s,s.clubs[winner],e.id==="UCL"?2500000:e.id==="UEL"?1000000:400000);}
+ e.pending=[];e.byes=[];return winners;
+ }
+ function euroFinal(s,e,ids){
+ if(ids.length===1)return ids[0];if(ids.length!==2)return null;
+ e.stage="Final";const [h,a]=ids,r=match(s,h,a,e.id,true,true,true),winner=r.hg===r.ag?(rand(s)<.5?h:a):r.hg>r.ag?h:a;e.knockout.push({...r,stage:e.stage,winner,penalties:r.hg===r.ag});euroCredit(s,s.clubs[winner],e.id==="UCL"?5000000:e.id==="UEL"?2000000:800000);return winner;
  }
  function initEurope(s){
  const previous=s.history[0]?.leagues||[],pools=[[],[],[]],used=new Set();
@@ -657,28 +662,39 @@ function fixtures(s,ids){
 
  }
  }
+ function euroRounds(s,ids,n){
+ // An even directed cycle splits into two rounds: one home and one away per club.
+ // Search deterministic draws to minimize same-association pairings.
+ if(ids.length!==36)return fixtures(s,ids).slice(0,Math.min(n,ids.length-1));
+ let best=null,score=Infinity;for(let attempt=0;attempt<24;attempt++){
+ const order=shuffle(s,ids),rounds=[];for(const k of [1,2,3,5].slice(0,n/2)){
+ const seen=new Set(),a=[],b=[];for(let i=0;i<36;i++){if(seen.has(i))continue;let j=i,t=0;do{seen.add(j);const next=(j+k)%36;(t++%2?b:a).push([order[j],order[next]]);j=next;}while(j!==i);}
+ rounds.push(a,b);
+ }
+ const cost=rounds.flat().filter(([h,a])=>s.clubs[h].country===s.clubs[a].country).length;if(cost<score){best=rounds;score=cost;}if(!cost)break;
+ }return best;
+ }
  function startEuroLeague(s,e){
- e.stage="League phase";e.rounds=fixtures(s,e.ids).slice(0,Math.min(e.id==="UECL"?6:8,e.ids.length-1));
+ e.stage="League phase";e.rounds=euroRounds(s,e.ids,e.id==="UECL"?6:8);
  s.tables[e.id]=Object.fromEntries(e.ids.map(x=>[x,tableRow(x)]));
  for(const x of e.ids)euroCredit(s,s.clubs[x],e.id==="UCL"?12000000:e.id==="UEL"?4000000:1500000);
  }
  function europeWeek(s){
  if(!s.europe||s.europe.year!==s.year)return;
  for(const e of Object.values(s.europe.competitions)){
- if(s.week===1&&e.stage==="Qualifying"){
- for(let i=0;i<e.qualifiers.length/2;i++)e.ids.push(euroTie(s,e,e.qualifiers[i],e.qualifiers[e.qualifiers.length-1-i]));startEuroLeague(s,e);
- }
- if([2,5,8,11,14,17,20,23].includes(s.week)&&e.played<e.rounds.length){
+ if(s.week===1&&e.stage==="Qualifying")euroFirst(s,e,e.qualifiers,"Qualifying");
+ if(s.week===3&&e.stage==="Qualifying"){e.ids.push(...euroSecond(s,e));startEuroLeague(s,e);}
+ if([5,8,11,14,17,20,23,26].includes(s.week)&&e.played<e.rounds.length){
  for(const [h,a] of e.rounds[e.played++]){const r=match(s,h,a,e.id,false,true);e.results.push(r);
  for(const [id,g,o] of [[h,r.hg,r.ag],[a,r.ag,r.hg]]){const c=s.clubs[id],pts=g>o?2:g===o?1:0;c.europeCoefficient=(c.europeCoefficient||0)+pts;s.europe.associationPoints[c.country]=(s.europe.associationPoints[c.country]||0)+pts;euroCredit(s,c,Math.round((g>o?1:g===o?.33:0)*(e.id==="UCL"?1800000:e.id==="UEL"?600000:250000)));}}
  }
- if(![27,31,35,39,44].includes(s.week)||e.played!==e.rounds.length||e.champion)continue;
+ if(e.played!==e.rounds.length||e.champion)continue;
  const table=sortedTable(s,e.id).map(x=>x.id);
- if(s.week===27){e.stage="Knockout play-offs";const ids=table.slice(8,24);e.remaining=table.slice(0,8);for(let i=0;i<ids.length/2;i++)e.remaining.push(euroTie(s,e,ids[i],ids[ids.length-1-i]));continue;}
- let ids=e.remaining||table.slice(0,8);if(ids.length<2){e.champion=ids[0];continue;}
- e.stage=ids.length===16?"Round of 16":ids.length===8?"Quarter-finals":ids.length===4?"Semi-finals":"Final";
- const winners=[];for(let i=0;i<Math.floor(ids.length/2);i++)winners.push(euroTie(s,e,ids[i],ids[ids.length-1-i],ids.length===2));if(ids.length%2)winners.push(ids[Math.floor(ids.length/2)]);
- e.remaining=winners;if(winners.length===1){e.champion=winners[0];const c=s.clubs[e.champion];c.reputation=clamp(reputation(c)+2,5,98);}
+ if(s.week===27){e.remaining=table.slice(0,8);euroFirst(s,e,table.slice(8,24),"Knockout play-offs");}
+ if(s.week===29)e.remaining.push(...euroSecond(s,e));
+ if([31,34,37].includes(s.week)){const ids=e.remaining||table.slice(0,8);if(ids.length>2)euroFirst(s,e,ids,ids.length===16?"Round of 16":ids.length===8?"Quarter-finals":"Semi-finals");}
+ if([33,35,39].includes(s.week)&&e.pending?.length)e.remaining=euroSecond(s,e);
+ if(s.week===44){e.champion=euroFinal(s,e,e.remaining||table.slice(0,2));if(e.champion){const c=s.clubs[e.champion];c.reputation=clamp(reputation(c)+2,5,98);}}
  }
  if(s.week===46){s.associationCoefficients=s.associationCoefficients||{};for(const [country,points] of Object.entries(s.europe.associationPoints)){const n=Object.values(s.europe.competitions).flatMap(e=>e.ids).filter(id=>s.clubs[id].country===country).length;s.associationCoefficients[country]=(s.associationCoefficients[country]??EURO_BASE[country]??20)*.8+points/Math.max(1,n)*2;}}
  }
@@ -708,7 +724,7 @@ function fixtures(s,ids){
  // Temporary match context; national bookings must not serve club suspensions.
  const saved=[...H.players,...A.players].map(p=>[p,p.ban,p.cards]);for(const [p] of saved){p.ban=p.nationalBan||0;p.cards=p.nationalCards||0;}
  s.clubs[H.id]=H;s.clubs[A.id]=A;let r;
- try{r=match(s,H.id,A.id,"INT:"+t.type,true,true);}finally{delete s.clubs[H.id];delete s.clubs[A.id];for(const [p,ban,cards] of saved){p.nationalBan=p.ban;p.nationalCards=p.cards;p.ban=ban;p.cards=cards;}}
+ try{r=match(s,H.id,A.id,"INT:"+t.type,true,true,true);}finally{delete s.clubs[H.id];delete s.clubs[A.id];for(const [p,ban,cards] of saved){p.nationalBan=p.ban;p.nationalCards=p.cards;p.ban=ban;p.cards=cards;}}
  r.h=h;r.a=a;const winner=r.hg===r.ag?(knockout?(rand(s)<.5?h:a):null):r.hg>r.ag?h:a;
  if(knockout)t.knockout.push({...r,winner,stage:t.stage,penalties:r.hg===r.ag});else{t.results.push(r);for(const [id,g,o] of [[h,r.hg,r.ag],[a,r.ag,r.hg]]){const x=t.table[id];x.p++;x.gf+=g;x.ga+=o;if(g>o){x.w++;x.pts+=3;}else if(g===o){x.d++;x.pts++;}else x.l++;}}
  return winner;
@@ -899,7 +915,7 @@ function lineProfile(xi){
  const avg=(pos,keys)=>{const ps=xi.filter(p=>p.pos===pos);return ps.length?mean(ps.map(p=>mean(keys.map(k=>p.skills?.[k]??p.rating)))):Math.max(20,mean(xi.map(p=>p.rating))-12);};
  return {attack:avg("FW",["finishing","pace"]),midfield:avg("MF",["passing","dribbling"]),defence:avg("DF",["defending","physical"]),keeper:avg("GK",["goalkeeping"])};
 }
-function phaseRates(h,a,minute=0){
+function phaseRates(h,a,minute=0,neutral=false){
  const hr=sideStrength(h.c,h.xi),ar=sideStrength(a.c,a.xi);
  const hp=lineProfile(h.xi),ap=lineProfile(a.xi);
  const plans={balanced:[1,1,1],attack:[1.16,1.13,1.05],counter:[.91,.89,.92],compact:[.86,.83,.96],press:[1.10,1.08,1.12]};
@@ -907,12 +923,12 @@ function phaseRates(h,a,minute=0){
  const ph=plans[plan(h)],pa=plans[plan(a)];
  const diff=clamp((hr-ar+(h.red||0)*-1.7+(a.red||0)*1.7)/18,-1.7,1.7);
  const tactical=(x,y,p,q)=>clamp(Math.exp(((x.attack-y.defence)*.35+(x.midfield-y.midfield)*.22-(y.keeper-y.defence)*.20)/70)*p[0]*q[1],.65,1.6);
- const targetH=clamp(1.43*Math.exp(diff)*tactical(hp,ap,ph,pa),.08,5.5);
- const targetA=clamp(1.12*Math.exp(-diff)*tactical(ap,hp,pa,ph),.08,5.5);
+ const targetH=clamp((neutral?1.27:1.43)*Math.exp(diff)*tactical(hp,ap,ph,pa),.08,5.5);
+ const targetA=clamp((neutral?1.27:1.12)*Math.exp(-diff)*tactical(ap,hp,pa,ph),.08,5.5);
  const possession=clamp(Math.round(50+(hr-ar)*.62+(hp.midfield-ap.midfield)*.22+(ph[2]-pa[2])*35),25,75);
  return {home:targetH,away:targetA,possession};
 }
-function match(s,hid,aid,league,playoff=false,continental=false){
+function match(s,hid,aid,league,playoff=false,continental=false,neutral=false){
  const h=club(s,hid),a=club(s,aid),goals=[],injuries=[],events=[];
  function side(c,opponent){
   const xi=lineup(c),eligible=c.players.filter(p=>p.injury<=0&&p.ban<=0),ids=new Set(xi.map(p=>p.id));
@@ -974,7 +990,7 @@ function match(s,hid,aid,league,playoff=false,continental=false){
  }
  for(let minute=0;minute<90;minute+=15){
   prepare(H,A,minute);prepare(A,H,minute);
-  const rates=phaseRates(H,A,minute);
+  const rates=phaseRates(H,A,minute,neutral);
   for(const [t,other,possession] of [[H,A,rates.possession],[A,H,100-rates.possession]]){const oppositionMidfield=lineProfile(other.xi).midfield;for(const p of t.xi){const pass=p.skills?.passing??p.rating,def=p.skills?.defending??p.rating;const attempts=Math.round((p.pos==="MF"?9:p.pos==="DF"?7:p.pos==="FW"?4:3)*possession/50*(.75+rand(s)*.5));const accuracy=clamp(.74+(pass-65)*.004-(oppositionMidfield-65)*.002,.45,.94);const completed=clamp(Math.round(attempts*accuracy+(rand(s)-.5)*Math.sqrt(attempts)),0,attempts);addStat(p,t.c.id,league,"passes",attempts);addStat(p,t.c.id,league,"completedPasses",completed);if(p.pos!=="GK"){const pressure=(100-possession)/50,role=p.pos==="DF"?1:p.pos==="MF"?.7:.25;if(rand(s)<clamp(.28*pressure*role*(def/65),0,.8))addStat(p,t.c.id,league,"tackles");if(rand(s)<clamp(.24*pressure*role*(def/65),0,.8))addStat(p,t.c.id,league,"interceptions");}}}H.possession+=rates.possession;A.possession+=100-rates.possession;
   chance(H,A,minute,rates.home);chance(A,H,minute,rates.away);
   discipline(H,minute+15);discipline(A,minute+15);
@@ -1559,7 +1575,10 @@ function finish(s){
  const leagues=Object.values(s.leagues).map(l=>({id:l.id,name:l.name,country:l.country,tier:l.tier,table:copy(sortedTable(s,l.id)),top:leaderboard(s,l.id).slice(0,5)}));
  const movements=movement(s);
  settleSupporters(s,leagues,movements);
- s.history.unshift({year:s.year,leagues,movements,transfers:s.seasonTransfers,playoffs:copy(s.playoffResults),europe:copy(s.europe||null),international:copy(s.international||null),qualifiers:copy(s.qualifiers||null)});
+ const brief=r=>({week:r.week,h:r.h,a:r.a,hg:r.hg,ag:r.ag,stage:r.stage,leg:r.leg,winner:r.winner,aggregate:r.aggregate,penalties:r.penalties});
+ const europe=s.europe?{year:s.year,associationPoints:s.europe.associationPoints,competitions:Object.fromEntries(Object.values(s.europe.competitions).map(e=>[e.id,{name:e.name,ids:e.ids,champion:e.champion,table:sortedTable(s,e.id),results:e.results.map(brief),knockout:e.knockout.map(brief)}]))}:null;
+ const international=t=>t?{year:t.year,type:t.type,target:t.target,groups:t.groups,table:t.table,champion:t.champion,results:t.results.map(brief),knockout:(t.knockout||[]).map(brief)}:null;
+ s.history.unshift({year:s.year,leagues,movements,transfers:s.seasonTransfers,playoffs:copy(s.playoffResults),europe:copy(europe),international:copy(international(s.international)),qualifiers:copy(international(s.qualifiers))});
  if(s.owner){const c=own(s),g=growth(s),rank=sortedTable(s,c.league).findIndex(x=>x.id===c.id)+1;s.owner.seasons=s.owner.seasons||[];s.owner.seasons.unshift({year:s.year,rank,league:c.league,cash:c.finance.cash,value:g.value,supporters:g.supporters,attendance:g.attendance,occupancy:g.occupancy,seasonTickets:g.seasonTickets,gateIncome:g.gateIncome,strength:strength(c),income:c.finance.income,expenses:c.finance.expenses});logOwner(s,"Season finished: #"+rank+" in "+s.leagues[c.league].name+"; cash €"+c.finance.cash.toLocaleString("en-GB"));seasonVerdict(s,rank);reviewClubStrategy(s);annualDepartmentReport(s,true);}
  s.history=s.history.slice(0,30);s.phase="complete";
 }
@@ -2256,7 +2275,7 @@ function endTenure(s,reason){
 function ensureTenure(s){const o=s.owner;if(!o||o.confidence!=null)return s;const c=s.clubs[o.club];if(!c)return s;o.confidence=60;o.trend=0;o.warned=0;o.objective=objectiveFor(s,c);if(!c.finance.overheadLocked){c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);c.finance.overheadLocked=true;}return s;}
 function newCareer(s){if(!s.owner?.ended)throw Error("Your current tenure is still active");s.pastOwners=s.pastOwners||[];s.pastOwners.unshift({...s.owner.ended,history:s.owner.history||[]});s.pastOwners=s.pastOwners.slice(0,10);const c=s.clubs[s.owner.club];if(c)c.finance.overheadLocked=false;s.owner=null;return s;}
 function growth(s){const c=own(s),supporters=c.supporters||initialDemand(c),value=c.players.reduce((n,p)=>n+p.value,0),base=newFinance(c,s.leagues[c.league]);const f=c.fans;return {supporters,capacity:c.capacity||12000,value,revenue:base.revenue,commercial:base.commercial,gate:base.gateEstimate,available:Math.max(0,c.finance.cash-s.owner.reserve),strength:strength(c),seasonTickets:f?.seasonTickets||0,attendance:f?.homeGames?Math.round(f.attendance/f.homeGames):0,occupancy:f?.seatsOffered?Math.round(100*f.attendance/f.seatsOffered):0,homeGames:f?.homeGames||0,sellouts:f?.sellouts||0,gateIncome:f?.gate||0,lastGate:f?.last||null};}
-const api={AMBITIONS,ambitionOptions,ambitionOpen,setAmbition,ticketingStatus,ticketingOptions,decideTicketing,updateTicketing,ticketPrice,commercialStatus,updateCommercial,decideCommercial,sponsorBase,sportingMeetingStatus,updateSportingMeeting,decideSportingMeeting,sportingStatus,updateSportingReviews,decideSportingReview,loanStatus,updateLoans,decideLoan,activeLoans,pathwayStatus,updatePathways,trainPathways,squadPlan,updateSquadPlan,contractPlan,updateContracts,declineContract,financeForecast,financeActions,decideFinance,updateFinance,agmStatus,approveAGM,capitalAllowance,supporterOverview,annualDepartmentReport,departmentMarket,departmentContractQuote,appointDepartmentLeader,departmentPayroll,departmentStatus,setDepartmentAuthority,decideInfrastructure,updateDepartments,CLUB_STRATEGIES,clubStrategy,clubBudget,strategyStatus,setClubStrategy,strategyReserve,strategyWageRoom,RECRUITMENT_POLICIES,recruitmentPolicy,setRecruitmentPolicy,recruitmentAgePolicy,recruitmentDesk,updateRecruitment,decideRecruitment,setRecruitmentAuthority,benchmarkIndex,moneyballProfile,scoutNetwork,performance,evidenceScore,scoutStatus,requestScout,estateSummary,estateQuote,buildEstate,usableCapacity,stadiumCondition,stadiumUpkeep,infrastructureSummary,weeklyUpkeep,facility,recoveryBonus,analysisBonus,communityGrowth,hospitalityBoost,tacticalPlan,phaseRates,lineProfile,marketWage,modelValue,signingWage,careerFloor,contractQuote,careerAlerts,renewContract,freeAgentOffers,signFreeAgent,marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
+const api={nationalSquads,nationLabel,AMBITIONS,ambitionOptions,ambitionOpen,setAmbition,ticketingStatus,ticketingOptions,decideTicketing,updateTicketing,ticketPrice,commercialStatus,updateCommercial,decideCommercial,sponsorBase,sportingMeetingStatus,updateSportingMeeting,decideSportingMeeting,sportingStatus,updateSportingReviews,decideSportingReview,loanStatus,updateLoans,decideLoan,activeLoans,pathwayStatus,updatePathways,trainPathways,squadPlan,updateSquadPlan,contractPlan,updateContracts,declineContract,financeForecast,financeActions,decideFinance,updateFinance,agmStatus,approveAGM,capitalAllowance,supporterOverview,annualDepartmentReport,departmentMarket,departmentContractQuote,appointDepartmentLeader,departmentPayroll,departmentStatus,setDepartmentAuthority,decideInfrastructure,updateDepartments,CLUB_STRATEGIES,clubStrategy,clubBudget,strategyStatus,setClubStrategy,strategyReserve,strategyWageRoom,RECRUITMENT_POLICIES,recruitmentPolicy,setRecruitmentPolicy,recruitmentAgePolicy,recruitmentDesk,updateRecruitment,decideRecruitment,setRecruitmentAuthority,benchmarkIndex,moneyballProfile,scoutNetwork,performance,evidenceScore,scoutStatus,requestScout,estateSummary,estateQuote,buildEstate,usableCapacity,stadiumCondition,stadiumUpkeep,infrastructureSummary,weeklyUpkeep,facility,recoveryBonus,analysisBonus,communityGrowth,hospitalityBoost,tacticalPlan,phaseRates,lineProfile,marketWage,modelValue,signingWage,careerFloor,contractQuote,careerAlerts,renewContract,freeAgentOffers,signFreeAgent,marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
 api.stakeholders=stakeholders;api.personName=personName;api.decideEvent=decideEvent;api.eventTitle=eventTitle;
 // Owner decisions are judged by the people they affect.
 const react=(name,fn)=>{const base=api[name];api[name]=(s,...a)=>{const pre=s.owner&&!s.owner.ended?fn.before?.(s,...a):null;const out=base(s,...a);if(s.owner&&!s.owner.ended)fn.after(s,pre,...a);return out;};};

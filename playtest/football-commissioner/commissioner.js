@@ -58,14 +58,42 @@ function youthDossier(E,S,G){
  });
  const total=sum(rows,r=>r.minutes),young=sum(rows,r=>r.young),share=total?young/total:null;
  const target=G.laws.homegrown?.terms?.target??.08,low=rows.filter(r=>r.share!=null&&r.share<target);
- return {year:S.year,week:S.week,share,young,total,target,low:low.length,noYouth:rows.filter(r=>!r.available).length,rows};
+ const pyramid=scope(S,G.country).filter(c=>c.tier>=2&&c.tier<=4),pt=sum(pyramid,c=>c.commissionerMinutes?.total||0),py=sum(pyramid,c=>c.commissionerMinutes?.youth||0);
+ return {year:S.year,week:S.week,share,young,total,target,low:low.length,noYouth:rows.filter(r=>!r.available).length,rows,pyramidShare:pt?py/pt:null,proShare:(total+pt)?(young+py)/(total+pt):null};
+}
+/* Club-level stories from measured league minutes since the previous checkpoint.
+   Only clubs that held a policy incentive are credited; the club names its own reason. */
+function youthStories(E,S,G){
+ const prev=G.season.youthSnap||{},next={},stories=[],pct=x=>Math.round(x*100)+"%";
+ const fines=new Map((G.season.lastFlows?.homegrown?.levies||[]).filter(x=>x.amount>0).map(x=>[x.id,x.amount]));
+ for(const c of scope(S,G.country).filter(c=>c.tier<=4)){
+  const m=c.commissionerMinutes||{total:0,youth:0},was=prev[c.id]||{total:0,youth:0,played:[]};
+  const young=c.players.filter(p=>p.age!=null&&p.age<=21&&minutes(p)>0);
+  next[c.id]={total:m.total,youth:m.youth,played:young.map(p=>p.id)};
+  const dt=m.total-was.total,dy=m.youth-was.youth,incentive=c.commissionerYouth;
+  if(!incentive||dt<=0)continue;
+  const now=dy/dt,before=was.total?was.youth/was.total:null;
+  const debuts=young.filter(p=>!was.played.includes(p.id)&&!(p.lastSeasonMinutes>0)&&!(p.appsReal>0));
+  const rise=before==null?0:now-before;
+  if(now>=.02&&(debuts.length||rise>=.03))stories.push({club:c,debuts,now,before,rise,score:debuts.length*2+rise*20+(c.tier===1?1:0),reason:incentive.penalty>0?"the homegrown fine it would otherwise pay":"the academy grant on offer"});
+ }
+ G.season.youthSnap=next;
+ const out=stories.sort((a,b)=>b.score-a.score).slice(0,2).map(x=>{
+  const names=x.debuts.slice(0,2).map(p=>p.name).join(" and ");
+  return {club:x.club.id,tone:"good",text:x.club.name+(x.debuts.length?" hand "+names+(x.debuts.length>2?" and "+(x.debuts.length-2)+" more":"")+" a first taste of league football":" give their young players a run in the side")+": under-21s got "+pct(x.now)+" of their minutes this quarter"+(x.before!=null?" (was "+pct(x.before)+")":"")+". The club points to "+x.reason+"."};
+ });
+ const told=G.season.fineStories||(G.season.fineStories=[]);
+ const payer=[...fines.entries()].filter(([id])=>!told.includes(id)).sort((a,b)=>b[1]-a[1])[0];
+ if(payer){told.push(payer[0]);const c=S.clubs[payer[0]];out.push({club:c.id,tone:"bad",text:c.name+" pay "+money(payer[1])+" in homegrown fines this quarter rather than change the team. “We pick the best eleven, whatever their age.”"});}
+ return out;
 }
 function youthResponse(E,S,G){
  const active=!!(G.laws.academy||G.laws.homegrown),cs=scope(S,G.country),pool=G.laws.academy?plan(E,S,G,"academy",G.laws.academy.deals,1).pool:0;
  const eligible=cs.filter(c=>c.tier<=4),denom=Math.max(1,sum(eligible,c=>youthExposure(c)+1));
  for(const c of cs){
   delete c.commissionerYouth;if(!active||c.tier>4)continue;
-  const youth=c.players.filter(p=>p.age!=null&&p.age<=21),total=c.commissionerMinutes?.total||0,played=c.commissionerMinutes?.youth||0,share=total?played/total:null;
+  const youth=c.players.filter(p=>p.age!=null&&p.age<=21),total=c.commissionerMinutes?.total||0,played=c.commissionerMinutes?.youth||0;
+  const lastShare=G.history[0]?.youth?.rows?.find(r=>r.id===c.id)?.share??null,share=total?played/total:lastShare;
   const quota=G.laws.homegrown?.terms||{},target=quota.target??.08;
   const potentialGrant=pool*900/denom,penalty=G.laws.homegrown&&c.tier===1&&(share==null||share<target)?c.finance.revenue*(quota.fine??.03):0;
   const returnRatio=(potentialGrant+penalty)/Math.max(1,c.finance.revenue);
@@ -78,6 +106,8 @@ function youthReview(E,S,G){
  const d=youthDossier(E,S,G),prev=G.youthReview?.year===S.year?G.youthReview:null;
  const active=!!(G.laws.academy||G.laws.homegrown);
  if(d.share!=null&&G.youthBaseline==null&&!active)G.youthBaseline=d.share;
+ if(d.proShare!=null&&G.youthBaselinePro==null&&!active)G.youthBaselinePro=d.proShare;
+ const stories=youthStories(E,S,G);
  const baseline=G.youthBaseline??null;
  const changed=prev?.share!=null&&d.share!=null?d.share-prev.share:null;
  const prior=G.history[0]?.youth?.share??null;
@@ -85,10 +115,11 @@ function youthReview(E,S,G){
  const ledger=G.season.youthLedger||{},net=sum(Object.values(ledger),x=>x),gross=G.season.youthGross||0;
  const direct={gross,net,grants:sum(Object.values(ledger),x=>Math.max(0,x)),levies:sum(Object.values(ledger),x=>Math.max(0,-x))};
  const responding=d.rows.filter(r=>r.policy&&(r.policy.selection>0||r.policy.recruitment>0)).length;
- G.youthReview={year:S.year,week:S.week,share:d.share,target:d.target,low:d.low,responding,baseline,changed,annualChange,active,direct,rows:d.rows.map(r=>({id:r.id,share:r.share,young:r.young,available:r.available}))};
+ G.youthReview={year:S.year,week:S.week,share:d.share,proShare:d.proShare,pyramidShare:d.pyramidShare,stories,target:d.target,low:d.low,responding,baseline,changed,annualChange,active,direct,rows:d.rows.map(r=>({id:r.id,share:r.share,young:r.young,available:r.available}))};
+ for(const x of stories)say(G,S,x.text,x.tone);
  if(active&&d.share!=null){
   const pct=x=>(x*100).toFixed(1)+"%";
-  say(G,S,"Youth policy review: "+pct(d.share)+" of domestic league minutes went to players aged 21 or younger; "+d.low+" top-flight clubs below "+pct(d.target)+". "+responding+" clubs have a financial incentive in their selection or recruitment model. "+(changed==null?"First measured checkpoint.":("Change since previous checkpoint: "+(changed*100).toFixed(1)+" percentage points.")),"info");
+  say(G,S,"Under-21s now play "+pct(d.share)+" of top-flight minutes and "+pct(d.pyramidShare??0)+" in divisions 2–4. "+d.low+" top-flight club"+(d.low===1?" is":"s are")+" below the "+pct(d.target)+" benchmark.","info");
   if(changed!=null&&changed<-.005){G.blocs.league.mood=clamp(G.blocs.league.mood-3,0,100);say(G,S,"Football League delegates question why youth participation has fallen despite the reform. They want the policy reviewed at Congress.","bad");}
  }
  return G.youthReview;
@@ -124,14 +155,25 @@ function youthDemands(E,S,G){
  const push=x=>{x.terms=validTerms(x.law,x.terms);if(!current||x.law!==active||!same(x.terms,current))demands.push(x);};
  if(share==null||weak.length>=Math.max(1,Math.ceil(rows.length*.2))||(prev?.share!=null&&share<prev.share-.01)){
   const lead=G.blocMap.leader.league;
-  push({bloc:"league",title:"More genuine pathways into the first team",reason:share==null?"No measured season yet; delegates want a clear development policy.":weak.length+" top-flight clubs below the current participation benchmark.",law:active||"academy",terms:stronger,leader:lead});
+  push({bloc:"league",kind:"terms",direction:"more",title:"More genuine pathways into the first team",reason:share==null?"No measured season yet; delegates want a clear development policy.":weak.length+" top-flight clubs below the current participation benchmark.",law:active||"academy",terms:stronger,leader:lead});
  }
  if(active&&(burden>.025||G.blocs.elite.mood<40)){
-  push({bloc:"elite",title:"Reduce the cost of the youth reform",reason:"Elite net youth-policy contributions "+(S.week===0?"last season: ":"this season: ")+money(losses)+".",law:active,terms:weaker,leader:G.blocMap.leader.elite});
+  push({bloc:"elite",kind:"terms",direction:"less",title:"Reduce the cost of the youth reform",reason:"Elite net youth-policy contributions "+(S.week===0?"last season: ":"this season: ")+money(losses)+".",law:active,terms:weaker,leader:G.blocMap.leader.elite});
  }
  const vulnerable=G.blocMap.members.strugglers.map(id=>S.clubs[id]).filter(c=>c.finance.cash<0||c.expectedRank>=S.leagues[c.league].size-2);
- if(active==="homegrown"&&vulnerable.length)push({bloc:"strugglers",title:"Protect clubs fighting relegation",reason:vulnerable.length+" clubs in the survival bloc face financial distress or a difficult sporting outlook.",law:"homegrown",terms:{target:Math.max(.08,Math.round((current.target-.04)*100)/100),fine:current.fine},leader:G.blocMap.leader.strugglers});
+ if(active==="homegrown"&&vulnerable.length)push({bloc:"strugglers",kind:"terms",direction:"less",title:"Protect clubs fighting relegation",reason:vulnerable.length+" clubs in the survival bloc face financial distress or a difficult sporting outlook.",law:"homegrown",terms:{target:Math.max(.08,Math.round((current.target-.04)*100)/100),fine:current.fine},leader:G.blocMap.leader.strugglers});
  return demands;
+}
+/* Grievances outside the youth dossier, each grounded in observed state. */
+function generalDemands(E,S,G){
+ const out=[],cs=scope(S,G.country),pct=x=>Math.round(x*100)+"%";
+ const lowerRed=cs.filter(c=>c.tier>=2&&c.tier<=4&&c.finance.cash<0);
+ if(!G.laws.solidarity&&lowerRed.length>=3&&Object.keys(G.laws).length<3)out.push({bloc:"league",kind:"adopt",direction:"more",law:"solidarity",title:"Share the television money",reason:lowerRed.length+" clubs in divisions 2–4 are in the red: "+lowerRed.slice(0,3).map(c=>c.name).join(", ")+(lowerRed.length>3?"…":"")+".",leader:G.blocMap.leader.league});
+ if(G.laws.closed)out.push({bloc:"league",kind:"repeal",direction:"less",law:"closed",title:"Reopen the top flight",reason:"No club has been promoted since "+G.laws.closed.since+". The second tier is losing crowds and hope.",leader:G.blocMap.leader.league});
+ if(G.laws.extraplace){const l=topLeague(S,G.country),t=E.sortedTable(S,l.id).slice(-4).map(r=>S.clubs[r.id]);if(t.some(c=>G.blocMap.members.strugglers.includes(c.id)))out.push({bloc:"strugglers",kind:"repeal",direction:"less",law:"extraplace",title:"Scrap the extra relegation place",reason:t.map(c=>c.name).join(", ")+" are in the bottom four.",leader:G.blocMap.leader.strugglers});}
+ const elite=G.blocMap.members.elite.map(id=>S.clubs[id]),heavy=Object.keys(G.laws).filter(id=>MONEY.has(id)&&!YOUTH_LAWS.has(id)).map(id=>{const net=netMap(plan(E,S,G,id,G.laws[id].deals,1));return {id,paid:sum(elite,c=>Math.max(0,-(net[c.id]||0)))};}).sort((a,b)=>b.paid-a.paid)[0];
+ if(heavy&&heavy.paid>0){const burden=heavy.paid/Math.max(1,sum(elite,c=>c.finance.revenue));if(burden>.02||G.blocs.elite.mood<38)out.push({bloc:"elite",kind:"repeal",direction:"less",law:heavy.id,title:"Scrap the "+law(heavy.id).title.toLowerCase(),reason:"It costs the Elite "+money(heavy.paid)+" a season ("+pct(burden)+" of their revenue).",leader:G.blocMap.leader.elite});}
+ return out;
 }
 function youthPosition(E,S,G,motion,bloc,clubId){
  if(!YOUTH_LAWS.has(motion.law))return 0;
@@ -158,14 +200,15 @@ function executiveRows(S,G,motion){
 function politicalAgenda(E,S,G){
  if(G.ended||G.season.q>=4||S.phase==="complete")return null;
  if(G.agenda?.year===S.year&&G.agenda.status==="open")return G.agenda;
- const demands=youthDemands(E,S,G).filter(d=>G.laws[d.law]&&!(G.season.agendaSeen||[]).includes(d.bloc+":"+d.law));
- if(!demands.length)return null;
+ const seen=G.season.agendaSeen||[],pending=new Set((G.promises||[]).filter(p=>p.status==="pending").map(p=>p.law));
+ const fresh=x=>!seen.includes(x.bloc+":"+x.law)&&!pending.has(x.law);
  // Only material, observed grievances trigger an extraordinary negotiation.
- const d=demands.find(x=>x.bloc==="elite"||x.bloc==="league"&&G.youthReview?.changed<-.005||x.bloc==="strugglers"&&G.youthReview?.low>=Math.ceil((G.youthReview?.rows?.length||1)*.25));
+ const youth=youthDemands(E,S,G).filter(x=>G.laws[x.law]&&fresh(x)).find(x=>x.bloc==="elite"||x.bloc==="league"&&G.youthReview?.changed<-.005||x.bloc==="strugglers"&&G.youthReview?.low>=Math.ceil((G.youthReview?.rows?.length||1)*.25));
+ const d=youth||generalDemands(E,S,G).find(fresh);
  if(!d)return null;
- const current=validTerms(d.law,G.laws[d.law].terms);
+ const current=G.laws[d.law]?validTerms(d.law,G.laws[d.law].terms):null;
  const id=S.year+":"+G.season.q+":"+d.bloc+":"+d.law;
- G.season.agendaSeen=[...(G.season.agendaSeen||[]),d.bloc+":"+d.law];
+ G.season.agendaSeen=[...seen,d.bloc+":"+d.law];
  G.agenda={...d,id,year:S.year,opened:S.week,deadline:CHECKPOINTS[G.season.q],status:"open",current};
  say(G,S,BLOC_INFO[d.bloc].name+" demand a response before week "+G.agenda.deadline+": "+d.title+".","info");
  return G.agenda;
@@ -176,41 +219,43 @@ function agendaOptions(E,S,G){
  const targets=G.blocMap.members[a.bloc].filter(id=>S.clubs[id]&&!S.clubs[id].reserve);
  const amount=Math.round(G.annualDues*.12);
  return [
- {id:"pledge",label:"Commit to their amendment next Congress",detail:"A public promise with a vote deadline next summer. No immediate change to law.",disabled:!!(G.promises||[]).find(p=>p.status==="pending"&&p.law===a.law)},
+ {id:"pledge",label:a.kind==="adopt"?"Promise to pass it next summer":a.kind==="repeal"?"Promise to repeal it next summer":"Commit to their amendment next Congress",detail:"A public promise: next summer's Congress must deliver it, using your one motion. Break it and they will not forget.",disabled:!!(G.promises||[]).find(p=>p.status==="pending"&&p.law===a.law)},
  {id:"grant",label:"Offer temporary transition support",detail:money(amount)+" from the treasury, distributed to "+targets.length+" represented clubs. Existing law stays.",disabled:amount<=0||G.treasury<amount||!targets.length},
- {id:"reject",label:"Defend the existing law",detail:"No financial cost. The requesting bloc loses trust."}
+ {id:"reject",label:a.kind==="adopt"?"Refuse: the money stays where it is":"Stand firm",detail:"No cost. "+BLOC_INFO[a.bloc].name+" lose trust"+(opponents(a).length?"; "+opponents(a).map(b=>BLOC_INFO[b].name).join(" and ")+" back you.":".")}
  ];
 }
+/* Blocs whose interests run against the request reward a refusal. */
+function opponents(a){const L=law(a.law);return BLOCS.filter(b=>b!==a.bloc&&(a.direction==="more"?L.interest[b]<0:L.interest[b]>0));}
 function answerAgenda(E,S,G,choice){
  const a=G.agenda;if(!a||a.status!=="open"||a.year!==S.year||S.week>=a.deadline)throw Error("No open negotiation");
  const option=agendaOptions(E,S,G).find(x=>x.id===choice);if(!option||option.disabled)throw Error("Unavailable response");
  if(choice==="pledge"){
-  (G.promises||(G.promises=[])).push({id:a.id,bloc:a.bloc,law:a.law,terms:{...a.terms},due:S.year+1,status:"pending"});
+  (G.promises||(G.promises=[])).push({id:a.id,bloc:a.bloc,law:a.law,kind:a.kind||"terms",terms:{...(a.terms||{})},due:S.year+1,status:"pending"});
   G.blocs[a.bloc].mood=clamp(G.blocs[a.bloc].mood+5,0,100);
-  say(G,S,"Public commitment: "+BLOC_INFO[a.bloc].name+" expect their amendment to pass at next summer's Congress.","info");
+  say(G,S,"Public commitment: "+BLOC_INFO[a.bloc].name+" expect "+(a.kind==="adopt"?law(a.law).title+" to be adopted":a.kind==="repeal"?law(a.law).title+" to be repealed":"their amendment to pass")+" at next summer's Congress.","info");
  }else if(choice==="grant"){
   const amount=Math.round(G.annualDues*.12),targets=G.blocMap.members[a.bloc].filter(id=>S.clubs[id]&&!S.clubs[id].reserve);
   payFromTreasury(S,G,amount,targets.map(id=>({id,w:1})));
   G.blocs[a.bloc].mood=clamp(G.blocs[a.bloc].mood+3,0,100);
   say(G,S,"Transition support: "+money(amount)+" paid to "+targets.length+" clubs; the law remains unchanged.","info");
- }else{G.blocs[a.bloc].mood=clamp(G.blocs[a.bloc].mood-8,0,100);say(G,S,"You reject "+BLOC_INFO[a.bloc].name+"'s demands and defend the current law.","bad");}
+ }else{const allies=opponents(a);G.blocs[a.bloc].mood=clamp(G.blocs[a.bloc].mood-8,0,100);for(const b of allies)G.blocs[b].mood=clamp(G.blocs[b].mood+4,0,100);if(allies.length)G.confidence=clamp(G.confidence+2,0,100);say(G,S,"You turn down "+BLOC_INFO[a.bloc].name+"."+(allies.length?" "+allies.map(b=>BLOC_INFO[b].name).join(" and ")+" applaud your firmness.":""),allies.length?"info":"bad");}
  a.status="answered";a.choice=choice;
  (G.agendaHistory||(G.agendaHistory=[])).unshift({...a});
 }
 function expireAgenda(S,G){
  const a=G.agenda;if(!a||a.status!=="open"||a.year!==S.year||S.week<a.deadline)return;
  a.status="expired";G.blocs[a.bloc].mood=clamp(G.blocs[a.bloc].mood-12,0,100);G.confidence=clamp(G.confidence-4,0,100);
- (G.agendaHistory||(G.agendaHistory=[])).unshift({...a});say(G,S,"Deadline missed: "+BLOC_INFO[a.bloc].name+" withdraw their cooperation on the youth dossier.","bad");
+ (G.agendaHistory||(G.agendaHistory=[])).unshift({...a});say(G,S,"Deadline missed: "+BLOC_INFO[a.bloc].name+" feel ignored and withdraw their cooperation.","bad");
 }
 function settlePromises(S,G){
  for(const p of G.promises||[]){
   if(p.status!=="pending"||p.due>S.year)continue;
-  const current=G.laws[p.law]?.terms;
-  const fulfilled=!!current&&Object.entries(p.terms).every(([k,v])=>Math.abs((current[k]??-1)-v)<1e-8);
+  const current=G.laws[p.law]?.terms,kind=p.kind||"terms";
+  const fulfilled=kind==="adopt"?!!G.laws[p.law]:kind==="repeal"?!G.laws[p.law]:!!current&&Object.entries(p.terms).every(([k,v])=>Math.abs((current[k]??-1)-v)<1e-8);
   p.status=fulfilled?"fulfilled":"broken";p.resolved=S.year;
   G.blocs[p.bloc].mood=clamp(G.blocs[p.bloc].mood+(fulfilled?8:-18),0,100);
   G.confidence=clamp(G.confidence+(fulfilled?3:-8),0,100);
-  say(G,S,(fulfilled?"Promise kept: ":"Promise broken: ")+BLOC_INFO[p.bloc].name+" "+(fulfilled?"secured their agreed amendment.":"did not receive their agreed amendment."),fulfilled?"good":"bad");
+  say(G,S,(fulfilled?"Promise kept: ":"Promise broken: ")+BLOC_INFO[p.bloc].name+" "+(fulfilled?"got what you promised them.":"did not get what you promised them."),fulfilled?"good":"bad");
  }
 }
 
@@ -295,7 +340,7 @@ function snapshot(E,S,country){
  const clubs=scope(S,country),top=clubs.filter(c=>c.tier===1),low=clubs.filter(c=>c.tier>1&&c.tier<=4),st=top.map(c=>E.strength(c)),l=topLeague(S,country),table=l?E.sortedTable(S,l.id):[];
  const topMin=sum(top,c=>c.commissionerMinutes?.total||0);
  const coef=Object.entries(S.associationCoefficients||{}).sort((a,b)=>b[1]-a[1]).findIndex(x=>x[0]===country);
- return {year:S.year,distressed:clubs.filter(c=>c.tier<=4&&c.finance.cash<0).length,gap:Math.max(...st)-Math.min(...st),lowerCash:median(low.map(c=>c.finance.cash)),youthShare:topMin?sum(top,c=>c.commissionerMinutes?.youth||0)/topMin:null,coefRank:coef<0?null:coef+1,champion:table[0]?S.clubs[table[0].id].name:"—"};
+ return {year:S.year,distressed:clubs.filter(c=>c.tier<=4&&c.finance.cash<0).length,gap:Math.max(...st)-Math.min(...st),lowerCash:median(low.map(c=>c.finance.cash)),youthShare:topMin?sum(top,c=>c.commissionerMinutes?.youth||0)/topMin:null,youthPro:(()=>{const pro=clubs.filter(c=>c.tier<=4),t=sum(pro,c=>c.commissionerMinutes?.total||0);return t?sum(pro,c=>c.commissionerMinutes?.youth||0)/t:null;})(),youthPyramid:(()=>{const pyr=clubs.filter(c=>c.tier>=2&&c.tier<=4),t=sum(pyr,c=>c.commissionerMinutes?.total||0);return t?sum(pyr,c=>c.commissionerMinutes?.youth||0)/t:null;})(),coefRank:coef<0?null:coef+1,champion:table[0]?S.clubs[table[0].id].name:"—"};
 }
 function newGame(E,S,country,goal){
  S.commissionerCountry=country;
@@ -386,7 +431,7 @@ function checkpoint(E,S,G){
  if(!last&&table.length>1){const gap=table[0].pts-table[1].pts;say(G,S,S.clubs[table[0].id].name+" lead the "+l.name+(gap?" by "+gap+" point"+(gap>1?"s":""):" on goal difference")+"; "+S.clubs[table.at(-1).id].name+" are bottom.","info");}
  // Mood, supporters and confidence.
  const snap=snapshot(E,S,G.country);
- youthReview(E,S,G);youthResponse(E,S,G);
+ G.season.lastFlows=flows;youthReview(E,S,G);youthResponse(E,S,G);
  for(const b of BLOCS){
   const ids=G.blocMap.members[b],rev=sum(ids,id=>S.clubs[id].finance.revenue)/4,net=sum(ids,id=>G.season.ledger[id]||0)-blocNet0[b];
   let target=50+clamp(net/Math.max(1,rev)*100*2,-15,15);
@@ -449,32 +494,43 @@ function seasonEnd(E,S,G,snap){
  G.seasonsDone++;
  if(G.seasonsDone%3===0)election(E,S,G);
 }
+/* The homegrown quota acts on the top flight; the academy levy mostly on divisions 2–4. */
+function youthDomain(G){return G.laws.academy&&!G.laws.homegrown?"youthPyramid":"youthShare";}
+function youthRef(G,k){const first=G.history.at(-1)?.after;return k==="youthShare"?(G.youthBaseline??first?.youthShare??null):(first?.youthPyramid??null);}
 function goalProgress(G,snap){
  const b=G.base;if(!G.seasonsDone&&!G.season.q)return null;if(G.goal==="pyramid")return snap.lowerCash>b.lowerCash;
  if(G.goal==="balance")return snap.gap<b.gap;
- if(snap.youthShare==null)return null;
- const ref=G.youthBaseline??(G.history.length?G.history.at(-1).after.youthShare:null);return ref==null?null:snap.youthShare>ref;
+ const k=youthDomain(G),now=snap[k],ref=youthRef(G,k);if(now==null)return null;if(k==="youthShare"&&G.laws.homegrown)return now>=validTerms("homegrown",G.laws.homegrown.terms).target;return ref==null?null:now>ref;
 }
 function goalText(G,snap){
  if(G.goal==="pyramid")return {label:"Median cash, divisions 2–4",now:money(snap.lowerCash),start:money(G.base.lowerCash)};
  if(G.goal==="balance")return {label:"Top-flight strength gap",now:snap.gap.toFixed(1),start:G.base.gap.toFixed(1)};
- const ref=G.youthBaseline??(G.history.length?G.history.at(-1).after.youthShare:null),pct=x=>x==null?"—":(x*100).toFixed(1)+"%";
- return {label:"Under-21 share of top-flight minutes",now:pct(snap.youthShare),start:ref==null?"after season 1":pct(ref)};
+ const k=youthDomain(G),ref=youthRef(G,k),pct=x=>x==null?"—":(x*100).toFixed(1)+"%";
+ if(k==="youthShare"&&G.laws.homegrown)return {label:"Under-21 share of top-flight minutes",now:pct(snap[k]),start:"benchmark "+pct(validTerms("homegrown",G.laws.homegrown.terms).target),startLabel:"Your quota"};
+ return {label:"Under-21 share of minutes, "+(k==="youthPyramid"?"divisions 2–4":"top flight"),now:pct(snap[k]),start:ref==null?"after your first season":pct(ref)};
 }
 /* Each top-flight club and the League bloc vote on mood and on what your laws did to their finances. */
 
 function mandateReview(G){
- const term=G.history.slice(0,3),latest=term[0],first=term.at(-1);
- if(!latest||!first)return {status:"unmeasured",score:0,reason:"No completed season."};
- if(G.goal!=="youth")return {status:"unmeasured",score:0,reason:"Causal mandate review currently covers youth development only."};
- const end=latest.youth?.share,start=G.mandateYouthBaseline??G.youthBaseline??first.youth?.share;
- if(start==null||end==null||term.length<3)return {status:"unmeasured",score:0,reason:"Insufficient comparable completed seasons."};
- const delta=end-start,active=term.some(x=>x.youth?.active),target=latest.youth?.target??.08;
- const compliance=1-(latest.youth?.low||0)/Math.max(1,latest.youth?.rows?.length||1);
- const status=delta>=.01?"improved":delta<=-.01?"declined":"flat";
- // Electoral assessment, not causal estimation. No automatic credit for autonomous improvement.
- const score=active?clamp(delta*100*.45,-3,2)+(compliance<.6?-.75:0):-.75;
- return {status,score,start,end,delta,target,compliance,active,reason:(active?"Observed participation during the mandate; causality not established.":"No youth reform enacted during the mandate; autonomous outcomes do not establish leadership impact.")};
+ const term=G.history.slice(0,3),latest=term[0];
+ if(term.length<3)return {status:"unmeasured",score:0,reason:"Fewer than three completed seasons in this mandate."};
+ const base=G.mandateBase||G.base,acted=ids=>term.some(x=>x.laws.some(id=>ids.includes(id)));
+ let start,end,delta,active,good,text;
+ if(G.goal==="youth"){
+  // Judge each law where it acts, from the first season of the mandate; credit the better domain.
+  const doms=[acted(["homegrown"])&&["youthShare","the top flight"],acted(["academy"])&&["youthPyramid","divisions 2–4"]].filter(Boolean);
+  active=doms.length>0;const use=active?doms:[["youthShare","the top flight"]];
+  // Quota: judged against the benchmark you set yourself. Academy: change since your first season.
+  const bench=G.laws.homegrown?validTerms("homegrown",G.laws.homegrown.terms).target:.08;
+  const r=use.map(([k,n])=>({k,n,start:k==="youthShare"&&acted(["homegrown"])?bench:k==="youthShare"&&G.mandateYouthBase!=null?G.mandateYouthBase:term.at(-1).after[k],end:latest.after[k],bench:k==="youthShare"&&acted(["homegrown"])})).filter(x=>x.start!=null&&x.end!=null).map(x=>({...x,delta:x.end-x.start})).sort((a,b)=>b.delta-a.delta);
+  if(!r.length)return {status:"unmeasured",score:0,reason:"No youth minutes measured yet."};
+  ({start,end,delta}=r[0]);good=delta*100*.6;const x=r[0];
+  text=()=>"Under-21s play "+(end*100).toFixed(1)+"% of minutes in "+x.n+(x.bench?" against your own benchmark of "+(start*100).toFixed(0)+"%. ":" ("+(delta>=0?"+":"")+(delta*100).toFixed(1)+" points since your first season). ");}
+ else if(G.goal==="pyramid"){start=base.lowerCash;end=latest.after.lowerCash;delta=end-start;active=acted(["solidarity","wagecap"])||Object.values(G.laws).some(L=>L.deals.includes("grassroots"));good=clamp(delta/Math.max(1e5,Math.abs(start))*3,-3,2);text=()=>"Median cash in divisions 2–4 went from "+money(start)+" to "+money(end)+". ";}
+ else{start=base.gap;end=latest.after.gap;delta=start-end;active=acted(["balance","wagecap"]);good=clamp(delta*.6,-3,2);text=()=>"The top-flight strength gap went from "+start.toFixed(1)+" to "+end.toFixed(1)+". ";}
+ const status=good>=.3?"improved":good<=-.3?"declined":"flat";
+ const score=active?clamp(good,-3,2):-.75;
+ return {status,score,start,end,delta,active,reason:text()+(active?(status==="improved"?"Congress credits your reforms.":status==="declined"?"Your reforms did not deliver.":"Little moved despite your reforms."):"You passed no law aimed at your own platform; Congress gives you no credit.")};
 }
 
 function personalVotes(E,S,G,salt){
@@ -488,8 +544,8 @@ function personalVotes(E,S,G,salt){
 function election(E,S,G){
  const v=personalVotes(E,S,G,"election"+S.year),needed=Math.floor(v.total/2)+1,won=v.yes>=needed;
  const review=mandateReview(G);G.election={year:S.year,yes:v.yes,total:v.total,needed,won,rows:v.rows,review};G.lastMandateReview=review;
- if(G.goal==="youth")say(G,S,"Mandate accountability: "+review.status+". "+review.reason,"info");
- if(won){G.mandateYouthBaseline=G.history[0]?.youth?.share??null;G.mandate++;G.confidence=clamp(G.confidence+10,0,100);say(G,S,"Re-elected! Congress backs you "+v.yes+"–"+(v.total-v.yes)+" for mandate "+G.mandate+".","good");}
+ if(review.status!=="unmeasured")say(G,S,"Mandate review — "+review.status+": "+review.reason,review.status==="improved"?"good":review.status==="declined"?"bad":"info");
+ if(won){G.mandateYouthBase=G.history[0]?.after?.youthShare??null;G.mandateBase={...G.history[0].after};G.mandate++;G.confidence=clamp(G.confidence+10,0,100);say(G,S,"Re-elected! Congress backs you "+v.yes+"–"+(v.total-v.yes)+" for mandate "+G.mandate+".","good");}
  else{G.ended={reason:"election",year:S.year,yes:v.yes,total:v.total,needed};say(G,S,"Voted out. Congress rejects your re-election "+v.yes+"–"+(v.total-v.yes)+".","bad");}
 }
 function noConfidence(E,S,G){
@@ -562,5 +618,5 @@ function quote(G,S,bloc,kind,lawId){
 }
 function money(x){const a=Math.abs(x),s=x<0?"−":"";return a>=1e6?s+"€"+(a/1e6).toFixed(1)+"m":s+"€"+Math.round(a/1e3)+"k";}
 
-return {politicalAgenda,agendaOptions,answerAgenda,expireAgenda,settlePromises,mandateReview,YOUTH_LAWS,defaultTerms,configureMotion,youthDemands,executiveRows,youthDossier,youthResponse,youthReview,CHECKPOINTS,COUNTRIES,BLOCS,BLOC_INFO,LAWS,DEALS,MONEY,law,person,money,scope,snapshot,plan,assignBlocs,blocOf,newGame,beginSeason,congressOpen,motionOptions,propose,withdraw,meet,offerDeal,forecast,callVote,skipCongress,nextCheckpoint,checkpoint,applyPromotionLaws,crisisView,resolveCrisis,goalProgress,goalText,quote,grassrootsCost,parachuteCost};
+return {generalDemands,politicalAgenda,agendaOptions,answerAgenda,expireAgenda,settlePromises,mandateReview,YOUTH_LAWS,defaultTerms,configureMotion,youthDemands,executiveRows,youthDossier,youthResponse,youthReview,CHECKPOINTS,COUNTRIES,BLOCS,BLOC_INFO,LAWS,DEALS,MONEY,law,person,money,scope,snapshot,plan,assignBlocs,blocOf,newGame,beginSeason,congressOpen,motionOptions,propose,withdraw,meet,offerDeal,forecast,callVote,skipCongress,nextCheckpoint,checkpoint,applyPromotionLaws,crisisView,resolveCrisis,goalProgress,goalText,quote,grassrootsCost,parachuteCost};
 });

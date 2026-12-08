@@ -4,6 +4,9 @@ on:
     paths:
       - 'playtest/football-simulator/world-audit.cjs'
       - 'playtest/football-simulator/engine.js'
+      - 'playtest/football-simulator/import_data.py'
+      - 'playtest/football-simulator/test.cjs'
+      - 'playtest/football-simulator/index.html'
       - '.github/workflows/football-audit.yml'
   workflow_dispatch:
 permissions:
@@ -23,6 +26,8 @@ jobs:
           curl --fail --location --retry 3 --max-time 300 https://github.com/florentfougeres/OpenFootballBase-Data/releases/download/data-1.38.1/openfootballbase-data.tar.gz -o "$RUNNER_TEMP/world.tar.gz"
           python -m pip install --quiet duckdb==1.4.3
           python playtest/football-simulator/import_data.py "$RUNNER_TEMP/world.tar.gz" "$RUNNER_TEMP/world.json"
+      - name: Run regression suite
+        run: node playtest/football-simulator/test.cjs "$RUNNER_TEMP/world.json"
       - name: Run 20 ownerless seasons
         run: |
           set -o pipefail

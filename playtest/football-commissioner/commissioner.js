@@ -118,8 +118,8 @@ function youthDemands(E,S,G){
  const burden=losses/Math.max(1,sum(elite,c=>c.finance.revenue));
  const demands=[];
  const current=active?validTerms(active,G.laws[active].terms):null;
- const stronger=active==="homegrown"?{target:Math.min(.16,current.target+.04),fine:current.fine}:active==="academy"?{rate:Math.min(.12,current.rate+.04)}:{rate:.08};
- const weaker=active==="homegrown"?{target:current.target,fine:Math.max(.015,current.fine-.015)}:active==="academy"?{rate:Math.max(.04,current.rate-.04)}:null;
+ const stronger=active==="homegrown"?{target:Math.min(.16,Math.round((current.target+.04)*100)/100),fine:current.fine}:active==="academy"?{rate:Math.min(.12,Math.round((current.rate+.04)*100)/100)}:{rate:.08};
+ const weaker=active==="homegrown"?{target:current.target,fine:Math.max(.015,Math.round((current.fine-.015)*1000)/1000)}:active==="academy"?{rate:Math.max(.04,Math.round((current.rate-.04)*100)/100)}:null;
  const same=(a,b)=>Object.keys(a||{}).every(k=>Math.abs(a[k]-(b?.[k]??-1))<1e-8);
  const push=x=>{x.terms=validTerms(x.law,x.terms);if(!current||x.law!==active||!same(x.terms,current))demands.push(x);};
  if(share==null||weak.length>=Math.max(1,Math.ceil(rows.length*.2))||(prev?.share!=null&&share<prev.share-.01)){
@@ -130,7 +130,7 @@ function youthDemands(E,S,G){
   push({bloc:"elite",title:"Reduce the cost of the youth reform",reason:"Elite net youth-policy contributions "+(S.week===0?"last season: ":"this season: ")+money(losses)+".",law:active,terms:weaker,leader:G.blocMap.leader.elite});
  }
  const vulnerable=G.blocMap.members.strugglers.map(id=>S.clubs[id]).filter(c=>c.finance.cash<0||c.expectedRank>=S.leagues[c.league].size-2);
- if(active==="homegrown"&&vulnerable.length)push({bloc:"strugglers",title:"Protect clubs fighting relegation",reason:vulnerable.length+" clubs in the survival bloc face financial distress or a difficult sporting outlook.",law:"homegrown",terms:{target:Math.max(.08,current.target-.04),fine:current.fine},leader:G.blocMap.leader.strugglers});
+ if(active==="homegrown"&&vulnerable.length)push({bloc:"strugglers",title:"Protect clubs fighting relegation",reason:vulnerable.length+" clubs in the survival bloc face financial distress or a difficult sporting outlook.",law:"homegrown",terms:{target:Math.max(.08,Math.round((current.target-.04)*100)/100),fine:current.fine},leader:G.blocMap.leader.strugglers});
  return demands;
 }
 function youthPosition(E,S,G,motion,bloc,clubId){
@@ -267,6 +267,7 @@ function offerDeal(G,bloc){
 }
 function callVote(E,S,G){
  const c=G.season.congress,m=c?.motion;if(!m)throw Error("No motion");
+ if(m.amend&&JSON.stringify(validTerms(m.law,m.terms))===JSON.stringify(validTerms(m.law,G.laws[m.law].terms))&&m.deals.length===G.laws[m.law].deals.length)throw Error("Change the terms or attach a new concession before voting.");
  const f=forecast(E,S,G,m);let yes=0;const ballots=f.rows.map(r=>{const y=!r.redline&&r.value+noise(G,m,r.id)>=0;if(y)yes+=r.votes;return {...r,yes};});
  const passed=yes>=f.needed,L=law(m.law);
  c.voted=true;c.result={law:m.law,repeal:m.repeal,amend:m.amend,terms:m.terms,deals:m.deals,yes,total:f.total,needed:f.needed,passed,ballots};

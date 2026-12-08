@@ -97,17 +97,18 @@ function office(){
 function youthCard(){
  const d=C.youthDossier(E,S,G),pct=x=>x==null?"Not measured yet":(x*100).toFixed(1)+"%",r=G.youthReview;
  let h='<div class="card"><div class="label">Policy dossier · youth development</div><h3>Who gets to play?</h3>'+line("Domestic league youth share",'<b>'+pct(d.share)+'</b>')+line("Clubs below 8% participation",d.share==null?"Not measured":d.low)+line("Clubs without eligible youth",d.noYouth);
- if(r)h+=line("Previous checkpoint",pct(r.share))+line("Clubs with policy incentives",r.responding);
+ if(r)h+=line("Last recorded review",pct(r.share))+line("Clubs with policy incentives",r.responding)+line("Observed change (not causal)",r.changed==null?"—":(r.changed*100).toFixed(1)+" pp");
+ const demands=C.youthDemands(E,S,G);if(demands.length){h+='<div class="label">Political agenda</div>';for(const [i,x] of demands.entries()){h+='<div class="law"><b>'+esc(x.title)+'</b><p class="muted">'+esc(C.BLOC_INFO[x.bloc].name+": "+x.reason)+'</p>';if(C.congressOpen(S,G)&&!C.motionOptions(G).find(o=>o.law.id===x.law)?.blocked)h+='<button class="small" data-demand="'+i+'">Table their proposal</button>';h+='</div>';}}
  if(d.share==null)h+='<p class="muted">There are no domestic match minutes yet. Use squad availability as an early clue, or observe a season before setting a benchmark.</p>';
  else h+='<p class="muted">These are observed minutes, not a forecast. Changes may also reflect injuries, transfers and normal club decisions.</p>';
  h+='<details><summary>Club evidence</summary>'+d.rows.slice().sort((a,b)=>(a.share??0)-(b.share??0)).map(x=>line(esc(x.name),pct(x.share)+' · '+x.available+' youth')).join("")+'</details>';
- if(C.congressOpen(S,G))h+='<p>Two approaches: reward actual playing time, or penalise clubs below a minimum. Both affect recruitment and selection incentives, not guaranteed outcomes.</p><div class="options"><button data-propose="academy">'+(G.laws.academy?"Review / repeal academy solidarity":"Reward youth minutes")+'</button><button data-propose="homegrown">'+(G.laws.homegrown?"Review / repeal youth quota":"Enforce minimum youth minutes")+'</button></div>';
+ if(C.congressOpen(S,G)){h+='<p>Reward actual playing time, or penalise clubs below a minimum. Neither guarantees a sporting outcome.</p><div class="options">';for(const o of C.motionOptions(G).filter(o=>C.YOUTH_LAWS.has(o.law.id)&&!o.blocked)){h+='<button data-propose="'+o.law.id+'" '+(o.repeal?'data-mode="amend"':'')+'>'+(o.repeal?'Amend ': 'Table ')+esc(o.law.title)+'</button>';}h+='</div>';}
  return h+'</div>';
 }
 function passedCount(){return G.news.filter(n=>/^Congress adopts/.test(n.text)).length;}
 function nextCard(){
  let h='<div class="card next"><div class="label">'+esc(phaseLabel())+'</div>';
- if(C.congressOpen(S,G)){h+='<h3>Congress is in session</h3><p>One motion per summer: a new law or a repeal. Work the blocs before you call the vote.</p><button class="primary" data-tab="congress">Go to Congress</button><button class="secondary" data-a="skip">Table no motion this year</button>';}
+ if(C.congressOpen(S,G)){h+='<h3>Congress is in session</h3><p>One motion per summer: a new law, amendment or repeal. Work the blocs before you call the vote.</p><button class="primary" data-tab="congress">Go to Congress</button><button class="secondary" data-a="skip">Table no motion this year</button>';}
  else if(G.crisis){h+='<h3>Resolve the crisis first</h3><p>The season cannot continue until you decide.</p>';}
  else if(S.phase==="complete"&&G.season.q>3){h+='<h3>The season is over</h3><p>'+esc(G.history[0]?.champion||"")+' are champions. Promotion and relegation take effect when the new season starts.</p><button class="primary" data-a="newseason" '+(busy?"disabled":"")+'>Start the '+(S.year+1)+'/'+String(S.year+2).slice(-2)+' season</button>';}
  else{h+='<h3>'+(S.phase==="summer"?"Kick-off":"The season continues")+'</h3><p>Your laws pay out at every checkpoint. The press will report what happened.</p><button class="primary" data-a="play" '+(busy?"disabled":"")+'>'+checkpointLabel()+'</button><button class="secondary" data-a="playall" '+(busy?"disabled":"")+'>Play the rest of the season</button><small>Stops early if a crisis breaks.</small>';}
@@ -127,9 +128,11 @@ function congress(){
   return h;
  }
  const L=C.law(m.law),f=C.forecast(E,S,G,m),w=x=>(x/f.total*100)+"%";
- h+='<h2>'+(m.repeal?"Repeal: ":"")+esc(L.title)+'</h2><p class="muted" style="font-size:14px">'+esc(L.desc)+'</p>';
- if(C.MONEY.has(m.law)&&!m.repeal){const p=C.plan(E,S,G,m.law,m.deals,1);h+=line("Money moved per season (estimate)",'<b>'+money(p.pool)+'</b>');}
+ h+='<h2>'+(m.repeal?"Repeal: ":m.amend?"Amend: ":"")+esc(L.title)+'</h2><p class="muted" style="font-size:14px">'+esc(L.desc)+'</p>';
+ if(C.YOUTH_LAWS.has(m.law)&&!m.repeal){const terms=m.terms||C.defaultTerms(m.law);h+='<div class="card"><div class="label">Design the reform</div>';const controls=m.law==="academy"?[["rate","Media levy",[.04,.08,.12]]]:[["target","Minimum youth share",[.08,.12,.16]],["fine","Revenue fine",[.015,.03,.045]]];for(const [k,label,values] of controls){h+='<label>'+label+' <select data-term="'+k+'">'+values.map(v=>'<option value="'+v+'" '+(v===terms[k]?"selected":"")+'>'+(v*100).toFixed(v*100%1?1:0)+'%</option>').join("")+'</select></label><br>';}h+='</div>';}
+ if(C.MONEY.has(m.law)&&!m.repeal){const p=C.plan(E,S,G,m.law,m.deals,1,m.terms);h+=line("Money moved per season (estimate)",'<b>'+money(p.pool)+'</b>');}
  h+='<div class="card"><div class="label">Whip count</div><div class="forecast"><span class="y" style="width:'+w(f.support)+'"></span><span class="u" style="width:'+w(f.undecided)+'"></span><span class="n" style="width:'+w(f.oppose)+'"></span><em style="left:'+w(f.needed)+'"></em></div><div class="legend"><span><i style="background:#3c7a50"></i>For '+f.support+'</span><span><i style="background:#d9b44a"></i>Undecided '+f.undecided+'</span><span><i style="background:#b55247"></i>Against '+f.oppose+'</span><span>Need <b>'+f.needed+'</b> of '+f.total+'</span></div><p class="muted">Undecided votes can go either way when the vote is called.</p></div>';
+ if(f.rows.some(r=>r.bloc==="fans"||r.bloc==="executive"))h+='<div class="card"><div class="label">Additional voting seats</div>'+f.rows.filter(r=>r.bloc==="fans"||r.bloc==="executive").map(r=>line(esc(r.name),esc(r.stance))).join("")+'</div>';
  for(const b of C.BLOCS){
   const s=f.blocs[b],known=G.revealed[b]===S.year,stance=s.redline?"redline":s.support>s.votes/2?"support":s.oppose>s.votes/2?"oppose":"undecided",d=C.DEALS[b],on=m.deals.includes(d.id);
   h+='<div class="card"><div class="bloc"><div class="head"><b>'+C.BLOC_INFO[b].name+'</b><small>'+s.votes+' vote'+(s.votes>1?"s":"")+' · '+moodWord(G.blocs[b].mood)+'</small></div><div class="chips"><span class="chip support">For '+s.support+'</span><span class="chip undecided">Undecided '+(s.votes-s.support-s.oppose)+'</span><span class="chip oppose">Against '+s.oppose+'</span>'+(s.redline?'<span class="chip redline">Red line</span>':'')+'</div><p class="quote">'+esc(C.quote(G,S,b,stance,m.law))+'</p>';
@@ -142,7 +145,7 @@ function congress(){
  return h;
 }
 function resultCard(r){
- const L=C.law(r.law);let h='<div class="card '+(r.passed?"good":"bad")+'"><div class="label">Congress has voted</div><h3>'+(r.passed?"Carried":"Defeated")+': '+(r.repeal?"repeal of ":"")+esc(L.title)+'</h3><p><b>'+r.yes+'</b> for, '+(r.total-r.yes)+' against · '+r.needed+' needed</p>';
+ const L=C.law(r.law);let h='<div class="card '+(r.passed?"good":"bad")+'"><div class="label">Congress has voted</div><h3>'+(r.passed?"Carried":"Defeated")+': '+(r.repeal?"repeal of ":r.amend?"amendment to ":"")+esc(L.title)+'</h3><p><b>'+r.yes+'</b> for, '+(r.total-r.yes)+' against · '+r.needed+' needed</p>';
  for(const b of C.BLOCS){const rows=r.ballots.filter(x=>x.bloc===b);h+='<div class="chips"><b style="font:600 12px system-ui;width:100%">'+C.BLOC_INFO[b].name+'</b>'+rows.map(x=>'<span class="chip '+(x.yes?"support":"oppose")+'">'+esc(x.name.replace(/ (F\.C\.|A\.F\.C\.|FC|AFC)$/,""))+(x.votes>1?" ×"+x.votes:"")+'</span>').join("")+'</div>';}
  return h+'</div>';
 }
@@ -169,12 +172,13 @@ async function play(all){
  finally{busy=false;save();tab="office";render();window.scrollTo(0,0);}
 }
 /* ---------- events ---------- */
-app.addEventListener("change",e=>{if(e.target.id==="country")pick.country=e.target.value;if(e.target.name==="goal")pick.goal=e.target.value;});
+app.addEventListener("change",e=>{if(e.target.id==="country")pick.country=e.target.value;if(e.target.name==="goal")pick.goal=e.target.value;if(e.target.dataset.term){C.configureMotion(G,e.target.dataset.term,e.target.value);save();render();}});
 app.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||busy)return;
  try{
   if(b.dataset.tab){tab=b.dataset.tab;render();window.scrollTo(0,0);return;}
-  if(b.dataset.propose){C.propose(G,b.dataset.propose);tab="congress";save();render();window.scrollTo(0,0);return;}
+  if(b.dataset.demand!=null){if(!C.congressOpen(S,G))return;const d=C.youthDemands(E,S,G)[Number(b.dataset.demand)];if(!d)return;C.propose(G,d.law,G.laws[d.law]?"amend":"default",d.terms);tab="congress";save();render();return;}
+  if(b.dataset.propose){if(!C.congressOpen(S,G))return;C.propose(G,b.dataset.propose,b.dataset.mode||"default");tab="congress";save();render();window.scrollTo(0,0);return;}
   if(b.dataset.meet){C.meet(S,G,b.dataset.meet);save();render();return;}
   if(b.dataset.deal){C.offerDeal(G,b.dataset.deal);save();render();return;}
   if(b.dataset.crisis){C.resolveCrisis(E,S,G,b.dataset.crisis);save();render();return;}

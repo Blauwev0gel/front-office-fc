@@ -1,0 +1,37 @@
+"use strict";
+// Full-world, ownerless longitudinal audit. Usage: node world-audit.cjs world.json 20 2026
+const fs=require("node:fs"),assert=require("node:assert/strict"),E=require("./engine.js");
+const [path,yearsArg="20",seedArg="2026"]=process.argv.slice(2);
+const years=Number(yearsArg),seed=Number(seedArg);
+assert(path&&Number.isInteger(years)&&years>=1&&years<=100&&Number.isInteger(seed),"Usage: node world-audit.cjs world.json [1-100 seasons] [seed]");
+const data=JSON.parse(fs.readFileSync(path,"utf8")),s=E.create(data,seed);
+const median=a=>{const x=a.slice().sort((a,b)=>a-b);return x.length?(x[Math.floor((x.length-1)/2)]+x[Math.ceil((x.length-1)/2)])/2:null;};
+const round=x=>x===null?null:Math.round(x*100)/100;
+const champions=new Map(),initialClubs=Object.keys(s.clubs).length,initialLeagues=Object.keys(s.leagues).length;
+function check(){
+ const q=E.integrity(s);assert(q.ok,q.issues.join("; "));
+ assert.equal(q.clubs,initialClubs);assert.equal(Object.keys(s.leagues).length,initialLeagues);
+ assert(!s.owner,"Audit must remain ownerless");
+}
+for(let i=0;i<years;i++){
+ check();E.simulateSeason(s);check();
+ const clubs=Object.values(s.clubs),players=E.allPlayers(s).map(x=>x.p),free=s.freeAgents||[];
+ for(const l of Object.values(s.leagues)){
+  const rows=E.sortedTable(s,l.id);
+  assert.equal(rows.length,l.size);
+  assert(rows.every(r=>r.p===2*(l.size-1)), "Incomplete schedule "+l.id);
+  const winner=rows[0].id;if(!champions.has(l.id))champions.set(l.id,new Set());champions.get(l.id).add(winner);
+ }
+ for(const p of [...players,...free]){
+  assert(Number.isFinite(p.rating)&&p.rating>=1&&p.rating<=99,"Invalid rating "+p.id);
+  assert(Number.isFinite(p.potential)&&p.potential>=p.rating&&p.potential<=99,"Invalid potential "+p.id);
+  assert(Number.isFinite(p.value)&&p.value>=0&&p.wage>=0,"Invalid valuation "+p.id);
+ }
+ const tiers={};
+ for(const c of clubs){const key=c.country+":"+c.tier;(tiers[key]??=[]).push(c);}
+ const byTier=Object.fromEntries(Object.entries(tiers).map(([key,cs])=>[key,{clubs:cs.length,medianStrength:round(median(cs.map(E.strength))),medianCash:round(median(cs.map(c=>c.finance.cash))),negativeCash:cs.filter(c=>c.finance.cash<0).length,medianMargin:round(median(cs.filter(c=>c.finance.revenue>0).map(c=>(c.finance.income-c.finance.expenses)/c.finance.revenue)))}]));
+ const report={year:s.year,seed,clubs:clubs.length,leagues:initialLeagues,players:players.length,freeAgents:free.length,transfers:s.seasonTransfers,generatedPlayers:players.filter(p=>p.id.startsWith("generated:")).length,eliteRating:players.filter(p=>p.rating>=90).length,elitePotential:players.filter(p=>p.potential>=95).length,medianAge:median(players.map(p=>p.age).filter(Number.isFinite)),medianSquad:median(clubs.map(c=>c.players.length)),negativeCash:clubs.filter(c=>c.finance.cash<0).length,distinctChampions:Object.fromEntries([...champions].map(([id,set])=>[id,set.size])),byTier};
+ console.log(JSON.stringify(report));
+ if(i<years-1)E.nextSeason(s);
+}
+console.error("PASS: "+years+" full-world seasons; structural checks only, realism requires review of JSONL metrics.");

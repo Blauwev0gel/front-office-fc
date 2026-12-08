@@ -13,7 +13,8 @@ const plans={
  academy:["academy","academy","academy"]
 }[strategy];
 const goal=strategy==="youth"||strategy==="academy"?"youth":strategy==="hardline"?"balance":"pyramid";
-const S=E.create(D,2026),G=C.newGame(E,S,country,goal);
+const S=E.create(D,2026),B=C.briefing(E,S,country),G=C.newGame(E,S,country,process.env.PLATFORM?process.env.PLATFORM.split(","):goal==="youth"?["talent","finance"]:B.weakest);
+console.log("briefing "+country+": weakest "+B.weakest.join("+")+" ranks "+JSON.stringify(B.ranks)+" platform "+G.platform.join("+"));
 let stories=0,agendas=0;
 const totalCash=()=>Object.values(S.clubs).reduce((n,c)=>n+c.finance.cash,0);
 const log=[];
@@ -37,6 +38,7 @@ for(let season=0;season<seasons&&!G.ended;season++){
  for(let q=0;q<4&&!G.ended;q++){
   while(G.crisis){const v=C.crisisView(E,S,G),o=v.options.find(x=>!x.disabled);log.push(`  crisis ${G.crisis.type} -> ${o.id}`);C.resolveCrisis(E,S,G,o.id);}
   if(G.agenda?.status==="open"){const o=C.agendaOptions(E,S,G).find(x=>!x.disabled);agendas++;log.push(`  agenda ${G.agenda.bloc} ${G.agenda.kind} ${G.agenda.law} -> ${o.id}`);C.answerAgenda(E,S,G,o.id);}
+  if(G.rival&&strategy!=="passive"){const o=C.campaignOptions(E,S,G).filter(x=>!x.disabled);const pick=o.find(x=>x.id==="debate")||o[0];if(pick){C.campaign(E,S,G,pick.id);log.push(`  campaign vs ${G.rival.name} (${G.rival.bloc}, ${C.manifestoText(G.rival)}) -> ${pick.id} appeal ${G.rival.appeal}`);}}
   const target=C.nextCheckpoint(G),cash0=totalCash(),t0=G.treasury;
   while(S.phase!=="complete"&&S.week<target)E.step(S);
   const engineDelta=null;
@@ -58,6 +60,7 @@ for(let season=0;season<seasons&&!G.ended;season++){
 log.push(`stories ${stories} agendas ${agendas} promises ${JSON.stringify((G.promises||[]).map(p=>p.kind+":"+p.law+":"+p.status))}`);
 if(G.election)log.push("mandate review: "+JSON.stringify({status:G.election.review.status,score:+G.election.review.score.toFixed(2),reason:G.election.review.reason}));
 if(goal==="youth"&&Object.keys(G.laws).some(id=>C.YOUTH_LAWS.has(id)))assert(stories>0,"youth law in force but no club stories");
-log.push("ended: "+JSON.stringify(G.ended)+" election: "+JSON.stringify(G.election&&{yes:G.election.yes,total:G.election.total,won:G.election.won}));
+log.push("pillars: "+JSON.stringify(Object.fromEntries(Object.entries(C.platformStatus(E,S,G)).map(([k,x])=>[k,(x.platform?"*":"")+C.pillarFormat(k,x.start)+"->"+C.pillarFormat(k,x.now)+" "+x.status]))));
+log.push("ended: "+JSON.stringify(G.ended)+" election: "+JSON.stringify(G.election&&{yes:G.election.yes,total:G.election.total,won:G.election.won,rival:G.election.rival&&G.election.rival.name}));
 log.push("news sample:\n   "+G.news.slice(0,14).map(n=>n.text).join("\n   "));
 console.log(log.join("\n"));

@@ -25,7 +25,7 @@ table{width:100%;border-collapse:collapse;font:14px system-ui}td,th{padding:7px 
 <header><small>Football world · experimental game</small><h1>The Commissioner</h1><div id="mast">A mandate to change the game.</div><a href="../football-simulator/">← Football Simulator</a></header>
 <div id="status" class="status"></div><main id="app"><p>Loading the football world…</p></main>
 <footer><small>Experimental mode · independent save · real engine outcomes</small></footer>
-<script src="../football-simulator/engine.js?v=commissioner-youth-v3"></script><script src="commissioner.js?v=3"></script><script>
+<script src="../football-simulator/engine.js?v=commissioner-youth-v3"></script><script src="commissioner.js?v=3.1"></script><script>
 "use strict";
 const E=FootballSim,C=Commissioner,app=document.getElementById("app"),bar=document.getElementById("status"),KEY="commissioner-save-v3";
 let D,S,G=null,tab="office",busy=false,progress="",pick={country:"ENG",goal:"pyramid"};
@@ -84,7 +84,7 @@ function office(){
  if(G.ended){const e=G.ended;h+='<div class="card bad"><div class="label">Your presidency is over</div><h2>'+(e.reason==="motion"?"Removed by Congress":"Voted out")+'</h2><p>'+(e.reason==="motion"?"A motion of no confidence carried in "+e.year+". Only "+e.yes+" of "+e.total+" votes stood by you.":"Congress denied you another mandate in "+e.year+": "+e.yes+" of "+e.total+" votes, "+e.needed+" needed.")+'</p><p>You served '+G.seasonsDone+' season'+(G.seasonsDone===1?"":"s")+' and passed '+passedCount()+' law'+(passedCount()===1?"":"s")+'.</p><button class="primary" data-a="reset">Start a new career</button></div>';}
  if(G.crisis)h+=crisisCard();
  if(G.election&&!G.ended)h+='<div class="card good"><div class="label">Election</div><h3>Re-elected for mandate '+G.mandate+'</h3><p>Congress backed you '+G.election.yes+'–'+(G.election.total-G.election.yes)+'. The next three seasons are yours.</p></div>';
- if(!G.ended)h+=nextCard();h+=youthCard();
+ if(!G.ended&&G.goal==="youth"&&!G.crisis)h+=youthCard();if(!G.ended)h+=nextCard();if(G.goal!=="youth"||G.crisis||G.ended)h+=youthCard();
  const snap=C.snapshot(E,S,G.country),gt=C.goalText(G,snap),ok=C.goalProgress(G,snap);
  h+='<div class="card"><div class="label">Your platform</div><h3>'+({pyramid:"Save the pyramid",balance:"Restore competition",youth:"Give youth a chance"}[G.goal])+'</h3>'+line(gt.label,'<b>'+esc(gt.now)+'</b>')+line("At the start",esc(gt.start))+'<p class="muted">'+(ok==null?"Judged once a season has been played.":ok?"On track: Congress notices.":"Not on track: it costs you confidence.")+'</p></div>';
  h+='<div class="card"><div class="label">Congress blocs</div>'+C.BLOCS.map(b=>{const m=G.blocs[b].mood,lead=G.blocMap.leader[b],n=b==="league"?G.blocMap.leagueVotes:G.blocMap.members[b].length;return '<div class="bloc"><div class="head"><b>'+C.BLOC_INFO[b].name+'</b><small>'+n+' vote'+(n>1?"s":"")+' · '+moodWord(m)+'</small></div><div class="mood"><i style="width:'+m+'%;background:'+moodColor(m)+'"></i></div><small>'+esc(C.BLOC_INFO[b].about)+(lead?' Led by '+esc(C.person(lead))+', '+esc(S.clubs[lead].name).replace(/\.$/,'')+'.':'')+'</small></div>';}).join("")+'</div>';
@@ -96,8 +96,9 @@ function office(){
 }
 function youthCard(){
  const d=C.youthDossier(E,S,G),pct=x=>x==null?"Not measured yet":(x*100).toFixed(1)+"%",r=G.youthReview;
- let h='<div class="card"><div class="label">Policy dossier · youth development</div><h3>Who gets to play?</h3>'+line("Domestic league youth share",'<b>'+pct(d.share)+'</b>')+line("Clubs below 8% participation",d.share==null?"Not measured":d.low)+line("Clubs without eligible youth",d.noYouth);
- if(r)h+=line("Last recorded review",pct(r.share))+line("Clubs with policy incentives",r.responding)+line("Observed change (not causal)",r.changed==null?"—":(r.changed*100).toFixed(1)+" pp");
+ let h='<div class="card"><div class="label">Policy dossier · youth development</div><h3>Who gets to play?</h3>'+line("Domestic league youth share",'<b>'+pct(d.share)+'</b>')+line("Clubs below "+pct(d.target)+" participation",d.share==null?"Not measured":d.low)+line("Clubs without eligible youth",d.noYouth);
+ if(r){h+=line("Last recorded review",pct(r.share))+line("Clubs with policy incentives",r.responding)+line("Observed change (not causal)",r.changed==null?"—":(r.changed*100).toFixed(1)+" pp");if(r.direct)h+=line("Direct youth-policy transfers",money(r.direct.gross))+line("Net system cash change",money(r.direct.net));if(r.annualChange!=null)h+=line("Year-on-year youth participation",(r.annualChange*100).toFixed(1)+" pp");}
+ if(G.lastMandateReview){const m=G.lastMandateReview;h+='<div class="law"><b>Last mandate: '+esc(m.status)+'</b><p class="muted">'+esc(m.reason)+'</p>'+ (m.delta==null?'':line("Observed mandate change",(m.delta*100).toFixed(1)+" pp")+line("Clubs meeting benchmark",pct(m.compliance)))+'</div>';}
  const demands=C.youthDemands(E,S,G);if(demands.length){h+='<div class="label">Political agenda</div>';for(const [i,x] of demands.entries()){h+='<div class="law"><b>'+esc(x.title)+'</b><p class="muted">'+esc(C.BLOC_INFO[x.bloc].name+": "+x.reason)+'</p>';if(C.congressOpen(S,G)&&!C.motionOptions(G).find(o=>o.law.id===x.law)?.blocked)h+='<button class="small" data-demand="'+i+'">Table their proposal</button>';h+='</div>';}}
  if(d.share==null)h+='<p class="muted">There are no domestic match minutes yet. Use squad availability as an early clue, or observe a season before setting a benchmark.</p>';
  else h+='<p class="muted">These are observed minutes, not a forecast. Changes may also reflect injuries, transfers and normal club decisions.</p>';

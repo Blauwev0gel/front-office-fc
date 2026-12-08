@@ -203,3 +203,125 @@ Je bent een ervaren gamedesigner (management- en simulatiespellen). Lees dit doc
 3. Benoem de **grootste zwakte** van het concept en stel een betere oplossing voor.
 4. Stel waar nodig een **alternatieve kernloop** voor, die binnen de ontwerpprincipes van hoofdstuk 2 blijft.
 5. Geef een top 3 van mechanieken die het meeste speelplezier per bouwuur opleveren.
+
+
+---
+
+# Revisie 2 — besluitvoorstel (nog niet goedgekeurd)
+
+De oorspronkelijke tekst hierboven blijft als historisch ontwerp behouden. Bij tegenstrijdigheid geldt deze revisie als nieuw voorstel, niet als implementatiecontract.
+
+## Kern: een voetballand veranderen
+
+De tuin is de beloning, niet de volledige game. De speler ontdekt een kans, kiest een haalbare hervorming, verwerft steun, ziet clubs autonoom reageren en krijgt daardoor andere toekomstige mogelijkheden. Geen strategie-selector: de combinatie van beleid en resultaten bepaalt de identiteit van het land. Geen verplichte weektaken.
+
+De cruciale hypothese is dat een speler na een resultaat een nieuw plan bedenkt. Als hij alleen verder klikt om een hogere rating te zien, is de loop niet geslaagd.
+
+## Referentieonderzoek en grenzen
+
+- [Victoria 3, ontwikkelaarsdagboek 57](https://www.paradoxinteractive.com/games/victoria-3/news/dev-diary-57-the-journey-so-far): economische ontwikkeling verandert de samenstelling en macht van belangengroepen. De ontwikkelaars beschrijven ook waarom voortdurend wisselende groepen onbegrijpelijk waren. Vertaling: behoud herkenbare clubblokken, maar laat hun leden en concrete belangen veranderen; wijzig geen formeel stemgewicht zonder regelwijziging.
+- [Victoria 3, dagboek 80](https://www.paradoxinteractive.com/games/victoria-3/news/dev-diary-80-law-enactment-and-revolution-clock-in-13): politieke groepen kunnen zelf beleidsverzoeken doen die de speler mag negeren. Vertaling: een voorstel van clubs is een mogelijkheid, geen verplichte inbox-taak.
+- [Football President](https://www.footballpresidentcareer.com/play): het publiek toegankelijke scherm toont formele hervormingen met lobbyperiode, congresbeperking en stakeholderreacties. [Modusoverzicht](https://www.footballpresidentcareer.com/) toont dat FA President nadruk legt op kwalificatie en infrastructuur, FIFA President op wereldbestuur. Onze differentiatie: een persistente nationale clubwereld die onder beleid autonoom evolueert, niet een reeks presidentiële incidenten of AI-beoordelingen van tactiek.
+- [OOTP player development](https://wiki.ootpdevelopments.com/index.php?title=OOTP_Baseball%3AScreens_and_Menus%2FTeam_Menu%2FPlayer_Development): ontwikkelingsbudget beïnvloedt kansen, zonder garantie, en wordt in de voorbereiding vastgesteld. [Spelerontwikkeling](https://wiki.ootpdevelopments.com/index.php?title=OOTP_Baseball%3AScreens_and_Menus%2FPlayer_Profile%2FPlayer_Ratings%2FPlayer_Development) koppelt ontwikkeling ook aan speeltijd en begeleiding. Vertaling: beleid verandert kansen, geen gegarandeerde wonderkids. Jaarlijkse intake is een herkenbaar ritueel, maar bestaande spelers geven onmiddellijk verhaal.
+
+Onderzoek betreft concrete gedocumenteerde mechanieken en publiek leesbare schermen; geen hands-on sessies uitgevoerd. Concurrentieanalyse en spelplezier blijven dus voorlopig. Voor bouwgoedkeuring: speel Football President FA/FIFA, OOTP meerdere seizoenen en Victoria 3 minstens één hervormingscyclus; log beslissingen, wachttijd, terugkoppeling en redenen om verder te spelen.
+
+## Vijf papieren carrières
+
+Alle voorbeelden gebruiken dezelfde hypothetische Nederlandse startwereld: financieel kwetsbare lagere clubs, enkele kansrijke U21-spelers, rijke topclubs en een nationale kwalificatiecampagne. Namen en uitkomsten zijn illustratief, geen engine-resultaten. Elk seizoen bevat keuze / autonome ontwikkeling / gevolg en nieuw dilemma. Vier jaar is een testmandaat, geen verplichte carrièredduur.
+
+### A. Exporterende talentenfabriek
+| Jaar | Keuze | Autonome wereld | Consequentie en volgende vraag |
+|---|---|---|---|
+| 1 | Lichte academieregel, bestaande U21 volgen | Een 19-jarige debuteert; nieuwe lichting verschijnt | Extra instroom aantoonbaar; kleine clubs vrezen kosten. Financiering of tempo aanpassen? |
+| 2 | Solidariteit als financiering voorstellen | Een opleidingsclub verkoopt een talent; andere talenten stranden op de bank | Verkoop maakt club minder afhankelijk; speelminuten blijken bottleneck. Quotum of vrijheid? |
+| 3 | Licht homegrownquotum, indien uitvoerbaar | Clubs selecteren vaker eigen jeugd; een talent vertrekt alsnog | Extra minuten alleen claimen bij aantoonbare selectieverschillen. Topclubs vragen uitzonderingen. |
+| 4 | Quotum behouden of versoepelen | Eerste gevolgde speler bereikt nationale selectie; andere mislukt | Verkiezing draait om opbrengst versus kosten. Volgend mandaat: talent behouden of exportmodel versterken? |
+
+### B. Europese concurrentiekracht
+| Jaar | Keuze | Autonome wereld | Consequentie en volgende vraag |
+|---|---|---|---|
+| 1 | TV-verdeling richting topclubs | Een topclub investeert; een middenclub verkoopt noodgedwongen | Geldstroom direct zichtbaar, Europese winst onzeker. Solidariteit als compromis? |
+| 2 | Beperkte solidariteit of niets doen | Topclub bereikt Europese knock-outfase; binnenlandse titelrace wordt eenzijdiger | Europese inkomsten kunnen kloof vergroten. Middenclubs organiseren tegenvoorstel. |
+| 3 | Uitgavenregel of behoud vrije markt | Een ambitieuze club mist Europees voetbal en krijgt financiële problemen | Regulering kan risico beperken maar investeringen remmen. Coalitie verandert. |
+| 4 | Onderhandel over verdeling | Europees resultaat valt tegen ondanks hogere budgetten | Geen gegarandeerd succes; verkiezing kan verloren gaan. Volgend mandaat: bredere competitieve basis? |
+
+### C. Gezonde piramide en volksvoetbal
+| Jaar | Keuze | Autonome wereld | Consequentie en volgende vraag |
+|---|---|---|---|
+| 1 | Solidariteit invoeren | Een kwetsbare club blijft overeind; een andere blijft verlieslatend | Directe uitkering zichtbaar, overleving niet automatisch toegeschreven. Licenties nodig? |
+| 2 | Gefaseerde licenties | Een promovendus investeert voorzichtig; topclub verzet zich tegen verdeling | Financiële discipline kan sportieve groei vertragen. |
+| 3 | Ticketplafond alleen indien echte inkomstenkoppeling bestaat | Een regionale club promoveert; bezoekersontwikkeling kan tegenvallen | Betaalbaarheid versus inkomsten; zonder enginekoppeling geen effectclaim. |
+| 4 | Herzie solidariteit op basis van resultaten | Nieuwe promovendus verandert belangen en stemgedrag | Coalitie van jaar 1 is niet meer vanzelfsprekend. Volgend doel: Europese groei zonder piramide te verzwakken. |
+
+### D. Slecht beleid
+| Jaar | Keuze | Autonome wereld | Consequentie en volgende vraag |
+|---|---|---|---|
+| 1 | Zware academie-eisen zonder financiering | Kwetsbare clubs kampen met kosten | Indien kosten echt gemodelleerd zijn: tegenstand groeit; herstel mogelijk. |
+| 2 | Ook zwaar quotum en uitgavenbeperking | Clubs met dunne selecties worstelen; talent vertrekt | Conflicterende regels beperken opties. Voorstellen kunnen stranden. |
+| 3 | Weiger compromis | Blokken dienen tegenmoties in; resultaten kunnen ook toevallig goed zijn | Geen kunstmatige straf voor iedere keuze. Afzetting mogelijk op bestaande vertrouwensregels. |
+| 4 | Indien nog in functie: herstelpakket of volhouden | Clubs reageren op gewijzigde middelen | Verkiezingsverlies of herstel; bij eerdere afzetting eindigt de carrière eerlijk, geen geforceerd vierde jaar. |
+
+### E. Vrijwel niets doen
+| Jaar | Keuze | Autonome wereld | Consequentie en volgende vraag |
+|---|---|---|---|
+| 1 | Geen hervorming | Debuten, transfers, titelrace | Wereld blijft interessant; geen gratis beleidseffecten. |
+| 2 | Laat clubmotie passeren zonder eigen initiatief | Een club groeit, andere krimpt | Bestaande regels en economie bepalen resultaat. |
+| 3 | Behoud status quo | Nationale ploeg kwalificeert zich mogelijk; kwetsbare clubs kunnen herstellen of verslechteren | Niet ingrijpen is soms rationeel. Alleen echte gevolgen tellen. |
+| 4 | Verkiezing op feitelijke staat van het voetbal | Nieuwe talenten en clubhistorie bestaan ook zonder speler | Herverkiezing mogelijk bij goede autonome resultaten; geen verborgen inactiviteitsstraf. Vergelijk met actieve carrières. |
+
+## Mechanische contracten
+
+1. Politieke steun per voorstel volgt uit verwachte clubimpact (kosten, inkomsten, selectiebeperkingen) plus bestaande houding en eerder ervaren gevolgen. Blokken geven begrijpelijke redenen; formele stemmen blijven volgens bestaande congresregels. Geen koopbare universele goedkeuring.
+2. Een hervorming heeft een ingangsdatum, concrete engine-hook, begunstigden, kosten en onzekerheid. Als een hook ontbreekt, is de regel voor de test niet beschikbaar. Geen cosmetische effecten.
+3. Interactie tussen regels ontstaat via gedeelde toestand: academie verhoogt instroom; speeltijd beïnvloedt groei; solidariteit verandert beschikbare middelen. Vermijd een handgeschreven matrix met tientallen magische bonussen.
+4. Een bewijsrecord bevat datum, entiteit-ID, regel-ID, directe wijziging en eenheid. Alleen extra instroom of expliciete groeibonus direct claimen wanneer de engine die daadwerkelijk toepast. Voor minuten is vergelijking met selectie zonder beperking nodig; voor transferbehoud idem. Anders label 'sinds invoering', niet 'dankzij'.
+5. Politieke terugkoppeling gebruikt dezelfde gemeten toestand, niet de tekst van een nieuwsbericht. Een club die financieel herstelt kan andere prioriteiten krijgen. Verandering moet uitlegbaar en niet iedere week willekeurig zijn.
+6. Gebeurtenissen krijgen stabiele ID, datum, type, relevantie, betrokken entiteiten en eventueel bewijsrecord. Deduplicatie en cooldown voorkomen repetitie. Reguliere uitslagen blijven raadpleegbaar. Hoogtepunten stoppen optioneel; urgente constitutionele momenten stoppen altijd, met geldige optie niets te doen waar mogelijk.
+7. Jaaroogst toont start/eind, direct beleidseffect, autonome ontwikkeling, gemiste verwachting en nieuw voorstel. Historie bewaart namen en mijlpalen over seizoenen; geen verborgen potentieel tonen als scouting het niet rechtvaardigt.
+
+## Alternatieven en keuze
+
+A: pure observer met jaargangen — goedkoop, sterke emotie, zwakke agency.
+B: politieke onderhandelingsgame — sterke agency, risico dat voetbal decor wordt.
+C: voetbalecosysteem met beleidsfeedback — aanbevolen hypothese; combineert A en B, maar vereist echte koppelingen.
+D: campagne met vaste missies — duidelijke doelen, maar strijdig met vrijheid als verplicht. Optionele persoonlijke ambitie kan later zonder nieuw scorestelsel.
+
+Kies C voor één verticale slice; geen volledige vijf modellen bouwen. De scenario's zijn hypothesen die uit bestaande regels moeten ontstaan.
+
+## Inventaris en minimale scope
+
+Status gebaseerd op oorspronkelijke IDEATION, niet op nieuwe code-audit. Eerst hooks verifiëren.
+| Onderdeel | Besluit |
+|---|---|
+| Weekengine, clubs, spelers, competities, transfers | Hergebruiken; geen uitbreiding |
+| Academie en opleidingsbonus | Hergebruiken en direct bewijs loggen |
+| Solidariteit/TV-verdeling | Alleen activeren in slice na verificatie van echte geldstromen |
+| Homegrown, licenties, ticketplafond en overige regels | Achter verdieping of tijdelijk niet beschikbaar indien hook ontbreekt |
+| Congres, blokken, verkiezing | Hergebruiken; steun koppelen aan concrete impact |
+| Dossiers | Alleen relevante toestandsovergangen publiceren; geen parallelle takenlijst |
+| Vertrouwen/invloed | Bestaand behouden voor test, niet uitbreiden; uitleg bij wijzigingen |
+| Nationale selectie | Hergebruiken; mijlpalen koppelen aan stabiele speler-ID |
+| Gazette | Primaire startpagina; nieuws uit echte gebeurtenissen |
+| Radar, losse dashboards | Verbergen achter detail; geen engine verwijderen |
+| Jaargangen, historie, eventdetectie | Minimale nieuwe gegevenslaag |
+| Tijdknop | Week, volgend hoogtepunt, congres, seizoenseinde; geen nieuwe kalenderengine |
+
+### Verticale slice
+Eén land, bestaande wereld, vier seizoenen, maximaal drie geverifieerde beleidshefbomen (academie, opleiding, één geldverdelingsregel indien aanwezig). Eén bestaand congres, één verkiezing, bestaande blokken. Volg drie bestaande talenten en één nieuwe lichting plus twee clubs. Nieuws: debuut, intake, transfer, titel/promotie, nationale selectie, financiële omslag en congres. Eén seizoensrapport. Geen nieuwe competities, incidenten, dashboards, valuta, tactiek of scripted uitkomsten.
+
+Volgorde: (0) code-audit en nulmeting; (1) één echte hervorming met bewijs en terugkoppeling end-to-end; (2) nieuws en tijdsprongen rond die slice; (3) tweede concurrerende beleidsroute en vierjaars historie; (4) playtest en pas dan uitbreiden. Dit voorkomt dat een aantrekkelijke nieuwsfeed een ontbrekende gameplayloop maskeert.
+
+## MVGL en falsifieerbare playtest
+
+Ontdek → kies tussen hervormingen of status quo → congres → autonome wereld → zichtbaar effect en neveneffect → veranderd politiek voorstel → vrijwillig volgende cyclus.
+
+Technisch: vaste startseed, gelijke uitgangspositie, minimaal vijf runs per route plus status quo; waar mogelijk afzonderlijke RNG-stromen zodat beleidswijzigingen niet alle toevalsuitkomsten verschuiven. Vergelijk directe geldstromen, instroom, groei, clubstatus en stemmen; rapporteer spreiding. Geen statistische causaliteitsclaim op basis van vijf runs. Controleer behoud van geld bij herverdeling, geen dubbele events, correcte datums en save/reload. Tijdsprongen mogen geen congres of verkiezing overslaan. Mobiel 393px zonder horizontale scroll. Meet simulatietijd op werkelijk testapparaat.
+
+Menselijk: minimaal vijf onafhankelijke testers, zonder uitleg behalve startscherm. Eerste seizoen streefwaarde 5–10 minuten, mandaat 30–45 minuten; meet in plaats van afdwingen. Minimaal vier kunnen hun eerste dilemma en één aantoonbaar effect in eigen woorden uitleggen; minimaal drie kiezen vrijwillig een volgende cyclus en kunnen benoemen wat zij anders willen doen. Laat spelers twee routes vergelijken. Log verveling, onbegrijpelijke causaliteit, zinloze keuzes en aantal verplichte klikken. Kleine steekproef is formatief, geen bewijs van marktfit.
+
+Stopcriteria: als beleid alleen cijfers verandert zonder nieuw dilemma, herontwerp terugkoppeling; als niets doen structureel wordt gestraft zonder wereldreden, herstel; als spelers alleen doorklikken, test andere kern voordat nieuwe features worden gebouwd.
+
+## Besluit gevraagd
+
+Goedkeuring uitsluitend voor de verticale slice na code-audit en hands-on referentietest. Geen main-merge. Geen gameplaycode in deze revisie. Onbevestigde hooks, voorbeeldscenario's en tijdsdoelen zijn expliciet aannames.

@@ -777,7 +777,7 @@ function initSeason(s){
  }
  for(const c of Object.values(s.clubs)){
   resetFans(c,s.leagues[c.league]);supporterSeason(c,s.year);c.form=[];c.finance.startCash=c.finance.cash;c.finance.income=0;c.finance.expenses=0;c.finance.feesIn=0;c.finance.feesOut=0;c.finance.borrowed=0;c.finance.principalPaid=0;c.finance.interestPaid=0;
-  delete c.pathwaySelection;c.expectedRank=0;c.managerAtStart=c.coach?.name||null;c.seasonInjuries=0;c.seasonInjuryWeeks=0;
+  delete c.pathwaySelection;delete c.commissionerMinutes;c.expectedRank=0;c.managerAtStart=c.coach?.name||null;c.seasonInjuries=0;c.seasonInjuryWeeks=0;
   if(!c.finance.overheadLocked)c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);
   for(const p of c.players){p.season={};p.clubSeason={};p.fitness=100;p.injury=0;p.ban=0;p.cards=0;}
  }
@@ -1029,7 +1029,7 @@ function match(s,hid,aid,league,playoff=false,continental=false,neutral=false){
   chance(H,A,minute,rates.home);chance(A,H,minute,rates.away);
   discipline(H,minute+15);discipline(A,minute+15);
  }
- for(const t of [H,A])for(const [p,min] of t.minutes)addStat(p,t.c.id,league,"minutes",min);
+ for(const t of [H,A])for(const [p,min] of t.minutes){addStat(p,t.c.id,league,"minutes",min);if(s.commissionerCountry===t.c.country&&league===t.c.league&&!continental&&!playoff){const m=t.c.commissionerMinutes||(t.c.commissionerMinutes={total:0,youth:0});m.total+=min;if(age(p)<=21)m.youth+=min;}}
  const home=H.goals,away=A.goals;
  goals.sort((x,y)=>x.minute-y.minute);events.sort((x,y)=>x.minute-y.minute);
  function summary(t){return {shots:t.shots,onTarget:t.onTarget,xg:Math.round(t.xg*100)/100,possession:Math.round(t.possession/6),red:t.red,yellow:t.yellow,subs:t.subs,plan:t.plan,...(detailed?{lineup:t.starting,players:[...t.minutes].map(([p,min])=>({id:p.id,name:p.name,pos:p.pos,minutes:min}))}:{})};}

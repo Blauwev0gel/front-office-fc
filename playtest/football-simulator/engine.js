@@ -732,7 +732,7 @@ function fixtures(s,ids){
  }
  function nationalMatch(s,t,h,a,teams,knockout=false){
  if(!teams[h]||!teams[a])return null;
- const make=(id)=>({id:"NT:"+id,name:nationLabel(id),rating:mean(teams[id].map(p=>p.rating)),players:teams[id],staff:{assistant:65,medical:65},coach:{quality:70},facilities:{},country:id,tier:1});
+ const fed=s.commissionerNational,make=(id)=>({id:"NT:"+id,name:nationLabel(id),rating:mean(teams[id].map(p=>p.rating)),players:teams[id],staff:fed?.country===id?{assistant:fed.staff,medical:fed.staff}:{assistant:65,medical:65},coach:fed?.country===id?{quality:fed.coach,style:fed.style}:{quality:70},facilities:{},country:id,tier:1});
  const H=make(h),A=make(a);
  // Temporary match context; national bookings must not serve club suspensions.
  const saved=[...H.players,...A.players].map(p=>[p,p.ban,p.cards]);for(const [p] of saved){p.ban=p.nationalBan||0;p.cards=p.nationalCards||0;}
@@ -925,6 +925,9 @@ function lineup(c){
  const used=new Set(),xi=[];
  for(const pos of POS){const a=sort(eligible.filter(p=>p.pos===pos));for(const p of a.slice(0,FORMATION[pos])){xi.push(p);used.add(p.id);}}
  for(const p of sort(eligible.filter(p=>!used.has(p.id)))){if(xi.length>=11)break;xi.push(p);used.add(p.id);}
+ const lim=c.commissionerForeign;
+ if(lim){const foreign=p=>nationalCode(p)!==lim.nation;let guard=0;
+  while(xi.filter(foreign).length>lim.max&&guard++<11){const out=sort(xi.filter(foreign)).at(-1),inn=sort(eligible.filter(p=>!used.has(p.id)&&!foreign(p)&&(p.pos===out.pos||p.pos!=="GK"&&out.pos!=="GK")))[0];if(!inn)break;xi[xi.indexOf(out)]=inn;used.delete(out.id);used.add(inn.id);}}
  return xi;
 }
 function sideStrength(c,xi){
@@ -1704,7 +1707,8 @@ function nextSeason(s){
    const path=(s.owner?.club===c.id||s.owner?.club===p.loan?.parent)&&s.owner?.pathways?.year===s.year-1?s.owner.pathways.plans[p.id]:null;
    const oldRating=p.rating,minutes=p.lastSeasonMinutes,delta=developmentDelta(p,c,s.year,minutes,path);
    const a=age(p);p.potential=clamp((p.potential||oldRating)+delta.potentialAdjustment,oldRating,99);const ceiling=Math.max(oldRating,p.potential);
-   p.rating=clamp(Math.round(oldRating+delta.change),30,ceiling);
+   const dev=s.commissionerDev&&c.country===s.commissionerDev.country&&a<=23&&nationalCode(p)===s.commissionerDev.country?s.commissionerDev.bonus:0;
+   p.rating=clamp(Math.round(oldRating+delta.change+dev),30,Math.max(ceiling,dev>0?Math.min(99,oldRating+1):ceiling));
    p.development={lastChange:p.rating-oldRating,previousRating:oldRating,year:s.year,minutes,profile:delta.profile,training:delta.training,exposure:delta.exposure,injuryBurden:delta.injuryBurden};
    developSkills(p,oldRating);
    if(path&&a<=28&&path.qualityWeeks>=8&&p.potential>p.rating&&p.skills?.[path.skill]!=null){const increase=Math.min(2,Math.floor(path.qualityWeeks/8));p.skills[path.skill]=clamp(p.skills[path.skill]+increase,1,Math.min(99,Math.max(p.skills[path.skill],p.potential+5)));}
@@ -1723,7 +1727,7 @@ function nextSeason(s){
   // A continuous academy pipeline, rather than intake only when veterans retire.
   // Limit first-team additions and leave owner-specific academy decisions intact.
   if(s.owner?.club!==c.id){
-   const target=c.tier<=2?5:4;
+   const target=c.tier<=2?5:4+(s.commissionerDev?.country===c.country&&c.tier<=4?s.commissionerDev.academy||0:0);
    const young=c.players.filter(p=>age(p)<=21).length;
    const intake=Math.min(2,Math.max(0,target-young),Math.max(0,27-c.players.length));
    for(let k=0;k<intake;k++)c.players.push(youth(s,c,squadNeeds(c)[0].pos));

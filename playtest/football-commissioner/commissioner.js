@@ -14,18 +14,38 @@ const BLOC_INFO={
  strugglers:{name:"The Strugglers",about:"The weakest top-flight squads. Survival is everything."},
  league:{name:"Football League",about:"Delegates of every lower-division club. One bloc vote."}
 };
-const LAWS=[
- {id:"solidarity",title:"Share the television wealth",desc:"10% of top-flight media income flows down the pyramid, weighted towards the second tier.",rate:.10,fans:6,interest:{elite:-1,middle:-1,strugglers:0,league:4}},
- {id:"balance",title:"Competitive balance fund",desc:"The richest half of the top flight hands 10% of its media income to the poorest half.",rate:.10,fans:4,interest:{elite:-2,middle:1,strugglers:3,league:0},redline:"elite"},
- {id:"academy",title:"Academy solidarity",desc:"An 8% levy on top-flight media income, paid to professional clubs (divisions 1–4) in proportion to the minutes they give under-21 players.",rate:.08,fans:5,interest:{elite:0,middle:0,strugglers:0,league:2}},
- {id:"wagecap",title:"Wage control",desc:"Top-two-division clubs whose wage bill exceeds 70% of revenue pay 20% of the excess into the pyramid fund.",fans:4,interest:{elite:-3,middle:0,strugglers:1,league:2},redline:"elite"},
- {id:"homegrown",title:"Homegrown quota",desc:"Top-flight clubs giving under-21s less than 8% of their league minutes are fined 3% of revenue; the fines reward clubs that play youth.",fans:5,interest:{elite:-1,middle:0,strugglers:-1,league:2}},
- {id:"extraplace",title:"Extra promotion place",desc:"One more club goes up and one more comes down between the top two divisions every season.",group:"promotion",fans:8,interest:{elite:0,middle:-2,strugglers:-5,league:6},redline:"strugglers"},
- {id:"europe",title:"European performance pool",desc:"8% of the media income of top-flight clubs outside Europe goes to the clubs that play in European competition.",rate:.08,fans:-2,interest:{elite:5,middle:-1,strugglers:-2,league:-2}},
- {id:"licensing",title:"Financial licensing",desc:"Clubs in divisions 1–4 more than 5% of revenue in the red lose a point at every quarterly review. The licensing committee enforces it.",fans:3,interest:{elite:1,middle:1,strugglers:-3,league:-2}},
- {id:"closed",title:"Close the top flight",desc:"No relegation from, and no promotion into, the top division.",group:"promotion",fans:-25,interest:{elite:4,middle:3,strugglers:7,league:-9},redline:"league"}
+/* The rulebook: five chapters, nineteen rules. Most rules have three levels; the level sets both the
+   size of the effect and how hard the blocs push back. There is no cap on the number of rules in force;
+   Congress decides at most three motions a summer. */
+const CHAPTERS=[
+ {id:"money",name:"Television & money",about:"Where the broadcast money goes once it reaches the clubs."},
+ {id:"competition",name:"Competition format",about:"Who goes up and who goes down. One format rule at a time."},
+ {id:"regulation",name:"Financial regulation",about:"What clubs may spend, and what happens when they cannot pay."},
+ {id:"talent",name:"Talent & national team",about:"How players are developed, selected and prepared for the national side."},
+ {id:"fans",name:"Supporters",about:"Prices, access and a voice for the people who pay to watch."}
 ];
-const MONEY=new Set(["solidarity","balance","academy","wagecap","homegrown","europe"]);
+const LAWS=[
+ {id:"solidarity",chapter:"money",title:"Share the television wealth",desc:"A share of top-flight media income flows down the pyramid, weighted towards the second tier.",levels:["5%","10%","15%"],rates:[.05,.10,.15],fans:6,interest:{elite:-1,middle:-1,strugglers:0,league:4}},
+ {id:"balance",chapter:"money",title:"Competitive balance fund",desc:"The richest half of the top flight hands a share of its media income to the poorest half.",levels:["5%","10%","15%"],rates:[.05,.10,.15],fans:4,interest:{elite:-2,middle:1,strugglers:3,league:0},redline:"elite"},
+ {id:"europe",chapter:"money",title:"European performance pool",desc:"A share of the media income of top-flight clubs outside Europe goes to the clubs that play in European competition.",levels:["4%","8%","12%"],rates:[.04,.08,.12],fans:-2,interest:{elite:5,middle:-1,strugglers:-2,league:-2}},
+ {id:"parachute",chapter:"money",title:"Parachute fund",desc:"A levy on top-flight media income cushions the clubs relegated from the top flight last season.",levels:["2%","4%","6%"],rates:[.02,.04,.06],fans:1,interest:{elite:-1,middle:1,strugglers:4,league:-1}},
+ {id:"grassroots",chapter:"money",title:"Grassroots levy",desc:"A levy on top-flight media income, shared equally between the clubs of the third division and below.",levels:["1%","2%","3%"],rates:[.01,.02,.03],fans:4,interest:{elite:-1,middle:-1,strugglers:-1,league:3}},
+ {id:"transferlevy",chapter:"money",title:"Transfer levy",desc:"Clubs pay a levy on every player they sell abroad; the money goes to the clubs that play young players.",levels:["3%","6%","9%"],rates:[.03,.06,.09],fans:2,interest:{elite:-1,middle:-1,strugglers:0,league:2}},
+ {id:"extraplace",chapter:"competition",title:"Extra promotion place",desc:"One more club goes up and one more comes down between the top two divisions every season.",group:"promotion",fans:8,interest:{elite:0,middle:-2,strugglers:-5,league:6},redline:"strugglers"},
+ {id:"protected",chapter:"competition",title:"Relegation protection",desc:"One fewer club goes down from the top flight, and one fewer comes up.",group:"promotion",fans:-6,interest:{elite:1,middle:2,strugglers:5,league:-5}},
+ {id:"closed",chapter:"competition",title:"Close the top flight",desc:"No relegation from, and no promotion into, the top division.",group:"promotion",fans:-25,interest:{elite:4,middle:3,strugglers:7,league:-9},redline:"league"},
+ {id:"licensing",chapter:"regulation",title:"Financial licensing",desc:"Clubs in divisions 1–4 below the licensing line lose a point at every quarterly review. The licensing committee enforces it.",levels:["−10% of revenue","−5% of revenue","Break-even"],rates:[-.10,-.05,0],fans:3,interest:{elite:1,middle:1,strugglers:-3,league:-2}},
+ {id:"wagecap",chapter:"regulation",title:"Wage control",desc:"Top-two-division clubs whose wage bill exceeds the limit pay 20% of the excess into the pyramid fund.",levels:["80% of revenue","70% of revenue","60% of revenue"],rates:[.8,.7,.6],fans:4,interest:{elite:-3,middle:0,strugglers:1,league:2},redline:"elite"},
+ {id:"spending",chapter:"regulation",title:"Transfer spending rule",desc:"Top-two-division clubs whose net transfer spending this season exceeds the limit pay a quarter of the excess into the pyramid fund.",levels:["50% of revenue","35% of revenue","20% of revenue"],rates:[.5,.35,.2],fans:2,interest:{elite:-3,middle:1,strugglers:1,league:1}},
+ {id:"academy",chapter:"talent",title:"Academy solidarity",desc:"A levy on top-flight media income, paid to professional clubs (divisions 1–4) in proportion to the minutes they give under-21 players.",rate:.08,fans:5,interest:{elite:0,middle:0,strugglers:0,league:2}},
+ {id:"homegrown",chapter:"talent",title:"Homegrown quota",desc:"Top-flight clubs giving under-21s too few league minutes are fined a share of revenue; the fines reward clubs that play youth.",fans:5,interest:{elite:-1,middle:0,strugglers:-1,league:2}},
+ {id:"foreignlimit",chapter:"talent",title:"Foreign player limit",desc:"Top-flight clubs may field only a limited number of players from other nations in their starting eleven.",levels:["8 of 11","6 of 11","4 of 11"],rates:[8,6,4],fans:2,interest:{elite:-3,middle:-1,strugglers:0,league:1}},
+ {id:"coaching",chapter:"talent",title:"National coaching programme",desc:"The federation funds coach education and academy places. Young domestic players develop faster and academies take more boys in. Paid from the treasury every quarter.",levels:["Basic","Full","Elite"],rates:[.10,.20,.30],fans:3,interest:{elite:0,middle:1,strugglers:1,league:2}},
+ {id:"priority",chapter:"talent",title:"International priority",desc:"Clubs release national-team players for extra camps. The national team prepares better; club players come back more tired.",levels:["Release","Camps","Full priority"],rates:[1,2,3],fans:2,interest:{elite:-2,middle:-1,strugglers:0,league:0}},
+ {id:"ticketcap",chapter:"fans",title:"Ticket price cap",desc:"Clubs in divisions 1–4 must sell tickets below their standard price. Fuller grounds, less gate income.",levels:["−10%","−20%","−30%"],rates:[.9,.8,.7],fans:7,interest:{elite:-2,middle:-1,strugglers:-1,league:-1}},
+ {id:"fanseat",chapter:"fans",title:"Supporters on Congress",desc:"An elected supporters' delegate votes at Congress.",fans:8,interest:{elite:-2,middle:0,strugglers:0,league:1}}
+];
+const MONEY=new Set(["solidarity","balance","academy","wagecap","homegrown","europe","parachute","grassroots","transferlevy","spending"]);
 const DEALS={
  elite:{id:"cap",title:"Cap the big clubs' bill",desc:"Elite clubs pay half of any levy or fine under this law. Lifts their red line.",influence:1,bonus:3,lifts:true},
  middle:{id:"seat",title:"Seats on the executive",desc:"Two mid-table chairs join your executive committee.",influence:2,bonus:4},
@@ -129,15 +149,31 @@ function youthReview(E,S,G){
 
 
 const YOUTH_LAWS=new Set(["academy","homegrown"]);
-const defaultTerms=id=>id==="academy"?{rate:.08}:id==="homegrown"?{target:.08,fine:.03}:{};
+const leveled=id=>!!law(id)?.levels;
+const defaultTerms=id=>id==="academy"?{rate:.08}:id==="homegrown"?{target:.08,fine:.03}:leveled(id)?{level:2}:{};
+const amendable=id=>YOUTH_LAWS.has(id)||leveled(id);
+const levelOf=(id,terms)=>leveled(id)?([1,2,3].includes(terms?.level)?terms.level:2):2;
+const rateOf=(id,terms)=>law(id).rates[levelOf(id,terms)-1];
+/* How hard a rule bites, relative to its middle level: scales bloc interest and supporter reaction. */
+function intensity(id,terms){
+ if(id==="academy")return (validTerms(id,terms).rate)/.08;
+ if(id==="homegrown"){const t=validTerms(id,terms);return t.target/.08*t.fine/.03;}
+ return leveled(id)?[.6,1,1.4][levelOf(id,terms)-1]:1;
+}
+function termsLabel(id,terms){
+ if(id==="academy")return Math.round(validTerms(id,terms).rate*100)+"% levy";
+ if(id==="homegrown"){const t=validTerms(id,terms);return Math.round(t.target*100)+"% target · "+(t.fine*100).toFixed(1).replace(".0","")+"% fine";}
+ return leveled(id)?law(id).levels[levelOf(id,terms)-1]:"";
+}
 function validTerms(id,terms){
  const base=defaultTerms(id),out={...base};
+ if(leveled(id))out.level=levelOf(id,terms);
  if(id==="academy"&&[.04,.08,.12].includes(terms?.rate))out.rate=terms.rate;
  if(id==="homegrown"){if([.08,.12,.16].includes(terms?.target))out.target=terms.target;if([.015,.03,.045].includes(terms?.fine))out.fine=terms.fine;}
  return out;
 }
 function configureMotion(G,field,value){
- const m=G.season.congress?.motion;if(!m||m.repeal||!YOUTH_LAWS.has(m.law))throw Error("No youth motion to configure");
+ const m=G.season.congress?.motion;if(!m||m.repeal||!amendable(m.law))throw Error("No motion to configure");
  m.terms=validTerms(m.law,{...m.terms,[field]:Number(value)});
 }
 function youthDemands(E,S,G){
@@ -170,19 +206,40 @@ function youthDemands(E,S,G){
 function generalDemands(E,S,G){
  const out=[],cs=scope(S,G.country),pct=x=>Math.round(x*100)+"%";
  const lowerRed=cs.filter(c=>c.tier>=2&&c.tier<=4&&c.finance.cash<0);
- if(!G.laws.solidarity&&lowerRed.length>=3&&Object.keys(G.laws).length<3)out.push({bloc:"league",kind:"adopt",direction:"more",law:"solidarity",title:"Share the television money",reason:lowerRed.length+" clubs in divisions 2–4 are in the red: "+lowerRed.slice(0,3).map(c=>c.name).join(", ")+(lowerRed.length>3?" and "+(lowerRed.length-3)+" more":"")+".",leader:G.blocMap.leader.league});
+ if(!G.laws.solidarity&&lowerRed.length>=3)out.push({bloc:"league",kind:"adopt",direction:"more",law:"solidarity",title:"Share the television money",reason:lowerRed.length+" clubs in divisions 2–4 are in the red: "+lowerRed.slice(0,3).map(c=>c.name).join(", ")+(lowerRed.length>3?" and "+(lowerRed.length-3)+" more":"")+".",leader:G.blocMap.leader.league});
  if(G.laws.closed)out.push({bloc:"league",kind:"repeal",direction:"less",law:"closed",title:"Reopen the top flight",reason:"No club has been promoted since "+G.laws.closed.since+". The second tier is losing crowds and hope.",leader:G.blocMap.leader.league});
  if(G.laws.extraplace){const l=topLeague(S,G.country),t=E.sortedTable(S,l.id).slice(-4).map(r=>S.clubs[r.id]);if(t.some(c=>G.blocMap.members.strugglers.includes(c.id)))out.push({bloc:"strugglers",kind:"repeal",direction:"less",law:"extraplace",title:"Scrap the extra relegation place",reason:t.map(c=>c.name).join(", ")+" are in the bottom four.",leader:G.blocMap.leader.strugglers});}
  const elite=G.blocMap.members.elite.map(id=>S.clubs[id]),heavy=Object.keys(G.laws).filter(id=>MONEY.has(id)&&!YOUTH_LAWS.has(id)).map(id=>{const net=netMap(plan(E,S,G,id,G.laws[id].deals,1));return {id,paid:sum(elite,c=>Math.max(0,-(net[c.id]||0)))};}).sort((a,b)=>b.paid-a.paid)[0];
- if(heavy&&heavy.paid>0){const burden=heavy.paid/Math.max(1,sum(elite,c=>c.finance.revenue));if(burden>.02||G.blocs.elite.mood<38)out.push({bloc:"elite",kind:"repeal",direction:"less",law:heavy.id,title:"Scrap “"+law(heavy.id).title+"”",reason:"It costs the Elite "+money(heavy.paid)+" a season ("+pct(burden)+" of their revenue).",leader:G.blocMap.leader.elite});}
+ if(heavy&&heavy.paid>0){const burden=heavy.paid/Math.max(1,sum(elite,c=>c.finance.revenue));const lv=leveled(heavy.id)?levelOf(heavy.id,G.laws[heavy.id].terms):0;if(burden>.02||G.blocs.elite.mood<38)out.push(lv>1?{bloc:"elite",kind:"terms",direction:"less",law:heavy.id,terms:{level:lv-1},title:"Cut “"+law(heavy.id).title+"” to "+law(heavy.id).levels[lv-2],reason:"It costs the Elite "+money(heavy.paid)+" a season ("+pct(burden)+" of their revenue). They will live with it at a lower level.",leader:G.blocMap.leader.elite}:{bloc:"elite",kind:"repeal",direction:"less",law:heavy.id,title:"Scrap “"+law(heavy.id).title+"”",reason:"It costs the Elite "+money(heavy.paid)+" a season ("+pct(burden)+" of their revenue).",leader:G.blocMap.leader.elite});}
  // Trend-driven policy questions: each grounded in what the world did this season.
- const t=trendState(E,S,G),full=Object.keys(G.laws).length>=3,lead=id=>G.blocMap.leader[id];
+ const t=trendState(E,S,G),full=false,lead=id=>G.blocMap.leader[id];
  if(!G.laws.europe&&!full&&S.week>=27&&t.out.length>=2)out.push({bloc:"elite",kind:"adopt",direction:"more",law:"europe",title:"Reward the clubs that carry us in Europe",reason:t.out.length+" of "+t.ours+" clubs went out in the European league phase ("+t.out.slice(0,2).map(id=>S.clubs[id].name).join(", ")+"). Fewer points mean fewer European places. The Elite want the media money to follow European football.",leader:lead("elite")});
  if(!G.laws.licensing&&!full&&t.red.length>=5&&S.week>=12)out.push({bloc:"middle",kind:"adopt",direction:"more",law:"licensing",title:"Stop clubs spending money they do not have",reason:t.red.length+" clubs in divisions 1–4 are in the red, among them "+t.red.slice().sort((a,b)=>a.finance.cash-b.finance.cash).slice(0,2).map(c=>c.name+" ("+money(c.finance.cash)+")").join(" and ")+". Clubs that balance their books say overspenders buy their results.",leader:lead("middle")});
- const youthLaw=!G.laws.academy?"academy":!G.laws.homegrown?"homegrown":null;
+ const youthLaw=["academy","transferlevy","homegrown"].filter(id=>!G.laws[id]).sort((a,b)=>hash01(S.year+a)-hash01(S.year+b))[0]||null;
  if(youthLaw&&!full&&t.abroad.length>=3){const fee=sum(t.abroad,x=>x.fee),star=t.abroad.slice().sort((a,b)=>b.fee-a.fee)[0];out.push({bloc:"league",kind:"adopt",direction:"more",law:youthLaw,title:"Keep our talent at home",reason:t.abroad.length+" players aged 21 or under have been sold abroad this season for "+money(fee)+", "+star.player+" ("+S.clubs[star.from].name+" to "+S.clubs[star.to].name+") the most expensive. The clubs that train them want youth to pay.",leader:lead("league")});}
  if(!G.laws.balance&&!full&&S.week>=18&&t.lead>=8)out.push({bloc:"strugglers",kind:"adopt",direction:"more",law:"balance",title:"The title race is over before spring",reason:S.clubs[t.leader].name+" lead by "+t.lead+" points after "+S.week+" weeks. Clubs at the bottom say the money gap decides the league before a ball is kicked.",leader:lead("strugglers")});
  if(!G.laws.wagecap&&!full&&t.wage>.72)out.push({bloc:"league",kind:"adopt",direction:"more",law:"wagecap",title:"Wages are eating the game",reason:"Top-flight clubs spend a median "+Math.round(t.wage*100)+"% of revenue on wages. The lower divisions cannot compete for players and want the excess taxed.",leader:lead("league")});
+ // Rules in force that the world says are too weak: raise the level.
+ const up=(id,bloc,why)=>{const L=G.laws[id];if(!L||!leveled(id))return;const lv=levelOf(id,L.terms);if(lv<3)out.push({bloc,kind:"terms",direction:"more",law:id,terms:{level:lv+1},title:"Raise “"+law(id).title+"” to "+law(id).levels[lv],reason:why,leader:lead(bloc)});};
+ if(lowerRed.length>=4)up("solidarity","league",lowerRed.length+" clubs in divisions 2–4 are still in the red with the levy at "+termsLabel("solidarity",G.laws.solidarity?.terms)+".");
+ if(t.lead>=10&&S.week>=20)up("balance","strugglers",S.clubs[t.leader].name+" lead by "+t.lead+" points even with the balance fund in place.");
+ if(t.red.length>=6)up("licensing","middle",t.red.length+" clubs are still in the red. The licensing line is too soft.");
+ if(t.wage>.75)up("wagecap","league","Median top-flight wages are still "+Math.round(t.wage*100)+"% of revenue.");
+ // New questions from the state of the pyramid.
+ const down=(G.relegatedLast||[]).map(id=>S.clubs[id]).filter(c=>c&&c.country===G.country&&c.tier===2);
+ if(!G.laws.parachute&&down.some(c=>c.finance.cash<0))out.push({bloc:"strugglers",kind:"adopt",direction:"more",law:"parachute",title:"Catch the clubs that fall",reason:down.filter(c=>c.finance.cash<0).map(c=>c.name+" ("+money(c.finance.cash)+")").join(", ")+" went down last season and are already in the red. The Strugglers fear they are next.",leader:lead("strugglers")});
+ const deep=cs.filter(c=>c.tier>=3&&c.finance.cash<0);
+ if(!G.laws.grassroots&&deep.length>=6)out.push({bloc:"league",kind:"adopt",direction:"more",law:"grassroots",title:"Save the clubs in the third division and below",reason:deep.length+" clubs from the third division down are in the red. Their delegates say the television money never reaches them.",leader:lead("league")});
+ const spenders=cs.filter(c=>c.tier<=2&&(c.finance.feesOut||0)-(c.finance.feesIn||0)>c.finance.revenue*.4);
+ if(!G.laws.spending&&spenders.length>=2)out.push({bloc:"middle",kind:"adopt",direction:"more",law:"spending",title:"Stop the transfer arms race",reason:spenders.slice(0,3).map(c=>c.name).join(", ")+" have spent more than 40% of their revenue net on transfers this season. The Middle cannot keep up.",leader:lead("middle")});
+ const nat=G.national?.verdict;
+ if(nat&&nat.year>=S.year-1&&nat.score<0){
+  const share=nationalSnapshot(E,S,G.country)?.domestic??1;
+  if(!G.laws.foreignlimit&&share<.6)out.push({bloc:"league",kind:"adopt",direction:"more",law:"foreignlimit",title:"Give our own players a game",reason:"After "+nat.text+", the Football League points out that only "+Math.round(share*100)+"% of the national squad plays in our own league.",leader:lead("league")});
+  else if(!G.laws.coaching)out.push({bloc:"middle",kind:"adopt",direction:"more",law:"coaching",title:"Invest in coaching, not excuses",reason:"After "+nat.text+", the Middle want the federation to fund coach education and academy places.",leader:lead("middle")});
+ }
+ if(G.laws.priority&&G.national?.tired>=3)out.push({bloc:"elite",kind:G.laws.priority&&levelOf("priority",G.laws.priority.terms)>1?"terms":"repeal",direction:"less",law:"priority",terms:{level:Math.max(1,levelOf("priority",G.laws.priority.terms)-1)},title:"Our players come back exhausted",reason:G.national.tired+" Elite players have returned from national-team duty tired this season. Their clubs pay the wages.",leader:lead("elite")});
+ if(G.laws.foreignlimit&&t.out.length>=2)out.push({bloc:"elite",kind:"repeal",direction:"less",law:"foreignlimit",title:"Let us pick our best eleven in Europe",reason:t.out.length+" of our clubs went out early in Europe. The Elite blame the foreign player limit.",leader:lead("elite")});
  return out;
 }
 function youthPosition(E,S,G,motion,bloc,clubId){
@@ -210,6 +267,7 @@ function executiveRows(S,G,motion){
 function politicalAgenda(E,S,G){
  if(G.ended||G.season.q>=4||S.phase==="complete")return null;
  if(G.agenda?.year===S.year&&G.agenda.status==="open")return G.agenda;
+ if(G.agenda?.year===S.year&&S.week-(G.agenda.opened??0)<3)return null;
  const seen=G.season.agendaSeen||[],pending=new Set((G.promises||[]).filter(p=>p.status==="pending").map(p=>p.law));
  const fresh=x=>!seen.includes(x.bloc+":"+x.law)&&!pending.has(x.law);
  // Only material, observed grievances trigger an extraordinary negotiation.
@@ -219,7 +277,7 @@ function politicalAgenda(E,S,G){
  const current=G.laws[d.law]?validTerms(d.law,G.laws[d.law].terms):null;
  const id=S.year+":"+G.season.q+":"+d.bloc+":"+d.law;
  G.season.agendaSeen=[...seen,d.bloc+":"+d.law];raised[d.bloc+":"+d.law]=(raised[d.bloc+":"+d.law]||0)+1;
- G.agenda={...d,id,year:S.year,opened:S.week,deadline:CHECKPOINTS[G.season.q],status:"open",current};
+ G.agenda={...d,id,year:S.year,opened:S.week,deadline:Math.min(46,Math.max(S.week+3,CHECKPOINTS[G.season.q]??46)),status:"open",current};
  say(G,S,BLOC_INFO[d.bloc].name+" demand a response before week "+G.agenda.deadline+": "+d.title+".","info");
  return G.agenda;
 }
@@ -229,7 +287,7 @@ function agendaOptions(E,S,G){
  const targets=G.blocMap.members[a.bloc].filter(id=>S.clubs[id]&&!S.clubs[id].reserve);
  const amount=Math.round(G.annualDues*.12);
  return [
- {id:"pledge",label:a.kind==="adopt"?"Promise to pass it next summer":a.kind==="repeal"?"Promise to repeal it next summer":"Commit to their amendment next Congress",detail:"A public promise: next summer's Congress must deliver it, using your one motion. Break it and they will not forget.",disabled:!!(G.promises||[]).find(p=>p.status==="pending"&&p.law===a.law)},
+ {id:"pledge",label:a.kind==="adopt"?"Promise to pass it next summer":a.kind==="repeal"?"Promise to repeal it next summer":"Commit to their amendment next Congress",detail:"A public promise: next summer's Congress must deliver it, using one of your three motions. Break it and they will not forget."+((G.promises||[]).filter(p=>p.status==="pending").length>=2?" You already owe Congress two promises.":""),disabled:!!(G.promises||[]).find(p=>p.status==="pending"&&p.law===a.law)||(G.promises||[]).filter(p=>p.status==="pending").length>=2},
  {id:"extra",label:"Table it now at an extraordinary congress (2 influence)",detail:"Congress meets mid-season for this motion. You still need 60%; a defeat costs extra confidence.",disabled:G.influence<2||S.phase==="summer"||!!G.season.extra||!(a.kind==="adopt"&&!G.laws[a.law]&&!motionOptions(G).find(x=>x.law.id===a.law)?.blocked||a.kind==="repeal"&&G.laws[a.law]||a.kind==="terms"&&G.laws[a.law])},
  {id:"grant",label:"Offer temporary transition support",detail:money(amount)+" from the treasury, distributed to "+(a.bloc==="league"?"the clubs of divisions 2–4":targets.length+" represented clubs")+". Existing law stays.",disabled:amount<=0||G.treasury<amount||!targets.length},
  {id:"reject",label:a.kind==="adopt"?"Refuse: the money stays where it is":"Stand firm",detail:"No cost now. "+BLOC_INFO[a.bloc].name+" lose trust"+(a.kind==="adopt"||a.kind==="repeal"?" and will table their own motion next summer":"")+(opponents(a).length?"; "+opponents(a).map(b=>BLOC_INFO[b].name).join(" and ")+" back you.":".")}
@@ -279,11 +337,12 @@ const PILLARS=[
  {id:"finance",name:"Financial health",about:"How much cash the clubs in divisions 2–4 hold, relative to their revenue."},
  {id:"talent",name:"Talent",about:"How much young players (21 or younger) play in the top flight."},
  {id:"europe",name:"Europe",about:"How many of your clubs play in European competition."},
- {id:"fans",name:"Supporters",about:"How full the top-flight grounds are."}
+ {id:"fans",name:"Supporters",about:"How full the top-flight grounds are."},
+ {id:"national",name:"National team",about:"How strong the national team's best eleven is, against the other football nations."}
 ];
 const BIG6=["ENG","NLD","ESP","FRA","DEU","ITA"];
 /* Expected direction of each law per pillar, shown before the vote. */
-const LAW_EFFECTS={solidarity:{finance:1,europe:-1},balance:{competition:1,europe:-1},academy:{talent:1,finance:1},wagecap:{finance:1,competition:1,europe:-1},homegrown:{talent:1,europe:-1},extraplace:{competition:1,fans:1,finance:-1},closed:{finance:1,competition:-1,fans:-2},europe:{europe:1,competition:-1},licensing:{finance:1}};
+const LAW_EFFECTS={solidarity:{finance:1,europe:-1},balance:{competition:1,europe:-1},academy:{talent:1,finance:1},wagecap:{finance:1,competition:1,europe:-1},homegrown:{talent:1,europe:-1},extraplace:{competition:1,fans:1,finance:-1},closed:{finance:1,competition:-1,fans:-2},europe:{europe:1,competition:-1},licensing:{finance:1},parachute:{finance:1,competition:-1},grassroots:{finance:1,fans:1},transferlevy:{talent:1,finance:1},protected:{competition:-1,fans:-1},spending:{finance:1,competition:1,europe:-1},foreignlimit:{national:1,talent:1,europe:-1},coaching:{national:1,talent:1},priority:{national:1,europe:-1},ticketcap:{fans:1,finance:-1},fanseat:{fans:1}};
 function pillarRaw(E,S,country){
  const cs=scope(S,country),top=cs.filter(c=>c.tier===1),low=cs.filter(c=>c.tier>=2&&c.tier<=4),st=top.map(c=>E.strength(c));
  const mins=sum(top,c=>c.commissionerMinutes?.total||0);
@@ -291,17 +350,17 @@ function pillarRaw(E,S,country){
  const talent=mins>0?sum(top,c=>c.commissionerMinutes?.youth||0)/mins:squad.filter(p=>p.age!=null&&p.age<=21).length/Math.max(1,squad.length);
  const europe=sum(Object.values(S.europe?.competitions||{}),e=>e.ids.filter(id=>S.clubs[id]?.country===country).length);
  const occ=c=>c.fans?.seatsOffered?c.fans.attendance/c.fans.seatsOffered:Math.min(1,(c.supporters||0)/Math.max(1,c.capacity||1));
- return {competition:Math.max(...st)-Math.min(...st),finance:median(low.map(c=>c.finance.cash/Math.max(1,c.finance.revenue))),talent,europe,fans:median(top.map(occ))};
+ return {competition:Math.max(...st)-Math.min(...st),finance:median(low.map(c=>c.finance.cash/Math.max(1,c.finance.revenue))),talent,europe,fans:median(top.map(occ)),national:nationalSnapshot(E,S,country)?.top11??null};
 }
-function pillarFormat(id,v){if(v==null)return "—";return id==="competition"?v.toFixed(1)+" gap":id==="finance"?Math.round(v*100)+"% cash buffer":id==="talent"?(v*100).toFixed(1)+"% under-21":id==="europe"?v+" club"+(v===1?"":"s")+" in Europe":Math.round(v*100)+"% full";}
+function pillarFormat(id,v){if(v==null)return "—";return id==="competition"?v.toFixed(1)+" gap":id==="finance"?Math.round(v*100)+"% cash buffer":id==="talent"?(v*100).toFixed(1)+"% under-21":id==="europe"?v+" club"+(v===1?"":"s")+" in Europe":id==="national"?v.toFixed(1)+" best-XI rating":Math.round(v*100)+"% full";}
 /* Change in "good" units (1 ≈ a clear, noticeable improvement). */
-function pillarGood(id,now,start){if(now==null||start==null)return null;return id==="competition"?(start-now)*.6:id==="finance"?(now-start)*10:id==="talent"?(now-start)*100*.6:id==="europe"?(now-start)*.7:(now-start)*100*.15;}
+function pillarGood(id,now,start){if(now==null||start==null)return null;return id==="competition"?(start-now)*.6:id==="finance"?(now-start)*10:id==="talent"?(now-start)*100*.6:id==="europe"?(now-start)*.7:id==="national"?(now-start)*.8:(now-start)*100*.15;}
 function pillarStatus(g){return g==null?"unmeasured":g>=.3?"improved":g<=-.3?"declined":"flat";}
 function briefing(E,S,country){
  const raw=Object.fromEntries(BIG6.filter(k=>topLeague(S,k)).map(k=>[k,pillarRaw(E,S,k)]));
  const cs=scope(S,country),top=cs.filter(c=>c.tier===1),t2=cs.filter(c=>c.tier===2),me=raw[country];
  const cliff=k=>{const a=scope(S,k);return median(a.filter(c=>c.tier===2).map(c=>c.finance.revenue))/Math.max(1,median(a.filter(c=>c.tier===1).map(c=>c.finance.revenue)));};
- const better={competition:(a,b)=>a-b,finance:(a,b)=>b-a,talent:(a,b)=>b-a,europe:(a,b)=>b-a,fans:(a,b)=>b-a};
+ const better={competition:(a,b)=>a-b,finance:(a,b)=>b-a,talent:(a,b)=>b-a,europe:(a,b)=>b-a,fans:(a,b)=>b-a,national:(a,b)=>(b??0)-(a??0)};
  const ranks={};for(const p of PILLARS){const order=Object.keys(raw).sort((a,b)=>better[p.id](raw[a][p.id],raw[b][p.id])||(p.id==="finance"?cliff(b)-cliff(a):0)||a.localeCompare(b));ranks[p.id]=order.indexOf(country)+1;}
  const byStr=top.slice().sort((a,b)=>E.strength(b)-E.strength(a)),squadU21=c=>c.players.slice().sort((a,b)=>b.rating-a.rating).slice(0,18).filter(p=>p.age!=null&&p.age<=21).length;
  const noYouth=top.filter(c=>!squadU21(c)),occ=c=>Math.min(1,(c.supporters||0)/Math.max(1,c.capacity||1)),empty=top.slice().sort((a,b)=>occ(a)-occ(b))[0];
@@ -310,7 +369,8 @@ function briefing(E,S,country){
   finance:"Clubs in divisions 2–4 hold cash worth "+Math.round(me.finance*100)+"% of a year's revenue, and a second-tier club earns "+Math.round(cliff(country)*100)+"% of what a top-flight club earns.",
   talent:noYouth.length+" of "+top.length+" top-flight clubs have no under-21 player among their best eighteen.",
   europe:me.europe+" club"+(me.europe===1?"":"s")+" from "+COUNTRIES[country]+" in European competition this season.",
-  fans:empty.name+" fill only "+Math.round(occ(empty)*100)+"% of their ground; the league average is "+Math.round(me.fans*100)+"%."
+  fans:empty.name+" fill only "+Math.round(occ(empty)*100)+"% of their ground; the league average is "+Math.round(me.fans*100)+"%.",
+  national:(()=>{const n=nationalSnapshot(E,S,country);return n?"The national team's best eleven averages "+n.top11.toFixed(1)+", #"+n.rank+" of "+n.of+" nations; "+n.squad.filter(p=>p.abroad).length+" of "+n.squad.length+" squad players play abroad.":"No national squad could be selected.";})()
  };
  const weakest=PILLARS.map(p=>p.id).sort((a,b)=>ranks[b]-ranks[a]||a.localeCompare(b)).slice(0,2);
  return {ranks,of:Object.keys(raw).length,weakest,lines,raw:me};
@@ -351,17 +411,29 @@ function plan(E,S,G,lawId,deals=[],period=.25,settings=null){
  const capped=deals.includes("cap"),withheld=G.withhold&&G.withhold.year===S.year&&G.withhold.q===G.season.q;
  const charge=(c,base)=>{let x=base*period;if(elite.has(c.id)){if(capped)x*=.5;if(withheld)x=0;}return Math.max(0,Math.min(Math.round(x),Math.floor(Math.max(0,c.finance.cash)*.25)));};
  let donors=[],weights=[];
- if(lawId==="solidarity"){donors=top.map(c=>({id:c.id,amount:charge(c,(c.finance.media||0)*.10)}));weights=pyramidWeights(S,G.country);}
- else if(lawId==="balance"){const r=top.slice().sort((a,b)=>b.finance.cash-a.finance.cash||a.id.localeCompare(b.id)),h=Math.floor(r.length/2);donors=r.slice(0,h).map(c=>({id:c.id,amount:charge(c,(c.finance.media||0)*.10)}));weights=r.slice(h).map(c=>({id:c.id,w:1}));}
+ const rate=leveled(lawId)?rateOf(lawId,terms):0;
+ if(lawId==="solidarity"){donors=top.map(c=>({id:c.id,amount:charge(c,(c.finance.media||0)*rate)}));weights=pyramidWeights(S,G.country);}
+ else if(lawId==="balance"){const r=top.slice().sort((a,b)=>b.finance.cash-a.finance.cash||a.id.localeCompare(b.id)),h=Math.floor(r.length/2);donors=r.slice(0,h).map(c=>({id:c.id,amount:charge(c,(c.finance.media||0)*rate)}));weights=r.slice(h).map(c=>({id:c.id,w:1}));}
  else if(lawId==="academy"){donors=top.map(c=>({id:c.id,amount:charge(c,(c.finance.media||0)*(terms.rate??.08))}));weights=youthWeights(S,G.country,period===1);}
- else if(lawId==="wagecap"){donors=cs.filter(c=>c.tier<=2).map(c=>({id:c.id,amount:charge(c,Math.max(0,E.payroll(c)*52-c.finance.revenue*.7)*.2)})).filter(x=>x.amount>0);weights=pyramidWeights(S,G.country);}
+ else if(lawId==="wagecap"){donors=cs.filter(c=>c.tier<=2).map(c=>({id:c.id,amount:charge(c,Math.max(0,E.payroll(c)*52-c.finance.revenue*rate)*.2)})).filter(x=>x.amount>0);weights=pyramidWeights(S,G.country);}
  else if(lawId==="homegrown"){donors=top.filter(c=>{const all=c.commissionerMinutes?.total||0;return all>0&&(c.commissionerMinutes?.youth||0)/all<(terms.target??.08);}).map(c=>({id:c.id,amount:charge(c,c.finance.revenue*(terms.fine??.03))}));weights=youthWeights(S,G.country,period===1);}
- else if(lawId==="europe"){const eu=new Set(Object.values(S.europe?.competitions||{}).flatMap(e=>e.ids).filter(id=>S.clubs[id]?.country===G.country));donors=top.filter(c=>!eu.has(c.id)).map(c=>({id:c.id,amount:charge(c,(c.finance.media||0)*.08)}));weights=[...eu].map(id=>({id,w:1}));}
+ else if(lawId==="europe"){const eu=new Set(Object.values(S.europe?.competitions||{}).flatMap(e=>e.ids).filter(id=>S.clubs[id]?.country===G.country));donors=top.filter(c=>!eu.has(c.id)).map(c=>({id:c.id,amount:charge(c,(c.finance.media||0)*rate)}));weights=[...eu].map(id=>({id,w:1}));}
+ else if(lawId==="parachute"){const down=(G.relegatedLast||[]).filter(id=>S.clubs[id]&&S.clubs[id].country===G.country&&S.clubs[id].tier>1);donors=top.map(c=>({id:c.id,amount:charge(c,(c.finance.media||0)*rate)}));weights=down.map(id=>({id,w:1}));}
+ else if(lawId==="grassroots"){donors=top.map(c=>({id:c.id,amount:charge(c,(c.finance.media||0)*rate)}));weights=cs.filter(c=>c.tier>=3).map(c=>({id:c.id,w:1}));}
+ else if(lawId==="spending"){donors=cs.filter(c=>c.tier<=2).map(c=>({id:c.id,amount:Math.max(0,Math.min(Math.round(Math.max(0,(c.finance.feesOut||0)-(c.finance.feesIn||0)-c.finance.revenue*rate)*.25*(period===1?1:.25)),Math.floor(Math.max(0,c.finance.cash)*.25)))})).filter(x=>x.amount>0);weights=pyramidWeights(S,G.country);}
+ else if(lawId==="transferlevy"){
+  // Sales abroad: in a forecast the last twelve months, at a review only sales not yet levied.
+  const sales=levySales(S,G,period===1);
+  const by={};for(const t of sales)by[t.from]=(by[t.from]||0)+t.fee*rate;
+  donors=Object.entries(by).map(([id,x])=>({id,amount:Math.max(0,Math.min(Math.round(x),Math.floor(Math.max(0,S.clubs[id].finance.cash)*.25)))})).filter(x=>x.amount>0);
+  weights=youthWeights(S,G.country,period===1);
+ }
  else return {levies:[],grants:[],pool:0};
  if(!weights.length)return {levies:[],grants:[],pool:0};
  const pool=sum(donors,x=>x.amount);
  return {levies:donors,grants:pool?distribute(pool,weights):[],pool};
 }
+function levySales(S,G,forecast){return (S.transferLog||[]).filter(t=>t.fee>0&&S.clubs[t.from]?.country===G.country&&S.clubs[t.to]&&S.clubs[t.to].country!==G.country&&(forecast?(t.year===S.year||t.year===S.year-1&&t.week>=S.week):!t.fedLevy&&t.year>=(G.laws.transferlevy?.since??S.year)));}
 function netMap(p){const net={};for(const x of p.levies)net[x.id]=(net[x.id]||0)-x.amount;for(const x of p.grants)net[x.id]=(net[x.id]||0)+x.amount;return net;}
 function dues(S,G){return Math.round(sum(scope(S,G.country).filter(c=>c.tier===1),c=>(c.finance.media||0)*.01));}
 function grassrootsCost(G){return Math.round(G.annualDues*.15);}
@@ -381,9 +453,18 @@ function score(E,S,G,motion,bloc,clubId){
  if(!motion.repeal&&L.redline===bloc&&!(deal.lifts&&deals.includes(deal.id)))return {value:-99,redline:true};
  let financial=econScore(E,S,G,motion.law,deals,bloc,clubId,motion.terms);
  if(motion.amend)financial-=econScore(E,S,G,motion.law,G.laws[motion.law].deals,bloc,clubId,G.laws[motion.law].terms);
- let v=sign*financial+(motion.amend?0:sign*L.interest[bloc])+(G.blocs[bloc].mood-50)/8+youthPosition(E,S,G,motion,bloc,clubId);
+ const lean=YOUTH_LAWS.has(motion.law)?(motion.amend?0:sign*L.interest[bloc]):motion.amend?L.interest[bloc]*(intensity(motion.law,motion.terms)-intensity(motion.law,G.laws[motion.law].terms)):sign*L.interest[bloc]*intensity(motion.law,motion.terms);
+ let v=sign*financial+lean+(G.blocs[bloc].mood-50)/8+youthPosition(E,S,G,motion,bloc,clubId)+groundwork(G,motion);
  if(deals.includes(deal.id))v+=deal.bonus;
  return {value:v,redline:false};
+}
+/* Groundwork done during the season: a drafted bill and a public case made for its pillar. */
+function groundwork(G,motion){
+ if(!motion.player)return 0;
+ const draft=motion.repeal?0:Math.min(3,G.drafts?.[motion.law]||0)*.5;
+ const sign=motion.repeal?-1:1,fx=LAW_EFFECTS[motion.law]||{},fr=G.season.framing||{};
+ const frame=sum(Object.keys(fr),p=>Math.min(3,fr[p])*.35*Math.sign(fx[p]||0)*sign);
+ return draft+frame;
 }
 function noise(G,motion,id){return (hash01(G.country+G.season.year+motion.law+(motion.repeal?"r":"")+id)-.5)*4;}
 function forecast(E,S,G,motion){
@@ -410,21 +491,24 @@ function newGame(E,S,country,platform){
  platform=[...new Set((platform||[]).filter(id=>PILLARS.some(p=>p.id===id)))].slice(0,2);if(platform.length<2)throw Error("Choose two pillars");
  const goal=platform.includes("talent")?"youth":platform.includes("finance")?"pyramid":"balance";
  S.commissionerCountry=country;
- const G={v:6,desk:[],blocMotions:[],country,goal,platform,started:true,influence:4,confidence:60,fans:55,treasury:0,blocs:{},laws:{},news:[],history:[],mandate:1,seasonsDone:0,crisis:null,ended:null,revealed:{},withhold:null,base:snapshot(E,S,country)};
+ const G={v:7,desk:[],blocMotions:[],drafts:{},cool:{},country,goal,platform,started:true,influence:5,confidence:60,fans:55,treasury:0,blocs:{},laws:{},news:[],history:[],mandate:1,seasonsDone:0,crisis:null,ended:null,revealed:{},withhold:null,base:snapshot(E,S,country)};
  for(const b of BLOCS)G.blocs[b]={mood:50};
  G.blocMap=assignBlocs(E,S,country);G.annualDues=dues(S,G);G.treasury=Math.round(G.annualDues*1.2);
  G.season=freshSeason(S);
+ G.national={coach:{...makeCoach(G,"incumbent",true),since:S.year-1},staff:1,results:[],seen:{},done:{},tournaments:[],tired:0,camp:null,verdict:null};applyRuleHooks(E,S,G);
  say(G,S,"You take office as president of the "+COUNTRIES[country]+" football federation. Congress meets before the first ball is kicked.","info");
  return G;
 }
-function freshSeason(S){return {year:S.year,q:0,moved:{},ledger:{},congress:null,bailed:[],coefStart:null,scanned:-1,stop:0,acted:-1};}
+function freshSeason(S){return {year:S.year,q:0,moved:{},ledger:{},framing:{},external:0,congress:null,bailed:[],coefStart:null,scanned:-1,stop:0,acted:-1};}
 function say(G,S,text,tone="info"){text=text.replace(/\.\.(?=\s|$)/g,".");G.news.unshift({year:S.year,week:S.week,text,tone});G.news=G.news.slice(0,120);}
 function congressOpen(S,G){return !G.ended&&!G.crisis&&(S.phase==="summer"&&G.season.q===0&&!G.season.extra&&!G.season.congress?.voted||G.season.extra==="open"&&!G.season.congress?.voted);}
 function motionOptions(G){
- const active=Object.keys(G.laws),promo=active.some(id=>law(id).group==="promotion"),full=active.length>=3;
- return LAWS.map(L=>({law:L,repeal:!!G.laws[L.id],blocked:G.laws[L.id]?null:full?"Three laws already stand. Repeal one first.":promo&&L.group==="promotion"?"Only one promotion law can stand at a time.":null}));
+ const active=Object.keys(G.laws),promo=active.find(id=>law(id).group==="promotion"),done=(G.season.congress?.results||[]).map(r=>r.law);
+ return LAWS.map(L=>({law:L,repeal:!!G.laws[L.id],amendable:!!G.laws[L.id]&&amendable(L.id),blocked:done.includes(L.id)?"Congress has already voted on this rule this year.":G.laws[L.id]?null:promo&&L.group==="promotion"?"Only one competition format can stand at a time. Repeal “"+law(promo).title+"” first.":null}));
 }
-function propose(G,lawId,mode="default",terms=null){const option=motionOptions(G).find(x=>x.law.id===lawId);if(!option||option.blocked)throw Error(option?.blocked||"Unknown law");if(mode==="amend"&&(!G.laws[lawId]||!YOUTH_LAWS.has(lawId)))throw Error("Cannot amend this law");if(!G.season.congress)G.season.congress={};const c=G.season.congress;if(c.voted)throw Error("Congress has voted");refundDeals(G);const amend=mode==="amend",existing=G.laws[lawId];c.motion={law:lawId,repeal:!!existing&&!amend,amend,deals:amend?existing.deals.slice():[],paidDeals:[],terms:validTerms(lawId,terms||existing?.terms)};return c.motion;}
+function propose(G,lawId,mode="default",terms=null){const option=motionOptions(G).find(x=>x.law.id===lawId);if(!option||option.blocked)throw Error(option?.blocked||"Unknown law");if(mode==="amend"&&(!G.laws[lawId]||!amendable(lawId)))throw Error("Cannot amend this law");if(!G.season.congress)G.season.congress={};const c=G.season.congress;if(c.voted)throw Error("Congress has closed");if((c.results||[]).length>=motionLimit(G))throw Error("No motions left at this congress");refundDeals(G);const amend=mode==="amend",existing=G.laws[lawId];c.motion={law:lawId,repeal:!!existing&&!amend,amend,player:true,deals:amend?existing.deals.slice():[],paidDeals:[],terms:validTerms(lawId,terms||existing?.terms)};return c.motion;}
+function motionLimit(G){return G.season.extra==="open"?1:3;}
+function motionsLeft(G){return Math.max(0,motionLimit(G)-(G.season.congress?.results||[]).length);}
 function refundDeals(G){const m=G.season.congress?.motion;if(m)for(const d of (m.paidDeals||m.deals)){const b=BLOCS.find(x=>DEALS[x].id===d);G.influence+=DEALS[b].influence;}}
 function withdraw(G){refundDeals(G);if(G.season.congress)G.season.congress.motion=null;}
 function meet(S,G,bloc){
@@ -443,25 +527,32 @@ function callVote(E,S,G){
  if(m.amend&&JSON.stringify(validTerms(m.law,m.terms))===JSON.stringify(validTerms(m.law,G.laws[m.law].terms))&&m.deals.length===G.laws[m.law].deals.length)throw Error("Change the terms or attach a new concession before voting.");
  const f=forecast(E,S,G,m);let yes=0;const ballots=f.rows.map(r=>{const y=!r.redline&&r.value+noise(G,m,r.id)>=0;if(y)yes+=r.votes;return {...r,yes};});
  const passed=yes>=f.needed,L=law(m.law);
- c.voted=true;c.result={extra:G.season.extra==="open",law:m.law,repeal:m.repeal,amend:m.amend,terms:m.terms,deals:m.deals,yes,total:f.total,needed:f.needed,passed,ballots};
+ c.result={extra:G.season.extra==="open",law:m.law,repeal:m.repeal,amend:m.amend,terms:m.terms,deals:m.deals,yes,total:f.total,needed:f.needed,passed,ballots};
+ (c.results||(c.results=[])).push(c.result);if(G.drafts)delete G.drafts[m.law];
  if(passed){
   if(m.repeal){delete G.laws[m.law];say(G,S,"Congress repeals "+L.title+" ("+yes+"–"+(f.total-yes)+").","good");}
-  else{G.laws[m.law]={since:m.amend?G.laws[m.law].since:S.year,deals:m.deals.slice(),terms:validTerms(m.law,m.terms)};if(m.deals.includes("seat")&&!G.executiveSeats){G.executiveSeats=Object.fromEntries(G.blocMap.members.middle.slice(0,2).map(id=>[id,S.year]));}say(G,S,(m.amend?"Congress amends ":"Congress adopts ")+L.title+" ("+yes+"–"+(f.total-yes)+")"+(m.deals.length?" after a deal with "+m.deals.map(d=>BLOC_INFO[BLOCS.find(b=>DEALS[b].id===d)].name).join(" and "):"")+".","good");}
-  G.confidence=clamp(G.confidence+6,0,100);G.influence=Math.min(6,G.influence+1);
+  else{G.laws[m.law]={since:m.amend?G.laws[m.law].since:S.year,deals:m.deals.slice(),terms:validTerms(m.law,m.terms)};if(m.deals.includes("seat")&&!G.executiveSeats){G.executiveSeats=Object.fromEntries(G.blocMap.members.middle.slice(0,2).map(id=>[id,S.year]));}say(G,S,(m.amend?"Congress amends ":"Congress adopts ")+L.title+(leveled(m.law)?" at "+termsLabel(m.law,m.terms):"")+" ("+yes+"–"+(f.total-yes)+")"+(m.deals.length?" after a deal with "+m.deals.map(d=>BLOC_INFO[BLOCS.find(b=>DEALS[b].id===d)].name).join(" and "):"")+".","good");}
+  G.confidence=clamp(G.confidence+4,0,100);G.influence=Math.min(6,G.influence+1);
  }else{
+  // Each further defeat in the same congress hurts more: a president who keeps losing looks weak.
+  const lost=(c.results||[]).filter(r=>!r.passed).length;
   say(G,S,"Defeat at Congress: "+L.title+(m.repeal?" repeal":"")+" falls with "+yes+" of "+f.needed+" votes needed.","bad");
-  G.confidence=clamp(G.confidence-10,0,100);
+  G.confidence=clamp(G.confidence-(2+lost*2),0,100);
  }
  for(const b of BLOCS){const r=ballots.filter(x=>x.bloc===b);if(!r.length)continue;const won=r.filter(x=>x.yes).length/r.length>=.5;G.blocs[b].mood=clamp(G.blocs[b].mood+(won===passed?3:-4),0,100);}
  if(passed&&G.rival&&!G.rival.done&&G.rival.manifesto.law===m.law&&((G.rival.manifesto.kind==="repeal")===!!m.repeal)){G.rival.done=true;G.rival.appeal=Math.max(0,G.rival.appeal-1);say(G,S,"You take the wind out of "+G.rival.name+"'s sails: their flagship promise is now your law.","good");}
- c.motion=null;if(G.season.extra==="open"){G.season.extra="done";if(!passed)G.confidence=clamp(G.confidence-5,0,100);}else{settlePromises(S,G);voteBlocMotions(E,S,G);}youthResponse(E,S,G);return c.result;
+ c.motion=null;if(G.season.extra==="open"){c.voted=true;G.season.extra="done";if(!passed)G.confidence=clamp(G.confidence-5,0,100);}else if(c.results.length>=motionLimit(G))closeCongress(E,S,G);
+ applyRuleHooks(E,S,G);youthResponse(E,S,G);return c.result;
 }
-function skipCongress(S,G,E){withdraw(G);if(G.season.extra==="open"){G.season.extra="done";G.season.congress={voted:true,result:null,skipped:true};say(G,S,"The extraordinary congress closes without a vote.","info");return;}settlePromises(S,G);if(E)voteBlocMotions(E,S,G);G.season.congress={voted:true,result:null,skipped:true};say(G,S,"You table no motion this year. Congress adjourns early.","info");}
+/* The summer congress closes: promises fall due and the blocs' own motions are voted. */
+function closeCongress(E,S,G){const c=G.season.congress||(G.season.congress={});c.voted=true;settlePromises(S,G);if(E)voteBlocMotions(E,S,G);if(E)applyRuleHooks(E,S,G);say(G,S,(c.results||[]).length?"Congress closes after "+c.results.length+" motion"+(c.results.length>1?"s":"")+" from the president.":"You table no motion this year. Congress adjourns early.","info");}
+function skipCongress(S,G,E){withdraw(G);if(G.season.extra==="open"){G.season.extra="done";const c=G.season.congress||(G.season.congress={});c.voted=true;if(!c.results?.length){c.skipped=true;say(G,S,"The extraordinary congress closes without a vote.","info");}return;}const c=G.season.congress||(G.season.congress={});if(!c.results?.length)c.skipped=true;closeCongress(E,S,G);}
 
 /* ---------- Season checkpoints ---------- */
 function nextCheckpoint(G){return CHECKPOINTS[G.season.q];}
 function settleLaw(E,S,G,lawId){
  const L=G.laws[lawId],p=plan(E,S,G,lawId,L.deals,.25);
+ if(lawId==="transferlevy")for(const t of levySales(S,G,false))t.fedLevy=true;
  for(const x of p.levies){const f=S.clubs[x.id].finance;f.cash-=x.amount;f.expenses+=x.amount;G.season.ledger[x.id]=(G.season.ledger[x.id]||0)-x.amount;}
  for(const x of p.grants){const f=S.clubs[x.id].finance;f.cash+=x.amount;f.income+=x.amount;G.season.ledger[x.id]=(G.season.ledger[x.id]||0)+x.amount;}
  G.season.moved[lawId]=(G.season.moved[lawId]||0)+p.pool;
@@ -482,7 +573,7 @@ function checkpoint(E,S,G){
  // Federation dues and money laws.
  for(const c of cs.filter(c=>c.tier===1)){const x=Math.min(Math.round((c.finance.media||0)*.0025),Math.max(0,Math.floor(c.finance.cash*.25)));c.finance.cash-=x;c.finance.expenses+=x;G.treasury+=x;}
  const flows={};for(const id of Object.keys(G.laws))if(MONEY.has(id))flows[id]=settleLaw(E,S,G,id);
- G.season.tvPaid=(G.season.tvPaid||0)+payTv(S,G);enforceLicensing(S,G);
+ const tv=payTv(S,G);G.season.tvPaid=(G.season.tvPaid||0)+tv;G.season.external=(G.season.external||0)+tv;enforceLicensing(S,G);payNational(S,G);
  if(G.withhold&&G.withhold.year===S.year&&G.withhold.q===q){say(G,S,"The Elite withhold their levy payments this quarter.","bad");G.withhold=null;}
  for(const [id,L] of Object.entries(G.laws))if(L.deals.includes("grassroots")){const need=grassrootsCost(G);if(G.treasury<need)brokenPromise(S,G,"league","grassroots fund");else payFromTreasury(S,G,need,pyramidWeights(S,G.country));}
  // Stories from actual money movement.
@@ -503,10 +594,10 @@ function checkpoint(E,S,G){
  for(const b of BLOCS){
   const ids=G.blocMap.members[b],rev=sum(ids,id=>S.clubs[id].finance.revenue)/4,net=sum(ids,id=>G.season.ledger[id]||0)-blocNet0[b];
   let target=50+clamp(net/Math.max(1,rev)*100*2,-15,15);
-  for(const [id,L] of Object.entries(G.laws)){target+=law(id).interest[b]*3;const d=DEALS[b];if(L.deals.includes(d.id))target+=d.bonus*2;}
+  for(const [id,L] of Object.entries(G.laws)){target+=law(id).interest[b]*3*intensity(id,L.terms);const d=DEALS[b];if(L.deals.includes(d.id))target+=d.bonus*2;}
   G.blocs[b].mood=clamp(G.blocs[b].mood+(target-G.blocs[b].mood)*.3,0,100);
  }
- let fanTarget=55+sum(Object.keys(G.laws),id=>law(id).fans)+(tvActive(S,G)&&S.year>=G.tv.from?G.tv.fans:0);if(table.length>1&&table[0].pts-table[1].pts<=3)fanTarget+=4;
+ let fanTarget=55+sum(Object.keys(G.laws),id=>law(id).fans*intensity(id,G.laws[id].terms))+nationalMood(G)+(tvActive(S,G)&&S.year>=G.tv.from?G.tv.fans:0);if(table.length>1&&table[0].pts-table[1].pts<=3)fanTarget+=4;
  G.fans=clamp(G.fans+(fanTarget-G.fans)*.3,0,100);
  const ps=Object.values(platformStatus(E,S,G)).filter(x=>x.platform&&x.status!=="unmeasured"),goalOk=ps.length?ps.filter(x=>x.status==="improved").length-ps.filter(x=>x.status==="declined").length:null,voteW={elite:G.blocMap.members.elite.length,middle:G.blocMap.members.middle.length,strugglers:G.blocMap.members.strugglers.length,league:G.blocMap.leagueVotes};
  const blocAvg=sum(BLOCS,b=>G.blocs[b].mood*voteW[b])/sum(BLOCS,b=>voteW[b]);
@@ -529,6 +620,13 @@ function applyPromotionLaws(E,S,G){
  const top=topLeague(S,G.country),idx=h.movements.findIndex(m=>m.country===G.country&&(m.tier===1||m.tier==null));if(idx<0)return null;
  const m=h.movements[idx],orig={promoted:m.promoted.slice(),relegated:m.relegated.slice()};
  if(G.laws.closed){h.movements.splice(idx,1);return {kind:"closed",saved:orig.relegated,denied:orig.promoted};}
+ if(G.laws.protected){
+  if(m.relegated.length<1||m.promoted.length<1)return null;
+  const t1=h.leagues.find(l=>l.id===top.id).table.map(r=>r.id),saved=m.relegated.slice().sort((a,b)=>t1.indexOf(a)-t1.indexOf(b))[0],denied=m.promoted.at(-1);
+  m.relegated=m.relegated.filter(id=>id!==saved);m.promoted=m.promoted.filter(id=>id!==denied);
+  if(m.moves)m.moves=m.moves.filter(x=>x.id!==saved&&x.id!==denied);
+  return {kind:"protected",saved:[saved],denied:[denied]};
+ }
  if(G.laws.extraplace){
   const t1=h.leagues.find(l=>l.id===top.id).table,t2league=h.leagues.find(l=>l.country===G.country&&l.tier===2);if(!t2league)return null;
   const up=t2league.table.map(r=>r.id).find(id=>!m.promoted.includes(id)&&eligiblePromotion(S.clubs[id])&&S.clubs[id].league===t2league.id);
@@ -543,10 +641,11 @@ function applyPromotionLaws(E,S,G){
 function seasonEnd(E,S,G,snap){
  const h=S.history[0],promo=applyPromotionLaws(E,S,G);
  if(promo?.kind==="closed")say(G,S,"Closed league: "+promo.saved.map(id=>S.clubs[id].name).join(", ")+" survive despite finishing bottom. "+promo.denied.map(id=>S.clubs[id].name).join(", ")+" are denied promotion.",promo.denied.length?"bad":"info");
+ if(promo?.kind==="protected")say(G,S,"Relegation protection: "+S.clubs[promo.saved[0]].name+" stay up; "+S.clubs[promo.denied[0]].name+" are denied promotion.","info");
  if(promo?.kind==="extra")say(G,S,"Extra promotion place: "+S.clubs[promo.up].name+" go up; "+S.clubs[promo.down].name+" go down with them.","good");
  if(promo?.kind==="closed"&&promo.denied.length){G.blocs.league.mood=clamp(G.blocs.league.mood-8,0,100);G.fans=clamp(G.fans-6,0,100);}
  const mv=h?.movements.find(m=>m.country===G.country&&(m.tier===1||m.tier==null));
- const relegated=mv?mv.relegated:[];
+ const relegated=mv?mv.relegated:[];G.relegatedLast=relegated.slice();
  if(relegated.length)for(const [id,L] of Object.entries(G.laws))if(L.deals.includes("parachute")){const need=parachuteCost(G)*relegated.length;if(G.treasury<need)brokenPromise(S,G,"strugglers","parachute payments");else{for(const r of relegated)payFromTreasury(S,G,parachuteCost(G),[{id:r,w:1}]);say(G,S,"Parachute payments of "+money(parachuteCost(G))+" each to "+relegated.map(r=>S.clubs[r].name).join(", ")+".","info");}}
  const coef=snapshot(E,S,G.country).coefRank;
  const lastRank=G.history.length?G.history[0].after.coefRank:G.base.coefRank;
@@ -556,7 +655,7 @@ function seasonEnd(E,S,G,snap){
   else say(G,S,COUNTRIES[G.country]+" rank #"+coef+" in the European coefficient"+(lastRank&&coef<lastRank?", up from #"+lastRank:"")+".",lastRank&&coef<lastRank?"good":"info");
  }
  const after=snapshot(E,S,G.country);
- G.history.unshift({year:S.year,champion:after.champion,after,grassroots:Object.values(G.laws).some(L=>L.deals.includes("grassroots")),youth:G.youthReview?{...G.youthReview}:null,youthLedger:{...G.season.youthLedger},laws:Object.keys(G.laws),moved:{...G.season.moved},promo,relegated:relegated.map(id=>S.clubs[id].name),confidence:Math.round(G.confidence)});
+ G.history.unshift({year:S.year,champion:after.champion,after,grassroots:Object.values(G.laws).some(L=>L.deals.includes("grassroots")),youth:G.youthReview?{...G.youthReview}:null,youthLedger:{...G.season.youthLedger},laws:Object.keys(G.laws),levels:Object.fromEntries(Object.entries(G.laws).map(([k,L])=>[k,termsLabel(k,L.terms)])),nationalAct:!!(G.national&&(G.national.staff>=2||G.national.hired>=S.year-2)),national:G.national?.verdict?.year>=S.year-1?{...G.national.verdict}:null,moved:{...G.season.moved},promo,relegated:relegated.map(id=>S.clubs[id].name),confidence:Math.round(G.confidence)});
  for(const [id,x] of Object.entries(G.season.ledger))G.career=G.career||{},G.career[id]=(G.career[id]||0)+x;
  say(G,S,after.champion+" are champions of the "+topLeague(S,G.country).name+".","info");
  G.seasonsDone++;
@@ -570,7 +669,7 @@ function mandateReview(G){
  const term=G.history.slice(0,3),latest=term[0];
  if(term.length<3)return {status:"unmeasured",score:0,reason:"Fewer than three completed seasons in this mandate.",pillars:[]};
  const start=(G.mandateBase||G.base).pillars||{},end=latest.after.pillars||{};
- const rows=G.platform.map(id=>{const g=pillarGood(id,end[id],start[id]),acted=term.some(x=>x.laws.some(l=>(LAW_EFFECTS[l]?.[id]||0)>0))||(id==="finance"&&term.some(x=>x.grassroots));return {id,name:PILLARS.find(p=>p.id===id).name,start:start[id],end:end[id],good:g,status:pillarStatus(g),acted};});
+ const rows=G.platform.map(id=>{const g=pillarGood(id,end[id],start[id]),acted=term.some(x=>x.laws.some(l=>(LAW_EFFECTS[l]?.[id]||0)>0))||(id==="finance"&&term.some(x=>x.grassroots))||(id==="national"&&term.some(x=>x.nationalAct));return {id,name:PILLARS.find(p=>p.id===id).name,start:start[id],end:end[id],good:g,status:pillarStatus(g),acted};});
  const score=clamp(sum(rows,r=>r.acted?clamp(r.good??0,-2,1.5):-.4),-3,3);
  const status=score>=.4?"improved":score<=-.4?"declined":"flat";
  const reason=rows.map(r=>r.name+": "+pillarFormat(r.id,r.start)+" → "+pillarFormat(r.id,r.end)+" ("+r.status+(r.acted?"":"; no credit: none of your laws aimed at it")+")").join(". ")+".";
@@ -607,7 +706,8 @@ function rivalPull(G,bloc){
  return pull;
 }
 function personalVotes(E,S,G,salt){
- const rows=[],career=G.career||{},standing=(G.confidence-50)/10+(salt.startsWith("election")?mandateReview(G).score:0);
+ const nat=G.national?.verdict&&G.national.verdict.year>=S.year-2?clamp(G.national.verdict.score*.4,-1.2,1.2):0;
+ const rows=[],career=G.career||{},standing=(G.confidence-50)/10+(salt.startsWith("election")?mandateReview(G).score+nat:0);
  for(const b of ["elite","middle","strugglers"])for(const id of G.blocMap.members[b]){const c=S.clubs[id],fin=clamp((career[id]||0)/Math.max(1,c.finance.revenue)*30,-3,3);const v=(G.blocs[b].mood-50)/8+fin+standing-(salt.startsWith("election")?rivalPull(G,b):0)+(hash01(salt+id)-.5)*3;rows.push({id,name:c.name,bloc:b,votes:1,yes:v>=0});}
  const lower=G.blocMap.members.league.map(id=>S.clubs[id]),fin=clamp(sum(lower,c=>career[c.id]||0)/Math.max(1,sum(lower,c=>c.finance.revenue))*30,-3,3);
  rows.push({id:"league",name:"Football League delegates",bloc:"league",votes:G.blocMap.leagueVotes,yes:(G.blocs.league.mood-50)/8+fin+standing-(salt.startsWith("election")?rivalPull(G,"league"):0)+(hash01(salt+"league")-.5)*3>=0});
@@ -701,22 +801,9 @@ function enforceLicensing(S,G){
 }
 /* Proactive powers, one per stop. */
 function extraOpen(G){return G.season.extra==="open";}
-function deskActions(E,S,G){
- if(G.ended||G.crisis||S.phase==="complete"||G.season.acted===G.season.stop)return [];
- const lower=scope(S,G.country).filter(c=>c.tier>=2&&c.tier<=4),fund=Math.round(Math.min(G.treasury,sum(lower,c=>c.finance.revenue)*.01));
- return [
-  {id:"extra",label:"Call an extraordinary congress (2 influence)",detail:G.season.extra?"Already used this season.":"Congress meets mid-season for one motion. A defeat costs extra confidence.",disabled:G.influence<2||S.phase==="summer"||!!G.season.extra},
-  {id:"fund",label:"Emergency fund for divisions 2–4 ("+money(fund)+")",detail:"From the treasury, weighted to the second tier. The Football League remembers.",disabled:fund<2e5},
-  {id:"address",label:"Address the supporters (1 influence)",detail:"A televised speech on what football should be. Supporters and your standing in Congress rise.",disabled:G.influence<1}
- ];
-}
+function deskActions(E,S,G){return weekActions(E,S,G).filter(x=>x.group==="powers").map(x=>({...x,disabled:!!x.disabled,why:x.disabled}));}
 function callExtra(S,G){G.influence-=2;G.season.extra="open";G.season.congress={};say(G,S,"You convene an extraordinary congress.","info");}
-function deskAct(E,S,G,id){
- const o=deskActions(E,S,G).find(x=>x.id===id);if(!o||o.disabled)throw Error("Unavailable action");G.season.acted=G.season.stop;
- if(id==="extra")callExtra(S,G);
- if(id==="fund"){const lower=scope(S,G.country).filter(c=>c.tier>=2&&c.tier<=4),fund=Math.round(Math.min(G.treasury,sum(lower,c=>c.finance.revenue)*.01));payFromTreasury(S,G,fund,pyramidWeights(S,G.country).filter(x=>S.clubs[x.id].tier<=4));G.blocs.league.mood=clamp(G.blocs.league.mood+5,0,100);say(G,S,"Emergency fund: "+money(fund)+" for the clubs of divisions 2–4.","good");}
- if(id==="address"){G.influence--;G.fans=clamp(G.fans+5,0,100);G.confidence=clamp(G.confidence+2,0,100);say(G,S,"Your televised address on the future of the game lands well with supporters.","good");}
-}
+function deskAct(E,S,G,id){return weekAct(E,S,G,id);}
 /* Bloc motions: a bloc you turned down tables its own motion at the next summer Congress. */
 function tableBlocMotion(S,G,a){
  if(a.kind!=="adopt"&&a.kind!=="repeal")return;
@@ -790,16 +877,237 @@ function resolveCrisis(E,S,G,option){
   else{G.influence-=2;G.fans=clamp(G.fans+10,0,100);mood("elite",10);say(G,S,"Your campaign lands: supporters rally behind the federation and the Elite climb down.","good");}}
  else{
   if(option==="meet"){G.influence-=1;G.fans=clamp(G.fans+12,0,100);say(G,S,"You meet the supporters' trusts. The tone cools.","good");}
-  else if(option==="seat"){G.influence-=2;G.fanSeat=true;G.fans=clamp(G.fans+20,0,100);mood("elite",-5);say(G,S,"Historic: supporters get a seat on Congress.","good");}
+  else if(option==="seat"){G.influence-=2;G.fanSeat=true;G.fanSeatGranted=true;G.fans=clamp(G.fans+20,0,100);mood("elite",-5);say(G,S,"Historic: supporters get a seat on Congress.","good");}
   else{G.confidence=clamp(G.confidence-6,0,100);say(G,S,"You ignore the protest. It does not go away.","bad");}}
  G.crisis=null;
 }
 
 function beginSeason(E,S,G){
- G.blocMap=assignBlocs(E,S,G.country);G.annualDues=dues(S,G);G.season=freshSeason(S);G.agenda=null;G.election=null;S.commissionerCountry=G.country;youthResponse(E,S,G);
+ G.blocMap=assignBlocs(E,S,G.country);G.annualDues=dues(S,G);G.season=freshSeason(S);G.agenda=null;G.election=null;S.commissionerCountry=G.country;youthResponse(E,S,G);if(G.national){G.national.tired=0;G.national.camp=null;}
   if(G.seasonsDone%3===2&&!G.ended){G.rival=makeRival(E,S,G);if(G.rival)say(G,S,G.rival.name+", chair of "+G.rival.club+", will stand against you at the end of this season. Their programme: "+manifestoText(G.rival)+".","bad");}
- say(G,S,"Summer "+S.year+": Congress convenes. "+(Object.keys(G.laws).length?Object.keys(G.laws).length+" law"+(Object.keys(G.laws).length>1?"s":"")+" in force.":"No laws in force yet."),"info");
+ say(G,S,"Summer "+S.year+": Congress convenes. "+(Object.keys(G.laws).length?Object.keys(G.laws).length+" rule"+(Object.keys(G.laws).length>1?"s":"")+" in force. Up to three motions this summer.":"No rules in force yet. Up to three motions this summer."),"info");
 }
+
+/* ---------- Rules that reach into the football itself ----------
+   Executed by the federation's committees whenever the rulebook or the season changes. */
+function applyRuleHooks(E,S,G){
+ if(!G||G.ended)return;
+ const cs=scope(S,G.country),fl=G.laws.foreignlimit?rateOf("foreignlimit",G.laws.foreignlimit.terms):null,tc=G.laws.ticketcap?rateOf("ticketcap",G.laws.ticketcap.terms):null;
+ for(const c of cs){
+  if(fl&&c.tier===1)c.commissionerForeign={nation:G.country,max:fl};else delete c.commissionerForeign;
+  if(tc&&c.tier<=4){const prev=c.ticketing?.policy==="federation cap"?c.ticketing.prev:(c.ticketing?.factor??null);c.ticketing={...(c.ticketing||{}),factor:tc,policy:"federation cap",prev};}
+  else if(c.ticketing?.policy==="federation cap"){if(c.ticketing.prev!=null)c.ticketing={...c.ticketing,factor:c.ticketing.prev,policy:null,prev:null};else delete c.ticketing;}
+ }
+ if(G.laws.coaching){const lv=levelOf("coaching",G.laws.coaching.terms);S.commissionerDev={country:G.country,bonus:[.25,.5,.75][lv-1],academy:lv};}else delete S.commissionerDev;
+ G.fanSeat=!!G.laws.fanseat||!!G.fanSeatGranted;
+ syncNational(S,G);
+}
+
+/* ---------- The national team ----------
+   The engine selects the best players by nationality and plays the internationals on its own.
+   The federation appoints the head coach, funds the staff and sets the rules clubs must follow. */
+const natCache=new WeakMap();
+function squadCache(E,S){
+ // Squads only change with the transfer windows and the summer development pass.
+ const k=S.year+":"+(S.phase==="summer"?"s":S.winterDone&&S.phase!=="winter"?"w":"a");let c=natCache.get(S);
+ if(!c||c.k!==k){const teams=E.nationalSquads(S),clubOf={};for(const cl of Object.values(S.clubs))for(const p of cl.players)clubOf[p.id]=cl;
+  const top11=Object.fromEntries(Object.entries(teams).map(([id,t])=>[id,t.slice().sort((a,b)=>b.rating-a.rating).slice(0,11).reduce((n,p)=>n+p.rating,0)/Math.min(11,t.length)]));
+  c={k,teams,clubOf,top11};natCache.set(S,c);}
+ return c;
+}
+function nationalSnapshot(E,S,code){
+ const c=squadCache(E,S),t=c.teams[code];if(!t)return null;
+ const order=Object.keys(c.top11).sort((a,b)=>c.top11[b]-c.top11[a]),big=BIG6.filter(k=>c.top11[k]!=null).sort((a,b)=>c.top11[b]-c.top11[a]);
+ const squad=t.slice().sort((a,b)=>b.rating-a.rating).map(p=>{const cl=c.clubOf[p.id];return {id:p.id,name:p.name,pos:p.pos,age:p.age,rating:p.rating,fitness:p.fitness,club:cl?.name||"—",clubId:cl?.id,abroad:!cl||cl.country!==code,elite:false};});
+ return {code,top11:c.top11[code],rank:order.indexOf(code)+1,of:order.length,bigRank:big.indexOf(code)+1,squad,domestic:squad.filter(p=>!p.abroad).length/Math.max(1,squad.length),u23:squad.filter(p=>p.age!=null&&p.age<=23).length,avgAge:squad.reduce((n,p)=>n+(p.age||0),0)/Math.max(1,squad.length)};
+}
+const COACH_STYLES={balanced:"Balanced",youth:"Trusts young players",attacking:"Attacking",defensive:"Defensive"};
+function makeCoach(G,seed,incumbent=false){
+ const h=hash01(G.country+":"+seed),q=Math.round(incumbent?66+h*6:58+h*28),styles=Object.keys(COACH_STYLES);
+ return {id:seed,name:person("coach:"+G.country+":"+seed),quality:q,style:styles[Math.floor(hash01(seed+":style")*styles.length)],salary:Math.round(Math.max(1,G.annualDues)*(q-50)/160),since:null,age:44+Math.floor(hash01(seed+":age")*20)};
+}
+function coachMarket(E,S,G){
+ const n=G.national;if(!n.market||n.market.year!==S.year||n.market.round!==(n.marketRound||0))n.market={year:S.year,round:n.marketRound||0,list:[0,1,2,3].map(i=>makeCoach(G,S.year+":"+(n.marketRound||0)+":"+i))};
+ const snap=nationalSnapshot(E,S,G.country);
+ return n.market.list.filter(c=>c.id!==n.coach?.id).map(c=>({...c,refuses:c.quality>=80&&(snap?.rank||99)>10&&!G.laws.coaching?"Will not take the job without a national coaching programme behind it.":c.quality>=76&&G.confidence<45?"Waits to see whether you survive your next vote.":c.salary>G.treasury?"The treasury cannot cover a year's salary.":null}));
+}
+function hireCoach(E,S,G,id){
+ const n=G.national,c=coachMarket(E,S,G).find(x=>x.id===id);if(!c)throw Error("No such candidate");if(c.refuses)throw Error(c.refuses);
+ const mid=S.phase!=="summer",comp=n.coach?Math.round(n.coach.salary*.5):0;
+ if(mid&&G.influence<1)throw Error("Sacking a coach mid-season costs 1 influence");if(G.treasury<comp)throw Error("The treasury cannot pay the compensation");
+ if(mid)G.influence--;G.treasury-=comp;G.season.external=(G.season.external||0)-comp;
+ const old=n.coach;n.coach={...c,since:S.year};delete n.coach.refuses;n.hired=S.year;n.marketRound=(n.marketRound||0)+1;
+ say(G,S,(old?old.name+" is dismissed"+(comp?" ("+money(comp)+" compensation)":"")+". ":"")+c.name+" is the new head coach of "+COUNTRIES[G.country]+" (quality "+c.quality+", "+COACH_STYLES[c.style].toLowerCase()+").","info");
+ G.confidence=clamp(G.confidence+(c.quality-(old?.quality||70))*.15,0,100);syncNational(S,G);
+}
+const STAFF=[{label:"Basic",staff:65,cost:0},{label:"Professional",staff:75,cost:.04},{label:"World-class",staff:85,cost:.08}];
+function setStaff(S,G,level){if(![1,2,3].includes(level))throw Error("Bad level");G.national.staff=level;say(G,S,"National-team staff set to "+STAFF[level-1].label.toLowerCase()+(STAFF[level-1].cost?" ("+money(Math.round(G.annualDues*STAFF[level-1].cost))+" a quarter)":"")+".","info");syncNational(S,G);}
+function nationalCosts(G){const n=G.national;return {coach:Math.round((n.coach?.salary||0)/4),staff:Math.round(G.annualDues*STAFF[n.staff-1].cost),coaching:G.laws.coaching?Math.round(G.annualDues*rateOf("coaching",G.laws.coaching.terms)/4):0};}
+function payNational(S,G){
+ const c=nationalCosts(G);let paid=0;
+ const pay=x=>{const y=Math.min(x,G.treasury);G.treasury-=y;paid+=y;return y>=x;};
+ if(!pay(c.coach))say(G,S,"The treasury cannot pay the national coach in full. "+G.national.coach.name+" is unsettled.","bad");
+ if(c.staff&&!pay(c.staff)){G.national.staff=1;say(G,S,"Budget cuts: the national team's specialist staff are let go.","bad");}
+ if(c.coaching&&!pay(c.coaching)){const L=G.laws.coaching,lv=levelOf("coaching",L.terms);if(lv>1){L.terms={level:lv-1};say(G,S,"The treasury cannot fund the coaching programme: it is scaled back to "+law("coaching").levels[lv-2]+".","bad");}else say(G,S,"The coaching programme runs on fumes: the treasury is empty.","bad");}
+ G.season.external=(G.season.external||0)-paid;return paid;
+}
+function syncNational(S,G){
+ const n=G.national;if(!n)return;
+ const prio=G.laws.priority?levelOf("priority",G.laws.priority.terms):0,camp=n.camp&&n.camp.year===S.year&&n.camp.week>=S.week?4:0;
+ S.commissionerNational={country:G.country,coach:n.coach?.quality||62,staff:STAFF[n.staff-1].staff+prio*3+camp,style:n.coach?.style==="youth"?"youth":"balanced"};
+}
+const INTL_WEEKS=[4,12,24,28,32,36,41,45],QUAL_WEEKS=[7,19,30];
+function nationalFixtures(S,G){
+ const code=G.country,out=[],t=S.international,q=S.qualifiers;
+ if(t&&t.table?.[code]&&!t.champion){const alive=!t.remaining||t.remaining.includes(code);
+  if(alive){for(const w of INTL_WEEKS.slice(t.round,3))if(w>S.week)out.push({week:w,comp:t.type,stage:"Group phase"});
+   const left=t.remaining?Math.ceil(Math.log2(Math.max(2,t.remaining.length))):Math.ceil(Math.log2(Math.max(2,t.groups.length*2)));
+   const ko=INTL_WEEKS.slice(3).filter(w=>w>S.week).slice(0,left);ko.forEach((w,i)=>out.push({week:w,comp:t.type,stage:t.remaining?(i===0?"Knockout":"Knockout, if we go through"):"Knockout, if we qualify"}));}}
+ if(q&&q.table?.[code]&&q.round<3)for(const w of QUAL_WEEKS.slice(q.round))if(w>S.week)out.push({week:w,comp:q.type,stage:"Qualifier"});
+ return out.sort((a,b)=>a.week-b.week);
+}
+function nationalScan(E,S,G){
+ const n=G.national,code=G.country,out=[];if(!n)return out;
+ const snap=squadCache(E,S),ours=snap.top11[code]||70,label=E.nationLabel||(x=>x);
+ for(const t of [S.international,S.qualifiers]){
+  if(!t)continue;const key=t.type+":"+t.year,seen=n.seen[key]||{r:0,k:0},weight=/Nations League/.test(t.type)?.5:/Qualifiers/.test(t.type)?.7:1;
+  const take=(r,ko)=>{if(r.h!==code&&r.a!==code)return;const home=r.h===code,opp=home?r.a:r.h,gf=home?r.hg:r.ag,ga=home?r.ag:r.hg,won=ko?r.winner===code:gf>ga,pts=ko?(won?3:0):gf>ga?3:gf===ga?1:0;
+   const exp=clamp(1.5+(ours-(snap.top11[opp]||70))*.22,.3,2.7),surprise=(pts-exp)*weight;
+   const rec={year:S.year,week:r.week??S.week,comp:t.type,stage:ko?r.stage:/Qualifiers/.test(t.type)?"Qualifier":"Group",opp,oppName:label(opp),gf,ga,pens:!!(ko&&r.penalties),won,pts,exp,home};
+   n.results.unshift(rec);n.results=n.results.slice(0,40);out.push(rec);
+   G.fans=clamp(G.fans+surprise*1.2,0,100);G.confidence=clamp(G.confidence+surprise*.5,0,100);
+   say(G,S,COUNTRIES[code]+" "+gf+"–"+ga+" "+label(opp)+(rec.pens?" ("+(won?"won":"lost")+" on penalties)":"")+" · "+t.type+(ko?", "+r.stage:"")+".",pts===3?"good":pts===0?"bad":"info");};
+  for(const r of t.results.slice(seen.r))take(r,false);
+  for(const r of (t.knockout||[]).slice(seen.k))take(r,true);
+  n.seen[key]={r:t.results.length,k:(t.knockout||[]).length};
+  if(t===S.international&&t.table?.[code]&&!n.done?.[key])tournamentVerdict(E,S,G,t,key,weight);
+  if(t===S.qualifiers&&t.table?.[code]&&t.round>=3&&!n.done?.[key])qualifierVerdict(E,S,G,t,key);
+ }
+ // International priority: club players return tired from the window.
+ if(out.length&&G.laws.priority){const lv=levelOf("priority",G.laws.priority.terms),ids=new Set((snap.teams[code]||[]).map(p=>p.id)),elite=new Set(G.blocMap.members.elite);
+  for(const p of snap.teams[code]||[]){p.fitness=Math.max(55,(p.fitness??100)-4*lv);const cl=snap.clubOf[p.id];if(cl&&elite.has(cl.id))n.tired=(n.tired||0)+1;}void ids;}
+ if(n.camp&&n.camp.week<S.week)n.camp=null;
+ return out;
+}
+function tournamentVerdict(E,S,G,t,key,weight){
+ const code=G.country,n=G.national,ko=(t.knockout||[]).filter(r=>r.h===code||r.a===code),lost=ko.find(r=>r.winner!==code),started=(t.knockout||[]).length>0;
+ if(!(t.champion===code||lost||started&&!ko.length))return;
+ const first=t.knockout.length?t.knockout.filter(r=>r.stage===t.knockout[0].stage).length*2:16,rounds=Math.round(Math.log2(Math.max(2,first)));
+ const depth=t.champion===code?rounds+1:ko.length?ko.length:0;
+ const part=Object.keys(t.table),c=squadCache(E,S),order=part.slice().sort((a,b)=>(c.top11[b]||0)-(c.top11[a]||0)),r=order.indexOf(code)+1;
+ const expected=Math.round((rounds+1)*Math.max(0,1-(r-1)/(part.length/2))*.8*10)/10;
+ const stageName=t.champion===code?"winning the "+t.type:depth===0?"a group-stage exit at the "+t.type:(lost?.stage==="Final"?"defeat in the final of the ":"elimination in the "+stageLabel(lost?.stage)+" of the ")+t.type;
+ const score=clamp(depth-expected,-3,3)*weight;
+ n.done=n.done||{};n.done[key]=true;
+ const prize=Math.round(G.annualDues*(.1+depth*.06+(t.champion===code?.3:0))*weight);G.treasury+=prize;G.season.external=(G.season.external||0)+prize;
+ n.verdict={year:S.year,type:t.type,depth,expected,rank:r,score,text:stageName};(n.tournaments||(n.tournaments=[])).unshift({...n.verdict,coach:n.coach?.name});
+ G.fans=clamp(G.fans+score*4,0,100);G.confidence=clamp(G.confidence+score*2.5,0,100);
+ say(G,S,COUNTRIES[code]+": "+stageName+". With the #"+r+" squad of "+part.length+" the country expected "+(expected<1?"at least to get out of the group":"to win "+expected.toFixed(1)+" knockout rounds")+". Prize money "+money(prize)+" to the federation.",score>.5?"good":score<-.5?"bad":"info");
+ if(score<=-1.5&&n.coach)say(G,S,"The press turns on "+n.coach.name+": “The federation must act.”","bad");
+}
+function stageLabel(st){return st==="Round of 8"?"quarter-finals":st==="Round of 4"?"semi-finals":st?st.toLowerCase().replace("round of","round of"):"knockouts";}
+function qualifierVerdict(E,S,G,q,key){
+ const code=G.country,n=G.national,rows=Object.values(q.table).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf),pos=rows.findIndex(r=>r.id===code);
+ const limit=q.target==="World Cup"?48:24,count=Math.floor(Math.min(limit,rows.length)/4)*4,ok=pos>=0&&pos<count;
+ n.done=n.done||{};n.done[key]=true;
+ if(ok)say(G,S,COUNTRIES[code]+" qualify for the "+(S.year+1)+" "+q.target+" ("+(pos+1)+" of "+rows.length+" in the qualifying ranking).","good");
+ else{n.verdict={year:S.year,type:q.target,depth:-1,expected:0,rank:pos+1,score:-2,text:"failing to qualify for the "+q.target};(n.tournaments||(n.tournaments=[])).unshift({...n.verdict,coach:n.coach?.name});G.fans=clamp(G.fans-8,0,100);G.confidence=clamp(G.confidence-5,0,100);say(G,S,"Disaster: "+COUNTRIES[code]+" fail to qualify for the "+(S.year+1)+" "+q.target+".","bad");}
+}
+function nationalMood(G){const v=G.national?.verdict;return v&&v.year>=(G.season?.year??0)-1?clamp(v.score*2,-6,6):0;}
+
+/* ---------- The week ----------
+   One week at a time. The world plays on; the president has two appointments a week. */
+const CUP_WEEKS=[6,10,15,21,25,38,43,46];
+function weekKey(S){return S.year+":"+S.week+":"+S.phase;}
+function absWeek(S){return S.year*60+S.week;}
+function slotsLeft(S,G){return G.week?.key===weekKey(S)?Math.max(0,2-G.week.used):2;}
+function useSlot(S,G){if(G.week?.key!==weekKey(S))G.week={key:weekKey(S),used:0};if(G.week.used>=2)throw Error("Your diary is full this week");G.week.used++;}
+function cooldown(S,G,id,weeks){const t=(G.cool||{})[id];return t!=null&&absWeek(S)-t<weeks?weeks-(absWeek(S)-t):0;}
+function weekActions(E,S,G){
+ if(G.ended)return [];
+ const free=slotsLeft(S,G),busy=free<=0?"Your diary is full this week.":null,out=[];
+ for(const b of BLOCS){const lead=G.blocMap.leader[b],cd=cooldown(S,G,"lunch:"+b,4);out.push({id:"lunch:"+b,group:"people",label:"Lunch with "+(lead?person(lead):BLOC_INFO[b].name),detail:BLOC_INFO[b].name+(lead&&S.clubs[lead]?" · "+S.clubs[lead].name:"")+". Hear what they want; their mood improves a little.",disabled:busy||(cd?"Again in "+cd+" week"+(cd>1?"s":"")+".":null)});}
+ for(const p of PILLARS){const cd=cooldown(S,G,"press:"+p.id,3),fr=(G.season.framing||{})[p.id]||0;out.push({id:"press:"+p.id,group:"press",label:"Press conference: "+p.name,detail:"Make the public case. Motions that help "+p.name.toLowerCase()+" gain support at Congress"+(fr?" (made "+fr+"× this season)":"")+".",disabled:busy||(fr>=3?"You have made this case three times this season.":cd?"Again in "+cd+" week"+(cd>1?"s":"")+".":null)});}
+ const fx=nationalFixtures(S,G)[0];
+ if(fx&&fx.week-S.week<=2)out.push({id:"camp",group:"national",label:"Visit the national team camp",detail:"Before "+fx.comp+" (week "+fx.week+"): the staff prepare better for the next match.",disabled:busy||(G.national.camp?.week===fx.week?"Already visited.":null)});
+ const lower=scope(S,G.country).filter(c=>c.tier>=2&&c.tier<=4),fund=Math.round(Math.min(G.treasury,sum(lower,c=>c.finance.revenue)*.01)),cdf=cooldown(S,G,"fund",8),cda=cooldown(S,G,"address",6);
+ out.push({id:"fund",group:"powers",label:"Emergency fund for divisions 2–4 ("+money(fund)+")",detail:"From the treasury, weighted to the second tier. The Football League remembers.",disabled:busy||(fund<2e5?"The treasury is too thin.":cdf?"Again in "+cdf+" weeks.":null)});
+ out.push({id:"address",group:"powers",label:"Address the nation (1 influence)",detail:"A televised speech on what football should be. Supporters and your standing in Congress rise.",disabled:busy||(G.influence<1?"No influence left.":cda?"Again in "+cda+" weeks.":null)});
+ out.push({id:"extra",group:"powers",label:"Call an extraordinary congress (2 influence)",detail:G.season.extra?"Already used this season.":"Congress meets this week for one motion. A defeat costs extra confidence.",disabled:busy||(G.influence<2?"Needs 2 influence.":S.phase==="summer"?"Congress meets this summer anyway.":G.season.extra?"Already used this season.":null)});
+ return out;
+}
+function draftOptions(S,G){return LAWS.map(L=>({law:L.id,drafts:G.drafts?.[L.id]||0,disabled:slotsLeft(S,G)<=0?"Your diary is full this week.":(G.drafts?.[L.id]||0)>=3?"The bill is ready.":G.laws[L.id]&&!amendable(L.id)?"Already law.":null}));}
+function draftBill(S,G,lawId){const o=draftOptions(S,G).find(x=>x.law===lawId);if(!o||o.disabled)throw Error(o?.disabled||"Unknown rule");useSlot(S,G);G.drafts=G.drafts||{};G.drafts[lawId]=(G.drafts[lawId]||0)+1;say(G,S,"Your staff work on a bill: "+law(lawId).title+" ("+G.drafts[lawId]+"/3). A prepared motion wins more votes at Congress.","info");}
+function weekAct(E,S,G,id){
+ const o=weekActions(E,S,G).find(x=>x.id===id);if(!o)throw Error("Unknown action");if(o.disabled)throw Error(o.disabled);
+ useSlot(S,G);const cool=G.cool||(G.cool={});
+ if(id.startsWith("lunch:")){const b=id.slice(6);cool[id]=absWeek(S);G.blocs[b].mood=clamp(G.blocs[b].mood+3,0,100);G.revealed[b]=S.year;
+  say(G,S,"Lunch with "+(G.blocMap.leader[b]?person(G.blocMap.leader[b]):BLOC_INFO[b].name)+" ("+BLOC_INFO[b].name+"): "+lunchTalk(E,S,G,b),"info");}
+ else if(id.startsWith("press:")){const p=id.slice(6);cool[id]=absWeek(S);G.season.framing=G.season.framing||{};G.season.framing[p]=(G.season.framing[p]||0)+1;G.fans=clamp(G.fans+1,0,100);if(G.platform.includes(p))G.confidence=clamp(G.confidence+1,0,100);say(G,S,"Press conference: you make the case for "+PILLARS.find(x=>x.id===p).name.toLowerCase()+". Motions that serve it will find more support.","info");}
+ else if(id==="camp"){const fx=nationalFixtures(S,G)[0];G.national.camp={year:S.year,week:fx.week};syncNational(S,G);say(G,S,"You visit the national team camp. "+(G.national.coach?.name||"The coach")+" gets everything he asks for before "+fx.comp+".","info");}
+ else if(id==="fund"){cool.fund=absWeek(S);const lower=scope(S,G.country).filter(c=>c.tier>=2&&c.tier<=4),fund=Math.round(Math.min(G.treasury,sum(lower,c=>c.finance.revenue)*.01));payFromTreasury(S,G,fund,pyramidWeights(S,G.country).filter(x=>S.clubs[x.id].tier<=4));G.blocs.league.mood=clamp(G.blocs.league.mood+5,0,100);say(G,S,"Emergency fund: "+money(fund)+" for the clubs of divisions 2–4.","good");}
+ else if(id==="address"){cool.address=absWeek(S);G.influence--;G.fans=clamp(G.fans+5,0,100);G.confidence=clamp(G.confidence+2,0,100);say(G,S,"Your televised address on the future of the game lands well with supporters.","good");}
+ else if(id==="extra")callExtra(S,G);
+}
+/* What a bloc leader tells you over lunch: a live grievance, otherwise the rule they most want or most hate. */
+function lunchTalk(E,S,G,b){
+ const heard=G.heard||(G.heard={}),want=generalDemands(E,S,G).filter(d=>d.bloc===b),fresh=want.find(d=>heard[b]!==d.law)||want[0];
+ if(fresh&&heard[b]!==fresh.law){heard[b]=fresh.law;return "“"+fresh.title+".” "+fresh.reason;}
+ const pass=LAWS.filter(L=>!G.laws[L.id]&&L.interest[b]>=2).sort((x,y)=>y.interest[b]-x.interest[b]||hash01(S.week+x.id)-hash01(S.week+y.id))[0];
+ const hate=Object.keys(G.laws).filter(id=>law(id).interest[b]<=-2).sort((x,y)=>law(x).interest[b]-law(y).interest[b])[0];
+ const pick=hash01(S.year+":"+S.week+b)<.5?pass&&{t:"pass",L:pass}:hate&&{t:"hate",L:law(hate)};const alt=pick||(pass?{t:"pass",L:pass}:hate?{t:"hate",L:law(hate)}:null);
+ heard[b]=alt?.L.id||null;
+ const mood=G.blocs[b].mood>=60?"They are warm towards you.":G.blocs[b].mood<40?"The mood is cold.":"They are keeping their options open.";
+ if(!alt)return mood+" Nothing in the rulebook bothers them right now.";
+ return mood+(alt.t==="pass"?" They would back “"+alt.L.title+"” if you brought it to Congress.":" They want “"+alt.L.title+"” gone, and will say so at Congress.");
+}
+/* What the week brought: league round, national team, and what is coming. */
+function weekFeed(E,S,G,national){
+ const l=topLeague(S,G.country),res=(S.lastRound||[]).filter(r=>r.league===l?.id).map(r=>({h:r.h,a:r.a,hg:r.hg,ag:r.ag}));
+ G.lastWeek={year:S.year,week:S.week,phase:S.phase,results:res,national:national||[]};
+}
+function calendar(E,S,G,horizon=8){
+ const out=[],w0=S.phase==="summer"?0:S.week,add=(week,kind,label)=>{if(week>w0&&week<=w0+horizon||S.phase==="summer"&&week===0)out.push({week,kind,label});};
+ if(S.phase==="summer")add(0,"congress",congressOpen(S,G)?"Congress in session":"Summer transfer window");
+ for(const w of CHECKPOINTS.slice(G.season.q))add(w,"review","Quarterly review: levies, licensing and television money");
+ for(const f of nationalFixtures(S,G))add(f.week,"national",COUNTRIES[G.country]+" · "+f.comp+" ("+f.stage.toLowerCase()+")");
+ const cup=S.cups?.[G.country];if(cup&&!cup.champion)for(const w of CUP_WEEKS)add(w,"cup","Cup round");
+ add(23,"window","Winter transfer window");add(27,"europe","European league phase ends");add(44,"europe","European finals");
+ if(G.agenda?.status==="open")add(G.agenda.deadline,"deadline","Deadline: "+BLOC_INFO[G.agenda.bloc].name+" — "+G.agenda.title);
+ for(const c of G.desk||[])add(c.deadline,"deadline","Decision due: "+caseTitle(S,c));
+ add(46,"season","Final day"+(G.seasonsDone%3===2?" · presidential election":""));
+ return out.sort((a,b)=>a.week-b.week||a.kind.localeCompare(b.kind));
+}
+function weekly(E,S,G,national){
+ if(G.ended)return;
+ expireAgenda(S,G);applyRuleHooks(E,S,G);
+ if(STOPS.includes(S.week)&&S.phase!=="summer")deskStop(E,S,G);
+ else if(S.phase!=="complete"&&S.phase!=="summer"&&!G.crisis)politicalAgenda(E,S,G);
+}
+/* One week of football and federation life. Returns what happened, so the player can stop on it. */
+function advance(E,S,G,opts={}){
+ if(G.ended)return {events:[{kind:"ended"}],stop:true};
+ if(congressOpen(S,G))closeOrSkip(E,S,G);
+ const mark={agenda:G.agenda?.status==="open"?G.agenda.id:null,crisis:!!G.crisis,desk:(G.desk||[]).length,q:G.season.q,news:G.news[0]};
+ if(S.phase==="complete"){if(G.season.q<4){applyRuleHooks(E,S,G);checkpoint(E,S,G);}return {events:[{kind:"season"}],stop:true,seasonOver:true};}
+ E.step(S);
+ applyRuleHooks(E,S,G);const nat=nationalScan(E,S,G);weekFeed(E,S,G,nat);
+ const cp=nextCheckpoint(G);
+ let audit=null;const total=()=>Object.values(S.clubs).reduce((n,c)=>n+c.finance.cash,0)+G.treasury;
+ if(cp!=null&&(S.week>=cp||S.phase==="complete")){if(opts.audit)audit={before:total(),ext:G.season.external||0,year:S.year};checkpoint(E,S,G);if(audit){const ext=(G.season.year===audit.year?G.season.external||0:0)-audit.ext;audit.after=total();audit.drift=audit.after-audit.before-ext;}}else weekly(E,S,G,nat);
+ const ev=[];
+ if(nat.length)ev.push({kind:"national",text:nat.map(r=>COUNTRIES[G.country]+" "+r.gf+"–"+r.ga+" "+r.oppName).join(" · ")});
+ if(G.agenda?.status==="open"&&G.agenda.id!==mark.agenda)ev.push({kind:"agenda",text:BLOC_INFO[G.agenda.bloc].name+": "+G.agenda.title});
+ if(G.crisis&&!mark.crisis)ev.push({kind:"crisis",text:crisisView(E,S,G).title});
+ if((G.desk||[]).length>mark.desk)ev.push({kind:"desk",text:caseTitle(S,G.desk.at(-1))});
+ if(G.season.q!==mark.q)ev.push({kind:"review",text:"Quarterly review"});
+ if(congressOpen(S,G))ev.push({kind:"congress",text:"Extraordinary congress"});
+ if(G.ended)ev.push({kind:"ended"});
+ const seasonOver=S.phase==="complete"&&G.season.q>=4;if(seasonOver)ev.push({kind:"season"});
+ return {events:ev,stop:ev.some(e=>e.kind!=="review")||seasonOver,seasonOver,audit};
+}
+function closeOrSkip(E,S,G){if(G.season.congress?.motion)withdraw(G);skipCongress(S,G,E);}
+function newSeason(E,S,G){E.nextSeason(S);beginSeason(E,S,G);applyRuleHooks(E,S,G);}
 
 /* ---------- Voices ---------- */
 function quote(G,S,bloc,kind,lawId){
@@ -815,5 +1123,5 @@ function quote(G,S,bloc,kind,lawId){
 }
 function money(x){const a=Math.abs(x),s=x<0?"−":"";return a>=1e6?s+"€"+(a/1e6).toFixed(1)+"m":s+"€"+Math.round(a/1e3)+"k";}
 
-return {STOPS,nextStop,deskOpen,caseView,resolveCase,deskActions,deskAct,deskStop,caseTitle,blocMotionsDue,blocMotionView,whipBlocMotion,voteBlocMotions,trendState,tvActive,extraOpen,PILLARS,LAW_EFFECTS,pillarRaw,pillarFormat,briefing,platformStatus,campaignOptions,campaign,manifestoText,generalDemands,politicalAgenda,agendaOptions,answerAgenda,expireAgenda,settlePromises,mandateReview,YOUTH_LAWS,defaultTerms,configureMotion,youthDemands,executiveRows,youthDossier,youthResponse,youthReview,CHECKPOINTS,COUNTRIES,BLOCS,BLOC_INFO,LAWS,DEALS,MONEY,law,person,money,scope,snapshot,plan,assignBlocs,blocOf,newGame,beginSeason,congressOpen,motionOptions,propose,withdraw,meet,offerDeal,forecast,callVote,skipCongress,nextCheckpoint,checkpoint,applyPromotionLaws,crisisView,resolveCrisis,quote,grassrootsCost,parachuteCost};
+return {CHAPTERS,leveled,amendable,levelOf,rateOf,intensity,termsLabel,validTerms,motionLimit,motionsLeft,closeCongress,applyRuleHooks,nationalSnapshot,coachMarket,hireCoach,setStaff,STAFF,nationalCosts,nationalFixtures,COACH_STYLES,weekActions,weekAct,slotsLeft,draftOptions,draftBill,calendar,advance,newSeason,weekly,groundwork,INTL_WEEKS,QUAL_WEEKS,STOPS,nextStop,deskOpen,caseView,resolveCase,deskActions,deskAct,deskStop,caseTitle,blocMotionsDue,blocMotionView,whipBlocMotion,voteBlocMotions,trendState,tvActive,extraOpen,PILLARS,LAW_EFFECTS,pillarRaw,pillarFormat,briefing,platformStatus,campaignOptions,campaign,manifestoText,generalDemands,politicalAgenda,agendaOptions,answerAgenda,expireAgenda,settlePromises,mandateReview,YOUTH_LAWS,defaultTerms,configureMotion,youthDemands,executiveRows,youthDossier,youthResponse,youthReview,CHECKPOINTS,COUNTRIES,BLOCS,BLOC_INFO,LAWS,DEALS,MONEY,law,person,money,scope,snapshot,plan,assignBlocs,blocOf,newGame,beginSeason,congressOpen,motionOptions,propose,withdraw,meet,offerDeal,forecast,callVote,skipCongress,nextCheckpoint,checkpoint,applyPromotionLaws,crisisView,resolveCrisis,quote,grassrootsCost,parachuteCost};
 });

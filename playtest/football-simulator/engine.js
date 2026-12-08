@@ -708,14 +708,14 @@ function fixtures(s,ids){
  function initInternational(s){
  if(Object.values(s.leagues).filter(l=>l.tier===1).length<6){s.international=null;return;}
  const teams=nationalSquads(s),europe=new Set([...Object.keys(EURO_BASE),"WAL","IRL","POL","DEN","SWE","NOR","CRO","SRB","CZE","GRE","UKR","HUN","ROU","SVK","FIN","ISL","SVN"]);
- const type=s.year%4===3?"World Cup":s.year%4===1?"European Championship":"Nations League",limit=type==="World Cup"?48:24;
+ const type=s.year%4===1?"World Cup":s.year%4===3?"European Championship":"Nations League",limit=type==="World Cup"?48:24;
  const prior=s.history.find(h=>h.qualifiers?.target===type)?.qualifiers;const qualified=prior?Object.values(prior.table).sort(cmp).map(x=>x.id):[];
  const ids=Object.keys(teams).filter(k=>type==="World Cup"||europe.has(k)).sort((a,b)=>mean(teams[b].slice().sort((x,y)=>y.rating-x.rating).slice(0,11).map(p=>p.rating))-mean(teams[a].slice().sort((x,y)=>y.rating-x.rating).slice(0,11).map(p=>p.rating)));
  if(qualified.length)ids.sort((a,b)=>(qualified.includes(a)?qualified.indexOf(a):999)-(qualified.includes(b)?qualified.indexOf(b):999));
  const count=Math.floor(Math.min(limit,ids.length)/4)*4,groups=[];for(let k=0;k<count/4;k++)groups.push([]);
  for(let k=0;k<count;k++)groups[k%groups.length].push(ids[k]);
  s.international={year:s.year,type,groups,table:Object.fromEntries(ids.slice(0,count).map(id=>[id,tableRow(id)])),results:[],knockout:[],champion:null,round:0,stage:"Group phase"};
- s.qualifiers=null;if(s.year%2===0){const target=s.year%4===0?"European Championship":"World Cup",qids=Object.keys(teams).filter(k=>target==="World Cup"||europe.has(k));const n=Math.floor(qids.length/4)*4,qgroups=[];for(let i=0;i<n/4;i++)qgroups.push([]);for(let i=0;i<n;i++)qgroups[i%qgroups.length].push(qids[i]);s.qualifiers={year:s.year,target,type:target+" Qualifiers",groups:qgroups,table:Object.fromEntries(qids.slice(0,n).map(id=>[id,tableRow(id)])),results:[],round:0};}
+ s.qualifiers=null;if(s.year%2===0){const target=s.year%4===0?"World Cup":"European Championship",qids=Object.keys(teams).filter(k=>target==="World Cup"||europe.has(k));const n=Math.floor(qids.length/4)*4,qgroups=[];for(let i=0;i<n/4;i++)qgroups.push([]);for(let i=0;i<n;i++)qgroups[i%qgroups.length].push(qids[i]);s.qualifiers={year:s.year,target,type:target+" Qualifiers",groups:qgroups,table:Object.fromEntries(qids.slice(0,n).map(id=>[id,tableRow(id)])),results:[],round:0};}
  }
  function nationalMatch(s,t,h,a,teams,knockout=false){
  if(!teams[h]||!teams[a])return null;

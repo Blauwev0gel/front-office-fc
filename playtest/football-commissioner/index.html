@@ -25,9 +25,9 @@ table{width:100%;border-collapse:collapse;font:14px system-ui}td,th{padding:7px 
 <header><small>Football world · experimental game</small><h1>The Commissioner</h1><div id="mast">A mandate to change the game.</div><a href="../football-simulator/">← Football Simulator</a></header>
 <div id="status" class="status"></div><main id="app"><p>Loading the football world…</p></main>
 <footer><small>Experimental mode · independent save · real engine outcomes</small></footer>
-<script src="../football-simulator/engine.js?v=commissioner-youth-v3"></script><script src="commissioner.js?v=5"></script><script>
+<script src="../football-simulator/engine.js?v=commissioner-youth-v3"></script><script src="commissioner.js?v=6"></script><script>
 "use strict";
-const E=FootballSim,C=Commissioner,app=document.getElementById("app"),bar=document.getElementById("status"),KEY="commissioner-save-v5";
+const E=FootballSim,C=Commissioner,app=document.getElementById("app"),bar=document.getElementById("status"),KEY="commissioner-save-v6";
 let D,S,G=null,tab="office",busy=false,progress="",pick={country:"ENG",stage:"choose",platform:null};
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=C.money,pct=x=>Math.round(x);
@@ -139,9 +139,15 @@ function campaignCard(){
  const r=G.rival;if(!r||G.ended)return "";const opts=C.campaignOptions(E,S,G);
  return '<div class="card bad"><div class="label">Election campaign · vote after week 46</div><h3>'+esc(r.name)+' wants your job</h3><p>Chair of '+esc(r.club)+', standing for '+esc(C.BLOC_INFO[r.bloc].name)+'. Programme: <b>'+esc(C.manifestoText(r))+'</b>.'+(r.done?' You already delivered their flagship promise.':'')+'</p><p class="muted">Their pull: '+"●".repeat(Math.round(r.appeal))+"○".repeat(Math.max(0,3-Math.round(r.appeal)))+'. Pass their flagship idea at Congress to steal it, win the debate on your record, or court the other blocs.</p>'+(opts.length?'<div class="options">'+opts.map(o=>'<button data-campaign="'+o.id+'" '+(o.disabled||busy?"disabled":"")+'>'+esc(o.label)+'<small>'+esc(o.detail)+'</small></button>').join("")+'</div>':'<small>One campaign action per checkpoint. Play on to the next one.</small>')+'</div>';
 }
+function blocMotionCards(){
+ if(!C.congressOpen(S,G)||C.extraOpen(G))return "";const due=C.blocMotionsDue(S,G);if(!due.length)return "";
+ let h='<div class="card crisis"><div class="label">Motions from the blocs · voted when Congress closes</div><p class="muted">Blocs you turned down table their own motions. At most two reach the floor, the best supported first. You cannot stop them being tabled, only win or lose the vote.</p>';
+ for(const m of due){const v=C.blocMotionView(E,S,G,m),L=C.law(m.law);h+='<div class="law"><b>'+esc(C.BLOC_INFO[m.bloc].name)+': '+(m.kind==="adopt"?"adopt ":"repeal ")+esc(L.title)+'</b>'+effectChips(m.law)+'<p class="muted">Forecast: '+v.support+' of '+v.total+' votes, '+v.needed+' needed'+(m.whip?' · you have campaigned against it'+(m.whip>1?" ("+m.whip+"×)":""):"")+(m.backed?" · you back it":"")+(v.blocked?' · out of order: '+esc(v.blocked):'')+'</p><div class="chips"><button class="small" data-bm="'+m.id+'|against" '+(G.influence<1||busy?"disabled":"")+'>Campaign against · 1 influence</button>'+(m.backed?'':'<button class="small" data-bm="'+m.id+'|back" '+(G.influence<1||busy?"disabled":"")+'>Back it · 1 influence</button>')+'</div></div>';}
+ return h+'</div>';
+}
 function deskCards(){
  let h="";for(const c of G.desk||[]){const v=C.caseView(E,S,G,c),auto=v.options.find(o=>o.id===v.auto);
-  h+='<div class="card '+(c.type==="upset"?"good":"crisis")+'"><div class="label">On your desk · decide before week '+c.deadline+'</div><h3>'+esc(v.title)+'</h3><p>'+esc(v.text)+'</p><div class="options">'+v.options.map(o=>'<button data-case="'+esc(c.id)+'|'+o.id+'" '+(o.disabled||busy?"disabled":"")+'>'+esc(o.label)+'<small>'+esc(o.detail)+'</small></button>').join("")+'</div><small>If you play on, the commission takes the standard route: '+esc(auto?auto.label.toLowerCase():"no action")+'.</small></div>';}
+  h+='<div class="card next"><div class="label">On your desk · decide before week '+c.deadline+'</div><h3>'+esc(v.title)+'</h3><p>'+esc(v.text)+'</p><div class="options">'+v.options.map(o=>'<button data-case="'+esc(c.id)+'|'+o.id+'" '+(o.disabled||busy?"disabled":"")+'>'+esc(o.label)+'<small>'+esc(o.detail)+'</small></button>').join("")+'</div><small>If you play on, the commission takes the standard route: '+esc(auto?auto.label.toLowerCase():"no action")+'.</small></div>';}
  const acts=C.deskActions(E,S,G);
  if(acts.length&&!C.congressOpen(S,G)&&!G.ended)h+='<div class="card"><div class="label">Your initiative · one per stop</div><div class="options">'+acts.map(o=>'<button data-act="'+o.id+'" '+(o.disabled||busy?"disabled":"")+'>'+esc(o.label)+'<small>'+esc(o.detail)+'</small></button>').join("")+'</div></div>';
  return h;
@@ -149,7 +155,7 @@ function deskCards(){
 function passedCount(){return G.news.filter(n=>/^Congress adopts/.test(n.text)).length;}
 function nextCard(){
  let h='<div class="card next"><div class="label">'+esc(phaseLabel())+'</div>';
- if(C.congressOpen(S,G)){h+='<h3>Congress is in session</h3><p>One motion per summer: a new law, amendment or repeal. Work the blocs before you call the vote.</p><button class="primary" data-tab="congress">Go to Congress</button><button class="secondary" data-a="skip">Table no motion this year</button>';}
+ if(C.congressOpen(S,G)){const bm=C.extraOpen(G)?0:C.blocMotionsDue(S,G).length;h+='<h3>'+(C.extraOpen(G)?"Extraordinary congress in session":"Congress is in session")+'</h3><p>'+(C.extraOpen(G)?"One motion, mid-season. Work the blocs before you call the vote.":"One motion per summer: a new law, amendment or repeal. Work the blocs before you call the vote.")+(bm?" <b>"+bm+" motion"+(bm>1?"s":"")+" from the blocs</b> will also be voted.":"")+'</p><button class="primary" data-tab="congress">Go to Congress</button><button class="secondary" data-a="skip">'+(C.extraOpen(G)?"Close without a vote":"Table no motion this year")+'</button>';}
  else if(G.crisis){h+='<h3>Resolve the crisis first</h3><p>The season cannot continue until you decide.</p>';}
  else if(S.phase==="complete"&&G.season.q>3){h+='<h3>The season is over</h3><p>'+esc(G.history[0]?.champion||"")+' are champions. Promotion and relegation take effect when the new season starts.</p><button class="primary" data-a="newseason" '+(busy?"disabled":"")+'>Start the '+(S.year+1)+'/'+String(S.year+2).slice(-2)+' season</button>';}
  else{h+='<h3>'+(S.phase==="summer"?"Kick-off":"The season continues")+'</h3><p>The league plays on. Play stops when something lands on your desk; your laws pay out every quarter.</p><button class="primary" data-a="play" '+(busy?"disabled":"")+'>'+checkpointLabel()+'</button><button class="secondary" data-a="playall" '+(busy?"disabled":"")+'>Play the rest of the season</button><small>Stops when a case lands on your desk, for crises and political deadlines.</small>';}
@@ -159,8 +165,9 @@ function crisisCard(){const v=C.crisisView(E,S,G);return '<div class="card crisi
 function newsItem(n){return '<div class="news '+n.tone+'"><small>'+n.year+(n.week?' · week '+n.week:' · summer')+'</small>'+esc(n.text)+'</div>';}
 /* ---------- congress ---------- */
 function congress(){
- const c=G.season.congress;let h='<div class="label">Annual Congress · '+S.year+'</div>';
+ const c=G.season.congress,extra=C.extraOpen(G);let h='<div class="label">'+(extra||c?.result?.extra?"Extraordinary congress · "+S.year:"Annual Congress · "+S.year)+'</div>';
  if(c?.result)h+=resultCard(c.result);
+ h+=blocMotionCards();
  if(!C.congressOpen(S,G)){if(!c?.result)h+='<p class="notice">'+(G.ended?"Your presidency is over.":c?.skipped?"You tabled no motion this year.":"Congress meets again next summer.")+'</p>';return h;}
  const m=c?.motion;
  if(!m){
@@ -219,6 +226,7 @@ app.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||busy)return;
  try{
   if(b.dataset.case){const [id,opt]=b.dataset.case.split("|");C.resolveCase(E,S,G,id,opt);save();render();return;}
+  if(b.dataset.bm){const [id,side]=b.dataset.bm.split("|");C.whipBlocMotion(G,id,side);save();render();return;}
   if(b.dataset.act){C.deskAct(E,S,G,b.dataset.act);save();render();return;}
   if(b.dataset.campaign){C.campaign(E,S,G,b.dataset.campaign);save();render();return;}
   if(b.dataset.agenda){C.answerAgenda(E,S,G,b.dataset.agenda);save();render();return;}
@@ -234,7 +242,7 @@ app.addEventListener("click",e=>{
   else if(a==="start"){G=C.newGame(E,S,pick.country,pick.platform);tab="office";save();render();window.scrollTo(0,0);}
   else if(a==="withdraw"){C.withdraw(G);save();render();}
   else if(a==="vote"){C.callVote(E,S,G);save();render();window.scrollTo(0,0);}
-  else if(a==="skip"){C.skipCongress(S,G);save();render();}
+  else if(a==="skip"){C.skipCongress(S,G,E);save();render();}
   else if(a==="play")play(false);
   else if(a==="playall")play(true);
   else if(a==="newseason"){E.nextSeason(S);C.beginSeason(E,S,G);tab="congress";save();render();window.scrollTo(0,0);}
@@ -242,5 +250,5 @@ app.addEventListener("click",e=>{
  }catch(err){alert(err.message);}
 });
 (async()=>{try{const r=await fetch("../football-simulator/world.json?v=commissioner-v2");if(!r.ok)throw Error("World database unavailable");D=await r.json();let saved=null;try{db=await openStore();saved=await readSave();}catch{}
- if(saved?.S&&saved?.G?.v===5&&saved.S.meta?.clubCount===D.meta.clubCount){S=saved.S;G=saved.G;}else S=E.create(D,2026);render();}catch(e){app.textContent="Unable to load: "+e.message;}})();
+ if(saved?.S&&saved?.G?.v===6&&saved.S.meta?.clubCount===D.meta.clubCount){S=saved.S;G=saved.G;}else S=E.create(D,2026);render();}catch(e){app.textContent="Unable to load: "+e.message;}})();
 </script></html>

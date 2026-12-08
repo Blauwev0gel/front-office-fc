@@ -20,11 +20,12 @@ const totalCash=()=>Object.values(S.clubs).reduce((n,c)=>n+c.finance.cash,0);
 const log=[];
 for(let season=0;season<seasons&&!G.ended;season++){
  if(season)C.beginSeason(E,S,G);
+ for(const m of C.blocMotionsDue(S,G)){const v=C.blocMotionView(E,S,G,m);let act="none";if(strategy==="hardline"||strategy==="reformer"&&C.LAW_EFFECTS[m.law]&&Object.entries(C.LAW_EFFECTS[m.law]).some(([k,x])=>x<0&&G.platform.includes(k))){while(G.influence>2&&m.whip<2){C.whipBlocMotion(G,m.id,"against");act="whip x"+m.whip;}}else if((strategy==="closed"||strategy==="academy")&&G.influence>0){C.whipBlocMotion(G,m.id,"back");act="back";}log.push(`${S.year} bloc motion ${m.bloc} ${m.kind} ${m.law}: forecast ${v.support}/${v.total} need ${v.needed} -> ${act}`);}
  const due=(G.promises||[]).find(p=>p.status==="pending"&&p.due<=S.year);
  const want=due?due.law:plans[season];
  if(want&&C.congressOpen(S,G)){
   if(due){const k=due.kind||"terms";C.propose(G,due.law,k==="terms"&&G.laws[due.law]?"amend":"default",k==="terms"?due.terms:null);log.push(`  tabling promise ${k} ${due.law}`);}
-  else if(G.laws[want]&&C.YOUTH_LAWS.has(want)){const t={...C.defaultTerms(want),...(want==="academy"?{rate:.12}:{target:.12})};if(JSON.stringify({...C.defaultTerms(want),...G.laws[want].terms})===JSON.stringify(t)){C.skipCongress(S,G);log.push(`${S.year} no motion (terms already set)`);}else C.propose(G,want,"amend",t);}
+  else if(G.laws[want]&&C.YOUTH_LAWS.has(want)){const t={...C.defaultTerms(want),...(want==="academy"?{rate:.12}:{target:.12})};if(JSON.stringify({...C.defaultTerms(want),...G.laws[want].terms})===JSON.stringify(t)){C.skipCongress(S,G,E);log.push(`${S.year} no motion (terms already set)`);}else C.propose(G,want,"amend",t);}
   else C.propose(G,want);
   if(!G.season.congress?.motion){}else{
   // Lobby: meet the most hostile bloc, then buy deals while influence lasts.
@@ -34,25 +35,28 @@ for(let season=0;season<seasons&&!G.ended;season++){
   f=C.forecast(E,S,G,G.season.congress.motion);
   const r=C.callVote(E,S,G);
   log.push(`${S.year} vote ${want}: forecast ${f.support}+${f.undecided}?/${f.total} need ${f.needed} -> ${r.yes} ${r.passed?"PASSED":"FAILED"} deals=${r.deals.join(",")||"-"}`);}
- }else if(C.congressOpen(S,G))C.skipCongress(S,G);
- const pickCase={reformer:{discipline:"standard",appeal:"settle",exodus:"levy",licence:"loan",upset:"bonus",europe:"coaching"},hardline:{discipline:"example",appeal:"fight",exodus:"pledge",licence:"points",upset:"honour",europe:"refuse"},closed:{discipline:"lenient",appeal:"settle",exodus:"market",licence:"warn",upset:"honour",europe:"fund"},youth:{discipline:"standard",appeal:"settle",exodus:"pledge",licence:"warn",upset:"bonus",europe:"coaching"},academy:{discipline:"standard",appeal:"settle",exodus:"levy",licence:"loan",upset:"bonus",europe:"coaching"}}[strategy];
- const actPick={reformer:"fund",hardline:"inquiry",youth:"address",academy:"fund",closed:"address"}[strategy];
+ }else if(C.congressOpen(S,G))C.skipCongress(S,G,E);
+ const tvPick={reformer:"free",closed:"pay",hardline:"renew",youth:"free",academy:"pay"}[strategy];
+ const agendaPick={reformer:["extra","pledge"],hardline:["reject"],youth:["pledge"],academy:["grant","pledge"],closed:["reject"]}[strategy];
+ const actPick={reformer:"fund",hardline:"address",youth:"address",academy:"fund",closed:"address"}[strategy];
  while(G.season.q<4&&!G.ended){
   while(G.crisis){const v=C.crisisView(E,S,G),o=v.options.find(x=>!x.disabled);log.push(`  crisis ${G.crisis.type} -> ${o.id}`);C.resolveCrisis(E,S,G,o.id);}
-  if(G.agenda?.status==="open"){const o=C.agendaOptions(E,S,G).find(x=>!x.disabled);agendas++;log.push(`  agenda ${G.agenda.bloc} ${G.agenda.kind} ${G.agenda.law} -> ${o.id}`);C.answerAgenda(E,S,G,o.id);}
-  for(const c of (G.desk||[]).slice()){caseCount[c.type]=(caseCount[c.type]||0)+1;seasonCases.add(c.type);if(!pickCase)continue;const v=C.caseView(E,S,G,c);const o=v.options.find(x=>x.id===pickCase[c.type]&&!x.disabled)||v.options.find(x=>x.id===v.auto);const t0=totalCash()+G.treasury;C.resolveCase(E,S,G,c.id,o.id);assert(Math.abs(totalCash()+G.treasury-t0)<=2,"case money not conserved "+c.type);log.push(`  w${S.week} case ${C.caseTitle(S,c)} -> ${o.id}`);}
-  if(actPick&&C.congressOpen(S,G)===false){const a=C.deskActions(E,S,G).find(x=>x.id===actPick&&!x.disabled);if(a){const t0=totalCash()+G.treasury;C.deskAct(E,S,G,a.id);assert(Math.abs(totalCash()+G.treasury-t0)<=2,"action money");acts++;log.push(`  w${S.week} act ${a.id}`);for(const c of (G.desk||[]).slice()){caseCount[c.type]=(caseCount[c.type]||0)+1;if(!pickCase)continue;const v=C.caseView(E,S,G,c);const o=v.options.find(x=>x.id===pickCase[c.type]&&!x.disabled)||v.options.find(x=>x.id===v.auto);C.resolveCase(E,S,G,c.id,o.id);log.push(`  w${S.week} case ${C.caseTitle(S,c)} -> ${o.id}`);}}}
+  if(G.agenda?.status==="open"&&agendaPick){const opts=C.agendaOptions(E,S,G).filter(x=>!x.disabled),o=agendaPick.map(id=>opts.find(x=>x.id===id)).find(Boolean)||opts.find(x=>x.id==="reject");agendas++;log.push(`  w${S.week} agenda ${G.agenda.bloc}: ${G.agenda.title} -> ${o.id}`);C.answerAgenda(E,S,G,o.id);
+   if(C.congressOpen(S,G)&&G.season.extra==="open"){const m=G.season.congress.motion;if(m){const r=C.callVote(E,S,G);log.push(`  w${S.week} EXTRAORDINARY congress ${m.law}: ${r.yes}/${r.total} ${r.passed?"PASSED":"FAILED"}`);}else C.skipCongress(S,G,E);}}
+  for(const c of (G.desk||[]).slice()){caseCount[c.type]=(caseCount[c.type]||0)+1;if(!tvPick)continue;C.resolveCase(E,S,G,c.id,tvPick);log.push(`  w${S.week} desk ${C.caseTitle(S,c)} -> ${tvPick}`);}
+  if(actPick&&!C.congressOpen(S,G)){const a=C.deskActions(E,S,G).find(x=>x.id===actPick&&!x.disabled);if(a){const t0=totalCash()+G.treasury;C.deskAct(E,S,G,a.id);assert(Math.abs(totalCash()+G.treasury-t0)<=2,"action money");acts++;}}
   if(G.rival&&strategy!=="passive"){const o=C.campaignOptions(E,S,G).filter(x=>!x.disabled);const pick=o.find(x=>x.id==="debate")||o[0];if(pick){C.campaign(E,S,G,pick.id);log.push(`  campaign vs ${G.rival.name} -> ${pick.id} appeal ${G.rival.appeal}`);}}
   const cp=C.nextCheckpoint(G),target=Math.min(C.nextStop(S),cp);
   while(S.phase!=="complete"&&S.week<target)E.step(S);
   if(S.week>=cp||S.phase==="complete"){
-   const cashBefore=totalCash()+G.treasury;C.checkpoint(E,S,G);const cashAfter=totalCash()+G.treasury;
+   const tv0=G.season.tvPaid||0,cashBefore=totalCash()+G.treasury;C.checkpoint(E,S,G);const cashAfter=totalCash()+G.treasury-((G.season.tvPaid||0)-tv0);
    for(const x of G.youthReview?.week===S.week?G.youthReview.stories||[]:[]){stories++;log.push("  story: "+x.text);}
    const adm=G.news.slice(0,8).some(n=>/administration/.test(n.text));
    if(!adm)assert(Math.abs(cashAfter-cashBefore)<=2,"money not conserved: "+(cashAfter-cashBefore));
    log.push(`  w${S.week} conf ${G.confidence.toFixed(0)} fans ${G.fans.toFixed(0)} infl ${G.influence} treas ${C.money(G.treasury)} moods ${C.BLOCS.map(b=>b[0]+G.blocs[b].mood.toFixed(0)).join(" ")} laws ${Object.keys(G.laws).join(",")||"-"}`);
   }else C.deskStop(E,S,G);
  }
+ for(const m of (G.blocMotions||[]).filter(m=>m.result&&!m.logged)){m.logged=true;log.push(`  bloc motion result ${m.law}: ${m.result.yes}/${m.result.total} ${m.result.passed?"PASSED":"FAILED"}`);}
  log.push(`  season cases: ${[...seasonCases].join(",")||"none"}`);seasonCases.clear();
  while(G.crisis){const v=C.crisisView(E,S,G),o=v.options.find(x=>!x.disabled);log.push(`  crisis ${G.crisis.type} -> ${o.id}`);C.resolveCrisis(E,S,G,o.id);}
  if(G.ended)break;

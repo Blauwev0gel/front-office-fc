@@ -77,7 +77,7 @@ jobs:
       - name: Publish isolated Football Commissioner
         run: |
           mkdir -p site/football-commissioner
-          cp playtest-source/playtest/football-commissioner/index.html playtest-source/playtest/football-commissioner/commissioner.js site/football-commissioner/
+          cp playtest-source/playtest/football-commissioner/index.html playtest-source/playtest/football-commissioner/commissioner.js playtest-source/playtest/football-commissioner/ui.js site/football-commissioner/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

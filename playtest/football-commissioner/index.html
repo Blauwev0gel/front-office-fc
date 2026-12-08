@@ -25,7 +25,7 @@ table{width:100%;border-collapse:collapse;font:14px system-ui}td,th{padding:7px 
 <header><small>Football world · experimental game</small><h1>The Commissioner</h1><div id="mast">A mandate to change the game.</div><a href="../football-simulator/">← Football Simulator</a></header>
 <div id="status" class="status"></div><main id="app"><p>Loading the football world…</p></main>
 <footer><small>Experimental mode · independent save · real engine outcomes</small></footer>
-<script src="../football-simulator/engine.js?v=commissioner-youth-v3"></script><script src="commissioner.js?v=3.1"></script><script>
+<script src="../football-simulator/engine.js?v=commissioner-youth-v3"></script><script src="commissioner.js?v=3.2"></script><script>
 "use strict";
 const E=FootballSim,C=Commissioner,app=document.getElementById("app"),bar=document.getElementById("status"),KEY="commissioner-save-v3";
 let D,S,G=null,tab="office",busy=false,progress="",pick={country:"ENG",goal:"pyramid"};
@@ -79,10 +79,19 @@ function startScreen(){
  '<button class="primary" data-a="start">Accept the mandate</button>';
 }
 /* ---------- office ---------- */
+function agendaCard(){
+ const a=G.agenda;if(!a||a.status!=="open"||G.ended)return "";
+ const pct=x=>(x*100).toFixed(x*100%1?1:0)+"%",terms=Object.entries(a.terms).map(([k,v])=>esc(k)+": "+pct(v)).join(" · ");
+ return '<div class="card crisis"><div class="label">Political deadline · week '+a.deadline+'</div><h2>'+esc(a.title)+'</h2><p><b>'+esc(C.BLOC_INFO[a.bloc].name)+'</b> · '+esc(a.reason)+'</p><p>Requested amendment: '+terms+'</p><div class="options">'+C.agendaOptions(E,S,G).map(o=>'<button data-agenda="'+o.id+'" '+(o.disabled||busy?"disabled":"")+'>'+esc(o.label)+'<small>'+esc(o.detail)+'</small></button>').join("")+'</div><small>Continuing past the deadline without an answer damages trust.</small></div>';
+}
+function promisesCard(){
+ const ps=(G.promises||[]).slice(-5).reverse();if(!ps.length)return "";
+ return '<div class="card"><div class="label">Public commitments</div>'+ps.map(p=>'<div class="law"><b>'+esc(C.BLOC_INFO[p.bloc].name)+'</b> · '+esc(p.status)+'<p class="muted">'+esc(C.law(p.law).title)+' · '+Object.entries(p.terms).map(([k,v])=>esc(k)+": "+(v*100).toFixed(1)+"%").join(" · ")+' · Congress '+p.due+'</p>'+ (p.status==="pending"&&p.due<=S.year&&C.congressOpen(S,G)?'<button class="small" data-promise="'+esc(p.id)+'">Table promised amendment</button>':"")+'</div>').join("")+'</div>';
+}
 function office(){
  let h="";
  if(G.ended){const e=G.ended;h+='<div class="card bad"><div class="label">Your presidency is over</div><h2>'+(e.reason==="motion"?"Removed by Congress":"Voted out")+'</h2><p>'+(e.reason==="motion"?"A motion of no confidence carried in "+e.year+". Only "+e.yes+" of "+e.total+" votes stood by you.":"Congress denied you another mandate in "+e.year+": "+e.yes+" of "+e.total+" votes, "+e.needed+" needed.")+'</p><p>You served '+G.seasonsDone+' season'+(G.seasonsDone===1?"":"s")+' and passed '+passedCount()+' law'+(passedCount()===1?"":"s")+'.</p><button class="primary" data-a="reset">Start a new career</button></div>';}
- if(G.crisis)h+=crisisCard();
+ if(G.crisis)h+=crisisCard();h+=agendaCard();h+=promisesCard();
  if(G.election&&!G.ended)h+='<div class="card good"><div class="label">Election</div><h3>Re-elected for mandate '+G.mandate+'</h3><p>Congress backed you '+G.election.yes+'–'+(G.election.total-G.election.yes)+'. The next three seasons are yours.</p></div>';
  if(!G.ended&&G.goal==="youth"&&!G.crisis)h+=youthCard();if(!G.ended)h+=nextCard();if(G.goal!=="youth"||G.crisis||G.ended)h+=youthCard();
  const snap=C.snapshot(E,S,G.country),gt=C.goalText(G,snap),ok=C.goalProgress(G,snap);
@@ -112,7 +121,7 @@ function nextCard(){
  if(C.congressOpen(S,G)){h+='<h3>Congress is in session</h3><p>One motion per summer: a new law, amendment or repeal. Work the blocs before you call the vote.</p><button class="primary" data-tab="congress">Go to Congress</button><button class="secondary" data-a="skip">Table no motion this year</button>';}
  else if(G.crisis){h+='<h3>Resolve the crisis first</h3><p>The season cannot continue until you decide.</p>';}
  else if(S.phase==="complete"&&G.season.q>3){h+='<h3>The season is over</h3><p>'+esc(G.history[0]?.champion||"")+' are champions. Promotion and relegation take effect when the new season starts.</p><button class="primary" data-a="newseason" '+(busy?"disabled":"")+'>Start the '+(S.year+1)+'/'+String(S.year+2).slice(-2)+' season</button>';}
- else{h+='<h3>'+(S.phase==="summer"?"Kick-off":"The season continues")+'</h3><p>Your laws pay out at every checkpoint. The press will report what happened.</p><button class="primary" data-a="play" '+(busy?"disabled":"")+'>'+checkpointLabel()+'</button><button class="secondary" data-a="playall" '+(busy?"disabled":"")+'>Play the rest of the season</button><small>Stops early if a crisis breaks.</small>';}
+ else{h+='<h3>'+(S.phase==="summer"?"Kick-off":"The season continues")+'</h3><p>Your laws pay out at every checkpoint. The press will report what happened.</p><button class="primary" data-a="play" '+(busy?"disabled":"")+'>'+checkpointLabel()+'</button><button class="secondary" data-a="playall" '+(busy?"disabled":"")+'>Play the rest of the season</button><small>Stops early for crises and political deadlines.</small>';}
  return h+'</div>';
 }
 function crisisCard(){const v=C.crisisView(E,S,G);return '<div class="card crisis"><div class="label" style="color:#9e352d">Crisis</div><h3>'+esc(v.title)+'</h3><p>'+esc(v.text)+'</p><div class="options">'+v.options.map(o=>'<button data-crisis="'+o.id+'" '+(o.disabled||busy?"disabled":"")+'>'+esc(o.label)+'<small>'+esc(o.detail)+'</small></button>').join("")+'</div></div>';}
@@ -168,7 +177,7 @@ async function playToCheckpoint(){
 }
 async function play(all){
  if(busy)return;busy=true;progress="";render();
- try{do{await playToCheckpoint();}while(all&&!G.crisis&&!G.ended&&G.season.q<4);progress="";}
+ try{do{await playToCheckpoint();}while(all&&!G.crisis&&!G.ended&&G.agenda?.status!=="open"&&G.season.q<4);progress="";}
  catch(e){progress="Simulation error: "+e.message;console.error(e);}
  finally{busy=false;save();tab="office";render();window.scrollTo(0,0);}
 }
@@ -177,6 +186,8 @@ app.addEventListener("change",e=>{if(e.target.id==="country")pick.country=e.targ
 app.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||busy)return;
  try{
+  if(b.dataset.agenda){C.answerAgenda(E,S,G,b.dataset.agenda);save();render();return;}
+  if(b.dataset.promise){if(!C.congressOpen(S,G))return;const p=(G.promises||[]).find(p=>p.id===b.dataset.promise&&p.status==="pending"&&p.due<=S.year);if(!p)return;C.propose(G,p.law,G.laws[p.law]?"amend":"default",p.terms);tab="congress";save();render();return;}
   if(b.dataset.tab){tab=b.dataset.tab;render();window.scrollTo(0,0);return;}
   if(b.dataset.demand!=null){if(!C.congressOpen(S,G))return;const d=C.youthDemands(E,S,G)[Number(b.dataset.demand)];if(!d)return;C.propose(G,d.law,G.laws[d.law]?"amend":"default",d.terms);tab="congress";save();render();return;}
   if(b.dataset.propose){if(!C.congressOpen(S,G))return;C.propose(G,b.dataset.propose,b.dataset.mode||"default");tab="congress";save();render();window.scrollTo(0,0);return;}

@@ -74,6 +74,10 @@ jobs:
           node "$src/test.cjs" "$RUNNER_TEMP/football-data/world.json"
           cp "$src/index.html" "$src/engine.js" "$dest/"
           cp "$RUNNER_TEMP/football-data/world.json" "$dest/world.json"
+      - name: Publish isolated Football Commissioner
+        run: |
+          mkdir -p site/football-commissioner
+          cp playtest-source/playtest/football-commissioner/index.html playtest-source/playtest/football-commissioner/commissioner.js site/football-commissioner/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

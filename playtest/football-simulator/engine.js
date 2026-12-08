@@ -1661,17 +1661,21 @@ function developmentProfile(p){
  return {type:x<.22?"early":x>.78?"late":"standard",peakAge:(p.pos==="GK"?29:26)+(x<.22?-2:x>.78?2:0),longevity:.8+y*.4,learning:.75+hash01(p.id+":development-learning")*.5};
 }
 function developmentDelta(p,c,year,minutes,path=null){
- const a=age(p),profile=developmentProfile(p),headroom=Math.max(0,(p.potential||p.rating)-p.rating),exposure=clamp(minutes/1800,0,1);
- const training=clamp(.65+(coachQuality(c)-50)*.012+(c.facilities?.training||0)*.10+(c.facilities?.academy||0)*(a<=22?.08:0),.4,1.75);
- const injuryBurden=clamp((p.seasonInjuryWeeks||0)/30,0,.8),youth=a<=profile.peakAge;
- const readiness=clamp((profile.peakAge-a+1)/6,.12,1),ability=clamp(headroom/9,0,1);
- const elite=p.potential>=90?1.5:1;
- const pathBonus=path?Math.min(.6,(path.qualityWeeks||0)/WEEKS*.6)*ability:0;
+ const a=age(p),profile=developmentProfile(p),headroom=clamp(((p.potential||p.rating)-p.rating)/8,0,1),exposure=clamp(minutes/1800,0,1);
+ const support=clamp((coachQuality(c)-55)/40,-.4,.8)+(c.facilities?.training||0)*.12;
+ const training=clamp(1+support*.25,.8,1.35),injuryBurden=clamp((p.seasonInjuryWeeks||0)/40,0,.6);
+ const played=Object.values(p.season||{}).reduce((n,x)=>n+(x.apps||0),0),shift=profile.type==="early"?-1:profile.type==="late"?1:0;
+ const developmentAge=a-shift,declineAge=a-shift-(p.pos==="GK"?2:0);
+ const evidence=developmentAge<=27?clamp(evidenceScore(p)/8,0,1)*exposure*headroom:0;
+ const base=developmentAge<=22?(played>12?1.4:.35)*headroom:developmentAge<=25?.5*headroom:0;
+ const elite=developmentAge<=25&&p.potential>=90&&played>12?Math.min(3,Math.max(0,(p.potential-p.rating)/5)):0;
+ const academy=developmentAge<=24?headroom*((c.facilities?.academy||0)*.16+(c.coach?.style==="youth"&&played>12?.4:0)):0;
+ const pathBonus=path&&developmentAge<=25?Math.min(.85,(path.qualityWeeks||0)/WEEKS*headroom*(.35+exposure*.8)):0;
+ const growth=(base+elite+academy+evidence+pathBonus+(developmentAge<=27?headroom*exposure*support:0))*profile.learning*(1-injuryBurden);
+ const decline=(declineAge>=34?2:declineAge>=31?.9:0)/profile.longevity*(1+injuryBurden*.35);
  const chance=hash01(p.id+":"+year+":development")-.5;
- const growth=youth?readiness*ability*(.65+2.2*exposure)*training*profile.learning*elite*(1-injuryBurden)+pathBonus:0;
- const decline=a>profile.peakAge+2?Math.min(3.5,(a-profile.peakAge-2)*.32/profile.longevity)*(1+injuryBurden*.5):0;
- const stagnation=a>=21&&a<=profile.peakAge&&exposure<.12?.35:0;
- return {profile:profile.type,training,exposure,injuryBurden,change:clamp(growth-decline-stagnation+chance*1.6,-5,6)};
+ const adjustment=a<=25?(exposure>.65&&evidence>.25&&support>0?1:exposure<.15&&a>=21?-1:0):0;
+ return {profile:profile.type,training,exposure,injuryBurden,potentialAdjustment:adjustment,change:clamp(growth-decline+chance*2,-5,7)};
 }
 
 function nextSeason(s){
@@ -1699,7 +1703,7 @@ function nextSeason(s){
    if(p.age!==null)p.age++;p.clubTenureYears=(p.clubTenureYears||0)+1;
    const path=(s.owner?.club===c.id||s.owner?.club===p.loan?.parent)&&s.owner?.pathways?.year===s.year-1?s.owner.pathways.plans[p.id]:null;
    const oldRating=p.rating,minutes=p.lastSeasonMinutes,delta=developmentDelta(p,c,s.year,minutes,path);
-   const a=age(p),ceiling=Math.max(oldRating,p.potential||oldRating);
+   const a=age(p);p.potential=clamp((p.potential||oldRating)+delta.potentialAdjustment,oldRating,99);const ceiling=Math.max(oldRating,p.potential);
    p.rating=clamp(Math.round(oldRating+delta.change),30,ceiling);
    p.development={lastChange:p.rating-oldRating,previousRating:oldRating,year:s.year,minutes,profile:delta.profile,training:delta.training,exposure:delta.exposure,injuryBurden:delta.injuryBurden};
    developSkills(p,oldRating);

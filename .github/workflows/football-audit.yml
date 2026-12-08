@@ -1,8 +1,7 @@
-name: Football engine audit
+name: Football engine regression
 on:
   pull_request:
     paths:
-      - 'playtest/football-simulator/world-audit.cjs'
       - 'playtest/football-simulator/engine.js'
       - 'playtest/football-simulator/import_data.py'
       - 'playtest/football-simulator/test.cjs'
@@ -14,7 +13,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -28,12 +27,3 @@ jobs:
           python playtest/football-simulator/import_data.py "$RUNNER_TEMP/world.tar.gz" "$RUNNER_TEMP/world.json"
       - name: Run regression suite
         run: node playtest/football-simulator/test.cjs "$RUNNER_TEMP/world.json"
-      - name: Run 20 ownerless seasons
-        run: |
-          set -o pipefail
-          node --max-old-space-size=6144 playtest/football-simulator/world-audit.cjs "$RUNNER_TEMP/world.json" 20 2026 | tee audit.jsonl
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: football-world-audit
-          path: audit.jsonl

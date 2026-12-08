@@ -8,30 +8,42 @@ const plans={
  reformer:["solidarity","academy","extraplace"],
  closed:["closed","balance","wagecap"],
  passive:[],
- hardline:["balance","wagecap","homegrown"]
+ hardline:["balance","wagecap","homegrown"],
+ youth:["homegrown","academy","solidarity"],
+ academy:["academy","academy","academy"]
 }[strategy];
-const S=E.create(D,2026),G=C.newGame(E,S,country,"pyramid");
+const goal=strategy==="youth"||strategy==="academy"?"youth":strategy==="hardline"?"balance":"pyramid";
+const S=E.create(D,2026),B=C.briefing(E,S,country),G=C.newGame(E,S,country,process.env.PLATFORM?process.env.PLATFORM.split(","):goal==="youth"?["talent","finance"]:B.weakest);
+console.log("briefing "+country+": weakest "+B.weakest.join("+")+" ranks "+JSON.stringify(B.ranks)+" platform "+G.platform.join("+"));
+let stories=0,agendas=0;
 const totalCash=()=>Object.values(S.clubs).reduce((n,c)=>n+c.finance.cash,0);
 const log=[];
 for(let season=0;season<seasons&&!G.ended;season++){
  if(season)C.beginSeason(E,S,G);
- const want=plans[season];
+ const due=(G.promises||[]).find(p=>p.status==="pending"&&p.due<=S.year);
+ const want=due?due.law:plans[season];
  if(want&&C.congressOpen(S,G)){
-  C.propose(G,want);
+  if(due){const k=due.kind||"terms";C.propose(G,due.law,k==="terms"&&G.laws[due.law]?"amend":"default",k==="terms"?due.terms:null);log.push(`  tabling promise ${k} ${due.law}`);}
+  else if(G.laws[want]&&C.YOUTH_LAWS.has(want)){const t={...C.defaultTerms(want),...(want==="academy"?{rate:.12}:{target:.12})};if(JSON.stringify({...C.defaultTerms(want),...G.laws[want].terms})===JSON.stringify(t)){C.skipCongress(S,G);log.push(`${S.year} no motion (terms already set)`);}else C.propose(G,want,"amend",t);}
+  else C.propose(G,want);
+  if(!G.season.congress?.motion){}else{
   // Lobby: meet the most hostile bloc, then buy deals while influence lasts.
   let f=C.forecast(E,S,G,G.season.congress.motion);
   const worst=C.BLOCS.slice().sort((a,b)=>f.blocs[a].avg-f.blocs[b].avg)[0];
   if(strategy!=="hardline"){try{C.meet(S,G,worst);}catch{}for(const b of C.BLOCS){f=C.forecast(E,S,G,G.season.congress.motion);if(f.support>=f.needed)break;if(f.blocs[b].oppose||f.blocs[b].redline)try{C.offerDeal(G,b);}catch{}}}
   f=C.forecast(E,S,G,G.season.congress.motion);
   const r=C.callVote(E,S,G);
-  log.push(`${S.year} vote ${want}: forecast ${f.support}+${f.undecided}?/${f.total} need ${f.needed} -> ${r.yes} ${r.passed?"PASSED":"FAILED"} deals=${r.deals.join(",")||"-"}`);
+  log.push(`${S.year} vote ${want}: forecast ${f.support}+${f.undecided}?/${f.total} need ${f.needed} -> ${r.yes} ${r.passed?"PASSED":"FAILED"} deals=${r.deals.join(",")||"-"}`);}
  }else if(C.congressOpen(S,G))C.skipCongress(S,G);
  for(let q=0;q<4&&!G.ended;q++){
   while(G.crisis){const v=C.crisisView(E,S,G),o=v.options.find(x=>!x.disabled);log.push(`  crisis ${G.crisis.type} -> ${o.id}`);C.resolveCrisis(E,S,G,o.id);}
+  if(G.agenda?.status==="open"){const o=C.agendaOptions(E,S,G).find(x=>!x.disabled);agendas++;log.push(`  agenda ${G.agenda.bloc} ${G.agenda.kind} ${G.agenda.law} -> ${o.id}`);C.answerAgenda(E,S,G,o.id);}
+  if(G.rival&&strategy!=="passive"){const o=C.campaignOptions(E,S,G).filter(x=>!x.disabled);const pick=o.find(x=>x.id==="debate")||o[0];if(pick){C.campaign(E,S,G,pick.id);log.push(`  campaign vs ${G.rival.name} (${G.rival.bloc}, ${C.manifestoText(G.rival)}) -> ${pick.id} appeal ${G.rival.appeal}`);}}
   const target=C.nextCheckpoint(G),cash0=totalCash(),t0=G.treasury;
   while(S.phase!=="complete"&&S.week<target)E.step(S);
   const engineDelta=null;
   const cashBefore=totalCash()+G.treasury;C.checkpoint(E,S,G);const cashAfter=totalCash()+G.treasury;
+  for(const x of G.youthReview?.week===S.week?G.youthReview.stories||[]:[]){stories++;log.push("  story: "+x.text);}
   // Commissioner moves are conserving except administration write-offs.
   const adm=G.news.slice(0,8).some(n=>/administration/.test(n.text));
   if(!adm)assert(Math.abs(cashAfter-cashBefore)<=2,"money not conserved: "+(cashAfter-cashBefore));
@@ -39,12 +51,16 @@ for(let season=0;season<seasons&&!G.ended;season++){
  }
  while(G.crisis){const v=C.crisisView(E,S,G),o=v.options.find(x=>!x.disabled);log.push(`  crisis ${G.crisis.type} -> ${o.id}`);C.resolveCrisis(E,S,G,o.id);}
  if(G.ended)break;
- const h=G.history[0];log.push(`  ${h.year}: champion ${h.champion}; relegated ${h.relegated.join(", ")}; promo ${JSON.stringify(h.promo)}; moved ${JSON.stringify(Object.fromEntries(Object.entries(h.moved).map(([k,v])=>[k,C.money(v)])))}`);
+ const h=G.history[0];log.push(`  ${h.year}: youth top ${(100*(h.after.youthShare||0)).toFixed(1)}% div2-4 ${(100*(h.after.youthPyramid||0)).toFixed(1)}%; champion ${h.champion}; relegated ${h.relegated.join(", ")}; promo ${JSON.stringify(h.promo)}; moved ${JSON.stringify(Object.fromEntries(Object.entries(h.moved).map(([k,v])=>[k,C.money(v)])))}`);
  E.nextSeason(S);
  const q=E.integrity(S);assert(q.ok,q.issues.join("; "));
  const top=Object.values(S.leagues).find(l=>l.country===country&&l.tier===1);
  assert.equal(top.clubs.length,top.size,"top flight size changed");
 }
-log.push("ended: "+JSON.stringify(G.ended)+" election: "+JSON.stringify(G.election&&{yes:G.election.yes,total:G.election.total,won:G.election.won}));
+log.push(`stories ${stories} agendas ${agendas} promises ${JSON.stringify((G.promises||[]).map(p=>p.kind+":"+p.law+":"+p.status))}`);
+if(G.election)log.push("mandate review: "+JSON.stringify({status:G.election.review.status,score:+G.election.review.score.toFixed(2),reason:G.election.review.reason}));
+if(goal==="youth"&&Object.keys(G.laws).some(id=>C.YOUTH_LAWS.has(id)))assert(stories>0,"youth law in force but no club stories");
+log.push("pillars: "+JSON.stringify(Object.fromEntries(Object.entries(C.platformStatus(E,S,G)).map(([k,x])=>[k,(x.platform?"*":"")+C.pillarFormat(k,x.start)+"->"+C.pillarFormat(k,x.now)+" "+x.status]))));
+log.push("ended: "+JSON.stringify(G.ended)+" election: "+JSON.stringify(G.election&&{yes:G.election.yes,total:G.election.total,won:G.election.won,rival:G.election.rival&&G.election.rival.name}));
 log.push("news sample:\n   "+G.news.slice(0,14).map(n=>n.text).join("\n   "));
 console.log(log.join("\n"));

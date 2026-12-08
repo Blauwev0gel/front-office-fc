@@ -193,7 +193,7 @@ function careerFit(p,seller,buyer){
  const preference=careerPreference(p),fit=preference==="minutes"?minutes*5+prestige:preference==="ambition"?prestige*4+europe*2+minutes:preference==="earnings"?pay*4+minutes:minutes*2+prestige+(seller.country===buyer.country?2:0);
  return fit;
 }
-function recruitmentFit(c,p){const a=age(p),id=recruitmentIdentity(c);return id==="development"?(a<=23?4-(a-18)*.3:-Math.max(0,a-24)*.6):id==="trading"?(a<=25?3:-Math.max(0,a-25)*.7):id==="immediate"?(a>=24&&a<=29?2:-1):0;}
+function recruitmentFit(c,p){const a=age(p),id=recruitmentIdentity(c);return (id==="development"?(a<=23?4-(a-18)*.3:-Math.max(0,a-24)*.6):id==="trading"?(a<=25?3:-Math.max(0,a-25)*.7):id==="immediate"?(a>=24&&a<=29?2:-1):0)+(a<=21?(c.commissionerYouth?.recruitment||0):0);}
 
 function playerInterest(p,seller,buyer){
  const target=reputation(buyer),origin=reputation(seller),a=age(p),prestige=playerPrestige(p);
@@ -777,7 +777,7 @@ function initSeason(s){
  }
  for(const c of Object.values(s.clubs)){
   resetFans(c,s.leagues[c.league]);supporterSeason(c,s.year);c.form=[];c.finance.startCash=c.finance.cash;c.finance.income=0;c.finance.expenses=0;c.finance.feesIn=0;c.finance.feesOut=0;c.finance.borrowed=0;c.finance.principalPaid=0;c.finance.interestPaid=0;
-  delete c.pathwaySelection;c.expectedRank=0;c.managerAtStart=c.coach?.name||null;c.seasonInjuries=0;c.seasonInjuryWeeks=0;
+  delete c.pathwaySelection;delete c.commissionerMinutes;c.expectedRank=0;c.managerAtStart=c.coach?.name||null;c.seasonInjuries=0;c.seasonInjuryWeeks=0;
   if(!c.finance.overheadLocked)c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);
   for(const p of c.players){p.season={};p.clubSeason={};p.fitness=100;p.injury=0;p.ban=0;p.cards=0;}
  }
@@ -919,7 +919,7 @@ function trainPathways(s){
  for(const x of Object.values(d.plans)){const p=c.players.find(p=>p.id===x.id);if(!p||p.injury>0||p.fitness<65)continue;x.trainingWeeks++;x.qualityWeeks+=quality*(.65+training*.12);}
 }
 function lineup(c){
- const score=p=>p.rating+(p.fitness-100)*.13+(c.coach?.style==="youth"&&age(p)<=23?3:0)+(c.pathwaySelection?.bonuses?.[p.id]||0);
+ const score=p=>p.rating+(p.fitness-100)*.13+(c.coach?.style==="youth"&&age(p)<=23?3:0)+(c.pathwaySelection?.bonuses?.[p.id]||0)+(age(p)<=21?(c.commissionerYouth?.selection||0):0);
  const sort=a=>a.slice().sort((x,y)=>score(y)-score(x)||x.id.localeCompare(y.id));
  const eligible=c.players.filter(p=>p.injury<=0&&p.ban<=0);
  const used=new Set(),xi=[];
@@ -1029,7 +1029,7 @@ function match(s,hid,aid,league,playoff=false,continental=false,neutral=false){
   chance(H,A,minute,rates.home);chance(A,H,minute,rates.away);
   discipline(H,minute+15);discipline(A,minute+15);
  }
- for(const t of [H,A])for(const [p,min] of t.minutes)addStat(p,t.c.id,league,"minutes",min);
+ for(const t of [H,A])for(const [p,min] of t.minutes){addStat(p,t.c.id,league,"minutes",min);if(s.commissionerCountry===t.c.country&&league===t.c.league&&!continental&&!playoff){const m=t.c.commissionerMinutes||(t.c.commissionerMinutes={total:0,youth:0});m.total+=min;if(age(p)<=21)m.youth+=min;}}
  const home=H.goals,away=A.goals;
  goals.sort((x,y)=>x.minute-y.minute);events.sort((x,y)=>x.minute-y.minute);
  function summary(t){return {shots:t.shots,onTarget:t.onTarget,xg:Math.round(t.xg*100)/100,possession:Math.round(t.possession/6),red:t.red,yellow:t.yellow,subs:t.subs,plan:t.plan,...(detailed?{lineup:t.starting,players:[...t.minutes].map(([p,min])=>({id:p.id,name:p.name,pos:p.pos,minutes:min}))}:{})};}

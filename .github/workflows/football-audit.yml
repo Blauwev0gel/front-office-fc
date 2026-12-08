@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'playtest/football-simulator/world-audit.cjs'
+      - 'playtest/football-simulator/engine.js'
       - '.github/workflows/football-audit.yml'
   workflow_dispatch:
 permissions:

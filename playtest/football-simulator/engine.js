@@ -1468,7 +1468,14 @@ function finish(s){
 function youth(s,c,pos){
  const id="generated:"+s.year+":"+(++s.nextYouth),r=clamp(Math.round(Math.min(strength(c)-14,reputation(c)+6)+rand(s)*9),30,76);
  const p={id,name:"Academy prospect "+s.year+"-"+s.nextYouth,age:17+Math.floor(rand(s)*3),birth:null,pos,nation:c.country,number:null,real:false,rating:r,value:0,wage:500,contractEnd:s.year+3,appsReal:0,capsReal:0,source:null,stint:"generated",joined:s.year,careerSim:{apps:0,goals:0},season:{},clubSeason:{},fitness:100,injury:0,ban:0,cards:0};
- playerProfile(p,c);p.academyClub=c.id;p.wage=marketWage(p,c);p.value=modelValue(p,c);p.peakReputation=p.rating;return p;
+ playerProfile(p,c);
+ // Rare high-ceiling academy prospects; reputation influences access, not a guarantee.
+ const talent=hash01(id+":academy-ceiling"),quality=clamp((reputation(c)-35)/55,0,1);
+ if(talent<.002+.035*quality*quality){
+  p.potential=Math.max(p.potential,90+Math.floor(hash01(id+":academy-peak")*10));
+  const old=p.rating;p.rating=Math.min(p.potential,Math.max(old,Math.round(58+quality*13+hash01(id+":academy-ready")*8)));developSkills(p,old);
+ }
+ p.academyClub=c.id;p.wage=marketWage(p,c);p.value=modelValue(p,c);p.peakReputation=p.rating;return p;
 }
 function offseasonSnapshot(c){
  return {league:c.league,tier:c.tier,cash:c.finance.cash,strength:strength(c),value:c.players.reduce((n,p)=>n+p.value,0),reputation:reputation(c),supporters:fanDemand(c),condition:estateSummary(c).condition,wages:payroll(c),players:c.players.map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,age:age(p),academy:p.academyClub===c.id}))};
@@ -1534,6 +1541,14 @@ function nextSeason(s){
   expireContracts(s,c);
   for(const pos of POS){while(c.players.filter(p=>p.pos===pos).length<MIN[pos])c.players.push(youth(s,c,pos));}
   while(c.players.length<22){const need=squadNeeds(c)[0];c.players.push(youth(s,c,need.pos));}
+  // A continuous academy pipeline, rather than intake only when veterans retire.
+  // Limit first-team additions and leave owner-specific academy decisions intact.
+  if(s.owner?.club!==c.id){
+   const target=c.tier<=2?4:3;
+   const young=c.players.filter(p=>age(p)<=21).length;
+   const intake=Math.min(2,Math.max(0,target-young),Math.max(0,26-c.players.length));
+   for(let k=0;k<intake;k++)c.players.push(youth(s,c,squadNeeds(c)[0].pos));
+  }
   if(s.owner?.club===c.id){for(let k=0;k<Math.min(1+(c.facilities?.academy||0),Math.max(0,30-c.players.length));k++){const p=youth(s,c,squadNeeds(c)[0].pos);const old=p.rating;p.rating=clamp(p.rating+(c.facilities?.academy||0)*2,old,Math.max(old,Math.min(82,reputation(c)+10,p.potential)));developSkills(p,old);p.wage=marketWage(p,c);p.value=modelValue(p,c);c.players.push(p);logOwner(s,"Academy graduate: "+p.name+" ("+p.pos+", "+p.rating+")");}}
   c.rating=Math.round(strength(c));const f=newFinance(c,s.leagues[c.league]);c.finance.revenue=f.revenue;c.finance.media=f.media;c.finance.commercial=f.commercial;c.finance.gateEstimate=f.gateEstimate;
  }

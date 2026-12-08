@@ -361,7 +361,7 @@ function briefing(E,S,country){
  const cs=scope(S,country),top=cs.filter(c=>c.tier===1),t2=cs.filter(c=>c.tier===2),me=raw[country];
  const cliff=k=>{const a=scope(S,k);return median(a.filter(c=>c.tier===2).map(c=>c.finance.revenue))/Math.max(1,median(a.filter(c=>c.tier===1).map(c=>c.finance.revenue)));};
  const better={competition:(a,b)=>a-b,finance:(a,b)=>b-a,talent:(a,b)=>b-a,europe:(a,b)=>b-a,fans:(a,b)=>b-a,national:(a,b)=>(b??0)-(a??0)};
- const ranks={};for(const p of PILLARS){const order=Object.keys(raw).sort((a,b)=>better[p.id](raw[a][p.id],raw[b][p.id])||(p.id==="finance"?cliff(b)-cliff(a):0)||a.localeCompare(b));ranks[p.id]=order.indexOf(country)+1;}
+ const ranks={},orders={};for(const p of PILLARS){const order=Object.keys(raw).sort((a,b)=>better[p.id](raw[a][p.id],raw[b][p.id])||(p.id==="finance"?cliff(b)-cliff(a):0)||a.localeCompare(b));ranks[p.id]=order.indexOf(country)+1;orders[p.id]=order.map(k=>({code:k,value:raw[k][p.id]}));}
  const byStr=top.slice().sort((a,b)=>E.strength(b)-E.strength(a)),squadU21=c=>c.players.slice().sort((a,b)=>b.rating-a.rating).slice(0,18).filter(p=>p.age!=null&&p.age<=21).length;
  const noYouth=top.filter(c=>!squadU21(c)),occ=c=>Math.min(1,(c.supporters||0)/Math.max(1,c.capacity||1)),empty=top.slice().sort((a,b)=>occ(a)-occ(b))[0];
  const lines={
@@ -373,8 +373,10 @@ function briefing(E,S,country){
   national:(()=>{const n=nationalSnapshot(E,S,country);return n?"The national team's best eleven averages "+n.top11.toFixed(1)+", #"+n.rank+" of "+n.of+" nations; "+n.squad.filter(p=>p.abroad).length+" of "+n.squad.length+" squad players play abroad.":"No national squad could be selected.";})()
  };
  const weakest=PILLARS.map(p=>p.id).sort((a,b)=>ranks[b]-ranks[a]||a.localeCompare(b)).slice(0,2);
- return {ranks,of:Object.keys(raw).length,weakest,lines,raw:me};
+ return {ranks,orders,of:Object.keys(raw).length,weakest,lines,raw:me};
 }
+/* The value a pillar must reach to count as "improved" (pillarGood ≥ 0.3). */
+function pillarTarget(id,start){if(start==null)return null;return id==="competition"?start-.5:id==="finance"?start+.03:id==="talent"?start+.005:id==="europe"?start+1:id==="national"?start+.4:start+.02;}
 function platformStatus(E,S,G){
  const now=pillarRaw(E,S,G.country),start=(G.mandateBase||G.base).pillars||{};
  return Object.fromEntries(PILLARS.map(p=>{const g=(G.seasonsDone||G.season.q)?pillarGood(p.id,now[p.id],start[p.id]):null;return [p.id,{now:now[p.id],start:start[p.id],good:g,status:pillarStatus(g),platform:G.platform.includes(p.id)}];}));
@@ -1123,5 +1125,5 @@ function quote(G,S,bloc,kind,lawId){
 }
 function money(x){const a=Math.abs(x),s=x<0?"−":"";return a>=1e6?s+"€"+(a/1e6).toFixed(1)+"m":s+"€"+Math.round(a/1e3)+"k";}
 
-return {CHAPTERS,leveled,amendable,levelOf,rateOf,intensity,termsLabel,validTerms,motionLimit,motionsLeft,closeCongress,applyRuleHooks,nationalSnapshot,coachMarket,hireCoach,setStaff,STAFF,nationalCosts,nationalFixtures,COACH_STYLES,weekActions,weekAct,slotsLeft,draftOptions,draftBill,calendar,advance,newSeason,weekly,groundwork,INTL_WEEKS,QUAL_WEEKS,STOPS,nextStop,deskOpen,caseView,resolveCase,deskActions,deskAct,deskStop,caseTitle,blocMotionsDue,blocMotionView,whipBlocMotion,voteBlocMotions,trendState,tvActive,extraOpen,PILLARS,LAW_EFFECTS,pillarRaw,pillarFormat,briefing,platformStatus,campaignOptions,campaign,manifestoText,generalDemands,politicalAgenda,agendaOptions,answerAgenda,expireAgenda,settlePromises,mandateReview,YOUTH_LAWS,defaultTerms,configureMotion,youthDemands,executiveRows,youthDossier,youthResponse,youthReview,CHECKPOINTS,COUNTRIES,BLOCS,BLOC_INFO,LAWS,DEALS,MONEY,law,person,money,scope,snapshot,plan,assignBlocs,blocOf,newGame,beginSeason,congressOpen,motionOptions,propose,withdraw,meet,offerDeal,forecast,callVote,skipCongress,nextCheckpoint,checkpoint,applyPromotionLaws,crisisView,resolveCrisis,quote,grassrootsCost,parachuteCost};
+return {pillarTarget,pillarGood,CHAPTERS,leveled,amendable,levelOf,rateOf,intensity,termsLabel,validTerms,motionLimit,motionsLeft,closeCongress,applyRuleHooks,nationalSnapshot,coachMarket,hireCoach,setStaff,STAFF,nationalCosts,nationalFixtures,COACH_STYLES,weekActions,weekAct,slotsLeft,draftOptions,draftBill,calendar,advance,newSeason,weekly,groundwork,INTL_WEEKS,QUAL_WEEKS,STOPS,nextStop,deskOpen,caseView,resolveCase,deskActions,deskAct,deskStop,caseTitle,blocMotionsDue,blocMotionView,whipBlocMotion,voteBlocMotions,trendState,tvActive,extraOpen,PILLARS,LAW_EFFECTS,pillarRaw,pillarFormat,briefing,platformStatus,campaignOptions,campaign,manifestoText,generalDemands,politicalAgenda,agendaOptions,answerAgenda,expireAgenda,settlePromises,mandateReview,YOUTH_LAWS,defaultTerms,configureMotion,youthDemands,executiveRows,youthDossier,youthResponse,youthReview,CHECKPOINTS,COUNTRIES,BLOCS,BLOC_INFO,LAWS,DEALS,MONEY,law,person,money,scope,snapshot,plan,assignBlocs,blocOf,newGame,beginSeason,congressOpen,motionOptions,propose,withdraw,meet,offerDeal,forecast,callVote,skipCongress,nextCheckpoint,checkpoint,applyPromotionLaws,crisisView,resolveCrisis,quote,grassrootsCost,parachuteCost};
 });

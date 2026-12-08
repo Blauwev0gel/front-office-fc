@@ -55,12 +55,71 @@ function startScreen(){
  '<label class="label">Federation</label><br><select id="country" style="width:100%;margin:6px 0 12px">'+countries.map(k=>'<option value="'+k+'" '+(k===pick.country?"selected":"")+'>'+C.COUNTRIES[k]+'</option>').join("")+'</select>'+
  '<button class="primary" data-a="brief">Read the state of the game</button>';
 }
+/* ---------- visuals ---------- */
+const FLAG={ENG:'<rect width="30" height="20" fill="#fff"/><rect x="12" width="6" height="20" fill="#c8102e"/><rect y="7" width="30" height="6" fill="#c8102e"/>',NLD:'<rect width="30" height="7" fill="#ae1c28"/><rect y="7" width="30" height="6" fill="#fff"/><rect y="13" width="30" height="7" fill="#21468b"/>',ESP:'<rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/>',FRA:'<rect width="10" height="20" fill="#002395"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ed2939"/>',DEU:'<rect width="30" height="7" fill="#000"/><rect y="7" width="30" height="6" fill="#dd0000"/><rect y="13" width="30" height="7" fill="#ffce00"/>',ITA:'<rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ce2b37"/>'};
+const flag=(code,w=22)=>'<svg class="flag" width="'+w+'" height="'+Math.round(w*2/3)+'" viewBox="0 0 30 20" aria-label="'+esc(code)+'">'+(FLAG[code]||'<rect width="30" height="20" fill="#ccc"/>')+'</svg>';
+const BLOC_COLOR={elite:"#c9a227",middle:"#5b8c6a",strugglers:"#b55247",league:"#6d7f9a"};
+const PILLAR_ICON={competition:"⚖",finance:"€",talent:"✦",europe:"★",fans:"♥",national:"⚑"};
+/* Six-axis radar: rank 1 at the rim, rank 6 at the centre. */
+function radar(ranks,of,platform){
+ const P=C.PILLARS,cx=150,cy=128,R=96,pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/P.length;return [cx+Math.cos(a)*r,cy+Math.sin(a)*r];};
+ const ring=k=>P.map((_,i)=>pt(i,R*k).join(",")).join(" ");
+ const val=r=>R*(.18+.82*(of-r)/(of-1));
+ let s='<svg viewBox="0 0 300 260" class="radar" role="img" aria-label="Rank per pillar">';
+ for(const k of [1,.66,.33])s+='<polygon points="'+ring(k)+'" fill="none" stroke="#d8d4c4"/>';
+ P.forEach((p,i)=>{const [x,y]=pt(i,R);s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+x+'" y2="'+y+'" stroke="#e3e0d4"/>';});
+ s+='<polygon points="'+P.map((p,i)=>pt(i,val(ranks[p.id])).join(",")).join(" ")+'" fill="rgba(35,75,55,.25)" stroke="#234b37" stroke-width="2"/>';
+ P.forEach((p,i)=>{const [x,y]=pt(i,val(ranks[p.id])),[lx,ly]=pt(i,R+20),star=platform?.includes(p.id);s+='<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="'+(ranks[p.id]>=of-1?"#b55247":ranks[p.id]<=2?"#3c7a50":"#d9a24a")+'"/><text x="'+lx+'" y="'+ly+'" text-anchor="middle" dominant-baseline="middle" font-size="11" font-family="system-ui" font-weight="'+(star?"700":"500")+'" fill="#232a24">'+(star?"★ ":"")+esc(p.name.replace("Financial health","Finance"))+'</text><text x="'+lx+'" y="'+(ly+13)+'" text-anchor="middle" font-size="10" font-family="system-ui" fill="#626d61">#'+ranks[p.id]+'</text>';});
+ return s+'</svg>';
+}
+/* The six nations in order for one pillar, ours highlighted. */
+function rankStrip(order,me){return '<div class="strip">'+order.map((x,i)=>'<span class="'+(x.code===me?"me":"")+'"><b>'+(i+1)+'</b>'+flag(x.code,18)+'</span>').join("")+'</div>';}
+/* Every top-flight squad by strength, coloured by bloc. */
+function ladder(country,blocMap){
+ const top=C.scope(S,country).filter(c=>c.tier===1).map(c=>({c,st:E.strength(c)})).sort((a,b)=>b.st-a.st),max=top[0].st,min=top.at(-1).st,lo=min-4;
+ const bloc=id=>blocMap?C.BLOCS.find(b=>blocMap.members[b].includes(id))||"middle":"middle";
+ return '<div class="ladder">'+top.map(x=>'<div class="rung"><span class="nm">'+esc(short(x.c.name))+'</span><span class="bar"><i style="width:'+((x.st-lo)/(max-lo)*100).toFixed(1)+'%;background:'+BLOC_COLOR[bloc(x.c.id)]+'"></i></span><span class="v">'+x.st.toFixed(0)+'</span></div>').join("")+'</div><div class="legend" style="margin-top:6px">'+["elite","middle","strugglers"].map(b=>'<span><i style="background:'+BLOC_COLOR[b]+'"></i>'+C.BLOC_INFO[b].name+'</span>').join("")+'<span>Gap <b>'+(max-min).toFixed(1)+'</b></span></div>';
+}
+/* The pyramid: clubs, typical revenue and clubs in the red per division. */
+function pyramid(country){
+ const cs=C.scope(S,country),tiers=[...new Set(cs.map(c=>c.tier))].sort((a,b)=>a-b).slice(0,5),med=a=>{a=a.slice().sort((x,y)=>x-y);return a.length?a[a.length>>1]:0;};
+ const rows=tiers.map(t=>{const cl=cs.filter(c=>c.tier===t);return {t,n:cl.length,rev:med(cl.map(c=>c.finance.revenue)),red:cl.filter(c=>c.finance.cash<0).length,name:S.leagues[cl[0].league]?.name||"Division "+t};}),top=rows[0].rev||1;
+ return '<div class="pyr">'+rows.map((r,i)=>'<div class="tier" style="width:'+(46+i*12)+'%"><b>'+esc(r.name)+'</b><small>'+r.n+' clubs · '+money(r.rev)+' typical revenue'+(r.red?' · <span class="red">'+r.red+' in the red</span>':'')+'</small><span class="rev" style="width:'+Math.max(4,Math.sqrt(r.rev/top)*100).toFixed(0)+'%"></span></div>').join("")+'</div>';
+}
+/* The best eleven on a pitch (4-3-3). */
+function pitch(snap,code){
+ const sq=snap.squad,take=(pos,n)=>sq.filter(p=>p.pos===pos).slice(0,n);const xi={GK:take("GK",1),DF:take("DF",4),MF:take("MF",3),FW:take("FW",3)};
+ const rowsY={FW:16,MF:40,DF:64,GK:86};let s='<div class="pitch"><svg viewBox="0 0 100 100" preserveAspectRatio="none" class="lines"><rect x="2" y="2" width="96" height="96" fill="none" stroke="rgba(255,255,255,.5)"/><line x1="2" y1="50" x2="98" y2="50" stroke="rgba(255,255,255,.4)"/><circle cx="50" cy="50" r="9" fill="none" stroke="rgba(255,255,255,.4)"/><rect x="30" y="84" width="40" height="14" fill="none" stroke="rgba(255,255,255,.4)"/><rect x="30" y="2" width="40" height="14" fill="none" stroke="rgba(255,255,255,.4)"/></svg>';
+ for(const [pos,ps] of Object.entries(xi))ps.forEach((p,i)=>{const x=(i+1)*100/(ps.length+1);s+='<div class="pl'+(p.abroad?" ab":"")+'" style="left:'+x+'%;top:'+rowsY[pos]+'%"><b>'+p.rating+'</b><span>'+esc(String(p.name).split(" ").slice(-1)[0])+'</span><small>'+esc(short(p.club))+'</small></div>';});
+ return s+'</div><div class="legend" style="margin-top:6px"><span><i style="background:#fff;border:1px solid #234b37"></i>Plays at home</span><span><i style="background:#f6d06f"></i>Plays abroad</span></div>';
+}
+/* Mandate goal: start, now and target on one bar. */
+function goalBar(id,start,now,target){
+ const good=C.pillarGood(id,now,start)??0,pctv=Math.max(0,Math.min(100,(good+.6)/(.3+.6)*66));
+ return '<div class="goal"><div class="track"><i style="width:'+pctv.toFixed(0)+'%;background:'+(good>=.3?"#3c7a50":good<=-.3?"#b55247":"#d9a24a")+'"></i><em style="left:66%"></em></div><div class="ends"><small>Start '+esc(C.pillarFormat(id,start))+'</small><small><b>Now '+esc(C.pillarFormat(id,now))+'</b></small><small>Target '+esc(C.pillarFormat(id,target))+'</small></div></div>';
+}
+/* The season as a strip: weeks, reviews, internationals, now. */
+function seasonStrip(){
+ const w=S.phase==="summer"?0:S.week,fx=new Set(C.nationalFixtures(S,G).map(f=>f.week)),past=new Set((G.national?.results||[]).filter(r=>r.year===S.year).map(r=>r.week));
+ let s='<div class="season">';for(let i=1;i<=46;i++){const cls=[i<=w?"done":"",C.CHECKPOINTS.includes(i)?"cp":"",fx.has(i)||past.has(i)?"nt":"",i===w?"now":""].join(" ");s+='<i class="'+cls+'" title="Week '+i+'"></i>';}
+ return s+'</div><div class="legend"><span><i style="background:#234b37"></i>Played</span><span><i style="background:#f6d06f"></i>Quarterly review</span><span><i style="background:#b55247"></i>National team</span></div>';
+}
+function headline(b,country){
+ const worst=b.weakest[0],L={competition:"Two-speed league: the gap at the top has never been wider",finance:"Lower divisions running on empty",talent:"Where are the young players?",europe:"Europe slips out of reach",fans:"Empty seats across the top flight",national:"National team falls behind Europe's best"};
+ return L[worst]||"A new president takes office";
+}
 function briefScreen(){
  const b=C.briefing(E,S,pick.country);if(!pick.platform)pick.platform=b.weakest.slice();
- const ord=n=>n+(n===1?"st":n===2?"nd":n===3?"rd":"th");
- let h='<div class="label">Briefing for the new president</div><h2>The state of football in '+esc(C.COUNTRIES[pick.country])+'</h2><p>Compared with Europe\'s other big football nations ('+b.of+' in total). Your two weakest areas are preselected; choose the two you will promise to improve.</p>';
- for(const p of C.PILLARS){const r=b.ranks[p.id],on=pick.platform.includes(p.id);h+='<label class="card" style="display:block;cursor:pointer'+(on?';border:2px solid #234b37':'')+'"><div class="head" style="display:flex;justify-content:space-between;gap:8px"><b><input type="checkbox" name="pillar" value="'+p.id+'" '+(on?"checked":"")+'> '+esc(p.name)+'</b><span class="chip '+(r>=b.of-1?"oppose":r<=2?"support":"undecided")+'">'+ord(r)+' of '+b.of+'</span></div><p style="margin:6px 0 0;font-size:15px">'+esc(b.lines[p.id])+'</p><small>'+esc(p.about)+'</small></label>';}
- h+='<button class="primary" data-a="start" '+(pick.platform.length===2?"":"disabled")+'>Accept the mandate on '+(pick.platform.length===2?pick.platform.map(id=>C.PILLARS.find(p=>p.id===id).name.toLowerCase()).join(" and "):"two pillars")+'</button><button class="secondary" data-a="back">Choose another federation</button>';
+ const k=pick.country,cn=C.COUNTRIES[k],blocs=C.assignBlocs(E,S,k),snap=C.nationalSnapshot(E,S,k),top=Object.values(S.leagues).find(l=>l.country===k&&l.tier===1);
+ let h='<div class="paper"><div class="mast">'+flag(k,26)+' <span>'+esc(cn.toUpperCase())+' FOOTBALL GAZETTE</span><small>Summer '+S.year+'</small></div><h2>'+esc(headline(b,k))+'</h2><p class="lede"><b>A new federation president takes office today.</b> '+esc(b.lines[b.weakest[0]])+' '+esc(b.lines[b.weakest[1]])+'</p><p class="muted">Inside: how '+esc(cn)+' compares with Europe\'s big six, the '+esc(top.name)+' by strength, the pyramid and the national team.</p></div>';
+ h+='<div class="card"><div class="label">Where '+esc(cn)+' stands · against Europe\'s big six</div>'+radar(b.ranks,b.of,pick.platform)+'<p class="muted" style="margin:0">Further out is better. Green: top two. Red: bottom two.</p></div>';
+ h+='<div class="card"><div class="label">The '+esc(top.name)+' · squad strength</div>'+ladder(k,blocs)+'<p class="muted">Every top-flight club, strongest first. Colours show the Congress bloc each club votes with.</p></div>';
+ h+='<div class="card"><div class="label">The pyramid</div>'+pyramid(k)+'</div>';
+ if(snap)h+='<div class="card"><div class="label">The national team · best eleven</div>'+pitch(snap,k)+line("Strength of the best eleven",'<b>'+snap.top11.toFixed(1)+'</b> · #'+snap.rank+' of '+snap.of+' nations')+'</div>';
+ h+='<h2 style="margin-top:22px">Your mandate</h2><p>Three seasons, then Congress votes on you. Choose the <b>two promises</b> you will be judged on. Your weakest areas are preselected.</p>';
+ for(const p of C.PILLARS){const r=b.ranks[p.id],on=pick.platform.includes(p.id),now=b.raw[p.id],tgt=C.pillarTarget(p.id,now);
+  h+='<label class="card promise'+(on?" on":"")+'"><div class="head"><b><input type="checkbox" name="pillar" value="'+p.id+'" '+(on?"checked":"")+'> <span class="icon">'+PILLAR_ICON[p.id]+'</span> '+esc(p.name)+'</b><span class="chip '+(r>=b.of-1?"oppose":r<=2?"support":"undecided")+'">#'+r+' of '+b.of+'</span></div>'+rankStrip(b.orders[p.id],k)+'<p style="margin:6px 0;font-size:15px">'+esc(b.lines[p.id])+'</p><div class="target">Promise: <b>'+esc(C.pillarFormat(p.id,now))+'</b> → <b>'+esc(C.pillarFormat(p.id,tgt))+'</b> by summer '+(S.year+3)+'</div></label>';}
+ h+='<div class="sticky"><button class="primary" data-a="start" '+(pick.platform.length===2?"":"disabled")+'>Take office: '+(pick.platform.length===2?pick.platform.map(id=>C.PILLARS.find(p=>p.id===id).name.toLowerCase()).join(" and "):"choose two promises")+'</button><button class="secondary" data-a="back">Choose another federation</button></div>';
  return h;
 }
 /* ---------- the week ---------- */
@@ -83,6 +142,7 @@ function promisesCard(){if(G.ended)return "";
 function office(){
  let h="";
  if(G.ended){const e=G.ended;h+='<div class="card bad"><div class="label">Your presidency is over</div><h2>'+(e.reason==="motion"?"Removed by Congress":"Voted out")+'</h2><p>'+(e.reason==="motion"?"A motion of no confidence carried in "+e.year+". Only "+e.yes+" of "+e.total+" votes stood by you.":"Congress denied you another mandate in "+e.year+": "+e.yes+" of "+e.total+" votes, "+e.needed+" needed."+(e.rival?" "+e.rival.name+" of "+e.rival.club+" takes over, promising to "+e.rival.manifesto+".":""))+'</p><p>You served '+G.seasonsDone+' season'+(G.seasonsDone===1?"":"s")+' and passed '+passedCount()+' rule'+(passedCount()===1?"":"s")+'.</p><button class="primary" data-a="reset">Start a new career</button></div>';}
+ if(!G.ended)h+=mandateCard();
  if(G.crisis)h+=crisisCard();h+=deskCards();h+=agendaCard();h+=campaignCard();h+=promisesCard();
  if(G.election&&!G.ended)h+='<div class="card good"><div class="label">Election</div><h3>Re-elected for mandate '+G.mandate+'</h3><p>Congress backed you '+G.election.yes+'–'+(G.election.total-G.election.yes)+(G.election.rival?' over '+esc(G.election.rival.name)+' ('+esc(G.election.rival.club)+')':'')+'. The next three seasons are yours.</p>'+(G.election.review?.status&&G.election.review.status!=="unmeasured"?'<p class="muted">'+esc(G.election.review.reason)+'</p>':'')+'</div>';
  if(!G.ended){h+=nextCard();h+=diaryCard();}
@@ -92,6 +152,14 @@ function office(){
  h+='<div class="card"><div class="label">Latest from the press</div>'+G.news.slice(0,5).map(newsItem).join("")+'<button class="secondary small" data-tab="press">All news</button></div>';
  if(G.history.length)h+='<div class="card"><div class="label">Your record</div>'+G.history.map(x=>'<div class="law"><b>'+x.year+'/'+String(x.year+1).slice(-2)+' · '+esc(x.champion)+'</b><br><small>Rules: '+(x.laws.map(id=>C.law(id).title+(x.levels?.[id]?" ("+x.levels[id]+")":"")).join(", ")||"none")+' · moved '+money(Object.values(x.moved).reduce((a,b)=>a+b,0))+' · '+x.after.distressed+' clubs (div. 1–4) in deficit'+(x.national?' · national team: '+esc(x.national.text):'')+' · confidence '+x.confidence+'</small></div>').join("")+'</div>';
  return h;
+}
+function mandateCard(){
+ const st=C.platformStatus(E,S,G),left=3-(G.seasonsDone%3),snap=C.nationalSnapshot(E,S,G.country);
+ let h='<div class="card hero"><div class="row">'+flag(G.country,30)+'<div><div class="label">Mandate '+G.mandate+' · season '+(G.seasonsDone%3+1)+' of 3</div><b>'+(left===1?"Election at the end of this season":left+" seasons to the election")+'</b></div></div>'+seasonStrip();
+ for(const id of G.platform){const x=st[id],p=C.PILLARS.find(q=>q.id===id);h+='<div style="margin-top:10px"><b>'+PILLAR_ICON[id]+' '+esc(p.name)+'</b> <small>'+esc(x.status==="unmeasured"?"measured after the first review":x.status)+'</small>'+goalBar(id,x.start,x.now,C.pillarTarget(id,x.start))+'</div>';}
+ const l=Object.values(S.leagues).find(l=>l.country===G.country&&l.tier===1),t=E.sortedTable(S,l.id);
+ if(t[0]?.p)h+='<div class="mini"><span>🏆 '+esc(club(t[0].id))+' '+t[0].pts+'</span><span>'+esc(club(t[1].id))+' '+t[1].pts+'</span><span>⬇ '+esc(club(t.at(-1).id))+' '+t.at(-1).pts+'</span>'+(snap?'<span>'+flag(G.country,14)+' #'+snap.rank+' in the world</span>':'')+'</div>';
+ return h+'</div>';
 }
 function nextCard(){
  let h='<div class="card next"><div class="label">'+esc(phaseLabel())+'</div>';
@@ -236,6 +304,7 @@ function national(){
  let h='<h2>'+esc(C.COUNTRIES[G.country])+' national team</h2>';
  if(!snap)return h+'<p class="notice">No national squad could be selected from the world database.</p>';
  h+='<div class="card"><div class="label">The squad · picked by the coach from every club in the world</div>'+line("Best eleven",'<b>'+snap.top11.toFixed(1)+'</b> · #'+snap.rank+' of '+snap.of+' nations')+line("Among the big six","#"+snap.bigRank)+line("Play in our own league",Math.round(snap.domestic*100)+'%')+line("Aged 23 or under",snap.u23+' of '+snap.squad.length)+line("Average age",snap.avgAge.toFixed(1));
+ h+=pitch(snap,G.country);
  h+='<details><summary>All '+snap.squad.length+' players</summary>'+snap.squad.map(p=>line(esc(p.pos)+' · '+esc(p.name)+' <small>'+p.age+' · '+esc(short(p.club))+(p.abroad?" (abroad)":"")+'</small>','<b>'+p.rating+'</b>')).join("")+'</details></div>';
  const coach=n.coach;
  h+='<div class="card"><div class="label">Head coach</div>'+(coach?'<h3>'+esc(coach.name)+'</h3>'+line("Quality",'<b>'+coach.quality+'</b>')+line("Style",esc(C.COACH_STYLES[coach.style]))+line("Salary",money(coach.salary)+' a season')+line("In charge since",coach.since):'<p>No head coach.</p>');
@@ -257,6 +326,7 @@ function table(){
  const base=(G.country==="ENG"?3:2)+(["DEU","FRA","ITA","NLD"].includes(G.country)?1:0),down=G.laws.closed?0:base+(G.laws.extraplace?1:0)-(G.laws.protected?1:0);
  let h='<h2>'+esc(top.name)+'</h2><table><thead><tr><th>#</th><th>Club</th><th>P</th><th>GD</th><th>Pts</th></tr></thead><tbody>'+rows.map((x,i)=>'<tr class="'+(i>=rows.length-down?"down":G.laws.closed&&i>=rows.length-3?"safe":"")+'"><td>'+(i+1)+'</td><td>'+esc(short(S.clubs[x.id].name))+'</td><td>'+x.p+'</td><td>'+((x.gf??0)-(x.ga??0))+'</td><td><b>'+x.pts+'</b></td></tr>').join("")+'</tbody></table><p class="muted">'+(G.laws.closed?"Closed league: nobody goes down.":"Shaded: relegation places"+(down>base?" (including the extra place)":down<base?" (one fewer under relegation protection)":"")+".")+'</p>';
  if(low){const r2=E.sortedTable(S,low.id).slice(0,6);h+='<h3>'+esc(low.name)+' · top six</h3><table><tbody>'+r2.map((x,i)=>'<tr class="'+(!G.laws.closed&&i<2+(G.laws.extraplace?1:0)-(G.laws.protected?1:0)?"up":"")+'"><td>'+(i+1)+'</td><td>'+esc(short(S.clubs[x.id].name))+'</td><td><b>'+x.pts+'</b></td></tr>').join("")+'</tbody></table>';}
+ h+='<div class="card"><div class="label">Squad strength</div>'+ladder(G.country,G.blocMap)+'</div><div class="card"><div class="label">The pyramid</div>'+pyramid(G.country)+'</div>';
  const cup=S.cups?.[G.country];if(cup)h+='<p class="muted">Cup: '+(cup.champion?esc(club(cup.champion))+' won the cup.':cup.remaining.length+' clubs left.')+'</p>';
  return h;
 }

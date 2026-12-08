@@ -1,0 +1,33 @@
+name: Football engine audit
+on:
+  pull_request:
+    paths:
+      - 'playtest/football-simulator/world-audit.cjs'
+      - '.github/workflows/football-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Build pinned world
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --max-time 300 https://github.com/florentfougeres/OpenFootballBase-Data/releases/download/data-1.38.1/openfootballbase-data.tar.gz -o "$RUNNER_TEMP/world.tar.gz"
+          python -m pip install --quiet duckdb==1.4.3
+          python playtest/football-simulator/import_data.py "$RUNNER_TEMP/world.tar.gz" "$RUNNER_TEMP/world.json"
+      - name: Run 20 ownerless seasons
+        run: |
+          set -o pipefail
+          node --max-old-space-size=6144 playtest/football-simulator/world-audit.cjs "$RUNNER_TEMP/world.json" 20 2026 | tee audit.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: football-world-audit
+          path: audit.jsonl

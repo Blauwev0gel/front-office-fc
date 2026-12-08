@@ -78,6 +78,11 @@ jobs:
         run: |
           mkdir -p site/football-commissioner
           cp playtest-source/playtest/football-commissioner/index.html playtest-source/playtest/football-commissioner/commissioner.js playtest-source/playtest/football-commissioner/ui.js site/football-commissioner/
+      - name: Publish isolated National Talent Chronicle
+        run: |
+          mkdir -p site/commissioner-chronicle
+          cp playtest-source/playtest/commissioner-chronicle/index.html site/commissioner-chronicle/index.html
+          node -e 'const s=require("fs").readFileSync("site/commissioner-chronicle/index.html","utf8");new Function(s.split("<script>").pop().split("</script>")[0]);'
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

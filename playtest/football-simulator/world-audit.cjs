@@ -15,6 +15,11 @@ function check(){
 }
 for(let i=0;i<years;i++){
  check();E.simulateSeason(s);check();
+ const comps=Object.values(s.europe?.competitions||{}),participants=comps.flatMap(e=>e.ids);
+ assert.equal(new Set(participants).size,participants.length,"Duplicate European qualification");
+ for(const e of comps){assert.equal(e.played,e.rounds.length);assert(e.champion,"Missing European champion "+e.id);assert(E.sortedTable(s,e.id).every(r=>r.p===e.rounds.length));if(initialLeagues>=68){assert.equal(e.ids.length,36);assert.equal(e.rounds.length,e.id==="UECL"?6:8);for(const id of e.ids){const games=e.results.filter(r=>r.h===id||r.a===id);assert.equal(games.filter(r=>r.h===id).length,e.rounds.length/2);assert.equal(games.filter(r=>r.a===id).length,e.rounds.length/2);assert.equal(new Set(games.map(r=>r.h===id?r.a:r.h)).size,e.rounds.length);}}}
+ if(s.international?.groups.length){assert(s.international.champion,"Missing international champion");assert(Object.values(s.international.table).every(r=>r.p===3),"Incomplete international groups");}
+ if(s.qualifiers?.groups.length)assert(Object.values(s.qualifiers.table).every(r=>r.p===3),"Incomplete national qualifiers");
  const clubs=Object.values(s.clubs),players=E.allPlayers(s).map(x=>x.p),free=s.freeAgents||[];
  for(const l of Object.values(s.leagues)){
   const rows=E.sortedTable(s,l.id);
@@ -30,7 +35,7 @@ for(let i=0;i<years;i++){
  const tiers={};
  for(const c of clubs){const key=c.country+":"+c.tier;(tiers[key]??=[]).push(c);}
  const byTier=Object.fromEntries(Object.entries(tiers).map(([key,cs])=>[key,{clubs:cs.length,medianStrength:round(median(cs.map(E.strength))),medianCash:round(median(cs.map(c=>c.finance.cash))),negativeCash:cs.filter(c=>c.finance.cash<0).length,medianMargin:round(median(cs.filter(c=>c.finance.revenue>0).map(c=>(c.finance.income-c.finance.expenses)/c.finance.revenue)))}]));
- const report={year:s.year,seed,clubs:clubs.length,leagues:initialLeagues,players:players.length,freeAgents:free.length,transfers:s.seasonTransfers,generatedPlayers:players.filter(p=>p.id.startsWith("generated:")).length,eliteRating:players.filter(p=>p.rating>=90).length,elitePotential:players.filter(p=>p.potential>=95).length,medianAge:median(players.map(p=>p.age).filter(Number.isFinite)),medianSquad:median(clubs.map(c=>c.players.length)),negativeCash:clubs.filter(c=>c.finance.cash<0).length,distinctChampions:Object.fromEntries([...champions].map(([id,set])=>[id,set.size])),byTier};
+ const report={europe:Object.fromEntries(comps.map(e=>[e.id,{clubs:e.ids.length,champion:e.champion}])),international:s.international?{type:s.international.type,teams:s.international.groups.flat().length,champion:s.international.champion}:null,year:s.year,seed,clubs:clubs.length,leagues:initialLeagues,players:players.length,freeAgents:free.length,transfers:s.seasonTransfers,generatedPlayers:players.filter(p=>p.id.startsWith("generated:")).length,eliteRating:players.filter(p=>p.rating>=90).length,elitePotential:players.filter(p=>p.potential>=95).length,medianAge:median(players.map(p=>p.age).filter(Number.isFinite)),medianSquad:median(clubs.map(c=>c.players.length)),negativeCash:clubs.filter(c=>c.finance.cash<0).length,distinctChampions:Object.fromEntries([...champions].map(([id,set])=>[id,set.size])),byTier};
  console.log(JSON.stringify(report));
  if(i<years-1)E.nextSeason(s);
 }

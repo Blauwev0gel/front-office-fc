@@ -152,6 +152,68 @@ function executiveRows(S,G,motion){
  return rows;
 }
 
+
+/* Mid-season bargaining: autonomous requests become enforceable promises.
+   Ordinary annual Congress remains intact; emergency grants are separately budgeted. */
+function politicalAgenda(E,S,G){
+ if(G.ended||G.season.q>=4||S.phase==="complete")return null;
+ if(G.agenda?.year===S.year&&G.agenda.status==="open")return G.agenda;
+ const demands=youthDemands(E,S,G).filter(d=>G.laws[d.law]&&!(G.season.agendaSeen||[]).includes(d.bloc+":"+d.law));
+ if(!demands.length)return null;
+ // Only material, observed grievances trigger an extraordinary negotiation.
+ const d=demands.find(x=>x.bloc==="elite"||x.bloc==="league"&&G.youthReview?.changed<-.005||x.bloc==="strugglers"&&G.youthReview?.low>=Math.ceil((G.youthReview?.rows?.length||1)*.25));
+ if(!d)return null;
+ const current=validTerms(d.law,G.laws[d.law].terms);
+ const id=S.year+":"+G.season.q+":"+d.bloc+":"+d.law;
+ G.season.agendaSeen=[...(G.season.agendaSeen||[]),d.bloc+":"+d.law];
+ G.agenda={...d,id,year:S.year,opened:S.week,deadline:CHECKPOINTS[G.season.q],status:"open",current};
+ say(G,S,BLOC_INFO[d.bloc].name+" demand a response before week "+G.agenda.deadline+": "+d.title+".","info");
+ return G.agenda;
+}
+function agendaOptions(E,S,G){
+ const a=G.agenda;if(!a||a.status!=="open")return [];
+ const current=validTerms(a.law,G.laws[a.law]?.terms);
+ const targets=G.blocMap.members[a.bloc].filter(id=>S.clubs[id]&&!S.clubs[id].reserve);
+ const amount=Math.round(G.annualDues*.12);
+ return [
+ {id:"pledge",label:"Commit to their amendment next Congress",detail:"A public promise with a vote deadline next summer. No immediate change to law.",disabled:!!(G.promises||[]).find(p=>p.status==="pending"&&p.law===a.law)},
+ {id:"grant",label:"Offer temporary transition support",detail:money(amount)+" from the treasury, distributed to "+targets.length+" represented clubs. Existing law stays.",disabled:amount<=0||G.treasury<amount||!targets.length},
+ {id:"reject",label:"Defend the existing law",detail:"No financial cost. The requesting bloc loses trust."}
+ ];
+}
+function answerAgenda(E,S,G,choice){
+ const a=G.agenda;if(!a||a.status!=="open"||a.year!==S.year||S.week>=a.deadline)throw Error("No open negotiation");
+ const option=agendaOptions(E,S,G).find(x=>x.id===choice);if(!option||option.disabled)throw Error("Unavailable response");
+ if(choice==="pledge"){
+  (G.promises||(G.promises=[])).push({id:a.id,bloc:a.bloc,law:a.law,terms:{...a.terms},due:S.year+1,status:"pending"});
+  G.blocs[a.bloc].mood=clamp(G.blocs[a.bloc].mood+5,0,100);
+  say(G,S,"Public commitment: "+BLOC_INFO[a.bloc].name+" expect their amendment to pass at next summer's Congress.","info");
+ }else if(choice==="grant"){
+  const amount=Math.round(G.annualDues*.12),targets=G.blocMap.members[a.bloc].filter(id=>S.clubs[id]&&!S.clubs[id].reserve);
+  payFromTreasury(S,G,amount,targets.map(id=>({id,w:1})));
+  G.blocs[a.bloc].mood=clamp(G.blocs[a.bloc].mood+3,0,100);
+  say(G,S,"Transition support: "+money(amount)+" paid to "+targets.length+" clubs; the law remains unchanged.","info");
+ }else{G.blocs[a.bloc].mood=clamp(G.blocs[a.bloc].mood-8,0,100);say(G,S,"You reject "+BLOC_INFO[a.bloc].name+"'s demands and defend the current law.","bad");}
+ a.status="answered";a.choice=choice;
+ (G.agendaHistory||(G.agendaHistory=[])).unshift({...a});
+}
+function expireAgenda(S,G){
+ const a=G.agenda;if(!a||a.status!=="open"||a.year!==S.year||S.week<a.deadline)return;
+ a.status="expired";G.blocs[a.bloc].mood=clamp(G.blocs[a.bloc].mood-12,0,100);G.confidence=clamp(G.confidence-4,0,100);
+ (G.agendaHistory||(G.agendaHistory=[])).unshift({...a});say(G,S,"Deadline missed: "+BLOC_INFO[a.bloc].name+" withdraw their cooperation on the youth dossier.","bad");
+}
+function settlePromises(S,G){
+ for(const p of G.promises||[]){
+  if(p.status!=="pending"||p.due>S.year)continue;
+  const current=G.laws[p.law]?.terms;
+  const fulfilled=!!current&&Object.entries(p.terms).every(([k,v])=>Math.abs((current[k]??-1)-v)<1e-8);
+  p.status=fulfilled?"fulfilled":"broken";p.resolved=S.year;
+  G.blocs[p.bloc].mood=clamp(G.blocs[p.bloc].mood+(fulfilled?8:-18),0,100);
+  G.confidence=clamp(G.confidence+(fulfilled?3:-8),0,100);
+  say(G,S,(fulfilled?"Promise kept: ":"Promise broken: ")+BLOC_INFO[p.bloc].name+" "+(fulfilled?"secured their agreed amendment.":"did not receive their agreed amendment."),fulfilled?"good":"bad");
+ }
+}
+
 /* ---------- Blocs ---------- */
 function assignBlocs(E,S,country){
  const top=scope(S,country).filter(c=>c.tier===1),n=top.length,k=Math.max(3,Math.round(n/4));
@@ -280,9 +342,9 @@ function callVote(E,S,G){
   G.confidence=clamp(G.confidence-10,0,100);
  }
  for(const b of BLOCS){const r=ballots.filter(x=>x.bloc===b);if(!r.length)continue;const won=r.filter(x=>x.yes).length/r.length>=.5;G.blocs[b].mood=clamp(G.blocs[b].mood+(won===passed?3:-4),0,100);}
- c.motion=null;youthResponse(E,S,G);return c.result;
+ c.motion=null;settlePromises(S,G);youthResponse(E,S,G);return c.result;
 }
-function skipCongress(S,G){withdraw(G);G.season.congress={voted:true,result:null,skipped:true};say(G,S,"You table no motion this year. Congress adjourns early.","info");}
+function skipCongress(S,G){withdraw(G);settlePromises(S,G);G.season.congress={voted:true,result:null,skipped:true};say(G,S,"You table no motion this year. Congress adjourns early.","info");}
 
 /* ---------- Season checkpoints ---------- */
 function nextCheckpoint(G){return CHECKPOINTS[G.season.q];}
@@ -302,6 +364,7 @@ function payFromTreasury(S,G,amount,weights,ledger=true){
 function brokenPromise(S,G,bloc,what){G.blocs[bloc].mood=clamp(G.blocs[bloc].mood-15,0,100);G.confidence=clamp(G.confidence-8,0,100);say(G,S,"Broken promise: the treasury cannot fund the "+what+". "+BLOC_INFO[bloc].name+" feel betrayed.","bad");}
 
 function checkpoint(E,S,G){
+ expireAgenda(S,G);
  const q=G.season.q,last=q===3,cs=scope(S,G.country),before=new Map(cs.map(c=>[c.id,c.finance.cash]));
  const blocNet0={};for(const b of BLOCS)blocNet0[b]=sum(G.blocMap.members[b],id=>G.season.ledger[id]||0);
  // Federation dues and money laws.
@@ -343,6 +406,7 @@ function checkpoint(E,S,G){
  G.season.q++;
  if(!G.ended)noConfidence(E,S,G);
  if(!G.ended&&!G.crisis)G.crisis=pickCrisis(E,S,G);
+ if(!G.ended)politicalAgenda(E,S,G);
 }
 
 function eligiblePromotion(c){return !c.reserve&&!/^Jong\s/i.test(c.name)&&!/(?:\bB\b|\bII\b|reserve|reserves|U23|U-23|Next Gen|Castilla)\s*(?:FC|CF|F\.C\.|C\.F\.)?$/i.test(c.name||c.id);}
@@ -480,7 +544,7 @@ function resolveCrisis(E,S,G,option){
 }
 
 function beginSeason(E,S,G){
- G.blocMap=assignBlocs(E,S,G.country);G.annualDues=dues(S,G);G.season=freshSeason(S);G.election=null;S.commissionerCountry=G.country;youthResponse(E,S,G);
+ G.blocMap=assignBlocs(E,S,G.country);G.annualDues=dues(S,G);G.season=freshSeason(S);G.agenda=null;G.election=null;S.commissionerCountry=G.country;youthResponse(E,S,G);
  say(G,S,"Summer "+S.year+": Congress convenes. "+(Object.keys(G.laws).length?Object.keys(G.laws).length+" law"+(Object.keys(G.laws).length>1?"s":"")+" in force.":"No laws in force yet."),"info");
 }
 
@@ -498,5 +562,5 @@ function quote(G,S,bloc,kind,lawId){
 }
 function money(x){const a=Math.abs(x),s=x<0?"−":"";return a>=1e6?s+"€"+(a/1e6).toFixed(1)+"m":s+"€"+Math.round(a/1e3)+"k";}
 
-return {mandateReview,YOUTH_LAWS,defaultTerms,configureMotion,youthDemands,executiveRows,youthDossier,youthResponse,youthReview,CHECKPOINTS,COUNTRIES,BLOCS,BLOC_INFO,LAWS,DEALS,MONEY,law,person,money,scope,snapshot,plan,assignBlocs,blocOf,newGame,beginSeason,congressOpen,motionOptions,propose,withdraw,meet,offerDeal,forecast,callVote,skipCongress,nextCheckpoint,checkpoint,applyPromotionLaws,crisisView,resolveCrisis,goalProgress,goalText,quote,grassrootsCost,parachuteCost};
+return {politicalAgenda,agendaOptions,answerAgenda,expireAgenda,settlePromises,mandateReview,YOUTH_LAWS,defaultTerms,configureMotion,youthDemands,executiveRows,youthDossier,youthResponse,youthReview,CHECKPOINTS,COUNTRIES,BLOCS,BLOC_INFO,LAWS,DEALS,MONEY,law,person,money,scope,snapshot,plan,assignBlocs,blocOf,newGame,beginSeason,congressOpen,motionOptions,propose,withdraw,meet,offerDeal,forecast,callVote,skipCongress,nextCheckpoint,checkpoint,applyPromotionLaws,crisisView,resolveCrisis,goalProgress,goalText,quote,grassrootsCost,parachuteCost};
 });

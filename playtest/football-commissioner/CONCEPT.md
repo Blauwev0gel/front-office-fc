@@ -77,6 +77,8 @@ Regel: elk moment heeft een beslissing die ertoe doet, of het spel gaat door zon
 
 *Status fase A (gebouwd):* briefing met rang per pijler onder de zes grote competities en platformkeuze van twee pijlers; pijlerbord "Stand van het voetbal" op het kantoor; per wet verwachte effecten als chips bij de motie; generieke mandaatbeoordeling (alleen pijlers waar een eigen wet op gericht was tellen mee); tegenkandidaat uit het meest ontevreden blok met programma, campagne (blok hofmaken of publiek debat, één actie per moment) en overname van zijn programma via het Congres. Klubfinanciën en de trekkracht van de tegenkandidaat zijn getemperd zodat een goed bestuurder kan winnen en een passieve verliest.
 
+*Status het seizoen tussen de congressen (gebouwd):* het seizoen stopt op acht momenten (week 6, 12, 18, 24, 30, 35, 40, 46). Bij elke stop leest het spel trends uit de wereld: talent dat naar het buitenland vertrekt, clubs in het rood, een beslist titelrace, Europese uitschakelingen, loonkosten. Een blok maakt daar een beleidseis van met een motie (aannemen of intrekken). Jij belooft het voor de zomer, legt het direct voor aan een buitengewoon congres, biedt overgangssteun of weigert. Weiger of negeer je het, dan dient het blok zelf een motie in op het volgende zomercongres; jij kunt alleen campagne voeren of het steunen. Nieuwe wetten: Europese prestatiepot (Elite) en financiële licentie-eisen (de licentiecommissie trekt zelf punten af). Eens per mandaat onderhandel je het tv-contract (betaal-tv, vrij te ontvangen tv of verlengen). Individuele incidenten (tucht, transfers, losse clubs) blijven bij de commissies.
+
 **Fase B — macht en geld**
 4. TV-contract per mandaat (vraagt een engine-aanpassing achter een vlag).
 5. Licentiecommissie en sancties.

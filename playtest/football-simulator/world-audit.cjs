@@ -17,8 +17,9 @@ for(let i=0;i<years;i++){
  check();E.simulateSeason(s);check();
  const comps=Object.values(s.europe?.competitions||{}),participants=comps.flatMap(e=>e.ids);
  assert.equal(new Set(participants).size,participants.length,"Duplicate European qualification");
- for(const e of comps){assert.equal(e.played,e.rounds.length);assert(e.champion,"Missing European champion "+e.id);assert(E.sortedTable(s,e.id).every(r=>r.p===e.rounds.length));if(initialLeagues>=68)assert.equal(e.ids.length,36);}
+ for(const e of comps){assert.equal(e.played,e.rounds.length);assert(e.champion,"Missing European champion "+e.id);assert(E.sortedTable(s,e.id).every(r=>r.p===e.rounds.length));if(initialLeagues>=68){assert.equal(e.ids.length,36);assert.equal(e.rounds.length,e.id==="UECL"?6:8);for(const id of e.ids){const games=e.results.filter(r=>r.h===id||r.a===id);assert.equal(games.filter(r=>r.h===id).length,e.rounds.length/2);assert.equal(games.filter(r=>r.a===id).length,e.rounds.length/2);assert.equal(new Set(games.map(r=>r.h===id?r.a:r.h)).size,e.rounds.length);}}}
  if(s.international?.groups.length){assert(s.international.champion,"Missing international champion");assert(Object.values(s.international.table).every(r=>r.p===3),"Incomplete international groups");}
+ if(s.qualifiers?.groups.length)assert(Object.values(s.qualifiers.table).every(r=>r.p===3),"Incomplete national qualifiers");
  const clubs=Object.values(s.clubs),players=E.allPlayers(s).map(x=>x.p),free=s.freeAgents||[];
  for(const l of Object.values(s.leagues)){
   const rows=E.sortedTable(s,l.id);

@@ -90,6 +90,7 @@ jobs:
           cp playtest-source/playtest/commissioner-chronicle/index.html playtest-source/playtest/commissioner-chronicle/commissioner-politics.js site/commissioner-chronicle/
           node --check site/commissioner-chronicle/commissioner-politics.js
           node -e 'const s=require("fs").readFileSync("site/commissioner-chronicle/index.html","utf8");new Function(s.split("<script>").pop().split("</script>")[0]);'
+      # Chairman V3 block A — isolated reference-led match flow
       - name: Publish isolated Football Chairman
         run: |
           mkdir -p site/football-chairman

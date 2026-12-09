@@ -2374,6 +2374,6 @@ react("appointDepartmentLeader",{after:s=>shiftStakeholder(s,"staff",-2,"A depar
 react("inject",{after:s=>{shiftStakeholder(s,"board",2,"You put your own money in");}});
 react("renewContract",{before:(s,id)=>top3(s,id)?own(s).players.find(x=>x.id===id)?.name:null,after:(s,name)=>{backing(s,true);if(name)shiftStakeholder(s,"fans",2,name+" signs a new contract");}});
 react("declineContract",{before:(s,id)=>top3(s,id)?own(s).players.find(x=>x.id===id)?.name:null,after:(s,name)=>{backing(s,false);if(name)shiftStakeholder(s,"fans",-3,name+" will leave");}});
-api.nationalPresidentQualification=qualifyingPlaces;api.nationalPresidentInitInternational=initInternational;
+api.nationalPresidentQualification=qualifyingPlaces;api.nationalPresidentInitInternational=initInternational;api.nationalPresidentNation=nationalCode;api.nationalPresidentTrain=(p)=>{const old=p.rating;if(age(p)>23||old>=99||old>=(p.potential||old))return 0;p.rating++;developSkills(p,old);return p.rating-old;};
 return api;
 });

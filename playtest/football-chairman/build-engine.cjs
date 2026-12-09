@@ -85,6 +85,37 @@ function chairmanSeasonArchive(s){if(!s.owner)return;const d=chairmanDynasty(s),
  replace('s.history=s.history.slice(0,30);s.phase="complete";','chairmanSeasonArchive(s);s.history=s.history.slice(0,30);s.phase="complete";');
  replace('s.retired=s.retired.slice(0,1500);initSeason(s);','chairmanRoster(s);s.retired=s.retired.slice(0,1500);initSeason(s);');
  replace('const api={chairmanPromiseWeek,','const api={chairmanDynasty,chairmanRoster,chairmanSeasonArchive,chairmanPromiseWeek,');
+
+ // Discovery: one shared scouting queue, persistent follow list, dated imperfect observations.
+ const discovery=String.raw`function chairmanDiscovery(s){return s.owner.chairmanDiscovery||(s.owner.chairmanDiscovery={players:{},updates:[],cursor:0,last:null});}
+function chairmanDiscoverRecord(s,p,c,origin){const d=chairmanDiscovery(s),old=d.players[p.id];if(old)return old;return d.players[p.id]={id:p.id,name:p.name,pos:p.pos,firstYear:s.year,firstWeek:s.week,origin,club:c?.id||null,follow:false,requested:false};}
+function chairmanDiscoveryUpdate(s,id,text){const d=chairmanDiscovery(s);d.updates.unshift({id,text,year:s.year,week:s.week});d.updates=d.updates.slice(0,40);}
+function chairmanDiscoveryLookup(s,id){const p=(s.freeAgents||[]).find(x=>x.id===id);if(p)return {p,c:s.clubs[p.previousClub]||null,free:true};return allPlayers(s).find(x=>x.p.id===id)||null;}
+function chairmanKnowledgeSnapshot(s,p,c,confidence,observations){const width=Math.max(3,Math.ceil((100-confidence)/5)),bias=(hash01(p.id+":"+own(s).id+":"+s.year+":knowledge")-.5)*width,mid=Math.round(p.rating+bias);return {year:s.year,week:s.week,club:c?.id||null,observations,rating:[clamp(mid-width,1,99),clamp(mid+width,1,99)],skills:observations?Object.fromEntries(Object.entries(p.skills||{}).map(([k,v])=>{const m=Math.round(v+(hash01(p.id+":"+k+":"+own(s).id+":"+s.year)-.5)*width);return [k,[clamp(m-width,1,99),clamp(m+width,1,99)]]})):null};}
+function chairmanKnowledge(s,p,c){const q=s.owner.scouting?.[p.id],report=q?.reports?.at(-1),snapshot=report?.chairmanKnowledge;if(!snapshot)return {rating:null,skills:null,confidence:null,outlook:"No completed observation",observations:0,pending:q?.due??null,stale:false};return {...snapshot,confidence:report.confidence,outlook:report.outlook,pending:q?.due??null,stale:snapshot.year!==s.year||snapshot.club!==(c?.id||null)||s.week-snapshot.week>12};}
+function chairmanFollow(s,id,follow=true){live(s);const f=chairmanDiscoveryLookup(s,id),d=chairmanDiscovery(s);if(!f){if(!follow&&d.players[id]){d.players[id].follow=false;d.players[id].requested=false;return d.players[id];}throw Error("Player no longer available");}if(f.c?.id===s.owner.club&&!f.free)throw Error("Player already at your club");const r=chairmanDiscoverRecord(s,f.p,f.c,"Chairman's interest");r.follow=!!follow;if(!follow)r.requested=false;return r;}
+function chairmanScoutInterest(s,id){const r=chairmanFollow(s,id,true),q=s.owner.scouting?.[id],f=chairmanDiscoveryLookup(s,id);if(q?.due!=null)return "Already being observed";const k=chairmanKnowledge(s,f.p,f.c);if(q?.observations>=3&&!k.stale)return "Three observations completed; wait for new information";r.requested=true;return "Queued with recruitment; existing assignments continue";}
+function chairmanDiscoveryWeek(s){if(!s.owner||s.owner.ended||s.phase==="complete")return;const d=chairmanDiscovery(s),clock=recruitmentClock(s);if(d.last===clock)return;d.last=clock;const c=own(s),desk=recruitmentDesk(s),network=scoutNetwork(c),scouting=s.owner.scouting||{};
+ const index=new Map();for(const x of allPlayers(s))index.set(x.p.id,x);for(const p of s.freeAgents||[])index.set(p.id,{p,c:s.clubs[p.previousClub]||null,free:true});
+ for(const b of [desk.brief,desk.secondary])if(b&&["scouting","ready","approved"].includes(b.status))for(const t of b.targets||[]){const f=index.get(t.id);if(f)chairmanDiscoverRecord(s,f.p,f.c,"Recruitment · "+b.pos);}
+ for(const r of Object.values(d.players)){const f=index.get(r.id),q=scouting[r.id];if(!f){if(!r.unavailable){r.unavailable=true;chairmanDiscoveryUpdate(s,r.id,r.name+" is no longer in the active market.");}r.requested=false;continue;}const newClub=f.c?.id||null;if(r.club!==newClub||!!r.free!==!!f.free){if(r.follow)chairmanDiscoveryUpdate(s,r.id,r.name+" changed club or contract status.");r.club=newClub;r.free=!!f.free;}r.unavailable=!f.free&&newClub===c.id;if(r.unavailable)r.requested=false;const report=q?.reports?.at(-1),stamp=report?.asOf;if(stamp&&stamp!==r.lastReport){r.lastReport=stamp;if(r.follow||r.origin.startsWith("Network"))chairmanDiscoveryUpdate(s,r.id,"Scout report: "+r.name+" — "+report.outlook);}}
+ // One available scout for standing searches/follow-up, shared with the existing primary/secondary briefs.
+ const busy=new Set(Object.values(scouting).filter(q=>q.due!=null).map(q=>q.scoutId));if(busy.size>=network.length)return;const scout=network.filter(x=>!busy.has(x.id)).sort((a,b)=>b.quality-a.quality)[0];if(!scout)return;
+ const eligible=r=>{const f=index.get(r.id),q=scouting[r.id];return f&&!r.unavailable&&q?.due==null&&( (q?.observations||0)<3||chairmanKnowledge(s,f.p,f.c).stale);};
+ let r=Object.values(d.players).filter(r=>r.requested&&eligible(r)).sort((a,b)=>a.firstYear-b.firstYear||a.firstWeek-b.firstWeek||a.id.localeCompare(b.id))[0];
+ if(!r)r=Object.values(d.players).filter(r=>r.follow&&eligible(r)&&(scouting[r.id]?.observations||0)<2).sort((a,b)=>(scouting[a.id]?.observations||0)-(scouting[b.id]?.observations||0)||a.id.localeCompare(b.id))[0];
+ if(!r){const clubs=Object.values(s.clubs).filter(x=>x.id!==c.id&&!x.reserve&&x.country===c.country&&Math.abs(x.tier-c.tier)<=1).sort((a,b)=>a.id.localeCompare(b.id));if(!clubs.length)return;
+ for(let i=0;i<clubs.length;i++){const source=clubs[d.cursor++%clubs.length],p=source.players.filter(p=>!d.players[p.id]&&age(p)>=18&&age(p)<=30).sort((a,b)=>performance(b).observedMinutes-performance(a).observedMinutes||a.id.localeCompare(b.id))[0];if(p){r=chairmanDiscoverRecord(s,p,source,"Network · "+source.name);chairmanDiscoveryUpdate(s,p.id,"New discovery: "+p.name+" ("+p.pos+", "+source.name+")");break;}}}
+ if(!r)return;const f=index.get(r.id),q=scouting[r.id];if(!f)return;
+ // Refresh a completed series only when the report is dated or the player has changed clubs.
+ if(q?.observations>=3&&chairmanKnowledge(s,f.p,f.c).stale)q.observations=0;
+ requestScout(s,r.id,scout.id,true);r.requested=false;
+}
+`;
+ replace('function scoutReport(s,p,source,viewer,observations=0,scout=null){',discovery+'\nfunction scoutReport(s,p,source,viewer,observations=0,scout=null){');
+ replace('q.reports.push(scoutReport(s,f.p,f.c,viewer,q.observations,scout));','const report=scoutReport(s,f.p,f.c,viewer,q.observations,scout);report.chairmanKnowledge=chairmanKnowledgeSnapshot(s,f.p,f.c,report.confidence,q.observations);q.reports.push(report);');
+ replace('ownerWeek(s);updateDepartments(s);updateRecruitment(s);','ownerWeek(s);updateDepartments(s);updateRecruitment(s);chairmanDiscoveryWeek(s);');
+ replace('const api={chairmanDynasty,','const api={chairmanDiscovery,chairmanKnowledge,chairmanFollow,chairmanScoutInterest,chairmanDiscoveryLookup,chairmanDiscoveryWeek,chairmanDynasty,');
  return source;
 }
 module.exports=build;

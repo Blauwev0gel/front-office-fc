@@ -736,7 +736,7 @@ function fixtures(s,ids){
  const type=s.year%4===1?"World Cup":s.year%4===3?"European Championship":"Nations League",limit=type==="World Cup"?48:24;
  const prior=s.history.find(h=>h.year===s.year-1&&h.qualifiers?.target===type)?.qualifiers;
  let ids=Object.keys(teams).filter(k=>type==="World Cup"||europe.has(k)).sort((a,b)=>mean(teams[b].slice().sort((x,y)=>y.rating-x.rating).slice(0,11).map(p=>p.rating))-mean(teams[a].slice().sort((x,y)=>y.rating-x.rating).slice(0,11).map(p=>p.rating)));
- if(type!=="Nations League")ids=qualifyingPlaces(prior,ids,limit);
+ if(type!=="Nations League"){const available=ids;ids=qualifyingPlaces(prior,available,limit);const host=s.presidentHost;if(type==="World Cup"&&host?.year===s.year&&available.includes(host.country)&&ids.length>=4&&!ids.includes(host.country))ids[ids.length-1]=host.country;}
  const count=Math.floor(Math.min(limit,ids.length)/4)*4,groups=[];for(let k=0;k<count/4;k++)groups.push([]);
  for(let k=0;k<count;k++)groups[k%groups.length].push(ids[k]);
  s.international={year:s.year,type,groups,table:Object.fromEntries(ids.slice(0,count).map(id=>[id,tableRow(id)])),results:[],knockout:[],champion:null,round:0,stage:"Group phase"};
@@ -749,7 +749,7 @@ function fixtures(s,ids){
  // Temporary match context; national bookings must not serve club suspensions.
  const saved=[...H.players,...A.players].map(p=>[p,p.ban,p.cards]);for(const [p] of saved){p.ban=p.nationalBan||0;p.cards=p.nationalCards||0;}
  s.clubs[H.id]=H;s.clubs[A.id]=A;let r;
- try{r=match(s,H.id,A.id,"INT:"+t.type,true,true,true);}finally{delete s.clubs[H.id];delete s.clubs[A.id];for(const [p,ban,cards] of saved){p.nationalBan=p.ban;p.nationalCards=p.cards;p.ban=ban;p.cards=cards;}}
+ try{r=match(s,H.id,A.id,"INT:"+t.type,true,true,!(t.target||s.presidentHost?.year===s.year&&t.type==="World Cup"&&s.presidentHost.country===h));}finally{delete s.clubs[H.id];delete s.clubs[A.id];for(const [p,ban,cards] of saved){p.nationalBan=p.ban;p.nationalCards=p.cards;p.ban=ban;p.cards=cards;}}
  r.h=h;r.a=a;const winner=r.hg===r.ag?(knockout?(rand(s)<.5?h:a):null):r.hg>r.ag?h:a;
  if(knockout)t.knockout.push({...r,winner,stage:t.stage,penalties:r.hg===r.ag});else{t.results.push(r);for(const [id,g,o] of [[h,r.hg,r.ag],[a,r.ag,r.hg]]){const x=t.table[id];x.p++;x.gf+=g;x.ga+=o;if(g>o){x.w++;x.pts+=3;}else if(g===o){x.d++;x.pts++;}else x.l++;}}
  return winner;
@@ -2374,6 +2374,6 @@ react("appointDepartmentLeader",{after:s=>shiftStakeholder(s,"staff",-2,"A depar
 react("inject",{after:s=>{shiftStakeholder(s,"board",2,"You put your own money in");}});
 react("renewContract",{before:(s,id)=>top3(s,id)?own(s).players.find(x=>x.id===id)?.name:null,after:(s,name)=>{backing(s,true);if(name)shiftStakeholder(s,"fans",2,name+" signs a new contract");}});
 react("declineContract",{before:(s,id)=>top3(s,id)?own(s).players.find(x=>x.id===id)?.name:null,after:(s,name)=>{backing(s,false);if(name)shiftStakeholder(s,"fans",-3,name+" will leave");}});
-api.nationalPresidentQualification=qualifyingPlaces;api.nationalPresidentInitInternational=initInternational;api.nationalPresidentNation=nationalCode;api.nationalPresidentTrain=(p)=>{const old=p.rating;if(age(p)>23||old>=99||old>=(p.potential||old))return 0;p.rating++;developSkills(p,old);return p.rating-old;};
+api.nationalPresidentEstateQuote=estateQuote;api.nationalPresidentBuildEstate=(s,id,kind,index)=>{const c=s.clubs[id],q=estateQuote(s,c,kind,index);if(!q?.available)throw Error(q?.reason||"Unavailable project");ensureEstate(c).capital+=q.cost;c.projects.push({type:"estate",estateKind:kind,stand:index,name:q.name,level:1,cost:q.cost,total:q.weeks,remaining:q.weeks,seats:q.seats,closure:q.closure,land:q.land,startYear:s.year,startWeek:s.week});return q;};api.nationalPresidentQualification=qualifyingPlaces;api.nationalPresidentInitInternational=initInternational;api.nationalPresidentNation=nationalCode;api.nationalPresidentTrain=(p)=>{const old=p.rating;if(age(p)>23||old>=99||old>=(p.potential||old))return 0;p.rating++;developSkills(p,old);return p.rating-old;};
 return api;
 });

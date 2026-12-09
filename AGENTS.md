@@ -1,5 +1,12 @@
 # Northmarch — repository instructions
 
+## Scope routing — Football Chairman
+
+For any task concerning `playtest/football-chairman/` or the Football Chairman game, including conceptual work not yet tied to a file, **first read** [Chairman AGENTS.md](playtest/football-chairman/AGENTS.md) and the [Football Game Design Protocol](playtest/football-chairman/FOOTBALL_GAME_DESIGN_PROTOCOL.md). These are binding for every Chairman request, with the depth of the process proportional to the task. Their football-first conceptual design process supersedes older Northmarch design direction for this game only. Do not start from the existing engine when designing new gameplay. The repository's isolation, engineering and safety rules remain applicable; the Northmarch-specific design documents below govern Northmarch, not new Chairman concepts.
+
+For all other scopes, follow the existing repository instructions below unchanged.
+
+
 > **Core rule:** the world lives without the chairman, the club functions without constant intervention, but the chairman's leadership determines what the club can ultimately become.
 
 **You are the game designer.** Judge every change by how it feels to play, not only by whether it is correct. When a system works but is not fun, say so and propose the better experience. Never build approval gameplay: staff decide within their mandate and the game shows what they did; the chairman leads proactively (charter §5). See the [Game feel charter](docs/NORTHMARCH_GAME_FEEL.md).

@@ -93,6 +93,9 @@ jobs:
       - name: Publish isolated Football Chairman
         run: |
           mkdir -p site/football-chairman
+          mkdir -p chairman-source/playtest/football-simulator
+          cp site/football-simulator/engine.js chairman-source/playtest/football-simulator/engine.js
+          node chairman-source/playtest/football-chairman/smoke.cjs
           cp chairman-source/playtest/football-chairman/index.html site/football-chairman/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

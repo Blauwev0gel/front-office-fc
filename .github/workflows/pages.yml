@@ -95,7 +95,7 @@ jobs:
       # Chairman V5 — screen-by-screen flow and presentation review
       # Chairman V6 — weekly financial report and cash reconciliation
       # Chairman V8 — manager career, three skills and backroom staff
-      # Chairman V12.3 — context-aware manager and transfer advice
+      # Chairman V12.4 — visible annual player and club progression
       - name: Publish isolated Football Chairman
         run: |
           mkdir -p site/football-chairman

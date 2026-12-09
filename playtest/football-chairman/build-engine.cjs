@@ -144,6 +144,14 @@ function chairmanDiscoveryWeek(s){if(!s.owner||s.owner.ended||s.phase==="complet
  replace('const ownerReport=s.owner&&!s.owner.ended?processRecruitmentWindow(s,kind,moved,sales,result):null;','let ownerReport=null;');
  replace('managerWindow(s,kind);\n if(ownerReport){','if(s.owner&&!s.owner.ended)ownerReport=processRecruitmentWindow(s,kind,moved,sales,result);\n managerWindow(s,kind);\n if(ownerReport){');
  replace('const api={chairmanDiscovery,','const api={chairmanRoleEvidence,chairmanFootballReview,chairmanDiscovery,');
+
+ // V14 follow-up: one rival pass before us, then remaining market activity; explicit evidence limits.
+ replace('if(s.owner&&!s.owner.ended)ownerReport=processRecruitmentWindow(s,kind,moved,sales,result);\n managerWindow(s,kind);','managerWindow(s,kind);');
+ replace('buys[buyer.id]=(buys[buyer.id]||0)+1;\n  }\n }\n managerWindow(s,kind);','buys[buyer.id]=(buys[buyer.id]||0)+1;\n  }\n  if(pass===0&&s.owner&&!s.owner.ended)ownerReport=processRecruitmentWindow(s,kind,moved,sales,result);\n }\n managerWindow(s,kind);');
+ replace('if(b.authority==="delegated"&&sportingRecruitmentHold(s,b.pos)){','if(t&&!t.free&&(!f||f.c.id!==t.clubId||moved.has(t.id))){b.status="blocked";b.blocker=t.name+" is no longer at the scouted club; the market has moved";departmentBlocker(s,"technical",b.blocker);logOwner(s,b.blocker);return;}if(t&&b.authority==="delegated"&&q?.asking>chairmanFeeLeft(s)){b.status="blocked";b.blocker="Agreed transfer fee budget reached";departmentBlocker(s,"technical",b.blocker);logOwner(s,b.blocker);return;}if(t&&b.authority==="delegated"&&b.pos==="DF"&&f?.c){const r=chairmanFootballReview(s);if(r.need&&chairmanRoleEvidence(s,t.id,f.c.id)[r.need].estimate==null){b.status="blocked";b.blocker="Not enough comparable match observations for the manager’s defensive need";departmentBlocker(s,"technical",b.blocker);logOwner(s,b.blocker);return;}}if(b.authority==="delegated"&&sportingRecruitmentHold(s,b.pos)){');
+ replace('s.week++;advanceScouting(s);if([1,16,32]','s.week++;if([1,16,32]');
+ replace('europeWeek(s);internationalWeek(s);cupWeek(s);financeWeek(s);','europeWeek(s);internationalWeek(s);cupWeek(s);advanceScouting(s);financeWeek(s);');
+ replace('needs=allNeeds.filter(n=>!excluded.has(n.pos)&&!sportingRecruitmentHold(s,n.pos)),','needs=allNeeds.filter(n=>!excluded.has(n.pos)&&!sportingRecruitmentHold(s,n.pos)&&(!s.owner.delegate||s.owner.chairmanB?.focus===n.pos||n.gap>0||n.succession>0||n.coachConcern!=="Stable"||n.weak<strength(c)-3||(n.pos==="DF"&&chairmanFootballReview(s).need))),');
  return source;
 }
 module.exports=build;

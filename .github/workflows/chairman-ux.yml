@@ -1,0 +1,42 @@
+name: Chairman mobile browser checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/chairman-ux.yml'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: experiment/chairman-2
+          sparse-checkout: playtest/football-chairman
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          path: shared-source
+          sparse-checkout: playtest/football-simulator/engine.js
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Install browser test dependency
+        run: npm install --prefix "$RUNNER_TEMP/chairman-test" playwright@1.56.1
+      - name: Build isolated engine and test real Chrome
+        run: |
+          set -euo pipefail
+          src=playtest/football-chairman
+          node "$src/build-engine.cjs" shared-source/playtest/football-simulator/engine.js "$src/chairman-engine.js"
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/chairman-test/node_modules/playwright" SCREENSHOT_DIR="$RUNNER_TEMP/chairman-screenshots" node "$src/browser-smoke.cjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chairman-mobile-screenshots
+          path: ${{ runner.temp }}/chairman-screenshots
+          if-no-files-found: ignore

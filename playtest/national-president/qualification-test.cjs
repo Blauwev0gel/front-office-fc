@@ -10,6 +10,7 @@ function testNationalEngine(E){
  const c=state();c.history[0].qualifiers.table.PRT.pts=9;c.history[0].qualifiers.table.PRT.gf=10;E.nationalPresidentInitInternational(c);if(!c.international.table.PRT||c.international.table.BEL)throw Error("Changed results must change eligibility");
  const d=state();d.history[0].qualifiers.table.NLD.p=2;E.nationalPresidentInitInternational(d);eq(Object.keys(d.international.table),[],"Incomplete qualifying campaign cannot auto-admit teams");
  const e=state();e.history=[];E.nationalPresidentInitInternational(e);eq(Object.keys(e.international.table),[],"Missing qualifying campaign cannot auto-admit teams");
- return {passed:4,finalists:expected,paired:"PRT excluded despite rating 98; admitted after changing qualifying results"};
+ const host=state();host.year=2029;host.history[0].year=2028;host.history[0].qualifiers.target="World Cup";host.presidentHost={year:2029,country:"PRT"};E.nationalPresidentInitInternational(host);if(!host.international.table.PRT||Object.keys(host.international.table).length!==expected.length)throw Error("Hosting must reserve a real finals place");
+ return {passed:5,finalists:expected,paired:"PRT excluded despite rating 98; admitted after changing qualifying results"};
 }
 const fs=require('node:fs'),path=require('node:path'),Module=require('node:module');const src=require('./build-engine.cjs')(fs.readFileSync(path.join(__dirname,'../football-simulator/engine.js'),'utf8'));const m=new Module('president-engine');m._compile(src,'president-engine.js');console.log(testNationalEngine(m.exports));

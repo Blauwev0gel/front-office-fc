@@ -19,7 +19,7 @@ function patchNationalEngine(source){
  replaceOnce(old,'const prior=s.history.find(h=>h.year===s.year-1&&h.qualifiers?.target===type)?.qualifiers;');
  replaceOnce("const ids=Object.keys(teams).filter(k=>type===\"World Cup\"","let ids=Object.keys(teams).filter(k=>type===\"World Cup\"");
  replaceOnce(oldSort,'if(type!=="Nations League")ids=qualifyingPlaces(prior,ids,limit);');
- replaceOnce("return api;\n});","api.nationalPresidentQualification=qualifyingPlaces;api.nationalPresidentInitInternational=initInternational;\nreturn api;\n});");
+ replaceOnce("return api;\n});","api.nationalPresidentQualification=qualifyingPlaces;api.nationalPresidentInitInternational=initInternational;api.nationalPresidentNation=nationalCode;api.nationalPresidentTrain=(p)=>{const old=p.rating;if(age(p)>23||old>=99||old>=(p.potential||old))return 0;p.rating++;developSkills(p,old);return p.rating-old;};\nreturn api;\n});");
  return source;
 }
 module.exports=patchNationalEngine;

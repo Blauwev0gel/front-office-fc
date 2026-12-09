@@ -82,6 +82,7 @@ button:not(:disabled):active{filter:brightness(.94)}input,select{font-size:16px}
 .kit-picker{display:grid;gap:8px}.kit-swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.kit-swatch{background:var(--swatch);color:white;border:2px solid #ced8cc;min-height:44px;padding:0;font-size:22px;box-shadow:inset 0 0 0 1px #0003}.kit-swatch[aria-pressed=true]{border-color:#e6aa45;outline:2px solid #7d5b17;outline-offset:1px}.form label{display:grid;gap:5px;font-weight:600}.welcome{padding:12px 8px}
 @media(max-width:360px){.content{padding:9px 9px 12px}.panel{padding:12px}.panel h3{margin:-12px -12px 9px;padding:10px 12px}.tile{min-height:63px}.tile small{font-size:10px}.tile strong,.tile.light strong{font-size:19px}.club-grid{gap:5px}.squad-columns,.squad-row{grid-template-columns:22px minmax(0,1fr) 27px 23px 32px 22px 33px;gap:3px}.squad-row .avatar{width:22px;height:25px}.squad-row.player-link{padding:5px;font-size:11px}.squad-row.player-link b:nth-child(2){font-size:11px}.context-dock{gap:5px!important}.context-dock button{font-size:13px}.v8-manager .avatar{width:58px;height:63px}.mct small{font-size:9px}.row{font-size:13px}.weekly-row{font-size:13px}.weekly-total strong{font-size:17px}.candidate-card{grid-template-columns:32px minmax(0,1fr) 23px auto}.candidate-card .avatar{width:32px;height:36px}.risk-filters{gap:2px}.risk-filters button{padding:5px 2px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+.decision-feedback{margin:0 0 12px;padding:12px;border:1px solid #ccd4ce;border-radius:8px;background:#fff;color:#24332b}.decision-feedback h3{font-size:15px;margin:0 0 6px}.feedback-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:7px 0;border-bottom:1px solid #e3e7e4;font-size:13px}.feedback-row>div{text-align:right;font-variant-numeric:tabular-nums;flex-shrink:0}.feedback-before{color:#606a64}.decision-feedback small{display:block;font-size:11px;color:#606a64;margin-top:8px}@media(max-width:360px){.feedback-row{flex-wrap:wrap;gap:3px}.feedback-row>div{margin-left:auto}}
 </style></head><body><main id="app"><header><h1>Club Chairman</h1></header><div class="content"><p>Loading football database…</p></div></main>
 <script src="chairman-engine.js?v=11"></script><script>
 "use strict";
@@ -122,7 +123,12 @@ function managerStart(){
  return '<div class="story"><div class="symbol">👔</div><div class="eyebrow">Your first appointment</div><h2>Choose your manager</h2><p>You need someone to build the team. They pick the side, make substitutions and recommend signings.</p></div>'+E.coachMarket(S).slice(0,8).map(p=>panel(p.name,managerRatings(p)+row("Personality",E.chairmanManagerProfile(p).personality)+row("Style",p.style)+row("Wages",money(p.wage)+"/week")+button("Interview "+p.name,"candidate",p.id,true))).join("");
 }
 
-function notice(){return (error?'<div role="alert" class="error">'+esc(error)+'</div>':'')+(message?'<div class="notice-success" role="status">'+esc(message)+'</div>':'');}
+let decisionFeedback=[];
+const feedbackActions=new Set("bid sale-yes sale-no risk-buy risk-renew renew-yes renew-no borrow confirm-invest inject staff-hire staff-sack manager-renew manager-sack candidate-offer hire invest estate land finance infra sponsor ticket event agm meeting budget-set focus-set style-set policy-set recruit recruit-no recruit-defer".split(" "));
+function feedbackSnapshot(){const c=club(),m=E.stakeholders(S),p=managerProfile(),f=E.financeForecast(S),e=E.estateSummary(c);return {cash:Math.round(c.finance.cash),personal:Math.round(S.owner.personal||0),strength:Math.round(E.strength(c)*10)/10,wages:Math.round(E.payroll(c)),staff:Math.round(E.departmentPayroll(c)+(c.coach?.wage||0)),forecast:Math.round(f.endCash),debt:Math.round(e.debt||0),fans:m.fans,board:m.board,manager:p?.happy??null,managerId:c.coach?.id??null,squad:c.players.length};}
+function feedbackDiff(a,b){return [["cash","Club bank balance","money"],["personal","Personal funds","money"],["strength","Squad strength","rating"],["wages","Player wages / week","money"],["staff","Staff & manager / week","money"],["forecast","Projected season cash","money"],["debt","Outstanding debt","money"],["fans","Fan approval","percent"],["board","Board confidence","percent"],["manager","Manager happiness","percent"],["squad","Squad size","number"]].filter(([k])=>Number.isFinite(a[k])&&Number.isFinite(b[k])&&a[k]!==b[k]&&(k!=="manager"||a.managerId===b.managerId)).map(([k,label,format])=>({label,format,before:a[k],after:b[k]}));}
+function feedbackView(){if(!decisionFeedback.length)return "";const fmt=(n,f)=>f==="money"?exact(n):f==="percent"?n+"%":f==="rating"?n.toFixed(1):String(n);return '<section class="decision-feedback" aria-label="Decision impact"><h3>Decision impact</h3>'+decisionFeedback.map(x=>'<div class="feedback-row"><span>'+esc(x.label)+'</span><div><span class="feedback-before">'+esc(fmt(x.before,x.format))+'</span> → <b>'+esc(fmt(x.after,x.format))+'</b></div></div>').join("")+'<small>Actual changes at the time of your decision. Forecasts are estimates.</small></section>';}
+function notice(){return (error?'<div role="alert" class="error">'+esc(error)+'</div>':'')+(message?'<div class="notice-success" role="status">'+esc(message)+'</div>':'')+feedbackView();}
 function header(){const c=club(),m=E.stakeholders(S);return '<header><div class="clubhead"><div class="mini-shirt" style="--kit:'+kit+'">FC</div><div><div class="eyebrow">'+esc(year(S.year)+" · "+league().name)+'</div><h1>'+esc(c.name)+'</h1></div><button data-act="tab" data-val="history" class="gear">⚙</button></div></header><div class="strip"><div><small>Bank</small><b class="'+(c.finance.cash<0?"loss":"")+'">'+money(c.finance.cash)+'</b></div><div><small>Position</small><b>'+rank()+'/'+league().clubs.length+'</b></div><div><small>Fans happy</small><b>'+m.fans+'%</b></div></div>';}
 
 function nextFixture(){const c=club(),idx=S.playedRounds?.[c.league]||0,fixtures=S.schedules?.[c.league]||[];return fixtures[idx]?.find(pair=>pair.includes(c.id));}
@@ -359,7 +365,7 @@ async function advance(){
  tab="home";
 }
 
-async function action(a,v){if(busy)return;error="";message="";
+async function action(a,v){if(busy)return;error="";message="";decisionFeedback=[];
  if(a==="table-mode"){fullTable=!fullTable;render();return;}if(a==="kit-set"&&!S){if(/^#[0-9a-f]{6}$/i.test(v)){kit=v;render();}return;}
  if(a==="back"){tab=navStack.pop()||"home";await save();render();window.scrollTo(0,0);return;} if(a==="player"){selectedPlayer=v;navStack.push(tab);tab="player";await save();render();return;} if(a==="investment-change"){const n=S.owner.personal||0;investmentAmount=Math.max(0,Math.min(n,(investmentAmount??Math.round(n*.1))+Number(v)*Math.max(1,Math.round(n*.05))));render();return;}
  if(a==="discuss"){negTarget=v;navStack.push(tab);tab="negotiation";await save();render();return;}
@@ -373,7 +379,7 @@ async function action(a,v){if(busy)return;error="";message="";
  if(a==="export"){const blob=new Blob([JSON.stringify(S)],{type:"application/json"}),u=URL.createObjectURL(blob),el=document.createElement("a");el.href=u;el.download="chairman-"+S.year+".json";el.click();setTimeout(()=>URL.revokeObjectURL(u),1000);return;}
  if(a==="reset"){if(!confirm("Replace your current career? Export it first if you want to keep it."))return;S=null;recap=null;replay=null;opening=false;dismissed={};navStack=[];tab="home";if(db){const t=db.transaction("career","readwrite");t.objectStore("career").delete("save");await new Promise((res,rej)=>{t.oncomplete=res;t.onerror=()=>rej(t.error)});}if(!D)await loadWorld();else render();return;}
  busy=true;render();await pause();
- try{switch(a){
+ try{const before=S?.owner&&feedbackActions.has(a)?feedbackSnapshot():null;switch(a){
  case "start":foundClub();break;
  case "advance":if(recap)throw Error("Complete the current match screens first");if(opening||(!recap&&S.phase!=="complete"&&decisionCards().length))throw Error("Resolve the club update first");await advance();break;
  case "quick":{let n=0;while(n<5&&!recap&&S.phase==="league"&&!S.owner.ended&&!decisionCards().length){await advance();n++;if(S.phase!=="league")break;}message=n?"Advanced "+n+" event"+(n===1?"":"s")+".":"A decision or transfer window needs your attention.";break;}
@@ -412,7 +418,7 @@ async function action(a,v){if(busy)return;error="";message="";
  case "confirm-invest":{const n=Math.min(S.owner.personal,investmentAmount??Math.round(S.owner.personal*.1));E.inject(S,n);investmentAmount=0;message="Capital injected: "+exact(n);tab=navStack.pop()||"finance";break;}
  case "inject":E.inject(S,Number(v));message="Capital injected.";break;
  default:throw Error("Unknown action");
- }if(a!=="advance"&&a!=="start"&&!message)message="Decision recorded.";await save();
+ }if(before&&S?.owner)decisionFeedback=feedbackDiff(before,feedbackSnapshot());if(a!=="advance"&&a!=="start"&&!message)message="Decision recorded.";await save();
  }catch(e){error=e.message;try{if(S?.owner)await save();}catch(se){error+="; save failed: "+se.message;}}finally{busy=false;if(tab==="decision"&&!decisionCards().length){tab="home";navStack=[];}render();window.scrollTo(0,0);}}
 app.addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(b&&!b.disabled)action(b.dataset.act,b.dataset.val||"").catch(err=>{error=err.message;busy=false;render();});});
 app.addEventListener("input",e=>{const t=e.target;if(t.id==="founder")founder=t.value;if(t.id==="groundName")groundName=t.value;});

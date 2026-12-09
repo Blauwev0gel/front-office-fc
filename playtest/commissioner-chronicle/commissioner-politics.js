@@ -109,6 +109,43 @@ function youthStories(E,S,G){
  if(payer){told.push(payer[0]);const c=S.clubs[payer[0]];out.push({club:c.id,tone:"bad",text:c.name+" pay "+money(payer[1])+" in homegrown fines this quarter rather than change the team. “We pick the best eleven, whatever their age.”"});}
  return out;
 }
+
+/* An executive, time-limited experiment, funded from the federation's own treasury.
+   Payments are for additional recorded league minutes over the club's pre-pilot share.
+   The baseline is a benchmark, not proof that the programme caused the minutes. */
+function youthPilotOffer(E,S,G){
+ if(G.ended||G.youthPilot?.active||G.youthPilot?.year===S.year||S.phase==="complete"||S.week>40)return null;
+ const y=youthDossier(E,S,G),eligible=y.rows.filter(x=>x.share!=null&&x.share<y.target&&x.available>0).sort((a,b)=>a.share-b.share||a.id.localeCompare(b.id)).slice(0,3);
+ if(eligible.length<2)return null;
+ const budget=Math.min(300000,Math.floor(Math.max(0,G.treasury)*.1/1000)*1000);if(budget<30000)return null;
+ const cap=Math.floor(budget/eligible.length),rate=Math.max(1,Math.floor(cap/(6*90)));
+ return {year:S.year,start:S.week,end:S.week+6,budget:cap*eligible.length,cap,rate,clubs:eligible.map(x=>({id:x.id,name:x.name,baseline:x.share,lastTotal:x.minutes,lastYoung:x.young,paid:0,extra:0,total:0,young:0}))};
+}
+function applyYouthPilot(E,S,G){
+ const p=G.youthPilot;if(!p?.active)return;
+ for(const row of p.clubs){const c=S.clubs[row.id];if(!c||row.paid>=p.cap||p.remaining<=0)continue;
+  const bonus=clamp((p.cap-row.paid)/Math.max(1,c.finance.revenue)*120,0,4);
+  const prev=c.commissionerYouth||{selection:0,recruitment:0,expectedGrant:0,penalty:0,year:S.year};
+  c.commissionerYouth={...prev,selection:Math.min(4,prev.selection+bonus),pilot:bonus};
+ }
+}
+function startYouthPilot(E,S,G){
+ const offer=youthPilotOffer(E,S,G);if(!offer)throw Error("No affordable pilot available today.");
+ G.treasury-=offer.budget;G.youthPilot={...offer,remaining:offer.budget,active:true,paid:0,reviews:[]};youthResponse(E,S,G);return G.youthPilot;
+}
+function finishYouthPilot(E,S,G){
+ const p=G.youthPilot;if(!p?.active)return;G.treasury+=p.remaining;p.refund=p.remaining;p.remaining=0;p.active=false;p.closedWeek=S.week;youthResponse(E,S,G);
+}
+function settleYouthPilot(E,S,G){
+ const p=G.youthPilot;if(!p?.active)return null;
+ const payments=[];for(const row of p.clubs){const c=S.clubs[row.id];if(!c)continue;const m=c.commissionerMinutes||{total:0,youth:0},total=Math.max(0,m.total-row.lastTotal),young=Math.max(0,m.youth-row.lastYoung);row.lastTotal=m.total;row.lastYoung=m.youth;row.total+=total;row.young+=young;
+ const extra=Math.max(0,Math.floor(row.young-row.total*row.baseline));row.extra=extra;
+ const amount=Math.max(0,Math.min(p.cap-row.paid,p.remaining,extra*p.rate-row.paid));if(!amount)continue;
+ c.finance.cash+=amount;c.finance.income=(c.finance.income||0)+amount;row.paid+=amount;p.paid+=amount;p.remaining-=amount;G.season.ledger[c.id]=(G.season.ledger[c.id]||0)+amount;payments.push({id:c.id,amount});}
+ const report={year:S.year,week:S.week,payments,paid:p.paid,remaining:p.remaining};if(payments.length)p.reviews.push(report);
+ if(S.year!==p.year||S.week>=p.end||S.phase==="complete"||G.ended)finishYouthPilot(E,S,G);else youthResponse(E,S,G);return report;
+}
+
 function youthResponse(E,S,G){
  const active=!!(G.laws.academy||G.laws.homegrown),cs=scope(S,G.country),pool=G.laws.academy?plan(E,S,G,"academy",G.laws.academy.deals,1).pool:0;
  const eligible=cs.filter(c=>c.tier<=4),denom=Math.max(1,sum(eligible,c=>youthExposure(c)+1));
@@ -123,6 +160,7 @@ function youthResponse(E,S,G){
   const selection=clamp(returnRatio*120*risk,0,4),recruitment=clamp(returnRatio*150*risk,0,5);
   if(selection>0||recruitment>0)c.commissionerYouth={selection,recruitment,expectedGrant:Math.round(potentialGrant),penalty:Math.round(penalty),year:S.year};
  }
+ applyYouthPilot(E,S,G);
 }
 function youthReview(E,S,G){
  const d=youthDossier(E,S,G),prev=G.youthReview?.year===S.year?G.youthReview:null;
@@ -1126,7 +1164,7 @@ function advance(E,S,G,opts={}){
  const mark={dossiers:(G.dossiers||[]).length,closed:(G.dossiers||[]).filter(d=>d.status!=="open").length,agenda:G.agenda?.status==="open"?G.agenda.id:null,crisis:!!G.crisis,desk:(G.desk||[]).length,q:G.season.q,news:G.news[0]};
  if(S.phase==="complete"){if(G.season.q<4){applyRuleHooks(E,S,G);checkpoint(E,S,G);}return {events:[{kind:"season"}],stop:true,seasonOver:true};}
  E.step(S);
- applyRuleHooks(E,S,G);const nat=nationalScan(E,S,G);weekFeed(E,S,G,nat);
+ settleYouthPilot(E,S,G);applyRuleHooks(E,S,G);const nat=nationalScan(E,S,G);weekFeed(E,S,G,nat);
  const cp=nextCheckpoint(G);
  let audit=null;const total=()=>Object.values(S.clubs).reduce((n,c)=>n+c.finance.cash,0)+G.treasury;
  if(cp!=null&&(S.week>=cp||S.phase==="complete")){if(opts.audit)audit={before:total(),ext:G.season.external||0,year:S.year};checkpoint(E,S,G);if(audit){const ext=(G.season.year===audit.year?G.season.external||0:0)-audit.ext;audit.after=total();audit.drift=audit.after-audit.before-ext;}}else weekly(E,S,G,nat);
@@ -1139,7 +1177,7 @@ function advance(E,S,G,opts={}){
  if((G.desk||[]).length>mark.desk)ev.push({kind:"desk",text:caseTitle(S,G.desk.at(-1))});
  if(G.season.q!==mark.q)ev.push({kind:"review",text:"Quarterly review"});
  if(congressOpen(S,G))ev.push({kind:"congress",text:"Extraordinary congress"});
- if(G.ended)ev.push({kind:"ended"});
+ if(G.ended){finishYouthPilot(E,S,G);ev.push({kind:"ended"});}
  const seasonOver=S.phase==="complete"&&G.season.q>=4;if(seasonOver)ev.push({kind:"season"});
  return {events:ev,stop:ev.some(e=>e.kind!=="review")||seasonOver,seasonOver,audit};
 }
@@ -1259,5 +1297,5 @@ function quote(G,S,bloc,kind,lawId){
 }
 function money(x){const a=Math.abs(x),s=x<0?"−":"";return a>=1e6?s+"€"+(a/1e6).toFixed(1)+"m":s+"€"+Math.round(a/1e3)+"k";}
 
-return {politicalMemory,politicalClub,politicalAdjustment,recordPoliticalQuarter,DOSSIER_TYPES,STAGES,openDossiers,scanDossiers,dossierActions,dossierAct,dossierMotions,dossierRecord,floorLevels,dossierOf,pillarTarget,pillarGood,CHAPTERS,leveled,amendable,levelOf,rateOf,intensity,termsLabel,validTerms,motionLimit,motionsLeft,closeCongress,applyRuleHooks,nationalSnapshot,coachMarket,hireCoach,setStaff,STAFF,nationalCosts,nationalFixtures,COACH_STYLES,weekActions,weekAct,slotsLeft,draftOptions,draftBill,calendar,advance,newSeason,weekly,groundwork,INTL_WEEKS,QUAL_WEEKS,STOPS,nextStop,deskOpen,caseView,resolveCase,deskActions,deskAct,deskStop,caseTitle,blocMotionsDue,blocMotionView,whipBlocMotion,voteBlocMotions,trendState,tvActive,extraOpen,PILLARS,LAW_EFFECTS,pillarRaw,pillarFormat,briefing,platformStatus,campaignOptions,campaign,manifestoText,generalDemands,politicalAgenda,agendaOptions,answerAgenda,expireAgenda,settlePromises,mandateReview,YOUTH_LAWS,defaultTerms,configureMotion,youthDemands,executiveRows,youthDossier,youthResponse,youthReview,CHECKPOINTS,COUNTRIES,BLOCS,BLOC_INFO,LAWS,DEALS,MONEY,law,person,money,scope,snapshot,plan,assignBlocs,blocOf,newGame,beginSeason,congressOpen,motionOptions,propose,withdraw,meet,offerDeal,forecast,callVote,skipCongress,nextCheckpoint,checkpoint,applyPromotionLaws,crisisView,resolveCrisis,quote,grassrootsCost,parachuteCost};
+return {youthPilotOffer,startYouthPilot,settleYouthPilot,finishYouthPilot,politicalMemory,politicalClub,politicalAdjustment,recordPoliticalQuarter,DOSSIER_TYPES,STAGES,openDossiers,scanDossiers,dossierActions,dossierAct,dossierMotions,dossierRecord,floorLevels,dossierOf,pillarTarget,pillarGood,CHAPTERS,leveled,amendable,levelOf,rateOf,intensity,termsLabel,validTerms,motionLimit,motionsLeft,closeCongress,applyRuleHooks,nationalSnapshot,coachMarket,hireCoach,setStaff,STAFF,nationalCosts,nationalFixtures,COACH_STYLES,weekActions,weekAct,slotsLeft,draftOptions,draftBill,calendar,advance,newSeason,weekly,groundwork,INTL_WEEKS,QUAL_WEEKS,STOPS,nextStop,deskOpen,caseView,resolveCase,deskActions,deskAct,deskStop,caseTitle,blocMotionsDue,blocMotionView,whipBlocMotion,voteBlocMotions,trendState,tvActive,extraOpen,PILLARS,LAW_EFFECTS,pillarRaw,pillarFormat,briefing,platformStatus,campaignOptions,campaign,manifestoText,generalDemands,politicalAgenda,agendaOptions,answerAgenda,expireAgenda,settlePromises,mandateReview,YOUTH_LAWS,defaultTerms,configureMotion,youthDemands,executiveRows,youthDossier,youthResponse,youthReview,CHECKPOINTS,COUNTRIES,BLOCS,BLOC_INFO,LAWS,DEALS,MONEY,law,person,money,scope,snapshot,plan,assignBlocs,blocOf,newGame,beginSeason,congressOpen,motionOptions,propose,withdraw,meet,offerDeal,forecast,callVote,skipCongress,nextCheckpoint,checkpoint,applyPromotionLaws,crisisView,resolveCrisis,quote,grassrootsCost,parachuteCost};
 });

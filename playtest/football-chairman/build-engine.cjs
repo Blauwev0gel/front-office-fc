@@ -30,6 +30,29 @@ function build(source){
  replace('return c.scoutNetwork;','return c.coach?.chairmanProfile?c.scoutNetwork.map(x=>({...x,quality:clamp(x.quality+(chairmanAbility(c,"T")-coachQuality(c))*.6,25,99)})):c.scoutNetwork;');
  replace('function departmentPayroll(c){return Object.values(c.departmentLeaders||{}).reduce((n,p)=>n+(p.wage||0),0);}', 'function departmentPayroll(c){return Object.values(c.departmentLeaders||{}).reduce((n,p)=>n+(p.wage||0),0)+["M","C","T"].reduce((n,k)=>n+(c.chairmanStaff?.[k]||[]).reduce((a,p)=>a+(p.wage||0),0),0);}');
  replace('const api={operatingInterest,','const api={chairmanManagerProfile,chairmanStaff,chairmanAbility,chairmanStaffMarket,chairmanHireStaff,chairmanSackStaff,operatingInterest,');
+ // V9: explicit owner risk decisions, no relaxed autonomous-market checks.
+ replace('function affordable(c,fee,wage){','function affordable(c,fee,wage){\n if(c.chairmanManualRisk)return chairmanRiskFunding(c,fee,wage);');
+ replace('function strategyReserve(s,c){','function strategyReserve(s,c){if(c.chairmanManualRisk)return -chairmanCredit(c);');
+ replace('function strategyWageRoom(s,c){','function strategyWageRoom(s,c){if(c.chairmanManualRisk)return wageRoom(c);');
+ replace('function strategyCanSign(s,c,fee,wage){','function strategyCanSign(s,c,fee,wage){if(c.chairmanManualRisk)return chairmanRiskFunding(c,fee,wage);');
+ replace('function wageRoom(c){return Math.max(0,Math.floor(c.finance.revenue*.78/52-payroll(c)));}', 'function wageRoom(c){if(c.chairmanManualRisk)return Math.max(0,Math.floor((c.finance.cash+chairmanCredit(c))/4));return Math.max(0,Math.floor(c.finance.revenue*.78/52-payroll(c)));}');
+ replace('function budget(s){const c=own(s);','function budget(s){const c=own(s);if(c.chairmanManualRisk)return Math.max(0,c.finance.cash+chairmanCredit(c));');
+ replace('(s.owner?.club===c.id&&c.finance.cash<s.owner.reserve)','(s.owner?.club===c.id&&!c.chairmanManualRisk&&c.finance.cash<s.owner.reserve)');
+ replace('const affordable=wage<=p.wage||payroll(c)*52+(wage-p.wage)*52<=c.finance.revenue*.78;', 'const affordable=c.chairmanManualRisk?chairmanRiskFunding(c,0,Math.max(0,wage-p.wage)):wage<=p.wage||payroll(c)*52+(wage-p.wage)*52<=c.finance.revenue*.78;');
+ replace('const affordable=q.affordable&&(delta===0||(delta<=strategyWageRoom(s,c)&&delta*remaining<=budget.available));','const affordable=q.affordable&&(c.chairmanManualRisk||delta===0||(delta<=strategyWageRoom(s,c)&&delta*remaining<=budget.available));');
+ replace('if(entry?.decision==="budget")throw Error','if(!c.chairmanManualRisk&&entry?.decision==="budget")throw Error');
+ replace('function operatingInterest(c){return Math.max(0,-c.finance.cash)*.065/WEEKS;}', 'function operatingInterest(c){return Math.max(0,-c.finance.cash)*(c.chairmanFinanceEnabled?.095:.065)/WEEKS;}');
+ replace('if(c.finance.cash<0)d-=1;', 'if(c.finance.cash<0)d-=1;\n if(c.chairmanFinanceEnabled){c.chairmanBreach=c.finance.cash < -chairmanCredit(c)?(c.chairmanBreach||0)+1:0;if(c.chairmanBreach>=4){endTenure(s,"Administration: overdraft limit exceeded for four consecutive weeks");return;}}');
+ replace('function budget(s){','function chairmanCredit(c){return Math.max(0,Math.floor(c.finance.revenue*.15));}\n'+
+ 'function chairmanRiskFunding(c,fee,wage){return Number.isFinite(fee)&&Number.isFinite(wage)&&fee>=0&&wage>=0&&c.finance.cash-fee-wage*4>=-chairmanCredit(c);}\n'+
+ 'function chairmanWithRisk(s,fn){live(s);const c=own(s);if(s.phase==="complete")throw Error("Start the next season first");c.chairmanManualRisk=true;try{return fn(c);}finally{delete c.chairmanManualRisk;}}\n'+
+ 'function chairmanRiskQuote(s,fee,wage){const c=own(s),b=financeForecast(s),remaining=Math.max(0,WEEKS-s.week)*52/WEEKS;return {fee,wage,allowed:chairmanRiskFunding(c,fee,wage),cashAfter:c.finance.cash-fee,projectedEnd:b.endCash-fee-wage*remaining,ratio:Math.round((payroll(c)+wage)*52/Math.max(1,b.revenue)*100),credit:chairmanCredit(c),reserve:b.reserve};}\n'+
+ 'function chairmanRiskTargets(s,pos){return chairmanWithRisk(s,()=>marketTargets(s,{pos}).filter(x=>x.quote.available&&chairmanRiskFunding(own(s),x.quote.asking,x.quote.wage)).slice(0,12));}\n'+
+ 'function chairmanRiskBuy(s,id,fee){return chairmanWithRisk(s,c=>{const r=buyPlayer(s,id,fee);c.chairmanFinanceEnabled=true;return r;});}\n'+
+ 'function chairmanRiskRenew(s,id){return chairmanWithRisk(s,c=>{const r=renewContract(s,id,false);c.chairmanFinanceEnabled=true;return r;});}\n'+
+ 'function chairmanLoanQuote(s){const c=own(s),e=estateSummary(c),max=Math.max(0,Math.floor(Math.min(c.finance.revenue*.25,c.finance.revenue*.35-e.debt)/100)*100);return {max,rate:.085,years:3,debt:e.debt,credit:chairmanCredit(c)};}\n'+
+ 'function chairmanBorrow(s,amount){live(s);const c=own(s),q=chairmanLoanQuote(s);if(s.phase==="complete"||!Number.isFinite(amount)||amount<=0||amount>q.max||amount%100!==0)throw Error("Loan not available at these terms");ensureEstate(c).loans.push({balance:amount,principal:amount/(q.years*WEEKS),rate:q.rate,kind:"working-capital"});c.finance.cash+=amount;c.finance.borrowed=(c.finance.borrowed||0)+amount;c.chairmanFinanceEnabled=true;logOwner(s,"Working capital loan: "+euro(amount));return amount;}\nfunction budget(s){');
+ replace('const api={chairmanManagerProfile,','const api={chairmanCredit,chairmanRiskQuote,chairmanRiskTargets,chairmanRiskBuy,chairmanRiskRenew,chairmanLoanQuote,chairmanBorrow,chairmanManagerProfile,');
  return source;
 }
 module.exports=build;

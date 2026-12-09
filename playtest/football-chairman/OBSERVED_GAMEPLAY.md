@@ -40,3 +40,23 @@ Chronological rows Wk, Opponent (H/A), F, A, Crowd, Pos. Week 0 friendly (Oxford
 
 ### Additional consequences
 Club overview remains a navigation hub, not a decision queue. Finances, training, youth, stadium and fixture history are optional visits; the primary progression remains the match/news sequence. Different cost structures, liquidity vs operating performance, real risk-taking and capacity/utilization create the strategic tradeoffs. User has not yet supplied actual manager negotiation, incoming or outgoing transfers, contract renewal, manager Interact/Staff, chairman, youth squad, or season transition. No full-season or cost-curve inference from this single snapshot. This is a research-only update.
+
+
+## Third direct capture — manager interaction and backroom staff
+IMG_8932.png (Staff), IMG_8931.png (Interact), same manager K Harding, age 65, 86% happy.
+
+### Staff
+The three colored manager indicators switch from numeric 67/65/66 to M/C/T. The screen explicitly describes the three areas of the manager's job as matches, coaching and transfers. Groups are titled MATCHDAY/TACTICAL STAFF, COACHING STAFF, TRANSFER/SCOUTING STAFF. Each shows six occupied portrait tiles and one gray silhouette (seven visible positions per group, not proof of seven-person hiring cap or that gray tile is available). Instructions: hire by clicking a blank green box; sack by clicking an occupied portrait. No appointment cost, wage, skill, unlock conditions or exact effectiveness formula captured. Manager remains central; supporting staff augment the corresponding job area rather than become independent chairman-facing departments. Infer that weaknesses might be compensated by staff, but exact effect is unverified. Retain distinct manager ability/happiness/fan opinion; do not reuse one score three times. Engine currently exposes coach.quality, staff.assistant/recruitment/medical and more elaborate department leaders; audit actual consumers and create isolated compatible M/C/T model if needed, not superficial labels. No new department dashboard.
+
+### Interact
+Seven large buttons in this order:
+1. View transfer shortlist
+2. Discuss transfer budget
+3. Discuss transfer focus
+4. Discuss formation and playing style
+5. Negotiate contract
+6. Look for available managers
+7. Sack manager
+Persistent manager header, Info / Interact / Staff tabs, Back / History footer. This is optional player-initiated intervention, distinct from automatic proposals during progression. Discuss formation/style is not direct lineup management. No evidence of tactical instructions during a match. Actual subflows, choices, reactions, cost and acceptance mechanics remain unobserved.
+Engine mapping hypotheses: shortlist -> recruitmentDesk; budget -> clubBudget/financeForecast plus distinct transfer mandate; focus -> squadNeeds/recruitmentPolicy or isolated position focus; formation/style -> audit fixed FORMATION and tacticalPlan before implementing; contract -> missing manager terms negotiation; available managers -> coachMarket; sack -> isolated valid dismissal/compensation/interim process (hireCoach replacement is not equivalent); history -> staffLog plus career records. Never expose a button unless its action is actually implemented or explicitly unavailable. 
+Highest-value next captures: the seven interaction subflows, especially budget, focus and contract; unsolicited purchase/sale/renewal offers, and staff hiring/dismissal detail. No changes to game code in this evidence-only update.

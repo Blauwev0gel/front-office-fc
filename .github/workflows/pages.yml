@@ -87,7 +87,8 @@ jobs:
       - name: Publish isolated National Talent Chronicle
         run: |
           mkdir -p site/commissioner-chronicle
-          cp playtest-source/playtest/commissioner-chronicle/index.html site/commissioner-chronicle/index.html
+          cp playtest-source/playtest/commissioner-chronicle/index.html playtest-source/playtest/commissioner-chronicle/commissioner-politics.js site/commissioner-chronicle/
+          node --check site/commissioner-chronicle/commissioner-politics.js
           node -e 'const s=require("fs").readFileSync("site/commissioner-chronicle/index.html","utf8");new Function(s.split("<script>").pop().split("</script>")[0]);'
       - name: Publish isolated Football Chairman
         run: |

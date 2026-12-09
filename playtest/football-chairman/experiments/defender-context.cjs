@@ -61,17 +61,21 @@ function summarize(actions,id){const out={build:{n:0,ok:0,for:0,against:0},recov
 // Reports are based solely on logged opportunities, not private ratings; sparse contexts remain unknown.
 function report(actions,id){const s=summarize(actions,id);return Object.fromEntries(Object.entries(s).map(([k,v])=>[k,{n:v.n,estimate:v.n>=4?(v.ok+2)/(v.n+4):null}]));}
 function recommend(reports,need){return Object.entries(reports).map(([id,r])=>({id,score:r.build.estimate===null||r.recovery.estimate===null?null:need*r.build.estimate+(1-need)*r.recovery.estimate})).filter(x=>x.score!==null).sort((a,b)=>b.score-a.score);}
-function run(E,n=240){
+function run(E,n=720){
  const rows=[],samples={};
  for(const [context,ctx] of Object.entries(contexts))for(const profile of Object.keys(profiles)){
   const base=fixture(E,ctx,profile),actions=[];let gf=0,ga=0,xgf=0,xga=0,starts=0,shots=0,paired=[];
-  for(let i=0;i<n;i++){const s=clone(base);s.rng=(123456+Math.imul(i+1,2654435761))>>>0;const m=E.labMatch(s,"a","b","ENG-X");gf+=m.hg;ga+=m.ag;xgf+=m.matchStats.home.xg;xga+=m.matchStats.away.xg;starts+=Number(m.matchStats.home.lineup.some(x=>x.id==="a3"));actions.push(...m.labActions);shots+=m.labActions.reduce((a,x)=>a+x.shots,0);paired.push(m.matchStats.home.xg-m.matchStats.away.xg);}
+  for(let i=0;i<n;i++){const s=clone(base);s.rng=(123456+Math.imul(i+1,2654435761))>>>0;const m=E.labMatch(s,"a","b","ENG-X");
+  for(const a of m.labActions){if(a.shots<0||a.shots>1||a.xg<0||(!a.shotClub&&(a.shots||a.xg))||(a.kind==="recovery"&&a.success&&a.shots)||(a.kind==="build"&&a.shotClub&&((a.shotClub===a.club)!==a.success)))throw Error("Invalid action consequence");}
+  for(const [id,side] of [["a","home"],["b","away"]]){const as=m.labActions.filter(a=>a.shotClub===id);if(as.reduce((n,a)=>n+a.shots,0)>m.matchStats[side].shots||as.reduce((n,a)=>n+a.xg,0)>m.matchStats[side].xg+.006)throw Error("Actions not reconciled with match");}
+  gf+=m.hg;ga+=m.ag;xgf+=m.matchStats.home.xg;xga+=m.matchStats.away.xg;starts+=Number(m.matchStats.home.lineup.some(x=>x.id==="a3"));actions.push(...m.labActions);shots+=m.labActions.reduce((a,x)=>a+x.shots,0);paired.push(m.matchStats.home.xg-m.matchStats.away.xg);}
   const a=summarize(actions,"a3");samples[context+":"+profile]={actions,paired};rows.push({context,profile,n,starts,xgf:xgf/n,xga:xga/n,gd:(gf-ga)/n,build:a.build,recovery:a.recovery,roleXgd:(a.build.for-a.build.against-a.recovery.against)/n,shots});
  }
  const compare=(context)=>{const a=samples[context+":build"].paired,b=samples[context+":recovery"].paired,d=a.map((v,i)=>v-b[i]),mean=d.reduce((a,b)=>a+b,0)/n,se=Math.sqrt(d.reduce((a,b)=>a+(b-mean)**2,0)/(n-1)/n);return {context,delta:mean,ci95:[mean-1.96*se,mean+1.96*se]};};
  const observed=Object.fromEntries(Object.keys(profiles).map(p=>[p,report(samples["heldOut:"+p].actions,"a3")]));
  const small=Object.fromEntries(Object.keys(profiles).map(p=>[p,report(samples["heldOut:"+p].actions.slice(0,18),"a3")]));
- return {n,rows,paired:Object.keys(contexts).map(compare),scout:{observed,small,buildPriority:recommend(observed,.8),recoveryPriority:recommend(observed,.2)}};
+ const demand={};for(const context of Object.keys(contexts)){const a=summarize(samples[context+":balanced"].actions,"a3");demand[context]={buildShare:a.build.n/(a.build.n+a.recovery.n),recommendation:recommend(observed,a.build.n/(a.build.n+a.recovery.n)),limitedRecommendation:recommend(small,a.build.n/(a.build.n+a.recovery.n))};}
+ const p=compare("pressured"),x=compare("exposed");return {n,rows,paired:Object.keys(contexts).map(compare),scout:{observed,small,demand},gate:{direction:p.delta>0&&x.delta<0,pairedIntervals:p.ci95[0]>0&&x.ci95[1]<0,observedRecommendation:demand.pressured.recommendation[0]?.id==="build"&&demand.exposed.recommendation[0]?.id==="recovery",limitedEvidenceWithheld:Object.values(demand).every(x=>x.limitedRecommendation.length===0)}};
 }
 module.exports={experiment,run,report,recommend,fixture};
 if(require.main===module){const fs=require("node:fs"),path=require("node:path"),base=path.join(__dirname,".."),build=require(path.join(base,"build-engine.cjs")),source=build(fs.readFileSync(path.join(base,"../football-simulator/engine.js"),"utf8"));console.log(JSON.stringify(run(experiment(source)),null,2));}

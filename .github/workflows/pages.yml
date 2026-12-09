@@ -92,6 +92,7 @@ jobs:
           node -e 'const s=require("fs").readFileSync("site/commissioner-chronicle/index.html","utf8");new Function(s.split("<script>").pop().split("</script>")[0]);'
       # Chairman V3 block A — isolated reference-led match flow
       # Chairman V4 block B — manager interactions and market decisions
+      # Chairman V5 — screen-by-screen flow and presentation review
       - name: Publish isolated Football Chairman
         run: |
           mkdir -p site/football-chairman

@@ -20,6 +20,9 @@ function patchNationalEngine(source){
  replaceOnce("const ids=Object.keys(teams).filter(k=>type===\"World Cup\"","let ids=Object.keys(teams).filter(k=>type===\"World Cup\"");
  replaceOnce(oldSort,'if(type!=="Nations League")ids=qualifyingPlaces(prior,ids,limit);');
  replaceOnce("return api;\n});","api.nationalPresidentQualification=qualifyingPlaces;api.nationalPresidentInitInternational=initInternational;api.nationalPresidentNation=nationalCode;api.nationalPresidentTrain=(p)=>{const old=p.rating;if(age(p)>23||old>=99||old>=(p.potential||old))return 0;p.rating++;developSkills(p,old);return p.rating-old;};\nreturn api;\n});");
+ replaceOnce("if(type!==\"Nations League\")ids=qualifyingPlaces(prior,ids,limit);","if(type!==\"Nations League\"){const available=ids;ids=qualifyingPlaces(prior,available,limit);const host=s.presidentHost;if(type===\"World Cup\"&&host?.year===s.year&&available.includes(host.country)&&ids.length>=4&&!ids.includes(host.country))ids[ids.length-1]=host.country;}");
+ replaceOnce("r=match(s,H.id,A.id,\"INT:\"+t.type,true,true,true);","r=match(s,H.id,A.id,\"INT:\"+t.type,true,true,!(t.target||s.presidentHost?.year===s.year&&t.type===\"World Cup\"&&s.presidentHost.country===h));");
+ replaceOnce("api.nationalPresidentQualification=qualifyingPlaces;","api.nationalPresidentEstateQuote=estateQuote;api.nationalPresidentBuildEstate=(s,id,kind,index)=>{const c=s.clubs[id],q=estateQuote(s,c,kind,index);if(!q?.available)throw Error(q?.reason||\"Unavailable project\");ensureEstate(c).capital+=q.cost;c.projects.push({type:\"estate\",estateKind:kind,stand:index,name:q.name,level:1,cost:q.cost,total:q.weeks,remaining:q.weeks,seats:q.seats,closure:q.closure,land:q.land,startYear:s.year,startWeek:s.week});return q;};api.nationalPresidentQualification=qualifyingPlaces;");
  return source;
 }
 module.exports=patchNationalEngine;

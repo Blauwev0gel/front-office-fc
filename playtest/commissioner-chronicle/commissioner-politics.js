@@ -446,7 +446,7 @@ function parachuteCost(G){return Math.round(G.annualDues*.25);}
    model assumptions, not inferred real-world statements. No mood or cash is fabricated. */
 function politicalMemory(G){return G.chroniclePolitics||(G.chroniclePolitics={clubs:{},reviews:[],ballots:[]});}
 function politicalClub(E,S,G,c){const m=G.chroniclePolitics?.clubs?.[c.id],rev=Math.max(1,c.finance.revenue),ratio=c.finance.cash/rev,total=c.commissionerMinutes?.total||0,share=total?(c.commissionerMinutes?.youth||0)/total:null;
- const table=c.tier===1?E.sortedTable(S,c.league):[],rank=table.findIndex(x=>x.id===c.id)+1,zone=rank>0&&rank>=Math.max(1,table.length-2)&&S.week>=8;
+ const table=c.tier===1?E.sortedTable(S,c.league):[],rank=table.findIndex(x=>x.id===c.id)+1,zone=rank>0&&rank>Math.max(1,table.length-3)&&S.week>=8;
  return {id:c.id,name:c.name,net:m?.net||0,recent:m?.recent||0,ratio,share,rank,zone,priority:ratio<0?"solvency":zone?"survival":share!=null&&share>=.12?"youth":c.tier>=2?"pyramid":"competition",rev};}
 function politicalAdjustment(E,S,G,motion,bloc,clubId){
  const ids=bloc==="league"?G.blocMap.members.league:[clubId],cs=ids.map(id=>S.clubs[id]).filter(Boolean);if(!cs.length)return {value:0,reasons:[]};

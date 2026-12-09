@@ -1,0 +1,53 @@
+name: National President playtest
+on:
+  push:
+    branches: [experiment/national-president]
+    paths: ['playtest/national-president/**', '.github/workflows/national-president-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  playtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify isolated engine and career
+        run: |
+          node playtest/national-president/qualification-test.cjs
+          node playtest/national-president/career-test.cjs
+      - name: Install browser test tools
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Mobile game session
+        env:
+          SCREENSHOT_DIR: ${{ runner.temp }}/president-screens
+        run: node playtest/national-president/browser-test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: national-president-phone-screens
+          path: ${{ runner.temp }}/president-screens
+      - name: Assemble branch preview with actual football database
+        run: |
+          mkdir -p preview/national-president preview/football-simulator
+          cp playtest/national-president/{index.html,ui.js,game.js,president-engine.js} preview/national-president/
+          curl --fail --location --retry 2 --max-time 180 https://blauwev0gel.github.io/front-office-fc/football-simulator/world.json -o preview/football-simulator/world.json
+      - name: Test real world opening
+        env:
+          WORLD_PATH: preview/football-simulator/world.json
+          SCREENSHOT_DIR: ${{ runner.temp }}/president-real
+        run: node playtest/national-president/browser-test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: national-president-real-world-screens
+          path: ${{ runner.temp }}/president-real
+      - uses: actions/upload-artifact@v4
+        with:
+          name: national-president-preview
+          path: preview

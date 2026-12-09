@@ -105,6 +105,23 @@ jobs:
           node chairman-source/playtest/football-chairman/smoke.cjs
           cp chairman-source/playtest/football-chairman/chairman-engine.js site/football-chairman/chairman-engine.js
           cp chairman-source/playtest/football-chairman/index.html site/football-chairman/index.html
+      # National President is kept on its own branch. Only the verified preview is copied.
+      - uses: actions/checkout@v6
+        with:
+          ref: bec31b44c96f038fb107ab11c1d4544f792d3a4a
+          path: president-source
+          sparse-checkout: playtest/national-president
+          persist-credentials: false
+      - name: Publish isolated National President
+        run: |
+          set -euo pipefail
+          src=president-source/playtest/national-president
+          node --check "$src/president-engine.js"
+          node --check "$src/game.js"
+          node --check "$src/ui.js"
+          mkdir -p site/national-president
+          cp "$src/index.html" "$src/president-engine.js" "$src/game.js" "$src/ui.js" site/national-president/
+          printf '%s\n' 'bec31b44c96f038fb107ab11c1d4544f792d3a4a' > site/national-president/version.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

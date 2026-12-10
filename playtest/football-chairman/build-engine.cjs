@@ -152,6 +152,14 @@ function chairmanDiscoveryWeek(s){if(!s.owner||s.owner.ended||s.phase==="complet
  replace('s.week++;advanceScouting(s);if([1,16,32]','s.week++;if([1,16,32]');
  replace('europeWeek(s);internationalWeek(s);cupWeek(s);financeWeek(s);','europeWeek(s);internationalWeek(s);cupWeek(s);advanceScouting(s);financeWeek(s);');
  replace('needs=allNeeds.filter(n=>!excluded.has(n.pos)&&!sportingRecruitmentHold(s,n.pos)),','needs=allNeeds.filter(n=>!excluded.has(n.pos)&&!sportingRecruitmentHold(s,n.pos)&&(!s.owner.delegate||s.owner.chairmanB?.focus===n.pos||n.gap>0||n.succession>0||n.coachConcern!=="Stable"||n.weak<strength(c)-3||(n.pos==="DF"&&chairmanFootballReview(s).need))),');
+
+ // A signing review follows any actual owner purchase (manual or delegated), not just one approval route.
+ replace('if(b.pos==="DF"){const r=chairmanFootballReview(s),d=s.owner.chairmanFootball;if(d&&r.need){const x=r[r.need];d.signings.push({id:tr.id,name:tr.player,year:s.year,week:s.week,kind:r.need,baseline:x.n?(x.ok+2)/(x.n+4):null,n:0,ok:0,appearances:0,status:"observing"});d.signings=d.signings.slice(-20);}}','');
+ replace('if(p)chairmanPlayer(s,p);const label=','if(p)chairmanPlayer(s,p);if(incoming&&p?.pos==="DF"){const review=chairmanFootballReview(s),d=s.owner.chairmanFootball;if(review.need){const x=review[review.need];d.signings.push({id:p.id,name:p.name,year:s.year,week:s.week,kind:review.need,baseline:x.n?(x.ok+2)/(x.n+4):null,n:0,ok:0,appearances:0,teamGames:0,status:"observing"});d.signings=d.signings.slice(-20);}}const label=');
+ replace('if(s.week<tr.week||!actions.some(a=>a.player===tr.id&&a.club===c.id))continue;tr.appearances++;','if(s.week<tr.week)continue;tr.teamGames=(tr.teamGames||0)+1;const side=r.matchStats[r.h===c.id?"home":"away"];if(side?.players?.some(p=>p.id===tr.id&&p.minutes>0))tr.appearances++;');
+ replace('tr.status=tr.baseline!=null&&tr.after>=tr.baseline+.025?"improvement observed":"improvement not established";}}}','tr.status=tr.baseline!=null&&tr.after>=tr.baseline+.025?"improvement observed":"improvement not established";}else if(tr.teamGames>=12)tr.status="inconclusive";}}');
+ // A delegated role requirement prioritises an observed comparable candidate over an unobserved one.
+ replace('b.targets.sort((a,b)=>(b.chairmanRecommendationScore??b.score)-(a.chairmanRecommendationScore??a.score)||a.id.localeCompare(b.id));','const need=s.owner.delegate&&b.pos==="DF"?chairmanFootballReview(s).need:null,known=t=>need&&chairmanRoleEvidence(s,t.id,t.clubId)[need].estimate!=null?1:0;b.targets.sort((a,b)=>known(b)-known(a)||(b.chairmanRecommendationScore??b.score)-(a.chairmanRecommendationScore??a.score)||a.id.localeCompare(b.id));');
  return source;
 }
 module.exports=build;

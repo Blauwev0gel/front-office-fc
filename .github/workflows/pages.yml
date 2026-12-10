@@ -96,6 +96,7 @@ jobs:
       # Chairman V6 — weekly financial report and cash reconciliation
       # Chairman V8 — manager career, three skills and backroom staff
       # Chairman V13.0 — discovery and player knowledge vertical slice
+      # Chairman V14 — integrated context, succession, competition and signing review
       - name: Publish isolated Football Chairman
         run: |
           mkdir -p site/football-chairman
@@ -103,8 +104,10 @@ jobs:
           cp site/football-simulator/engine.js chairman-source/playtest/football-simulator/engine.js
           node chairman-source/playtest/football-chairman/build-engine.cjs site/football-simulator/engine.js chairman-source/playtest/football-chairman/chairman-engine.js
           node chairman-source/playtest/football-chairman/smoke.cjs
+          node chairman-source/playtest/football-chairman/v14-smoke.cjs
           cp chairman-source/playtest/football-chairman/chairman-engine.js site/football-chairman/chairman-engine.js
           cp chairman-source/playtest/football-chairman/index.html site/football-chairman/index.html
+          printf '%s\n' '14.0' > site/football-chairman/version.txt
       # National President is kept on its own branch. Only the verified preview is copied.
       - uses: actions/checkout@v6
         with:

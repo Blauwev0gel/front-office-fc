@@ -2,7 +2,7 @@
 
 **Date:** 11 December 2026
 **Game baseline:** `terrace-96-president/index.html`, game commit `2d4edd0` (blob `81139d1…`), unchanged on main
-**Status:** design proposal only. Nothing here is implemented. Coding needs explicit owner approval.
+**Status:** implemented in `index.html` on owner instruction ("build a fully working game from our analysis"), all of §3.2–§3.7 and §5 except full eras with locked verbs (§3.1, only the era label). See §9 for what was built and tested.
 **Builds on:** [Gameplay assessment & fresh-eyes review](GAMEPLAY_ASSESSMENT_FRESH_EYES.md), [Visual flow and club evolution](VISUAL_FLOW_AND_CLUB_EVOLUTION.md), [Weekly flow benchmark](WEEKLY_FLOW_BENCHMARK.md)
 
 > **Design question (owner):** how do you make building a club from the lowest league of the pyramid fun, as a game?
@@ -201,3 +201,45 @@ Competitor and real-world evidence (desk research, not playtested):
 - Football Manager: [How SI should make amateur management harder](https://fmprojects.substack.com/p/how-sports-interactive-should-make) · [Minimum stadium requirement — SI forum](https://community.sports-interactive.com/forums/topic/552821-minimum-stadium-requirement/) · [Stadium rules change — SI forum](https://community.sports-interactive.com/forums/topic/576456-stadium-rules-change/) · [Board requests — FM Scout](https://www.fmscout.com/q-3465-How-helpful-are-your-Board.html) · [FM26 board request guide — sortitoutsi](https://sortitoutsi.net/content/76366/fm26-guide-how-to-make-a-board-request)
 - Real ground grading: [FA Stadium accreditation criteria 2025/26](https://www.thefa.com/-/media/thefacom-new/files/get-involved/2025/oct2025/stadium-accreditation-criteria-2025-26.ashx) · [Step 7 promotion criteria explained — NWCFL](https://www.nwcfl.com/news-articles.php?id=7851) · [Are ground grading rules too tough?](https://footballwritingblog.substack.com/p/freebie-friday-are-ground-grading) · [SGSA — Football League capacity requirements](https://sgsa.org.uk/football-league-capacity-requirements/)
 - Whistle1 and President FC: see the reference loops in the [fresh-eyes assessment §2](GAMEPLAY_ASSESSMENT_FRESH_EYES.md); not re-verified here.
+
+## 9. Implementation record (11 December 2026)
+
+Owner instruction: build the whole proposal as one playable game rather than step by step. Built on the existing engine, state and screens; no new parallel systems; save `VERSION` unchanged (new fields default safely on old saves).
+
+### What was built
+
+| Proposal | In the game |
+|---|---|
+| §5 Delegate chores | Coach renews or releases expiring player contracts himself, with a reason in the post. Only "wants to keep him, wage budget full" reaches the chairman. Toggle on the coach's page; overrule from the player profile costs coach trust. Staff contracts stay with the chairman. |
+| §3.3 Scarcity | Ground upkeep (capacity ÷ 2,000 per week) for every club; Monday desk shows weeks of costs covered and warns below 8 weeks. |
+| §3.2 Licence | Division Two: 4,000 capacity, floodlights, head coach. Division One: 7,000, a seated stand, training level 2, academy. Licence card on the Club screen; Monday "title race but no licence" warning. At season end the best licensed club in the top three goes up; refused champions get a front page, coach trust −10, supporters −120. AI clubs build towards the licence and can be refused too. |
+| New projects | Floodlights (£40k, 2 weeks, +£2k per home match) and seating (£60k, 3 weeks, −300 capacity per stand). Drawn on the campus: pylons, red seated stands. |
+| §3.4 Ground as scoreboard | "Since 1996 · then → now" on the season end, club history and game-over screens. |
+| §3.5 Loyalty and ceiling | Local origin for part of the first squad and every academy graduate; seasons served. After promotion: one decision on the most loyal player below the new level (keep / farewell match / staff role) and, if needed, on the coach (back him / review employment). Selling a local player costs supporters. |
+| §3.6 Stakes | Re-election vote when bottom of Division Three; first vote is lenient, patience runs out with repeats and recovers after a mid-table season. Losing the vote ends the career. "Pressure on the coach" now resolves after 4 weeks (recovers or resigns). Sponsor cuts the deal when supporter trust is low. |
+| §3.7 Milestones and rival | Once-only ★ front pages (first win, clean sheet, full house, under the lights, derby win, academy debut, licence, promotion, champions refused, in the black, farewell). Rival club with DERBY label and 30% bigger gate; new rival after changing division. |
+| Bug fixed on the way | A squad could fall below 11 players when contracts ran out without a coach; departures now stop at 13. |
+
+### Tests actually run
+
+**Seeded simulations** (direct engine calls, 6 seeds × 8 seasons per strategy, best affordable coach, sells players when cash < £150k):
+
+| Strategy | Outcome |
+|---|---|
+| Passive (never builds or buys) | Wins Division Three repeatedly but stays there in all 6 seeds — "Champions, refused" every time. Cash piles up (£420–900k). |
+| Builder (builds every missing licence item at once) | Promoted in 5/6, then 3/6 bankrupt after spending on Division One requirements too early. |
+| Recruiting chairman (scouts and buys to the buffer) | Promoted in 6/6; 4/6 bankrupt — overreach. |
+| Prudent (buys/builds only above £120–180k cash) | Promoted in 6/6; one seed reached Division One; 1/6 bankrupt. |
+
+Before the tuning, an unfair sim (cheapest coach, never re-hiring) showed the first re-election vote was too harsh and AI clubs built too slowly; both were tuned.
+
+**Targeted checks:** coach release + profile overrule (trust 70→66); escalation when the wage budget is full; champion without licence stays down; promotion with ceiling dossier and its three options; staff-role refusal when no post is free; lost vote → game-over screen. No page errors.
+
+**Phone-size play (390×844):** bot playthrough of 2+ seasons with no errors; blocking decisions on the same seed fell from 20 (before) to 4 in the first 2 seasons. Screenshots checked for the Monday desk with licence warning, Club screen with licence card, floodlights project with now/proposed art, season end with then-and-now and milestones, and the post.
+
+### Not done / open
+
+- Full eras with locked verbs (§3.1): only the era label on the Club screen.
+- No human playtest: appeal, pacing and whether the licence feels fair are untested with people.
+- Passive Division Three title wins with a strong coach suggest Division Three may be too easy once you have the best coach; not tuned here.
+- Crowd fill on match day art and part-time player jobs not built.

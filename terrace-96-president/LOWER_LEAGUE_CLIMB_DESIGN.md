@@ -1,0 +1,203 @@
+# TERRACE '96 — Club President: making the climb from the bottom fun
+
+**Date:** 11 December 2026
+**Game baseline:** `terrace-96-president/index.html`, game commit `2d4edd0` (blob `81139d1…`), unchanged on main
+**Status:** design proposal only. Nothing here is implemented. Coding needs explicit owner approval.
+**Builds on:** [Gameplay assessment & fresh-eyes review](GAMEPLAY_ASSESSMENT_FRESH_EYES.md), [Visual flow and club evolution](VISUAL_FLOW_AND_CLUB_EVOLUTION.md), [Weekly flow benchmark](WEEKLY_FLOW_BENCHMARK.md)
+
+> **Design question (owner):** how do you make building a club from the lowest league of the pyramid fun, as a game?
+>
+> **Answer in one line:** the fun is the *transformation* — the player must see, feel and be able to retell that this little club became something else because of their choices. That needs scarcity that forces choices, milestones you earn, a ground that shows your history, and people who grow with the club — or don't.
+
+---
+
+## 1. What the bottom of the pyramid feels like today
+
+Evidence: source reading of the baseline, plus one passive play-through at 390×844 (3½ seasons, unseeded `newGame()`, only a coach hired, default option at every blocking decision, nothing built). Technical run, not a human playtest.
+
+| Observation | Code cause | Effect on fun |
+|---|---|---|
+| Bank grows £238k → ~£480k in 3½ seasons with zero action | `playFixture()`: home gate + sponsor exceeds `weeklyWage()+3` on average; Div 3 sponsor is 10/week | No scarcity → no dilemmas. Money is a score, not a resource |
+| Finishing last in Division Three has no consequence | `seasonEnd()` only relegates `rows[t][7]` for `t<2`; bottom tier has no floor | "Real failure is possible" is false at the start of a career |
+| Building the stadium is pointless early | Attendance ~2,300–2,800 vs capacity 3,500 (`usableSeats()`); `project('stadium')` = £100k for +1,000 seats nobody fills | The most visual system has no reason to exist in season 1–3 |
+| Promotion is purely sporting | `seasonEnd()`: champion moves up, nothing else is checked | Building and football never meet; two parallel games |
+| Every tier plays the same | Tier only scales numbers in `newGame()` (`cash`, `wageCap`, `capacity`, `sponsor`) | Promotion = bigger numbers, not a new chapter |
+| ~¾ of blocking decisions are contract renewals with identical text | `dueCase()` gates `playWeek()` on renewals; coach/scout authority `delegate` exists only for scouting | Approval chores (against charter §5), not chairman judgement |
+| Players are attribute bundles | `makePlayer()`: tech/def/pace/fin, age, wage, ambition — no origin, job, loyalty | No local hero, no one to feel for when they hit their ceiling |
+| Milestones partly exist | `note()` + Northport Post; `seniorPath.debut`; `S.history` yearbook; `clubSnapshot()` | Good bones — but no curated "firsts", no then-and-now |
+
+Conclusion: the engine already has the parts (pyramid, four stands, campus art, projects, cash buffer, staff authority, newspaper, yearbook). What is missing is **the rules that connect them at the bottom**.
+
+## 2. How existing football games handle the climb
+
+Evidence levels: **[store]** official store listing, **[guide]** community guide/wiki, **[forum]** player anecdote, **[desk]** earlier desk research in this repo, not re-verified, **[real]** real-world rules. None is a controlled playtest.
+
+| Mechanism | Football Chairman Pro / Pro 2 | Football Manager | Pocket League Story | Club Soccer Director | Real non-league (England) | Club President today |
+|---|---|---|---|---|---|---|
+| Start at the bottom | Yes — create a tiny non-league club, climb seven divisions [store] | Possible (manage a non-league side); critics say amateur management is "too easy" [guide] | Start as an unknown team, rise in rank [guide] | Lower leagues optional; facilities built over time [store] | Pyramid of Steps 1–7 and below [real] | Yes — Division Three of three |
+| Role of the player | Chairman: hire/fire managers, transfers, contracts, sponsors, stadium [store] | Manager; asks the board for facilities, status and budgets [guide] | Owner/manager hybrid; training and fan activities | Director: facilities, staff, transfers | — | Chairman with autonomous coach |
+| Progress unlocks new verbs | Partly — division changes finances and scale [desk] | Board may grant professional status or facility upgrades; often refuses [forum/guide] | **Strong:** each rank unlocks facility types and training methods [guide] | Facilities level up; coins (some bought with real money) [store/review] | Each Step brings new obligations | No — tier only scales numbers |
+| Stadium tied to league eligibility | Stadium development is core [store]; exact eligibility rules unverified | Non-compliant grounds: club plays elsewhere and pays rent until upgraded [forum] | Stadium upgrade needs sponsors to be convinced [guide] | Stadium is one of 5–6 upgradable facilities [store] | **Ground grading:** promotion depends on meeting the next grade (capacity, floodlights, segregation, security of tenure) [real] | No link |
+| Scarcity at the bottom | Tight early budget is the core of the early game [desk] | Part-time wages, small budgets [guide] | Money and research points both scarce [guide] | Money and coins | Volunteers, part-time players, tiny gates [real] | Absent — cash piles up |
+| People and stories | Manager personalities, hall of fame [desk] | Deep player histories, personalities, dynamics | Named players level up visibly | Thin | The plumber who scored in the cup | Names, faces and form; little biography |
+| Visual progress | Some [desk] | Mostly numbers; stadium screen is static [guide] | **Strong:** visible pitch, buildings, crowds | Club area menu with buildings [store] | — | Campus SVG with stands, training, academy — promising |
+| Failure at the bottom | Sacking risk, bankruptcy [desk] | Sacking | Mild | Mild | Relegation down the Steps, folding clubs | Only `cash<0` → failed |
+
+### What to adopt, and what not to
+
+| Adopt | From | Why it suits a chairman game |
+|---|---|---|
+| **Promotion conditional on the ground** | Real ground grading; FM's stadium enforcement | Forces building and football to meet; produces the best story ("champions, refused promotion") |
+| **Each tier unlocks new verbs** | Pocket League Story ranks | Promotion becomes a new chapter, not bigger numbers |
+| **Start tiny and poor** | Football Chairman Pro | The underdog fantasy only works if money is scarce |
+| **Visible use of what you built** | Pocket League Story | The ground is the scoreboard of your career |
+| **Board/owner says no** — but here *you* are the board | FM board requests, inverted | Staff ask, chairman decides within real limits; no fake bureaucracy |
+
+| Do not adopt | Why |
+|---|---|
+| Premium currency / coins (Club Soccer Director) | Kills scarcity as a design tool |
+| FM's depth of tactics and training schedules | Player is a chairman, not a coach (assessment §1) |
+| PLS-style grind of repeated fan activities | Click quota, not judgement |
+| A full real-world grading checklist (turnstiles, toilets…) | Realistic but tedious; keep 3–4 readable requirements per tier |
+
+## 3. Translation into Club President
+
+Seven mechanisms, each mapped to existing state, functions and screens. "New" means new data or rules on the existing engine, not a new parallel system.
+
+### 3.1 Eras: each division is a chapter with its own verbs
+
+| | Division Three — *Amateurs with ambition* | Division Two — *Semi-professional* | Division One — *Professional* |
+|---|---|---|---|
+| Players | Part-time: most have a day job (`job` field) → lower training benefit, occasional unavailability | Mix; chairman decides who goes full-time | Full-time |
+| Staff slots | Coach + one volunteer role (existing scout Len Harper) | + analyst, + youth coach | All roles; specialist hires |
+| Revenue | Gate, local sponsor (named: the butcher, the brewery) | + regional sponsor, evening matches (if floodlit) | + radio/TV money, merchandise |
+| Locked, but visible | Academy, analyst, regional scouting — shown greyed with "needs Division Two" | Elite academy, performance centre | — |
+
+Engine hooks: tier already exists on every club (`c.tier`); `newGame()` and `seasonEnd()` already compute tier-scaled values. Add a per-tier rule table (`ERA[tier]`) used by `hire()`, `project()`, `weeklyWage()` and the sponsor line in `seasonEnd()`. The Staff and Club screens show locked items with the tier that unlocks them.
+
+### 3.2 Licence: promotion needs a ground that qualifies
+
+The central link. Each tier has 3–4 readable requirements:
+
+| To enter | Requirements (illustrative) |
+|---|---|
+| Division Two | 4,000 capacity · floodlights · full-time head coach |
+| Division One | 7,500 capacity · at least one seated stand · training ground level 2 · youth academy |
+
+- **Player sees it:** a "Licence" card on the Club screen (✔/✘ per requirement), and in the Monday desk from the midseason review onwards when you are in the top three.
+- **Decision:** build now (cash, wage room, a stand closed during works — `usableSeats()` already models that) or gamble on the squad.
+- **Execution:** in `seasonEnd()`, before tier changes, check `licence(c, c.tier-1)`. If the champion fails, the best licensed club goes up instead. This applies to **AI clubs too** — they get a simple building rule in `prepare()` alongside their existing transfer logic, so rivals can also be refused.
+- **Consequence:** "Champions — but the league says no." A front page, a furious coach (`trust` drop), fans split. The feedback is direct and earned.
+- **New project types:** `floodlights` (cheap, short, unlocks evening matches = small revenue bonus) and `seating` (convert a terrace stand). Both extend the existing `project()` cost/duration table; `art()` draws them.
+
+This also fixes "the stadium is pointless early": in Division Three you build for the *licence*, not for demand. Later, demand catches up.
+
+### 3.3 Scarcity: in Division Three every pound is a dilemma
+
+- Re-tune Division Three so a passive club roughly **breaks even** (not +£60k/season). Away weeks already cost `weeklyWage()+3`; lower the starting Div 3 sponsor or add ground upkeep per stand.
+- Make the *trade-off* visible before committing: the existing `canSpend()` buffer becomes a Monday line — "After this: £X buffer, Y weeks of wages."
+- One big decision per season-phase is plenty: a striker *or* floodlights *or* the academy.
+- Constitution check: no automatic borrowing. A loan from the local bank can be a *proposal* the chairman consents to, with repayments in the ledger (`finance()`).
+
+### 3.4 The ground is the scoreboard
+
+- `art()` already draws four stands, training pitches and the academy. Add: floodlights, a clubhouse, a seated stand roof, and **crowd fill on match day** (attendance ÷ capacity per stand).
+- Season end: **"Then and now"** — `clubSnapshot()` already stores the season start; the yearbook (`S.history`) gets the first-season picture next to the current one.
+- First-use moments: first evening match under the lights, first sell-out (attendance = `usableSeats()`), first match in the new stand. Each produces one Northport Post front page — once.
+
+### 3.5 People who grow with the club — or can't
+
+The emotional core. Three small additions to existing objects:
+
+| Field | On | Used for |
+|---|---|---|
+| `origin: 'local'` | `makePlayer()` (some of the starting squad and all academy graduates) | Fans react more to local players; selling one costs supporters |
+| `job` | `makePlayer()` in Division Three | Part-time availability; "turn him full-time?" decision on promotion |
+| `seasons` (loyalty) | players and staff | Story trigger; club legend status in the yearbook |
+
+**Story trigger (the ceiling):** after promotion, `seasonEnd()` compares each long-serving player's `roleSkill()` and the coach's `ability` with the new tier average. If clearly below, the chairman gets **one** decision — not a chore:
+
+- *Player:* keep him in the squad, let him go with a farewell match, or offer him a staff role (`makeStaff()` exists; he becomes youth coach or scout with his network).
+- *Coach:* keep the man who built the club, bring in an assistant above him, or part ways.
+
+This is chairman judgement that no assistant can take: loyalty vs ambition. Use the existing scout **Len Harper** (named in `newGame()`) as the first long-serving character.
+
+### 3.6 Real stakes, even at the bottom
+
+Give Division Three a floor. Period-appropriate for 1996 and fits the licence theme:
+
+- **Re-election vote:** finishing last in Division Three triggers a vote by the other clubs. Their vote depends on ground (licence status), finances and supporters — so building helps you survive, not only climb. Losing the vote = game over for that career (with a yearbook ending), or a reset one level lower if a deeper tier is added later.
+- **Supporter patience:** existing `c.fans` and `c.trust` drive this. Low trust makes the local sponsor walk (`sponsor` drops) — real money, real consequence.
+- **"Pressure on the coach" must resolve:** today it can sit open for weeks. After N weeks the coach either recovers (results) or the chairman must act, or the coach resigns.
+
+### 3.7 Milestones and a rival
+
+- **Milestone register** (new list in state, filled from existing events): first win, first clean sheet, first sell-out, first floodlit match, first academy debut (already detected via `seniorPath.debut`), first player sold at a profit, first promotion, first season in the black. Each: one front page, one yearbook line. Never repeated.
+- **Rival:** pick the nearest club by name/region at `newGame()`; head-to-head record from `S.archive`; derby week gets a preview line and a bigger gate. The rival is an AI club that *also* builds and buys, so it can overtake you — or be refused its licence.
+
+## 4. What a week and a season feel like
+
+**A Monday in season 2, Division Three:**
+
+> The new east stand is 60% done; the away end is closed and Saturday's gate will be down.
+> Len Harper has seen a 19-year-old electrician at a county side — an unpaid trial would cost nothing.
+> Licence check: capacity ✔ after the stand · floodlights ✘ · full-time coach ✘. We are 2nd.
+> The butcher will renew his sponsorship only if ticket prices stay at £12.
+> Saturday: home to Harbour Town, our rivals. 2,100 expected.
+
+Every line is something already running or a real choice; nothing is a mandatory click. *Next week* is pressed because the player wants to see the stand open, the trial, the derby.
+
+**Season arc (illustrative, not scripted):**
+
+| Phase | Division Three focus |
+|---|---|
+| Preseason | Ambition + licence plan: go for promotion this year, or build first |
+| Opening rounds | Assess the squad; trials of locals |
+| Midseason | Licence check if in the race; build-or-buy decision with a deadline |
+| Run-in | Promotion race; works must finish before the last round |
+| Season end | Promotion (or refusal), ceiling decisions for loyal players, then-and-now |
+
+This gives the season phases in `seasonStage()` real content, which the assessment (§4 D) marks as the weakest loop.
+
+## 5. Delegate the chores first
+
+Before adding anything, remove the routine. Extend the existing `authority: 'delegate'` (today only used by the scout) to the coach for **contract renewals within the wage budget**. They are then reported ("Coach renewed J. Fletcher, +£0.3k/w") instead of blocking Saturday. Only renewals outside the mandate, star players and staff contracts escalate to the chairman. This is a precondition: new decisions only feel meaningful if the old chores are gone.
+
+## 6. Minimum viable version and build order
+
+| Step | Change | Reason |
+|---|---|---|
+| 1 | Delegate routine contract renewals (§5) | Clears room for real decisions; small change |
+| 2 | Division Three economics to ~break-even + visible buffer line (§3.3) | Without scarcity nothing else matters |
+| 3 | Licence for Division Two with floodlights as new project (§3.2) | The core mechanism: links football and building |
+| 4 | Milestone register + then-and-now (§3.4, §3.7) | Cheap; makes progress felt and shareable |
+| 5 | Local origin + ceiling decision at promotion (§3.5) | Emotional core; needs a promotion to exist first |
+| 6 | Re-election floor + rival (§3.6, §3.7) | Stakes for clubs that do not climb |
+| Later | Full eras with locked verbs (§3.1) | Biggest change; do after 1–5 prove fun |
+
+### Acceptance tests (to run when implemented)
+
+- **Passive vs active:** on equal seeds, a passive club in Division Three ends roughly level on cash and does **not** get promoted within three seasons without building; a club that builds for the licence and recruits can.
+- **Licence refusal happens and is understood:** force a seed where we win the league without floodlights; the refusal, the promoted substitute and the reason are visible on one screen.
+- **AI clubs obey the same licence;** at least one AI refusal appears over 10 simulated seasons.
+- **No chore regression:** count blocking decisions per season before/after step 1; target: fewer, and each one a real trade-off.
+- **Milestones fire once** and survive save/load (`VERSION` bump with migration).
+- **Phone-size play session** answering the four charter §6 questions; log boredom and confusion, not only errors.
+
+## 7. Risks
+
+- **Management overhead:** licence + eras + loyalty can become a checklist. Keep 3–4 requirements per tier and one ceiling decision per promotion.
+- **Too punishing:** a licence refusal after a great season can feel unfair. Mitigate with early, repeated visibility (midseason card) and a clear path (one season to fix it).
+- **Balance drift:** tightening Division Three money may make `cash<0` failure common. Tune with seeded batch runs before human play.
+- **Save compatibility:** new fields need a migration under `VERSION`.
+
+## 8. Sources
+
+Competitor and real-world evidence (desk research, not playtested):
+
+- [Football Chairman Pro — App Store](https://apps.apple.com/us/app/football-chairman-pro/id992140496) · [Football Chairman Pro 2 — Google Play](https://play.google.com/store/apps/details?id=com.undergroundcreative.footballchairmanpro2) · [football-chairman.com](https://www.football-chairman.com/)
+- [Pocket League Story — Kairosoft wiki](https://kairosoft.wiki.gg/wiki/Pocket_League_Story) · [Beginner's guide — Pocket Gamer](https://www.pocketgamer.com/pocket-league-story/a-beginners-guide-to-kairosofts-football-manage-em-up-pocket-league-story)
+- [Club Soccer Director 2022 — App Store](https://apps.apple.com/app/id1541595611) · [Club Soccer Director PRO 2020 review — Goomba Stomp](https://goombastomp.com/club-soccer-director-pro-2020-review/)
+- Football Manager: [How SI should make amateur management harder](https://fmprojects.substack.com/p/how-sports-interactive-should-make) · [Minimum stadium requirement — SI forum](https://community.sports-interactive.com/forums/topic/552821-minimum-stadium-requirement/) · [Stadium rules change — SI forum](https://community.sports-interactive.com/forums/topic/576456-stadium-rules-change/) · [Board requests — FM Scout](https://www.fmscout.com/q-3465-How-helpful-are-your-Board.html) · [FM26 board request guide — sortitoutsi](https://sortitoutsi.net/content/76366/fm26-guide-how-to-make-a-board-request)
+- Real ground grading: [FA Stadium accreditation criteria 2025/26](https://www.thefa.com/-/media/thefacom-new/files/get-involved/2025/oct2025/stadium-accreditation-criteria-2025-26.ashx) · [Step 7 promotion criteria explained — NWCFL](https://www.nwcfl.com/news-articles.php?id=7851) · [Are ground grading rules too tough?](https://footballwritingblog.substack.com/p/freebie-friday-are-ground-grading) · [SGSA — Football League capacity requirements](https://sgsa.org.uk/football-league-capacity-requirements/)
+- Whistle1 and President FC: see the reference loops in the [fresh-eyes assessment §2](GAMEPLAY_ASSESSMENT_FRESH_EYES.md); not re-verified here.

@@ -8,6 +8,23 @@
 
 [Play current game](https://blauwev0gel.github.io/front-office-fc/terrace-96-president/) · [Game source](index.html)
 
+## 0. Exact project scope — read before reviewing
+
+| Identifier | Value |
+|---|---|
+| Repository | [Blauwev0gel/front-office-fc](https://github.com/Blauwev0gel/front-office-fc) |
+| Active branch | `main` (the game is already published in this branch; no separate active feature branch is required to locate it) |
+| Game / working title | TERRACE '96 — Club President |
+| Active game directory | `terrace-96-president/` |
+| Playable entry point | [`terrace-96-president/index.html`](https://github.com/Blauwev0gel/front-office-fc/blob/main/terrace-96-president/index.html) |
+| Exact assessed revision | [`2d4edd0` — game snapshot](https://github.com/Blauwev0gel/front-office-fc/blob/2d4edd0ddf33370177d6ac08e1c35e8136332d3b/terrace-96-president/index.html) |
+| Internal save schema | `VERSION=1` (not a gameplay release number) |
+| Live URL | https://blauwev0gel.github.io/front-office-fc/terrace-96-president/ |
+
+**This is the only game variant in scope.** Do not confuse it with Front Office FC / Northmarch, Football Simulator, Football Commissioner, TERRACE '96 Manager V1–V9, Saturday, Clubhouse or Club Post. Those are separate prototypes or earlier experiments, not the current implementation target. Continue development of Club President in its existing directory; do not replace other prototypes or create another game variant simply to implement recommendations.
+
+The pinned commit is the gameplay baseline for this assessment. Subsequent documentation commits on main do not change that game snapshot. For a fresh-eyes review, open the pinned source or the current entry point after verifying its blob SHA. Review first; any subsequent coding should preserve the other games and follow explicit approval. No new branch or numbered gameplay release has been created by this assessment.
+
 ## 1. Executive assessment
 
 We have the foundations of a football management game, but not yet the coherence, personality or appeal of the strongest references. A functioning flow is not necessarily an engaging gameplay loop. The game should make a chairman want to play another week because of a pending decision, a promising player, a staff commitment or a sporting ambition, not merely because a Continue button exists.

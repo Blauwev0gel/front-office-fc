@@ -237,6 +237,19 @@ Before the tuning, an unfair sim (cheapest coach, never re-hiring) showed the fi
 
 **Phone-size play (390×844):** bot playthrough of 2+ seasons with no errors; blocking decisions on the same seed fell from 20 (before) to 4 in the first 2 seasons. Screenshots checked for the Monday desk with licence warning, Club screen with licence card, floodlights project with now/proposed art, season end with then-and-now and milestones, and the post.
 
+### Inbox model (added on owner request)
+
+The game had a "Club post" news list and separate dossiers, with no sender, no read state that mattered and no difference between "for your information" and "you must act". Now one inbox, as in FM Mobile and President FC:
+
+- every message has a sender (head coach, chief scout, data analyst, youth coach, club secretary, Northport Post, The League, the terraces), shown with the staff portrait and name;
+- tags: REPLY BY SAT (blocks Saturday, as before), NEEDS YOU (open decision), DOSSIER (work in progress), MILESTONE;
+- filters All / Needs you / Unread, unread dots and Mark all read;
+- opening a message goes to the right place: the deadline screen, the dossier, or the letter with a Respond / Open dossier button;
+- the Monday desk link reads "Inbox · N need you" or "Inbox · N new";
+- match reports are marked read automatically (already seen on the result screen), so the inbox highlights what matters.
+
+No new mandatory clicks: only due decisions block Saturday, as before. Tested: inbox counts, Needs-you → dossier, deadline → deadline screen, FYI → letter, mark all read; 2-season phone-size bot run with no page errors.
+
 ### Not done / open
 
 - Full eras with locked verbs (§3.1): only the era label on the Club screen.

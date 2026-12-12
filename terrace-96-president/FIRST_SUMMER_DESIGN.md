@@ -1,5 +1,7 @@
 # The first summer: taking office
 
+> **Superseded** by [PRESEASON_DESIGN.md](PRESEASON_DESIGN.md). This version was rejected by the owner as interaction without gameplay. It remains as a record of what was built and why it fell short.
+
 Follows [GAME_VISION.md](GAME_VISION.md). This document replaces the old start of a career: a table of numbers with five menu buttons ("Review finances", "Walk the ground"…).
 
 ## 1. Idea

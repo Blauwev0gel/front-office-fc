@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/pages.yml'
       - 'playtest/**'
+      - 'terrace-96-president/**'
   workflow_dispatch:
 
 permissions:
@@ -80,6 +81,18 @@ jobs:
           node "$src/test.cjs" "$RUNNER_TEMP/football-data/world.json"
           cp "$src/index.html" "$src/engine.js" "$dest/"
           cp "$RUNNER_TEMP/football-data/world.json" "$dest/world.json"
+      # TERRACE '96 Club President: single-file game from main, copied as-is.
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          path: club-president-source
+          sparse-checkout: terrace-96-president
+          persist-credentials: false
+      - name: Publish isolated Club President
+        run: |
+          set -euo pipefail
+          mkdir -p site/terrace-96-president
+          cp club-president-source/terrace-96-president/index.html site/terrace-96-president/index.html
       - name: Publish isolated Football Commissioner
         run: |
           mkdir -p site/football-commissioner

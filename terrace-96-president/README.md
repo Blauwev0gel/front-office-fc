@@ -2,6 +2,8 @@
 
 A retro, mobile-first football club game. You are the president of Northport FC, a small club at the bottom of the third division. You lead the club; your staff run their departments within the policies you set.
 
+> **Start here:** [GAME_VISION.md](GAME_VISION.md) — what kind of game this is and how gameplay should come about. It sits above every other design document.
+
 ## Play
 
 | | Link |
@@ -36,6 +38,7 @@ The inbox (`Week → Post`) shows who sent each message, and marks what **needs 
 
 | Document | Contents |
 |---|---|
+| [`GAME_VISION.md`](GAME_VISION.md) | **Guiding vision.** The game concept: the world acts, the organisation absorbs, only the seams reach the president. Every other document follows it |
 | [`LOWER_LEAGUE_CLIMB_DESIGN.md`](LOWER_LEAGUE_CLIMB_DESIGN.md) | The main design record. §1–9 cover the lower-league climb (licence, scarcity, delegation, stakes). §10–17 cover each department, §18 the members and votes: the problem, benchmark (FM26/27 and real clubs), model, and tests with seeds and outcomes |
 | [`GAMEPLAY_ASSESSMENT_FRESH_EYES.md`](GAMEPLAY_ASSESSMENT_FRESH_EYES.md) | Independent review that started this work |
 | [`IMPLEMENTATION.md`](IMPLEMENTATION.md), [`WEEKLY_FLOW_BENCHMARK.md`](WEEKLY_FLOW_BENCHMARK.md), [`VISUAL_FLOW_AND_CLUB_EVOLUTION.md`](VISUAL_FLOW_AND_CLUB_EVOLUTION.md), [`POST_INTEGRATION_FLOW_AUDIT.md`](POST_INTEGRATION_FLOW_AUDIT.md) | Earlier implementation and flow records |

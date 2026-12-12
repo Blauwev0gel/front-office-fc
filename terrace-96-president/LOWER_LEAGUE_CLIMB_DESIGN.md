@@ -463,3 +463,45 @@ The reckless "chairman" sim strategy goes bankrupt often; with recruitment switc
   - The status card on the profile works.
   - Over 8 weeks: a poach attempt turned down, a listed player sold, 0 page errors.
 - UI bot, unit checks and inbox test: 0 errors.
+
+## 14. Head coach: autonomy, evaluation and the board
+
+**Problem:**
+- The president could tell the coach to "trial a new approach", choosing tactics for him.
+- Every coach analysis was a dossier that needed a decision.
+- The pressure dossier only offered "Back the coach".
+
+**Benchmark:**
+- FM: the board sets expectations and judges the manager on them.
+- Real clubs (Spencer Stuart, Hudl/Association of Sporting Directors, ESPN):
+  - The CEO, the sporting director and the head coach form the key triangle.
+  - The board intervenes only when someone steps out of line and otherwise trusts the experts.
+  - Coaches are judged on results relative to resources, on the football they play and on in-game decisions, against defined KPIs.
+  - Succession planning matters.
+
+**Model:**
+- **The coach decides on tactics himself.** His analysis arrives in the inbox as an FYI. If the problem is defence or chance creation, he switches shape and style himself (35% chance plus ability). He flags the weak line to recruitment.
+- **Evaluation (KPIs)** on the coach's talk screen and in every coach dossier:
+  - season target;
+  - points per game over the last 5;
+  - xG difference over the last 5;
+  - young players improved;
+  - supporters;
+  - U22 starts under the youth mandate.
+- **Pressure** (three defeats in the last four): the board meets. The dossier names the KPIs that fall short. Three real choices:
+  - **Full backing.**
+  - **Set a target:** 6 points from 4 matches (8 under "Push for promotion"). The coach loses 5 trust. If he misses it, he leaves by mutual consent, costing 4 weeks' wages, and a caretaker takes over.
+  - **Part ways.**
+- **The coach has his own interests:**
+  - If things go well (trust ≥ 75, target met, contract ≤ 16 weeks left), he asks for a new deal. Saying no costs trust.
+  - With a top-two place from round 6, a club from a higher division can approach him. The choices: a raise (60% plus trust chance he stays), let him go for compensation of 10 weeks' wages, or refuse to talk (−10 trust). No answer within 2 weeks also costs trust.
+
+**Tests:**
+- `coachtest`:
+  - Pressure dossier with KPI evaluation and three choices.
+  - Target missed → coach leaves with compensation.
+  - Contract request → extended to 84 weeks.
+  - Approach from a higher division → raise → he stays.
+  - The coach's analysis is no longer a dossier but an FYI.
+  - 0 page errors.
+- UI bot, unit checks, sales test and inbox test: 0 errors.

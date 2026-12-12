@@ -505,3 +505,173 @@ The reckless "chairman" sim strategy goes bankrupt often; with recruitment switc
   - The coach's analysis is no longer a dossier but an FYI.
   - 0 page errors.
 - UI bot, unit checks, sales test and inbox test: 0 errors.
+
+## 15. Youth academy: pathway, retained list and loans
+
+**Problem:**
+- The academy was a list of kids.
+- After five youth matches a dossier asked the president to "review the pathway".
+- Every senior contract was a manual click.
+- There was no potential, no intake day, no loans, and the kids just disappeared at 20.
+
+**Benchmark:**
+- FM26:
+  - Youth facilities, junior coaching and youth recruitment shape the intake.
+  - The head of youth development produces it and judges potential.
+  - There is an intake preview before intake day.
+- Real academies (English EFL/Premier League):
+  - The staff decide jointly on retain/release.
+  - The club publishes a retained list every summer: professional contract, another year, or released.
+  - Loans are used to give young professionals games.
+  - Few scholars make it, which the PFA brochure and Frontiers research document.
+
+**Model:**
+- **Potential:** every prospect has a hidden ceiling.
+  - Development slows as a player nears his ceiling, for youth and for young first-team players alike.
+  - The head of youth estimates potential (★1–5) relative to our starters *at the same position*. The estimate is less accurate if his ability is low.
+- **Pathway, your policy:**
+
+  | Policy | Senior contract from | Level needed (vs our starters at his position) | Selection bonus |
+  |---|---|---|---|
+  | Patient | 18 | −2 | none |
+  | Balanced | 17 | −5 | small |
+  | Fast track | 16 | −9, or ★4+ potential | larger |
+
+  - Under fast track, graduates also grow 30% faster in the first team.
+  - The coach reacts: if he has a low development score he loses trust and grumbles; if his score is high he welcomes it.
+- **The head of youth acts on his own:**
+  - He promotes when a prospect meets the pathway's bar, at most once every 3 weeks.
+  - He does not promote when the squad is full (22) or when there is no cash buffer (canSpend plus 6 weeks of costs). In that case he tells you why.
+- **Loans (policy on/off):**
+  - In the windows, players aged ≤ 21 who are not playing go out on loan, at most 2 at a time. They go to a non-league side, or to the division below.
+  - The borrowing club pays the wages. The player plays, develops and reports every 4 weeks.
+  - In an injury crisis (fewer than 13 fit players) he is recalled automatically. The president can recall him at any time.
+- **Calendar:**
+  - Week 10: intake preview (thin/ordinary/promising/golden). This sets the strength of next summer's intake.
+  - Week 12: draft retained list.
+  - End of season: retained list published (contract / another year / released).
+  - Intake day: the new class, with the best prospect named.
+- **President, proactively:**
+  - Sign a player to a senior contract yourself.
+  - "Keep him another year".
+  - Release.
+  - Send a young player on loan, or recall him.
+- **AI clubs** promote prospects who are better than their weakest player at that position. The rest are released.
+
+**Tests:**
+- `yatest`: covered intake, the academy screen, the assessment card, promotion by the head of youth, a loan cycle and recall, the coach's reaction to fast track, the intake preview and release. 0 page errors.
+- `yasim` (5 seasons, 4 seeds, passive president with a head of youth):
+
+  | Policy | Graduates | Their rating |
+  |---|---|---|
+  | Patient | 1–4 | 58–70 |
+  | Balanced | 2–7 | 57–67 |
+  | Fast track | 5–8 (plus 8–10 loans) | 50–66 |
+
+  - Fast track gives more graduates, but weaker, and more of them on the payroll.
+  - In seed 44 the passive president went bankrupt under fast track: wages of £33k a week against £17k of income, with no technical director to sell players.
+  - This is a real consequence of the choice, not a bug. The cash buffer for the head of youth limits it.
+
+## 16. Finance & governance: budget, policy, finance officer, annual meeting
+
+**Problem:**
+- The accounts screen was a weekly ledger with a "+£3k headroom" button.
+- Nobody warned you ahead of time, nobody cut costs, and there was no budget.
+- The members had no say.
+
+**Benchmark:**
+- FM26/27: wage and transfer budgets, a board that looks at finances and results, and board confidence.
+- EFL: the Salary Cost Management Protocol caps player wages at a percentage of turnover (League Two 50%). UEFA advises a 70% wage ratio.
+- Real lower-league clubs work from a season budget with a cash-flow forecast.
+
+**Model:**
+- **Season forecast** (accounts screen):
+  - expected income (home gates × home matches left, sponsor, win bonuses) against costs;
+  - end-of-season balance compared with your reserve;
+  - result of a normal week and how many weeks the cash lasts;
+  - player wages as a share of turnover, with a red warning above 70%.
+- **Financial policy, your call:**
+  - Spend to grow keeps 2 weeks of costs in reserve, Balanced 6 weeks, Prudent 12 weeks.
+  - This reserve feeds `canSpend`, so every member of staff respects it automatically: the technical director, head of youth, plans and hiring.
+- **Finance officer** (new staff role) acts when the forecast falls below the reserve or the cash lasts under 8 weeks. He acts at most once every 4 weeks, and every measure is explained:
+  - freezes the wage budget;
+  - sets the transfer budget to zero;
+  - asks the technical director to sell the highest-paid non-key player;
+  - moves us from "Spend" to "Balanced".
+  - Ticket prices, sponsors and fundraisers stay with the president.
+  - Without a finance officer the secretary only warns.
+  - If we are ahead of budget, he reports in week 6 how much room there is to invest.
+- **Season budget** at the start of each season, as an inbox item.
+- **Annual meeting (AGM)** at season end:
+  - The members vote on the president, based on supporters' trust, the season result (profit or loss) and the target.
+  - Below 50% means game over ("The members voted you out").
+  - From week 8, a trust level below 45% triggers a warning from the terraces.
+
+**Tests:**
+- `fintest`:
+  - Forecast and season budget.
+  - The prudent policy blocks spending.
+  - Without a finance officer: only a warning.
+  - With a finance officer: 4 measures (wage freeze, transfer budget to zero, sale request, policy to balanced).
+  - Accounts screen and talk screen.
+  - The AGM passes at 97% and fails at 48%, ending on the game-over screen.
+  - 0 page errors.
+
+## 17. Commercial, ticketing and analysis
+
+**Problem:**
+- The sponsor was an automatic formula.
+- Ticketing was a single price.
+- The analyst did nothing every week unless the president commissioned an investigation.
+
+**Benchmark:**
+- Lower-league clubs sign shirt sponsors for one to three seasons, sometimes with performance bonuses.
+- Season tickets are sold in the summer and are the main early cash flow.
+- Match analysts (FM: the opposition report) prepare every opponent. The coach decides whether to follow the advice.
+- The analysis department chooses a focus: first team, recruitment data or performance/load.
+
+**Model:**
+- **Sponsor tender** (each summer when the deal ends):
+  - The commercial manager collects three offers:
+    - long and fixed (3 seasons);
+    - best value (1 season);
+    - lower base with £2k per win and £40k for promotion (2 seasons).
+  - He chooses according to your **sponsor policy** (Security / Best value / Upside).
+  - Without a commercial manager the secretary renews a single offer.
+  - A long deal fixes the amount, even if the club grows.
+- **Season tickets:**
+  - Sold every summer at your discount (full price / 15% / 30%).
+  - More discount means more holders: cash in the bank now and a guaranteed crowd, but they do not pay at the gate.
+  - Trust and promotion also increase sales.
+- **Analyst focus, your call:**
+  - **Opponents:** a weekly opponent report (weakest unit, the player to watch, a plan). The coach follows it with a 50% chance plus ability/200. That gives a matchday boost and a shape or style for that match.
+  - **Recruitment:** full data screening for the scouts. This was the previous behaviour; under the other focuses it is 1 name a week.
+  - **Player load:** 20% lower injury risk.
+- **Not built:** matchday operations (stewarding, safety). The existing attendance, gate and bar income already cover this; a separate system adds no decision.
+
+**Tests:**
+- `comtest`:
+  - Opponent report on the preview screen.
+  - Focus switch to player load (injury risk 0.022 → 0.0176).
+  - Sponsor tender with three offers, chosen according to the policy.
+  - 487 season tickets at 15% off (£34.8k up front).
+  - The holders are not counted again at the gate.
+  - Commercial card on the department screen.
+  - 0 page errors.
+
+### Regression after sections 15–17
+
+- **UI bot** (seeds 424242 and 777, 60 steps): 0 page errors.
+- **Engine tests:** unit2, inboxtest, saletest, coachtest, acttest, rectest2, yatest, fintest and comtest all ran with 0 errors.
+- **Strategy simulation** (`sim.js`, 6 seeds × 8 seasons):
+
+  | Strategy | Survived | Previous run |
+  |---|---|---|
+  | Passive | 6/6 (more cash than before, £374k–£815k) | 6/6 |
+  | Builder | 1/6 | 1/6 |
+  | Chairman | 1/6 | 2/6 |
+
+  - The failures are almost all cash failures by bots that build blindly and let wages exceed income. They do not use the forecast, the finance officer or the policy.
+  - In an earlier run one builder seed was voted out at the AGM with £315k in the bank, because of low trust, a loss-making season and a missed target.
+  - The spread between runs is large (builder 0–3/6).
+- **Not done:** the phone-size play-test by a human. The four play-test answers of the charter (§6) are still open.

@@ -256,3 +256,55 @@ No new mandatory clicks: only due decisions block Saturday, as before. Tested: i
 - No human playtest: appeal, pacing and whether the licence feels fair are untested with people.
 - Passive Division Three title wins with a strong coach suggest Division Three may be too easy once you have the best coach; not tuned here.
 - Crowd fill on match day art and part-time player jobs not built.
+
+## 10. Club departments (build the club, not just the ground)
+
+**Problem:** club development was three loose projects (training, academy, stadium) with no head, no visible effect and no reason to build in a particular order.
+
+**Benchmark (what existing games do):**
+
+| Game | Departments / facilities | What we take |
+|---|---|---|
+| Football Manager | Training, youth and data-analysis facilities, junior coaching, youth recruitment, all upgraded through the board | A department has a level *and* a person who runs it; the board/owner grants it, staff use it |
+| Top Eleven | Stadium, training, medical (Treatment Wing), youth academy, parking, utilities, with a level and visible effect per facility | Every level shows a concrete number (injury risk, recovery) before you pay |
+| Club Soccer Director | Stadium, fitness, medical, training, youth, shops | Commercial building as a separate source of income |
+| Football Chairman Pro | Facility upgrades as the chairman's main lever | The owner builds; he does not coach |
+
+**What is in the game now:**
+- **Five departments,** each with a head and levels:
+
+  | Department | Head | Effect |
+  |---|---|---|
+  | Training ground | coach | fitness and development |
+  | Medical room | physio | injury risk, early return, recovery |
+  | Youth academy | head of youth | — |
+  | Scouting network | scout | more candidates, sharper estimates |
+  | Clubhouse & shop | commercial manager | income per home match, sponsor bonus |
+
+- **Division gating:** each division you climb unlocks one more level, so the climb opens up the club. Per level the game shows cost, build time, running cost and "cash after".
+- **Heads matter:** a department without its head works at half strength. Physio and commercial manager are new staff roles with their own talk screen.
+- **Heads raise proposals:** the head raises a proposal on their own, from a real trigger, at most once per season per department:
+  - physio: injuries piling up
+  - commercial manager: crowds of 2,000 or more
+  - coach: fitness below 84%
+  - head of youth: a top prospect
+  - scout: a dry search
+
+  The president decides; a proposal expires after six weeks. This is not an approval queue.
+- **One works site at a time** (the existing `project()`), with running costs counted in the weekly costs.
+- The campus art shows what has been built.
+
+**Simulation (4 seasons, seeds 11/22/33/44, passive vs building departments):**
+
+| Strategy | Injuries | Cash after 4 seasons |
+|---|---|---|
+| Passive | 14–23 | £380k–£607k |
+| Departments | 10–13 | £237k–£509k |
+
+Points per season are mixed: one seed better, one worse. Departments are therefore an investment with a clear effect on availability, but no guaranteed points machine. That is intended: real choice, not a mandatory upgrade path. **Open:** the payoff from the training ground on results is weakly measurable over 4 seasons. If play-testers do not feel it, strengthen the effect.
+
+**Regression:**
+- UI bot (seed 424242, 60 steps): 0 errors.
+- Unit checks (release, overrule, escalation, licence, vote): passed.
+- Inbox test: passed.
+- Department screenshots at 390×844: no page errors.

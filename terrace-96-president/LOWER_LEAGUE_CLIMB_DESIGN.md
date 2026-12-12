@@ -308,3 +308,57 @@ Points per season are mixed: one seed better, one worse. Departments are therefo
 - Unit checks (release, overrule, escalation, licence, vote): passed.
 - Inbox test: passed.
 - Department screenshots at 390×844: no page errors.
+
+## 11. Doing things per department: policy and plans
+
+**Problem:** after section 10 a department was only a building with levels. There was nothing to *do* apart from building and hiring.
+
+**Benchmark:**
+- In FM you set the training focus and the medical team's risk.
+- In Top Eleven you choose training intensity and run events.
+- Football Chairman Pro and Club Soccer Director run commercial actions.
+
+**Model (no approval gameplay):**
+- **Policy:** the president sets a standing policy per department and the head works that way every week.
+- **Plans:** the president launches one-off initiatives. The head carries each one out, and the result depends on the head's ability. The result arrives in the inbox from the head.
+
+**Policies:**
+
+| Department | Choice | Trade-off |
+|---|---|---|
+| Training | Fitness / Balanced / Development | Fitness gives +4 fitness a week but slower youth progress. Development gives 50% faster youth progress, −3 fitness and +10% injuries. |
+| Medical | Cautious / Standard / Rush back | Cautious gives 20% fewer injuries but absences last a week longer. Rush back gives a 30% chance a week of an early return but 15% more injuries. |
+| Academy | Local / County | Local brings in supporters with each intake. County gives prospects about 4 points better at £0.8k a week. |
+| Scouting | Bargains / Best fit / Young / Proven | Changes which players come out of a search. |
+| Clubhouse | Family / Standard / Premium | Family gives 30% less bar income but more supporters each home game. Premium gives 30% more income but some supporters stay away. |
+
+**Plans** (one plan per department at a time, each with a cooldown):
+
+| Plan | Department | Cost and duration | Requirements | Result |
+|---|---|---|---|---|
+| Friendly against a bigger club | Training | — | — | Gate money, development for young players, fitness −6, 20% chance of a knock |
+| Fitness screening | Medical | £4k | physio | Injury risk 10–35% lower for 8 weeks, depending on the physio |
+| Open trial day | Academy | £2k, 2 weeks | — | New prospect with a chance of a gem; the weakest prospect leaves if the academy is full |
+| Scouting trip | Scouting | £4k, 3 weeks | — | A free agent for our weakest line, quality depending on the scout; sign within 3 weeks or he leaves |
+| Community day | Clubhouse | free | — | Supporters |
+| Race night | Clubhouse | £2k | clubhouse | Income depending on supporters, level and manager |
+| Sponsors' evening | Clubhouse | £3k | — | Chance of +£1k a week for the rest of the season |
+
+**Feedback:**
+- Every department screen shows a "This season" panel: skill points, injuries and early returns, bar income, event income, supporters won.
+- The club list shows a running plan with a ▸ marker.
+
+**Simulation (4 seasons, seeds 11/22/33/44):**
+
+| Strategy | Points per season | Injuries | Cash | Supporters |
+|---|---|---|---|---|
+| Passive | 14–40 | 12–15 | £364k–£604k | 3,467–4,677 |
+| Building departments | 19–39 | 9–13 | £270k–£485k | 3,829–4,567 |
+| Departments + plans (29–41 plans) | 24–36 | 7–17 | £320k–£629k | 5,225–6,177 |
+
+Plans give about 25–35% more supporters and more stable results, with no runaway advantage.
+
+**Regression:**
+- UI bot (seed 424242): 0 errors.
+- Unit checks, inbox test and the 8-season simulation: 0 page errors.
+- Functional test: all seven plans start and return their result from the right sender; policies change through the real UI buttons; signing a free agent works.

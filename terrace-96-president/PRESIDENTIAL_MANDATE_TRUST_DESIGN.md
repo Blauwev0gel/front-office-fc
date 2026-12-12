@@ -2,6 +2,7 @@
 
 **Date:** 12 December 2026  
 **Status:** conceptual design and research hypothesis for Claude's independent review. Not implemented; not an instruction to start coding.  
+**Review:** see [PRESIDENTIAL_MANDATE_REVIEW.md](PRESIDENTIAL_MANDATE_REVIEW.md) (keep / change / reject, missing comparators, paper season, minimum model).  
 **Repository:** Blauwev0gel/front-office-fc  
 **Active branch:** `claude/loving-goodall-uv00vn`  
 **PR:** [#168](https://github.com/Blauwev0gel/front-office-fc/pull/168)  

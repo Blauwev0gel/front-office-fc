@@ -675,3 +675,145 @@ The reckless "chairman" sim strategy goes bankrupt often; with recruitment switc
   - In an earlier run one builder seed was voted out at the AGM with £315k in the bank, because of low trust, a loss-making season and a missed target.
   - The spread between runs is large (builder 0–3/6).
 - **Not done:** the phone-size play-test by a human. The four play-test answers of the charter (§6) are still open.
+
+## 18. The members: blocs, credibility, promises and votes
+
+Built from [PRESIDENTIAL_MANDATE_TRUST_DESIGN.md](PRESIDENTIAL_MANDATE_TRUST_DESIGN.md) and the recommendations in [PRESIDENTIAL_MANDATE_REVIEW.md](PRESIDENTIAL_MANDATE_REVIEW.md). It replaces the old annual meeting, which was one formula with a random term.
+
+### 18.1 Problem
+
+The old annual meeting turned `trust`, profit and the season target into one percentage, with ±4% noise. The player could not see who was unhappy or why. Nothing during the season let them change the vote, and a president who never made a choice was judged the same way as one who made choices and lost.
+
+### 18.2 Model
+
+**Prerequisite: one commitment ledger.** `reserved(c)` now counts:
+- open transfer talks (the larger of the bid and the limit);
+- a project waiting for a members' vote.
+
+The technical director's spare cash, the payment check, staff initiatives and the budget advice (`recAdvice`) all use `finReserve` plus `reserved`. Two departments can no longer spend the same money.
+
+**Finance officer proposes.** When the forecast goes negative under *Spend to grow*, the finance officer opens a `fin-policy` case: *Move to Balanced* or *Keep spending*. He no longer switches the policy himself. If you do not answer within 3 weeks, the policy stays as it is.
+
+**Four blocs.** Each bloc has a share of the vote and a mood from 0 to 100. Every week the mood moves towards a target built from signals in the game, and each bloc shows its two biggest reasons.
+
+| Bloc | Start share | What moves the target | Speed k |
+|---|---|---|---|
+| The Terrace | 45% | ticket price, local and academy players in the XI, form, favourites sold | .10 (loyal, slow) |
+| Promotion Party | 20% | table position against the plan, form, signings, licence while in the top 3, division | .22 (fickle) |
+| The Treasurers | 25% | forecast against the reserve, wages as a share of turnover, finance policy | .15 |
+| Next Generation | 10% | academy level, graduates' games, training ground, pathway | .15 |
+
+`mood += (target − mood) × k × (1.3 − credibility/100)`.
+
+Shocks use the same damping:
+- a signing: Promotion +3;
+- a favourite sold (local, academy, or ≥ 3 seasons): Terrace −6;
+- a youth promotion: Next Gen +3;
+- facility work: Next Gen or Promotion up;
+- a ticket change: Terrace ∓2 per £, Treasurers ±0.8 per £, with diminishing returns after repeated changes.
+
+**Credibility** is one value (start 55). High credibility damps bad weeks and makes a speech at the forum work. It goes:
+- up when a promise is kept (+8) or after a clear annual-meeting win;
+- down when a promise is broken (−10), revised (−3), when you skip the forum (−2), when you are overruled by a motion (−4), or when a project is rejected (−3).
+
+**Manifesto.** After the season plan, and after the very first appointment, you get the screen *Your manifesto*:
+- You pick at most 2 promises. Only promises the club can deliver are offered:
+
+  | Promise | Offered when |
+  |---|---|
+  | No ticket price rise | always |
+  | A signing before the winter window | a director or scout is in post and there is spare money |
+  | Two academy graduates play | there are enough prospects |
+  | End with more money than we start | the forecast allows it |
+  | Top three / top half | always |
+  | Licence work this season | there is spare money for the missing item |
+
+- Promises set policy defaults. *Black* moves the finance officer from Spend to Balanced. *Grads* moves the youth pathway from Patient to Balanced.
+- If you make no promises, Promotion drops 4.
+
+Promises are checked live (a price rise breaks the promise at once; a signing is checked until round 10) and settled at the annual meeting.
+
+**Season events** (cases from the Members' committee):
+- **Members' forum** (round 8, only if a bloc is below 45 or a promise is at risk):
+  - *Defend the direction*: the weakest bloc rises by +6 if credibility is ≥ 50, otherwise by only +2.
+  - *Revise a promise*: honest, and cheaper than breaking it.
+  - *Cut tickets by £3*.
+
+  Not attending costs credibility. After the forum, a poll range is visible on the members screen.
+- **Motion: back to £12 tickets** (alongside the forum, when tickets are above £12 and the Terrace is unhappy). You can accept it, or let the members vote. If the motion passes, you are overruled.
+- **Member vote on big projects** (≥ £100k): `project()` puts the project to the members. The cost is reserved, and the members vote the next week by bloc support. If it is rejected, it is blocked for that season.
+- **Censure petition**: starts when a bloc is below 30 and credibility is below 45. Signatures grow every week. At 15%, an extraordinary meeting follows in 2 weeks, and **two thirds** are needed to remove you (`failReason 'censure'`). If you survive, an opposition candidate appears.
+- **Opposition candidate**: appears in round 10 if the average mood is below 50 or a bloc is below 35. At the annual meeting, his bloc votes 8 points harsher and turns out 10% more.
+- **A club divided** (rounds 4–9): you are in the top 3, the licence is missing an item, and the spare money is just short of the cost. The options are:
+  - *Back the coach* (extra transfer money);
+  - *Build for promotion* (only when it is affordable);
+  - *Compromise*.
+
+  Each option shows its reaction in advance, and six weeks later a follow-up note reports how the groups moved.
+
+**Annual meeting** (`mmAGM`, replacing `agm`). The vote is deterministic:
+- turnout = .5 + |mood − 50|/100;
+- yes = Σ share × turnout × mood/100 ÷ Σ share × turnout;
+- below 50% you are removed.
+
+The inbox report explains who carried you and who voted against, and why, with the promises kept and broken. The planning screen shows the result per bloc as members' votes.
+
+After the vote the electorate shifts for the next season:
+- Terrace grows with season-ticket discounts and £12 tickets;
+- Promotion grows with promotion and top-3 finishes;
+- Treasurers grow with a profit;
+- Next Gen grows with the academy and its graduates.
+
+**UI**
+- The week screen has a strip with the four blocs and their arrows, the weeks until the annual meeting, and the petition when there is one. It links to **The members** (shares, mood words, reasons, promises, petition, opposition, poll).
+- The Members' committee is the sender of all member cases.
+- The failure screen has its own text for removal by censure.
+
+### 18.3 Tests
+
+All tests run on the final build (`index.html` in this commit), in headless Chromium.
+
+**Scenario test `mmtest`:** 0 page errors. Checked, in order:
+
+| Check | Result |
+|---|---|
+| Screen after the first appointment | the manifesto |
+| Promises offered (seed 61) | price, signing, top, licence |
+| A third promise | refused |
+| Ticket rise to £15 with the price promise open | promise broken; credibility 55 → 45; Terrace drops to 44.6 |
+| Forum and motion at round 8 | both open; *Defend* closes the forum |
+| Motion put to the vote | passes with 56%; tickets go back to £12 |
+| Stadium (£100k) | goes to the members; £100k counted in `reserved`; approved next week with 60%; work starts |
+| Petition | reaches 17.6%; an extraordinary meeting is scheduled; an opposition candidate appears |
+| Forced extraordinary vote | removal (`censure`) with 76%; the failure screen is correct |
+| Tally | deterministic: two calls give the same result |
+| Finance officer | opens *Proposal: move to Balanced*; the policy stays Spend until *Move to Balanced* |
+| Rendering the members, manifesto, week and planning screens | does not change `S.seed` |
+
+**Screenshots** (390×844):
+- manifesto, week strip, members screen, *A club divided* and the annual-meeting card on the planning screen;
+- *A club divided* → *Back the coach*: the six-week follow-up note arrives.
+
+**Regression:** unit2, inbox, sale, coach, action, recruitment, youth, finance and commercial tests — 0 errors. The finance test's old `agmFail` case now passes, because the vote is no longer based on `trust`.
+
+**UI bot** (seeds 424242 and 777, 150 steps): 0 page errors. Both runs pass the manifesto screen and reach rounds 4–5.
+
+**Strategy simulation** (6 seeds × 8 seasons, `simm.js`). *Leader* = the builder plus a manifesto (black/price/licence), and it answers forums, motions and cases.
+
+| Strategy | Survive | Failures |
+|---|---|---|
+| Passive | 1/6 | 5 voted out at the annual meeting (seasons 4–8) |
+| Blind builder | 2/6 | 3 annual meeting, 1 bankruptcy |
+| Chairman bot | 2/6 | 4 annual meeting |
+| Leader | 4/6 | 1 annual meeting, 1 bankruptcy |
+
+**Tuning after the first run.** In the first run the passive bot survived 6/6 with 55–63%, and every non-passive failure came in the season after a promotion. So:
+- **Expectations:** the first season after promotion expects *stay up*.
+- **Promotion Party:** penalises money sitting idle (> £300k above commitments with nothing being built) and three or more seasons in the same division.
+- **Credibility:** a kept promise gives +5 (was +8), and credibility above 70 drifts back at the annual meeting. Without this the leader reached 100.
+
+Passive failures now build up over several seasons and are visible on the strip and the members screen, with the reason "Promotion Party voted against: licence not in order" or "… in the bank, nothing being built". Those removals come from losing ground slowly, not from a sudden drop.
+
+**Open**
+- Not yet tested by a person on a phone; the game-feel play-test answers are still open.
+- The Promotion Party share grows with every promotion. As a result, a relegation-level finish in a higher division often ends in removal ("8th in the table"). That is intended as "success raises expectations", but it should be checked in a real play session.

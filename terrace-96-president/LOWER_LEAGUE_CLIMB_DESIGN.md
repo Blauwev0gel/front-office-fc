@@ -362,3 +362,54 @@ Plans give about 25–35% more supporters and more stable results, with no runaw
 - UI bot (seed 424242): 0 errors.
 - Unit checks, inbox test and the 8-season simulation: 0 page errors.
 - Functional test: all seven plans start and return their result from the right sender; policies change through the real UI buttons; signing a free agent works.
+
+## 12. Recruitment: technical director, scouting and transfer windows
+
+**Problem (play-test feedback):** "Give the scout a brief: MID search, up to £35k / £60k / £90k". The president did a chief scout's job: a budget per search, comparing reports, bidding and handling counter-offers by hand. No club works like that, and it was approval gameplay.
+
+**Benchmark:**
+- **Football Manager 26/27:**
+  - The Recruitment Hub (powered by TransferRoom): the director of football filters and recommends; scouts deliver reports continuously.
+  - Recruitment focuses by position, role, age and price.
+  - Scout reports show tactical fit and sell-on fees.
+  - FM27 patch 27.2: the scouting range is capped by budget.
+  - Guides: reports lose accuracy, so refresh them every window.
+- **Real club (technical director / sporting director model):**
+  - The head coach runs the squad; the technical director runs recruitment and transfers; the chief scout leads the scouting team.
+  - The process: squad-depth analysis and a succession plan per position → data screening (long list) → live/video scouting (shortlist) → recommendation → negotiation by the technical director within the financial envelope the board sets.
+  - Recruitment is window-bound.
+  - Lower-league reality: most signings are free transfers, and the wage budget is the real limit.
+
+**What is in the game now:**
+
+| Layer | Who | What happens |
+|---|---|---|
+| Squad plan | Technical director/coach | Per position line: number of players vs places, starters vs division average, expiring contracts, players aged 32+ → Covered / Thin / Weak / Urgent. The coach's performance review flags a line. The president can mark a line *priority* or *no signing*. |
+| Data screening | Data analyst | Adds names to the list each week (2–4), with low knowledge and a wide range. |
+| Live scouting | Chief scout | 1–3 viewings a week (network plus scouting-network level); knowledge +16–34% per viewing; the estimate narrows towards the truth. Recommendation from 55% knowledge. Grades: A (would start) / B (competes / grows into a starter) / C (squad depth) / D (not for us). Below 55% shows "?" and an early impression. Knowledge decays 20% every season. Scouts work within the financial parameters: they look mainly for names that fit the budget and wage room, and in summer first for players without a club. |
+| Scouting range (scouting department policy) | President | Local (own division, sharper viewings) / Regional / National (all divisions, the scout hunts for free agents, +£1k a week). |
+| Policy | President | Transfer budget per window (with the technical director's advice), wage room for new players (with wages vs average income), profile (Ready now / Young / Bargains / Local), who makes the bids (technical director or the president). |
+| Negotiation | Technical director | During the window the technical director bids on the best candidate per open priority line, within budget, profile and wage room. He accepts counter-offers up to his limit and walks away above it. For a grade-A target above budget he asks once for more budget. That is the only decision that comes to the president. |
+| Selling club and player | The world | Asking price is market value × 1.4 if the player is a starter for them, × 1.1 if they play in a higher division. A starter is not for sale below 90% of the asking price. A player from a higher division with ambition > 75 refuses unless the wage is 40% higher. A target sold elsewhere during talks means the deal is off. |
+| Transfer windows | — | Summer: pre-season to round 4. Winter: rounds 7–9. Bids are only possible during the window; free agents can be signed any time. On the last day talks are completed (deadline day). |
+| Free-agent market | The world | Every summer each club releases 1–2 players (a weak one, sometimes a veteran). Free agents disappear 5–10% a week. Scouting trips and the national range find extra ones. |
+| President levers | President | "Make him our top target" (the technical director prioritises him, limit up to 130% of value), "Call their chairman" (−10% on the asking price), "Watch him again", drop from the list. Without a technical director (or with "I decide") the president bids himself (Low / Fair / Strong) and decides on counter-offers. |
+| Characters | — | Each technical director has a philosophy (ready now / young / bargains) that becomes the default profile when he is hired. The coach reacts to signings: a new starter gives trust +3, a young project gives −1. |
+
+**Removed:** the "Give the scout a brief" screen, budget per search, "Search by position", scout autonomy toggle. The coach's performance review now offers "Make defenders the recruitment priority" instead of a scout brief.
+
+**Simulation (5 seasons, seeds 11–66, sensible president: budget per the technical director's advice, extra wage room only when income allows):**
+- Passive play (no technical director): 0 signings, about 31 points per season, £420k–£565k cash.
+- With a technical director: 1–3 signings (mostly free agents and one paid transfer), about 31 points per season, £256k–£499k cash.
+
+Recruitment alone does not make a club better without income. The wage budget is the limiting factor, which is the deliberate lower-league reality. Earlier debugging showed that a president who raises the wage budget above income bleeds about £20k a week; the screen now shows that in red.
+
+**Regression:**
+- Functional tests:
+  - Technical director cycle (bid → counter → signing, budget request, talks collapse, beaten to the deal, window shut, deadline-day deal).
+  - President cycle (own bid → counter-offer as a needs-you dossier → pay → signing).
+  - Coach review → priority.
+- UI bot: 0 errors.
+- 8-season sim: 0 page errors.
+
+The reckless "chairman" sim strategy goes bankrupt often; with recruitment switched off it is equally variable (1–2 of 6 survive), so this is variance, not a recruitment cost.

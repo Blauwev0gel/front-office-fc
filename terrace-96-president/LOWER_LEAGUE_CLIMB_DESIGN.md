@@ -413,3 +413,53 @@ Recruitment alone does not make a club better without income. The wage budget is
 - 8-season sim: 0 page errors.
 
 The reckless "chairman" sim strategy goes bankrupt often; with recruitment switched off it is equally variable (1–2 of 6 survive), so this is variance, not a recruitment cost.
+
+## 13. Outgoing transfers and contracts
+
+**Problem:** every bid for our player was a case the president had to answer before Saturday. Every staff contract came to the president.
+
+**Benchmark:**
+- FM: the director of football handles transfers in and out and contract talks; key attributes are judging ability and negotiating.
+- Real clubs: the sporting director manages outgoing deals and renewals within the board's financial parameters. Clubs work with a squad model and a wage cap, and plan two to three seasons ahead (Halifax, Sunderland, Blackpool, Walsall in the press).
+
+**Model:**
+- **Player status**, set every week by the technical director (or by the coach when there is no technical director):
+  - *Key player*: a starter at or above division level.
+  - *Squad*.
+  - *For sale*: two or more players deeper than needed, or a non-starter aged 32+.
+
+  The president can pin a status on the player profile ("Let the staff decide" undoes it).
+- **Sell policy (president):** Keep the core / Fair price / Everyone has a price. Multipliers on market value per status:
+
+  | Policy | Key player | Squad | For sale |
+  |---|---|---|---|
+  | Keep the core | ∞ | 1.2 | 0.8 |
+  | Fair price | 1.5 | 1.0 | 0.7 |
+  | Everyone has a price | 1.2 | 0.85 | 0.6 |
+
+  A further choice: sale money to the bank, or half to the transfer budget.
+- **Incoming bids:**
+  - The technical director accepts at or above the price.
+  - He asks for more when the bid is within 80% of the price; 55% chance they pay.
+  - He rejects below that.
+  - Under "Keep the core", an offer of at least 2× value for a key player is the only bid that comes to the president.
+  - Squad of 16 or fewer: nothing is sold.
+  - Without a technical director, or with "I decide": the old case flow, where the president decides.
+- **The world acts:**
+  - During the window, clubs from a higher division try to poach our best players (12% chance a week, 130–180% of value).
+  - The technical director actively shops listed players (20% chance a week per player).
+  - Selling a starter costs coach trust (−3, or −6 for a key player).
+- **Player contracts:** with a technical director he decides renewals instead of the coach. Status-based: listed players are not renewed; key players get +£0.6k a week, others +£0.3k. Only when the wage budget is full does a key renewal come to the president.
+- **Staff contracts:** the secretary renews everyone automatically, with an inbox note, except the head coach and the technical director (the board's own appointments).
+
+**Tests:**
+- `saletest`:
+  - Key-player bid under "keep" → turned down.
+  - 2.2× value → president decides.
+  - "Fair" key-player bid at 1.2× → turned down.
+  - Squad player at 1.05× → sold.
+  - The technical director renews a key player.
+  - The secretary renews the scout; the coach's contract still comes to the president.
+  - The status card on the profile works.
+  - Over 8 weeks: a poach attempt turned down, a listed player sold, 0 page errors.
+- UI bot, unit checks and inbox test: 0 errors.

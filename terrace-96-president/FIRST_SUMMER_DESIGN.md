@@ -6,9 +6,9 @@ Follows [GAME_VISION.md](GAME_VISION.md). This document replaces the old start o
 
 You are not handed a dashboard. You walk into a club that already exists, with people who already want things.
 
-> Summer 1996. Ron Whitlock resigned as chairman in May, after a season that lost money. The coach left with him. On Tuesday night the members chose you, by a margin. The first match is in four weeks. You have **six free evenings**.
+> Summer 1996. Ron Whitlock resigned as chairman in May, after a season that lost money. The coach left with him. On Tuesday night the members chose you, by a margin. The first match is in four weeks. Everyone wants a moment with the new president.
 
-There are more people who want to see you than you have evenings. Who you see decides three things:
+There is no counter, no agenda and no to-do list. **The choice is the game.** Six times in the four weeks of pre-season, two people ask to see you on the same evening. You see one of them. Who you see decides three things:
 - what you **know** about the club;
 - who **trusts** you;
 - what you have **promised**.
@@ -20,12 +20,12 @@ The season starts either way.
 | Element | What it does | Where it comes from |
 |---|---|---|
 | **The election** | Shows your margin and which groups mostly voted for or against you | The real starting moods of the four members' groups (they differ per career) and the real deterministic tally |
-| **Six evenings** | Each first meeting costs one evening. Talking to someone again is free | Time is the scarce resource of the summer |
+| **Two requests, one evening** | Six moments in the four weeks before the first match. Each time two people want to see you and you choose one. The other may ask again later, or not. Rereading a meeting is free | Pairs are chosen where interests collide: the books or the squad, the captain or a coach candidate, the Terrace or the Treasurers, Promotion or Next Generation. Later moments bring forward people you have not seen yet, starting with those who asked least often |
 | **The people** | Club secretary, chief scout, captain, the four members' representatives, the shirt sponsor, and up to three coach candidates (11 in total) | Each says only what the real club state supports: forecast, weekly result, weakest line, contracts, unsettled players, licence gaps, crowds, the academy |
 | **What we know** | A picture of the club in eight areas, filled only by the people you met. Unknown areas say whom to talk to | Facts are recorded at the moment of the meeting, with their source |
 | **Asks and promises** | Most people ask for one concrete thing. You answer "You have my word" or "I can't promise that" | Every ask is feasible and measurable (see below) |
 | **Objections** | Each ask shows who would object and why, but only if you have met that person. Otherwise: "You have not spoken to Graham Ellis yet" | Interests collide; what you know limits what you can foresee |
-| **Coach interviews** | An interview costs an evening and shows how his style fits this squad and what he wants. You can also appoint without an interview | The coach's wish is remembered and judged in week 10 |
+| **Coach interviews** | A candidate is one of the two requests on the captain's evening. The interview shows how his style fits this squad and what he wants. At the board meeting you appoint him, another candidate without an interview, or nobody (a caretaker) | The coach's wish is remembered and judged in week 10 |
 | **First board meeting** | Your promises, your coach, and the choice of direction. For each direction you see who you met is for and against it | The positions of the people you met |
 
 ## 3. The promises
@@ -50,9 +50,9 @@ Saying no is honest and costs a little trust with that group. Saying yes to some
 ## 5. Tests (seeds 11, 44, 777, 424242)
 
 - **Browser flow at 390×844:**
-  - title → election → summer → three meetings → promise → coach interview and appointment → "What we know" → board meeting → direction → season. 0 page errors.
+  - title → election → six moments of two requests → promises and refusals → "What we know" → board meeting with coach appointment → direction → season. 0 page errors (seeds 11, 777, 424242). Meeting someone who did not ask that evening is refused.
   - Raising the ticket price after the Terrace promise breaks the agreement immediately; Terrace trust drops to 47.4.
-- **Two seasons per seed,** with a bot that promises everything and then builds nothing: 0 errors.
+- **Two seasons per seed,** with a bot that always picks the first request, promises everything and then builds nothing: 0 errors.
   - The academy and licence promises are broken on every seed.
   - Seeds 44 and 777 are voted out at the AGM. 11 and 424242 survive.
   - A kept captain promise raises his morale.
@@ -64,4 +64,4 @@ Saying no is honest and costs a little trust with that group. Saying yes to some
 - Not yet played by a person on a phone.
 - The coach's wish "a settled side and no interference" is not measured yet.
 - People you did not see this summer do not seek you out later. A next step is for them to come to you, on their own initiative, when their interest is at stake.
-- Founding promises use the existing AGM judgement. Whether six evenings is the right amount still needs a play session.
+- Founding promises use the existing AGM judgement. Whether six moments is the right number still needs a play session.

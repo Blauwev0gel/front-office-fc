@@ -38,7 +38,7 @@ The inbox (`Week → Post`) shows who sent each message, and marks what **needs 
 
 | Document | Contents |
 |---|---|
-| [`FIRST_SUMMER_DESIGN.md`](FIRST_SUMMER_DESIGN.md) | The start of a career: six evenings, the people who want to see you, what you learn and what you promise |
+| [`FIRST_SUMMER_DESIGN.md`](FIRST_SUMMER_DESIGN.md) | The start of a career: two requests each evening, the people who want to see you, what you learn and what you promise |
 | [`GAME_VISION.md`](GAME_VISION.md) | **Guiding vision.** The game concept: the world acts, the organisation absorbs, only the seams reach the president. Every other document follows it |
 | [`LOWER_LEAGUE_CLIMB_DESIGN.md`](LOWER_LEAGUE_CLIMB_DESIGN.md) | The main design record. §1–9 cover the lower-league climb (licence, scarcity, delegation, stakes). §10–17 cover each department, §18 the members and votes: the problem, benchmark (FM26/27 and real clubs), model, and tests with seeds and outcomes |
 | [`GAMEPLAY_ASSESSMENT_FRESH_EYES.md`](GAMEPLAY_ASSESSMENT_FRESH_EYES.md) | Independent review that started this work |

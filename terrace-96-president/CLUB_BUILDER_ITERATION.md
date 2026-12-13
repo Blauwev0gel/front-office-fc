@@ -1,0 +1,14 @@
+# USM-inspired club builder — iteration 1
+
+## Design
+The existing club campus, stand capacities, match engine, accounts, project lifecycle, members' voting and safety restriction are reused. This is not a second stadium engine. The interactive campus is the route to the ground and existing departments. The ground is accessible from matchweek and can be inspected during the summer; surveys and investment begin in the competitive calendar. Select a stand, commission a £2k feasibility study, advance one matchweek, review options and financial forecast, commit capital or decline. A £100k+ scheme uses the existing member approval mechanism. Staff manage the project; no repetitive construction approvals. Match capacity is reduced for the duration, construction is visible on the ground, progress and disrupted home gates are recorded, and the first home match after opening creates a persistent history record and milestone. East Terrace safety restoration now reopens the previously restricted places.
+
+## Verification
+Actual engine and rendered controls exercised using mock DOM. Existing preseason suites pass (10 and 15 seeds). New club-builder.test.cjs passes:
+- Seed 3: £2k survey, £78k investment, 600 extra places, four-week build, 3,500 → 4,100 licensed capacity. Two home games during construction with 2,625 usable places (actual 2,249 and 2,536 attendance). First home match after opening: 1–1 Mill Rovers, 2,654 spectators, £28.2k walk-up income excluding prepaid season tickets. Same forecast predicts no additional gate receipts at present demand; the investment is not automatically worthwhile.
+- Seed 88: £31k restoration, 3,200 → 3,500, safety restriction cleared.
+- Major proposal: member approval and controlled member rejection both tested; no premature build via direct project call while vote is pending. Duplicate approvals and saved construction state tested.
+- Controlled high-demand scenario: set fans to 5,000 to isolate capacity sensitivity. Forecast £21k lost gate during works, £28.8k added gate after opening this season; actual two construction home matches sold out at 2,625. This is a controlled test, not an organic growth result.
+
+## Remaining limitations
+No real mobile/browser playtest or three-season human playtest. Site limits and prices are fictional scenario assumptions rather than historical calibration; no actual land purchase/permission mechanic beyond existing safety restoration and members vote. Construction progress is represented as elapsed weeks and scaffolding rather than detailed construction stages. Single active capital project, consistent with existing engine. Other facility screens still use the older development model; legacy member-readiness flows can still start a standard stadium project. Teletext/Gazette and season-wide UX are not changed. No changes to main or other prototypes.

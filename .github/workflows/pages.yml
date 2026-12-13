@@ -8,6 +8,7 @@ on:
       - '.github/workflows/pages.yml'
       - 'playtest/**'
       - 'terrace-96-president/**'
+      - 'terrace-96-president-v2/**'
   workflow_dispatch:
 
 permissions:
@@ -86,13 +87,18 @@ jobs:
         with:
           ref: main
           path: club-president-source
-          sparse-checkout: terrace-96-president
+          sparse-checkout: |
+            terrace-96-president
+            terrace-96-president-v2
           persist-credentials: false
       - name: Publish isolated Club President
         run: |
           set -euo pipefail
           mkdir -p site/terrace-96-president
           cp club-president-source/terrace-96-president/index.html site/terrace-96-president/index.html
+          mkdir -p site/terrace-96-president-v2
+          cp club-president-source/terrace-96-president-v2/index.html club-president-source/terrace-96-president-v2/preseason.js club-president-source/terrace-96-president-v2/version.txt site/terrace-96-president-v2/
+          node --check site/terrace-96-president-v2/preseason.js
       - name: Publish isolated Football Commissioner
         run: |
           mkdir -p site/football-commissioner

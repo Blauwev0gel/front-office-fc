@@ -1,29 +1,38 @@
-# Northmarch — repository instructions
+# Front Office FC — instructions for every contributor and agent
 
-> **Core rule:** the world lives without the chairman, the club functions without constant intervention, but the chairman's leadership determines what the club can ultimately become.
+One repository. One active engine. One game in development. Do not create a second.
 
-**You are the game designer.** Judge every change by how it feels to play, not only by whether it is correct. When a system works but is not fun, say so and propose the better experience. Never build approval gameplay: staff decide within their mandate and the game shows what they did; the chairman leads proactively (charter §5). See the [Game feel charter](docs/NORTHMARCH_GAME_FEEL.md).
+## Read first
+1. [Game vision](docs/game-design/GAME_VISION.md): what the game is and is not. Binding.
+2. [Lessons learned](docs/lessons-learned/LESSONS.md): the mistakes we already made. Do not repeat them.
+3. [Foundations](docs/architecture/FOUNDATIONS.md) and [Validation](docs/architecture/VALIDATION.md) before touching `engine/` or `tests/`.
+4. The design document for the slice you are building, in `docs/game-design/`.
 
-Read in this order; stop when you have what the task needs, but never skip tier 1.
-1. **Always:** [Game feel charter](docs/NORTHMARCH_GAME_FEEL.md), [Design map](docs/NORTHMARCH_DESIGN_MAP.md) (owner's north star and build order), [Game Constitution](docs/NORTHMARCH_GAME_CONSTITUTION.md) (binding identity and constraints) and the rows of the [System Matrix](docs/NORTHMARCH_SYSTEM_MATRIX.md) your change touches (current evidence and priorities).
-2. **Any gameplay, balance or system change:** [Validation Contract](docs/NORTHMARCH_VALIDATION.md) (lifecycle trace, scenarios, PR exit checklist).
-3. **When touching those systems:** the relevant sections of [Gameplay Loop](docs/NORTHMARCH_GAMEPLAY_LOOP.md), [Silent Systems Audit](docs/NORTHMARCH_SILENT_SYSTEMS.md) and other existing design documents, plus the actual source (`playtest/chatgpt.html`) including later wrappers that reassign the function.
+## The game in one sentence
+The simulation produces the gameplay; the gameplay never consists of artificially generated decision moments.
 
-For changes to ambitions, strategic direction, annual objectives, AGM, governance or personal legacy, also read the owner-approved [Three-year strategic plan & annual objectives](docs/NORTHMARCH_THREE_YEAR_STRATEGIC_PLAN.md). This refines the PR 1–5 design; it is a future design reference, not an implemented feature or permission to begin work without owner instruction.
+- **The world acts.** Other clubs, agents, players, members, councils and the press pursue their own interests whether or not the president is watching.
+- **The organisation absorbs.** Staff decide within their mandate. The game shows what they did; it does not ask permission.
+- **The president leads at the seams:** where interests collide, where a mandate ends, where something is large or irreversible, or where an outside party asks for the president personally.
 
-Pure tooling, test-harness or typo fixes need tier 1 only; say so in the PR.
+Two tests for every feature, applied **before** building:
+1. *Would this happen without the player?* If not, it does not belong in the world.
+2. *Who wants something different here, and why?* If nobody, it is not a decision.
 
-## Non-negotiable
-- Build a game, not an idle simulator: routine autonomy and organic baseline growth are allowed, sustained success depends materially on leadership, including good delegation. Characters have independent interests; real failure is possible.
-- Retain the existing Northmarch engine, state, retro mobile-first design and playable route. No wholesale rewrite or new parallel systems without explicit owner approval.
-- The external world acts independently of our staff. Investigate effective callers/wrappers, not merely declarations.
-- Keep substantive decisions and proactive actions in departments, meetings, people and governance. Remove compulsory maintenance and redundant routes, not depth or strategic agency.
-- Every changed system needs a trigger, actor, decision/authority, actual execution, consequences, visible feedback and relevant continuity. No artificial event or click quotas.
-- Every PR that changes system behaviour updates affected matrix rows and records actual tests, seeds, outcomes and unresolved blockers. Do not claim success on function calls or unit tests alone.
-- Every PR that changes what the player sees records the four play-test answers of the game feel charter §6 from an actual phone-size play session. Presentation/UX work does not need new audit documents; keep process proportional to the change.
+## Never build
+- Approval gameplay, trust or mood buttons, counters that exist to be clicked, "free evenings" or action points.
+- Decision generators that invent a moment because the game feels quiet.
+- Functionality for its own sake: every screen must be about football, people and the club.
+- A new engine, a copied engine, a second clock, a second published game or a parallel route.
 
-Current assignment: make it feel like a football game, following the [Game feel charter](docs/NORTHMARCH_GAME_FEEL.md) and its reference prototype (`playtest/prototype/week.html`), on top of the [Playable Game Brief](docs/NORTHMARCH_PLAYABLE_GAME_BRIEF.md) — turn the engines into one understandable game loop (Ambition → Plan → Act → The club works → Outcome → New ambition). This is about loop, architecture and player engagement, not balance.
+## How we work
+1. **Design first.** Write the design in `docs/game-design/`, check it against the vision tests and show it to the owner. Build only after the owner agrees.
+2. **Build the smallest coherent slice** on `engine/`. No string-patching of the engine; changes to `engine.js` need a deliberate review and a new baseline.
+3. **Facts trace to state.** No fabricated scores, transfers or mood changes. Players do not see true attributes.
+4. **Tests are necessary, not sufficient.** Zero errors does not mean done. Every player-facing change is played on a phone-size screen, and the PR records what it felt like: what did I want, what did I do, what did the club do on its own, what changed because of me.
+5. **Record what was borrowed, rejected and not tested.** Unresolved blockers go in the PR, not under the rug.
 
-Current implementation priority: external market/bids, facility and academy founding cases, then finance/governance and strategic plans/initiatives using the existing proposal model. Follow the owner-approved scope of the task. No automatic borrowing, dilution or irreversible investment without valid consent.
-
-See the constitution for conflict resolution; newer explicit owner instructions supersede these documents. Historical reports remain evidence, not competing design mandates.
+## Repository rules
+- Develop on a branch; the owner merges to `main`.
+- Old prototypes, routes and branches live in history and the backup bundle. Do not restore them into the active tree without owner approval.
+- Documents are written in English. Talk to the owner in Dutch.

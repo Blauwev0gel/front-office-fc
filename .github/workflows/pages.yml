@@ -9,6 +9,7 @@ on:
       - 'playtest/**'
       - 'terrace-96-president/**'
       - 'terrace-96-president-v2/**'
+      - 'terrace-96-president-ux/**'
   workflow_dispatch:
 
 permissions:
@@ -90,6 +91,7 @@ jobs:
           sparse-checkout: |
             terrace-96-president
             terrace-96-president-v2
+            terrace-96-president-ux
           persist-credentials: false
       - name: Publish isolated Club President
         run: |
@@ -99,6 +101,9 @@ jobs:
           mkdir -p site/terrace-96-president-v2
           cp club-president-source/terrace-96-president-v2/index.html club-president-source/terrace-96-president-v2/preseason.js club-president-source/terrace-96-president-v2/version.txt site/terrace-96-president-v2/
           node --check site/terrace-96-president-v2/preseason.js
+          mkdir -p site/terrace-96-president-ux
+          cp club-president-source/terrace-96-president-ux/index.html club-president-source/terrace-96-president-ux/preseason.js club-president-source/terrace-96-president-ux/experience.js site/terrace-96-president-ux/
+          node club-president-source/terrace-96-president-ux/experience.test.cjs
       - name: Publish isolated Football Commissioner
         run: |
           mkdir -p site/football-commissioner

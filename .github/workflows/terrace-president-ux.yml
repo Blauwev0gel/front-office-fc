@@ -1,0 +1,29 @@
+name: Terrace President experience mobile checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'terrace-96-president-ux/**'
+      - '.github/workflows/terrace-president-ux.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/terrace-test" playwright@1.56.1
+      - name: Test real mobile-sized browser
+        run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/terrace-test/node_modules/playwright" SCREENSHOT_DIR="$RUNNER_TEMP/terrace-screens" node terrace-96-president-ux/browser.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terrace-experience-screens
+          path: ${{ runner.temp }}/terrace-screens
+          if-no-files-found: ignore

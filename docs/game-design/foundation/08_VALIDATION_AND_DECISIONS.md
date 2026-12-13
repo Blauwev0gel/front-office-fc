@@ -1,0 +1,59 @@
+# 08 — Decisions, evidence and design validation
+Status: design proposal; no runtime test or external source re-verification in this change.
+
+## Decision register
+| ID | Status | Decision / unresolved issue |
+|---|---|---|
+| D01 | Owner direction | Document the foundations before building. One repository, one game, one engine. |
+| D02 | Approved existing vision | Member-club president; Northport FC; autonomy, presidential seams, football-first. |
+| D03 | Approved existing onboarding + latest clarification | Start late June 1996, six weeks, interim candidate; onboarding may be guided. |
+| D04 | Proposed | Full function map; flexible combined jobs, outsourcing and capacity-dependent specialisation. |
+| D05 | Proposed | Staff assignments, mandate envelopes, fallback ownership and cross-domain work. |
+| D06 | Proposed | Physical asset catalog with site rights, scheduling, utilisation and capital lifecycle. |
+| D07 | Proposed | Shared obligations and cash, operating costs and resource reservation. |
+| D08 | Proposed | Actor-specific information and persistent matters; proactive initiative plus genuine seams. |
+| D09 | Open — owner | Starting constitution: president versus board powers; member eligibility, election and removal process. |
+| D10 | Open — research/design | 1996 starting staff, pay, contracts, club cash, facilities, land tenure, league pyramid and fictional licence requirements. |
+| D11 | Open — research/design | Historical technology, transfer and employment rules and how era changes occur. |
+| D12 | Open — architecture | Reconcile current engine's generated heads, legacy approval/mood/AGM, facility levels and existing data years with approved start. |
+| D13 | Open — design | Choose initial integration slice after full foundations review; decide depth/abstraction per function and UI experience. |
+| D14 | Out of current scope | Personal wealth, family dynasty, commissioner mode, separate game variants; retain historic research, not commitment. |
+
+## Source-to-design register
+| Existing evidence | Design use | Limitation |
+|---|---|---|
+| Real-world operating model (research) | Functions, board vs staff, cross-department budgeting | Mostly modern club cases, not a 1996 baseline |
+| Football operations architecture | Shared commitments, academy pathway and promotion readiness | Proposed; historical implementation references |
+| Recruitment design study | Evidence, scarcity, market, successor planning | Desk research, not controlled enjoyment evidence |
+| Governance research / mandate design | Formal votes, member interests, funding and accountability | Different legal regimes; exact fictional constitution unset |
+| Lower league climb / lessons learned | Real scarcity, licence, visible progress, failure, avoiding politics-only strategy | Prior prototypes; not current runtime proof |
+| Nine-game research | Delegation, people, visible growth, institutional power | Research synthesis, not comparative hands-on testing |
+| Current engine source | Existing staff, market, facilities, finances and football | Static sample only; no claim all features autonomous or suitable for 1996 |
+
+## Design gate before code
+Review these docs together with approved vision and onboarding. Resolve ownership of each state, who acts, fallback, authority, resources, visible outcome and failure. Research period-specific baselines rather than assuming current rules. Avoid implementing catalog breadth. Select one integrated slice only when the owner approves the design; establish source baseline, measurable outcomes and what is deliberately out of scope. Do not introduce a second engine, world, clock or financial ledger.
+
+## Paper validation (proposed scenarios, not results)
+| Scenario | Expected trace |
+|---|---|
+| No TD, secretary busy, rival approaches | Real approach survives vacancy; fallback or delay, no unapproved sale |
+| Two departments competing for one wage envelope | Reservations prevent double spend, coordination/exception is traceable |
+| Academy oversubscribed, local rental rejected | Capacity and staffing constrain options; no automatic development bonus |
+| Stand closed before big match | Certified usable seats, actual inventory, lower possible gate, revised forecast |
+| Contractor delayed, promotion uncertain | Real committed costs and changed dates; eligibility not guaranteed by payment |
+| Interim versus outside coach | Match evidence, career choices, signed terms and relationships persist |
+| Good coach gets outside offer | Real candidate/club preferences and budget, staff continuity consequences |
+| Member faction unhappy but president credible | Evidence-based support differs from immediate satisfaction; only members vote |
+| Relegation and shrinking payroll | Existing contracts persist, negotiated downsizing, organisational consequences |
+| Passive versus delegated leadership | No mandatory approvals; no random inactivity penalty; distinguish good setup from neglect |
+
+## Technical and gameplay acceptance
+- Determinism given same seed and actions; different leadership under matched seeds must diverge causally, not via arbitrary buffs.
+- One authoritative money, transfer, employment, asset, vote and match record. No duplicate payments, players, votes or capacity bookings. No render-side changes.
+- Save/load and year rollover preserve contracts, work, knowledge, evidence, relationships and construction. Test failed execution, vacancies, stale quotes and rejected consent.
+- Headless long-run report across multiple seeds: trace opportunity/decision origins, ignored matters, unresolved dependencies, sporting/financial outcomes and failure. Inspect representative histories, not just event counts. Compare passive, well-delegated and competing strategic paths; no single guaranteed winner.
+- Mobile human play: can player explain the club, initiate a meaningful action, see staff work without approvals, recognise a genuine trade-off, trace later consequences, want to continue? Use same start with different intentions; record actual observations, not imagined enjoyment.
+- A decision count, a long text, zero errors or an attractive screen alone is not success.
+
+## Known limitations and next review
+This library defines scope and relationships, not executable schemas, exact formulas, complete role staffing for every division or balanced economics. Period research, constitution and initial club configuration still need explicit review. No game implementation is authorised by this document. No external archival or deployment changes are included.

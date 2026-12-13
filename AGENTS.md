@@ -6,7 +6,8 @@ One repository. One active engine. One game in development. Do not create a seco
 1. [Game vision](docs/game-design/GAME_VISION.md): what the game is and is not. Binding.
 2. [Lessons learned](docs/lessons-learned/LESSONS.md): the mistakes we already made. Do not repeat them.
 3. [Foundations](docs/architecture/FOUNDATIONS.md) and [Validation](docs/architecture/VALIDATION.md) before touching `engine/` or `tests/`.
-4. The design document for the slice you are building, in `docs/game-design/`.
+4. The [integrated club foundation](docs/game-design/foundation/README.md): proposed design library. Resolve its open decisions with the owner before implementing gameplay; it does not override the approved vision.
+5. The design document for the slice you are building, in `docs/game-design/`.
 
 ## The game in one sentence
 The simulation produces the gameplay; the gameplay never consists of artificially generated decision moments.

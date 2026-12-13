@@ -23,10 +23,10 @@ Commitments record maker, recipient, authorised scope, evidence, deadlines/condi
 | Media | News relevance, credibility, access | Interviews, reporting, scrutiny; not omniscient |
 | Members/fans | Identity, affordability, sporting ambition, community | Attendance, membership, elections, campaigns |
 
-Outsiders exist independently of the player's staff and UI. They act from their own world records, time and capacity. An absent role changes the recipient/fallback, not the offer's existence. External contract requires both sides; don't generate phantom rival bids or automatic sponsor money. Regional and historical conditions shape opportunities.
+Outsiders exist independently of the player's staff and UI. They act from their own world records, time and capacity. An absent role changes the recipient/fallback, not the offer's existence. External contract requires both sides; don't generate phantom rival bids or automatic sponsor money. Regional conditions, club scale and the evolving football world shape opportunities.
 
 ## Interfaces with the club
 All approaches have initiator, recipient/route, subject, motive, evidence, terms, dates and status. Ordinary matters go to the authorised employee; material exceptions reach the president with reasons. Private information remains restricted. Press reports can be uncertain but must have an attributable source; distinguish fact from opinion and rumour. President can proactively seek a meeting, pursue a partnership or seek consent, without arbitrary social action points.
 
 ## Research boundary
-Current professional case studies and older governance designs are references, not 1996 legal truth. Need fictional constitution, league rulebook and explicit authority decisions before vote or licence implementation. Old bloc percentages and fixed reaction scores are illustrative/rejected as default. No new voting model implemented here.
+Current professional case studies and older governance designs are references; actual game law is the approved fictional constitution and league rulebook. Need fictional constitution, league rulebook and explicit authority decisions before vote or licence implementation. Old bloc percentages and fixed reaction scores are illustrative/rejected as default. No new voting model implemented here.

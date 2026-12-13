@@ -13,25 +13,26 @@ Status: design proposal; no runtime test or external source re-verification in t
 | D07 | Proposed | Shared obligations and cash, operating costs and resource reservation. |
 | D08 | Proposed | Actor-specific information and persistent matters; proactive initiative plus genuine seams. |
 | D09 | Open — owner | Starting constitution: president versus board powers; member eligibility, election and removal process. |
-| D10 | Open — research/design | 1996 starting staff, pay, contracts, club cash, facilities, land tenure, league pyramid and fictional licence requirements. |
-| D11 | Open — research/design | Historical technology, transfer and employment rules and how era changes occur. |
+| D10 | Open — research/design | Starting staff, pay, contracts, club cash, facilities, land tenure, league pyramid and fictional licence requirements. |
+| D11 | Open — research/design | Fictional competition, transfer, employment and licensing rules; technology is not historically gated. |
 | D12 | Open — architecture | Reconcile current engine's generated heads, legacy approval/mood/AGM, facility levels and existing data years with approved start. |
 | D13 | Open — design | Choose initial integration slice after full foundations review; decide depth/abstraction per function and UI experience. |
+| D15 | Owner clarification, 13 Dec | 1996 is fictional; modern organisational structures and technology are permitted. No historical authenticity gate. |
 | D14 | Out of current scope | Personal wealth, family dynasty, commissioner mode, separate game variants; retain historic research, not commitment. |
 
 ## Source-to-design register
 | Existing evidence | Design use | Limitation |
 |---|---|---|
-| Real-world operating model (research) | Functions, board vs staff, cross-department budgeting | Mostly modern club cases, not a 1996 baseline |
+| Real-world operating model (research) | Functions, board vs staff, cross-department budgeting | Mostly professional cases; adapt to club scale |
 | Football operations architecture | Shared commitments, academy pathway and promotion readiness | Proposed; historical implementation references |
 | Recruitment design study | Evidence, scarcity, market, successor planning | Desk research, not controlled enjoyment evidence |
 | Governance research / mandate design | Formal votes, member interests, funding and accountability | Different legal regimes; exact fictional constitution unset |
 | Lower league climb / lessons learned | Real scarcity, licence, visible progress, failure, avoiding politics-only strategy | Prior prototypes; not current runtime proof |
 | Nine-game research | Delegation, people, visible growth, institutional power | Research synthesis, not comparative hands-on testing |
-| Current engine source | Existing staff, market, facilities, finances and football | Static sample only; no claim all features autonomous or suitable for 1996 |
+| Current engine source | Existing staff, market, facilities, finances and football | Static sample only; no claim all features autonomous or appropriate for Northport |
 
 ## Design gate before code
-Review these docs together with approved vision and onboarding. Resolve ownership of each state, who acts, fallback, authority, resources, visible outcome and failure. Research period-specific baselines rather than assuming current rules. Avoid implementing catalog breadth. Select one integrated slice only when the owner approves the design; establish source baseline, measurable outcomes and what is deliberately out of scope. Do not introduce a second engine, world, clock or financial ledger.
+Review these docs together with approved vision and onboarding. Resolve ownership of each state, who acts, fallback, authority, resources, visible outcome and failure. Research scale-appropriate baselines; define fictional rules rather than importing real regulation wholesale. Avoid implementing catalog breadth. Select one integrated slice only when the owner approves the design; establish source baseline, measurable outcomes and what is deliberately out of scope. Do not introduce a second engine, world, clock or financial ledger.
 
 ## Paper validation (proposed scenarios, not results)
 | Scenario | Expected trace |
@@ -56,4 +57,4 @@ Review these docs together with approved vision and onboarding. Resolve ownershi
 - A decision count, a long text, zero errors or an attractive screen alone is not success.
 
 ## Known limitations and next review
-This library defines scope and relationships, not executable schemas, exact formulas, complete role staffing for every division or balanced economics. Period research, constitution and initial club configuration still need explicit review. No game implementation is authorised by this document. No external archival or deployment changes are included.
+This library defines scope and relationships, not executable schemas, exact formulas, complete role staffing for every division or balanced economics. Scale and economic calibration, constitution and initial club configuration still need explicit review. No game implementation is authorised by this document. No external archival or deployment changes are included.

@@ -1,5 +1,5 @@
 # Terrace '96 — integrated game foundation
-Version 0.1 | 13 December 2026 | Design only, proposed for owner review
+Version 0.2 | 13 December 2026 | Design only, proposed for owner review
 
 ## Purpose and reading order
 The owner agreed that the game's foundations must be documented before implementation. The approved [Game Vision](../GAME_VISION.md) and [Pre-season](../PRESEASON_DESIGN.md) remain binding. This library defines the institution that exists before events are produced. It is not a backlog of features or a mandate to code.
@@ -14,9 +14,11 @@ The owner agreed that the game's foundations must be documented before implement
 | [06 Governance and ecosystem](06_GOVERNANCE_AND_ECOSYSTEM.md) | Members, authority, external actors, institutional relationships |
 | [07 Autonomous gameplay](07_AUTONOMOUS_GAMEPLAY.md) | Causal decision production, player agency, calendar and experience |
 | [08 Validation and decisions](08_VALIDATION_AND_DECISIONS.md) | Evidence status, unresolved questions, design and play gates |
+| [09 Modern club research](09_MODERN_CLUB_RESEARCH.md) | Evidence, transferability, comparative game lessons |
+| [10 Work and dependency catalog](10_WORK_AND_DEPENDENCY_CATALOG.md) | Operational responsibilities across every function, cadence, dependencies, capacity, exceptions and player levers |
 
 ## Canon and conflicts
-1. Latest explicit owner instructions: foundation before building; onboarding may be guided; ongoing play must generate meaningful situations autonomously.
+1. Latest explicit owner instructions: foundation before building; onboarding may be guided; ongoing play must generate meaningful situations autonomously; 1996 is a fictional setting, not a restriction on modern football organisation or technology.
 2. Current Game Vision and approved Pre-season: member-elected club president, Northport FC, summer 1996, six weeks of onboarding. A guided onboarding may arrange exposure to existing processes, not invent their outcomes.
 3. This library: proposed integrated design, subject to owner approval. Illustrative numbers, job combinations and future eras are not fixed balance rules.
 4. Earlier design/research: evidence, hypotheses and historical implementation; not automatically current canon. In particular, the original Northmarch owner/dynasty fantasy is not the same constitutional role as the Terrace president. Do not import owner cash injections, shareholder votes, family mechanics, or old action quotas by default.
@@ -32,4 +34,4 @@ One football world, clock, club identity, people registry, contract register, fi
 - [Nine-game research](../../research/NINE_GAME_DESIGN_RESEARCH.md); [lower league climb](../LOWER_LEAGUE_CLIMB_DESIGN.md); [presidential mandate](../PRESIDENTIAL_MANDATE_TRUST_DESIGN.md).
 - [Lessons learned](../../lessons-learned/LESSONS.md); [engine baseline](../../architecture/FOUNDATIONS.md); current [engine](../../../engine/engine.js).
 
-These are repository sources read or identified in this review. Contemporary professional clubs and licensing regimes inform mechanisms, not exact English lower-league facts in 1996. Period rules, wages, technology, legal structure and asset costs require historical research. No new public-source verification, runtime or human tests have been performed for this library.
+Contemporary clubs are legitimate references: no historical reconstruction or artificial technology locks. The fictional league and constitution require their own explicit rules and balanced economy. See [09 Modern club research](09_MODERN_CLUB_RESEARCH.md) for new official sources and limitations. No runtime or human playtests performed.

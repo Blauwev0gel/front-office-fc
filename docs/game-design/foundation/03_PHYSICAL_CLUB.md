@@ -13,12 +13,12 @@ A site has owner/lease/tenure, location, plot boundaries, permitted use, availab
 | Access | Parking, paths, access roads, utilities | Site limits, matchday operation, permissions |
 | Training | Grass/all-weather pitches, indoor space, gym, dressing rooms, offices | Player/cohort hours, weather resilience, scheduling, coaching workload |
 | Medical | Treatment room, rehab equipment, specialist centre or external contract | Appointment/rehab capacity and qualified staffing; no instant healing |
-| Analysis | Video equipment, workspace, later technology-appropriate tools | Observation/review capacity, not a direct match-strength bonus |
+| Analysis | Video equipment, workspace, data and analysis tools | Observation/review capacity, not a direct match-strength bonus |
 | Academy | Youth pitches, rooms, education/welfare space, accommodation where appropriate | Cohort capacity, qualified coaches, safeguarding, schooling and travel |
 | Community | Shared fields, clubrooms, community space | Partner bookings, local access, revenue/cost and availability conflicts |
 | Estate | Adjacent plot, leased training site, replacement ground, commercial tenancy | Tenure, acquisition cost, zoning, opportunity cost, restrictions |
 
-Catalog is long-term potential. Technology, rules and prices evolve from 1996; do not assume modern analysis labs, player housing or top-tier requirements are available or desirable from day one. Exact period evidence remains a gap.
+Catalog is long-term potential. The fictional date does not restrict modern technology. Availability is determined by demand, affordability, staff, site, suppliers and approved fictional rules; do not assume expensive labs or player housing are desirable from day one.
 
 ## Project lifecycle
 Need or president commission → site/usage study → alternatives (repair, rent, share, build, do nothing) → dated feasibility and costs including operating staff → quote/permissions/financing → authorised commitment → procurement → construction milestones → inspection/commissioning → service operation → maintenance, renewal or disposal. Each step has owner, real prerequisites and an outcome. Approvals and funding are not guaranteed. Minor maintenance can follow a shorter route under existing mandate. Major work needs proportionate feasibility, not an eight-click task sequence.

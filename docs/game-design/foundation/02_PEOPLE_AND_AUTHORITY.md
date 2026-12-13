@@ -41,3 +41,57 @@ Work items have owner, subject, desired output, priority reason, estimated effor
 
 ## Test implications
 Vacant TD still permits external enquiry and lawful fallback; overloaded scout produces fewer/staler reports; rival hires same candidate before us; candidate rejects inadequate offer; change of coach does not cancel signed player contracts; player cannot override medical clearance or tactical authority; departure preserves prior decisions and handover. No tests run here.
+
+## V0.2 — detailed job catalog
+Jobs describe capabilities and assignments, not compulsory individually simulated characters. At local scale a person may combine suitable roles; at large scale some support work is aggregated. Welfare and medical qualification/independence constraints cannot be bypassed by delegation.
+
+| Job | Main capability | Key evidence of work | Distinctive appointment consideration |
+|---|---|---|---|
+| Club secretary | Registration, fixture liaison, contracts/admin, meeting records | Timely filings, completed registrations, unresolved admin work | Accuracy, league network, availability |
+| CEO/general manager | Cross-department coordination, strategic execution | Delivery against plans, resolved dependencies, financial accountability | Organisational judgement, breadth, autonomy |
+| Football director | Sporting strategy, staff succession, squad/wage planning | Role coverage, recruitment outcomes, continuity | Vision, negotiations, market knowledge |
+| Head coach | Training, selection, tactics, staff direction | Matches, availability, selection patterns and development | Coaching approach, communication, pressure |
+| Assistant coach | Sessions, opponent preparation, match support | Work delivered, capacity coverage | Complements coach, succession potential |
+| Goalkeeping coach | Specialist goalkeeper training | Goalkeeper sessions and development | Specialism, available hours |
+| Fitness/S&C coach | Conditioning and load management | Training availability and conditioning | Training/medical collaboration |
+| Head of recruitment | Priorities, scout allocation, evidence synthesis | Coverage, shortlist quality, viable options | Network, judgement, coordination |
+| Scout | Observe and report | Evidence freshness, uncertainty, cost, hits/misses | Geography, role expertise, travel |
+| Recruitment/data analyst | Filter prospects, evaluate evidence | Candidate discovery and review support | Data availability, analytical skill |
+| Match/performance analyst | Match and opponent analysis | Useful reports before fixtures | Tactical understanding, turnaround |
+| Loan/pathway manager | Partner negotiations and follow-up | Real placements, appearances and recalls | Network, contract judgement |
+| Academy director | Cohorts, staffing, pathway and curriculum | Retention, development and first-team transition | Leadership, welfare and capacity |
+| Youth coach | Age-appropriate development and training | Sessions, development evidence | Age-group competence, availability |
+| Youth recruitment lead | Local/extended talent pipeline | Observations, accepted offers, retention | Local relationships, safeguarding boundaries |
+| Club doctor | Clinical oversight, referral and clearance | Availability and appropriate referrals | Qualification, independent judgement |
+| Physiotherapist | Assessment and rehabilitation | Treatment capacity, return-to-play progress | Qualification, availability |
+| Welfare/player care officer | Player support and safeguarding | Coverage, resolved needs; protect private records | Qualification, trust and independence |
+| Treasurer/finance lead | Budget, cash, financing and risk | Forecast accuracy, actual obligations and liquidity | Prudence, financial skill |
+| Bookkeeper/payroll | Transaction processing, wages and records | Accurate, timely accounts/payments | Accuracy, capacity |
+| Commercial manager | Sponsorship prospecting and servicing | Signed contracts, delivery, renewal | Sales ability, network, negotiation |
+| Ticketing/membership lead | Inventory, pricing execution, customer operations | Paid sales, refunds, membership records | Accuracy, service, demand judgement |
+| Retail/events lead | Stock, events, catering and service | Net contribution, utilisation, waste | Operations, demand estimation |
+| Press/communications lead | Media, statements, supporter information | Timely factual communication | Credibility, relationships, judgement |
+| HR/admin lead | Recruitment admin, employment and staffing | Contract continuity, staffing coverage | Employment expertise, confidentiality |
+| Legal/compliance adviser | Review agreements, eligibility and disputes | Resolved advice, compliance and risk | Qualification, independence |
+| Groundskeeper | Pitch and ground maintenance | Playable hours, condition, cost | Site knowledge, equipment and availability |
+| Facilities/operations manager | Asset upkeep, bookings, safety coordination | Service capacity, uptime, readiness | Coordination, technical judgement |
+| Capital project manager | Scope, quotes, procurement, delivery | Actual costs, milestone and inspection evidence | Project judgement, contractor contacts |
+| Safety/matchday coordinator | Match event operations and crowd arrangements | Certified capacity and event readiness | Qualification and event experience |
+| Community lead | Local partnerships and service | Actual participation, agreements, delivery | Local network, organisational skills |
+| Supporter liaison | Member consultation and service | Issues resolved, communication and feedback | Trust across groups, independence |
+
+### Personnel choice must be contextual
+Illustrative same-vacancy alternatives:
+- Local scout: understands regional amateur football and part-time commitments, inexpensive, limited coverage outside region.
+- Experienced recruitment head: can allocate a team and run negotiations, more expensive, demands autonomy and may expect a professional environment.
+- Outsourced scouting provider: wider coverage immediately if a contract is available, less embedded knowledge and no authority to execute signings.
+These are different mechanisms and commitments, not three ordered quality tiers. A candidate must have a real record and availability; no personalised fake market with a guaranteed perfect candidate.
+
+### Responsibility and capacity rules
+A work item has an accountable assignment, eligible worker, remaining effort, priority reason, required resources and dependency. Assigning multiple jobs does not multiply hours. Each person has available capacity after fixed sessions, travel and leave. Queue selection follows safety/deadline, mandate, expected value, actor preference and resource feasibility. Work may be interrupted, delegated, outsourced, delayed or dropped, with reason. Do not require the president to choose the order of every task. Use representative workload units rather than simulating every email or minute. Initial capacity values and task costs are tuning hypotheses to validate separately.
+
+### Appointing, developing and retaining people
+A staffing gap may arise from a vacancy, prolonged backlog, inadequate expertise, increased workload or an explicit strategic change. Candidate search uses the shared world. Existing employees can seek promotion, reject combined responsibilities or leave. An appointment or internal promotion changes actual authority and available work. Staff training may improve a skill after real time and cost, with uncertainty; not a universal quality upgrade. Compensation and notice survive dismissal. A job change preserves the person, memories and previous work records.
+
+### Evaluation and intervention
+Use evidence by role (see table), assess context and opportunity cost, and allow the employee to explain. A poor scout may have excellent coverage but weak judgement; a good scout may have no budget to observe a target. President can change remit, support capacity, appoint a replacement or accept trade-offs. Do not equate recent results with staff quality, or hand the player hidden motives as precise numbers. Individual reports should include concrete work accomplished, blocked work, credible next steps and real decisions already made.

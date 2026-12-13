@@ -1,170 +1,227 @@
-# Pre-season 1996: design
+# The pre-season: design
 
-**Status:** design approved by the owner on 12 December 2026, pending implementation. It follows [GAME_VISION.md](GAME_VISION.md) and replaces [FIRST_SUMMER_DESIGN.md](FIRST_SUMMER_DESIGN.md). That earlier version was a choice screen with characters reading out numbers, and the owner rejected it as interaction without gameplay.
+**Status:** draft for owner review, 13 December 2026. Nothing is built until the owner approves.
+
+This rewrites the pre-season design of 12 December for the new game on `engine/`. The earlier version was written for the Terrace code and its fictional 1996 world; it remains in history.
 
 **Owner decisions:**
-- **The interim coach** is a real candidate for the job, with his own ambition.
-- **Length:** pre-season lasts six weeks.
-- **Variation:** everything that happens comes from the world, so every start is different.
+
+| Decision | Choice | Decided |
+|---|---|---|
+| The interim coach | A real candidate for the job, with their own ambition | 12 Dec |
+| Length | Six weeks before the first league match | 12 Dec |
+| Variation | Everything that happens comes from the world, so every start is different | 12 Dec |
+| World | The real football world of today, from the engine database | 13 Dec |
+| How you became president | Elected by the members of a members' club | 13 Dec |
+| Level | Low in the pyramid | 13 Dec |
 
 ---
 
 ## 1. What it should feel like
 
-You walk into a club that is already moving:
-- the players are coming back;
-- a coach has to be found;
-- other clubs are calling;
-- the council wants to inspect the ground.
+You were elected president of a semi-professional members' club in English non-league football a few weeks ago. It is July.
 
-After six weeks you know your squad because you have seen it play. You have taken a few big decisions, and everyone knows what kind of president you are. Nobody waited for you.
+The players come back to training on Tuesday and Thursday evenings, after their day jobs. The manager who got the club this far has just left for a bigger club and taken the best striker with him. The youth coach is taking training and wants the job. Clubs from the division above are asking about your goalkeeper. The league's ground grading inspector is booked for week four, and the covered terrace behind the goal has needed work for years.
 
-## 2. Starting position
+Nobody waits for you. After six weeks you know your squad because you saw it play. You have made a few hard choices, and the members, the dressing room and the local paper know what kind of president you are.
 
-It differs per career and comes from the world:
-- **The old chairman and the coach have gone.** Sometimes a player followed the coach, where his ambition and his bond with that coach make it likely.
-- **The youth coach is the interim coach.** He has his own ideas, he wants the job, and part of the dressing room is behind him.
-- **The squad** follows from the generated players: an ageing captain, a talent that other clubs watch, some expiring contracts, someone who comes back unfit.
-- **Money:** a tight cash position.
-- **The ground:** the safety certificate of the terrace expires this summer.
-- **The election:** the members' vote that made you president, with the groups that mostly backed you or opposed you. This is kept from the earlier version.
+## 2. The starting position
+
+Everything here is read from the world, so it differs per career.
+
+| Element | Source in the world |
+|---|---|
+| **The club** | A real club in the English pyramid at tier 5 or lower, the levels the engine treats as non-league. The player chooses from the clubs the database holds at those tiers. In this game every club the player can lead is a members' club. |
+| **The squad** | The club's real players from the database: their ages, positions, contracts, wages and fitness. |
+| **The departed manager** | The club's own coach moves to a club higher up the pyramid that has a vacancy. A player follows if they want a step up and the new club needs that position. |
+| **The interim** | The club's youth coach, generated as a person with their own style, age and ambition. |
+| **Money** | The club's real cash position. Tight at this level by nature. |
+| **The ground** | The club's stands and their condition from the engine. The worst stand is the one the inspector looks at. |
+| **The election** | The members' vote that made you president. Each members' group voted mostly for or against you, and for a reason (§4). |
 
 ## 3. Six weeks of football
 
-These things always happen, also when the president does nothing.
+These things happen whether or not the president does anything.
 
 | Week | At the club | In the world |
 |---|---|---|
-| **1 · Back at the club** | First training and fitness tests: who is fit, who is overweight, who is injured. The interim takes training | The coaching market opens and candidates come forward. Other clubs plan their squads |
-| **2 · First friendly** | Home to a local amateur side, played with the real match simulation. The interim picks the team | Bids for players, including ours. Agents call |
-| **3 · Friendly against an equal** | Second friendly against a club from our own division | Coaching candidates receive other offers and can sign elsewhere. Free agents look for a club, sometimes a former favourite aged 33 |
-| **4 · Friendly against a better side** | Away at a Division Two club. Kit launch with the sponsor; season-ticket sales open | The council inspects the terrace |
-| **5 · The fixture list** | Friendly. The fixtures are published: a derby on opening day | Result of the inspection. The last bids before the window gets busy |
-| **6 · Dress rehearsal** | Last friendly. The squad is final | The local paper wants an interview with the new president |
+| **1 · Back to training** | First sessions: who comes back fit, who comes back heavy, who is still injured from last season. The interim takes training. | Managers' jobs open across the pyramid; candidates come forward. In later seasons these include coaches the world sacked elsewhere. |
+| **2 · First friendly** | Home to a club two levels below. The interim picks the side. | Clubs look for players they really need. Bids arrive, some for ours. |
+| **3 · An equal** | Away to a club from our own division. | Candidates for our job get offers from other clubs and can sign elsewhere. Free agents look for a club. |
+| **4 · A test** | Home to a club from the division above, or a professional club's development side. Season-ticket sales open. | The ground grading inspector visits. |
+| **5 · The fixtures** | Friendly. The fixture list is published: opening day and the first match that matters to the members. | Inspection outcome. The last bids before the league starts. |
+| **6 · Dress rehearsal** | Last friendly. The squad for the opening day is settled. | The local paper wants an interview with the new president. |
 
-## 4. What the world and the club do by themselves
+**Friendlies are real matches with the engine's match simulation:** lineups, tactics, goals, cards, injuries and fitness. They do not count for any table or player statistic. A friendly injury is a real injury.
 
-| Who | What they do | How it reaches the president |
+## 4. Who acts on their own
+
+| Who | What they do by themselves | How it reaches the president |
 |---|---|---|
-| **Other clubs** | Look for players out of real need (injury, departures, ambition) with their own budget | A bid for one of our players, at the moment their need is greatest |
-| **Agents** | Push for ambitious or unhappy players: a transfer or a better contract | Through the player, or directly |
-| **Free agents** | Look for a club | They offer themselves |
-| **Coaching candidates** | Have a career behind them (promotion elsewhere, sacked after a row with the players, an assistant who finally wants to be head coach). They have demands, receive other offers, and can refuse or sign elsewhere | The vacancy runs on a clock: waiting costs candidates |
-| **The interim coach** | Takes training and picks the teams for the friendlies, according to his own preference (for example for youth). He wants the job, and how the friendlies go affects his support in the dressing room | What the president sees in the friendlies is *his* choice. Passing him over has consequences |
-| **The players** | Fitness, form and mood; they react to the coaching vacuum and to bids | Through the captain, the dressing room and the match reports |
-| **The council** | Inspects the terrace on the actual state of the ground | Approved, approved on conditions, or capacity cut |
-| **The sponsor** | Kit launch; his contract is at stake | He wants something back |
-| **The supporters** | React to the season-ticket price, the bid for their favourite and the friendlies | Through their representatives, when their interest is at stake |
-| **The local paper** | Wants to know what the new president plans | What the president says becomes a public expectation |
+| **Other clubs** | Look for players out of real need: positions where they are short or weak, within their own budget. | A bid for one of our players when their need is greatest. Some summers none comes, some summers two. |
+| **Players** | Get fitter or not, play well or not in friendlies, and decide whether a club is good enough for them. A player with offers from higher up wants to go. | Through the dressing room, the captain and what the president sees in the friendlies. |
+| **Managerial candidates** | Each has a real or generated career: promoted somewhere, sacked after a bad run, an assistant who wants their first job. They have demands, weigh other offers and can say no. | The vacancy runs on a clock. A candidate the president keeps waiting may sign elsewhere. |
+| **The interim** | Takes training and picks the friendly sides in their own style (for example: young players first). Wants the job. Part of the dressing room backs them, and that grows or shrinks with the friendlies. | What the president sees in the friendlies is the interim's choice. Passing them over has consequences. |
+| **The club secretary** | A volunteer who runs registrations, fixtures and season-ticket sales. Sets the season-ticket price within the range the board agreed. | Only when the members' groups want something the agreed range cannot give. |
+| **The treasurer** | Keeps the club solvent and pays the bills. | When money for one thing means no money for another. |
+| **The ground grading inspector** | Grades the ground on the actual condition of the stands and facilities. | Passed, passed with conditions and a deadline, or capacity cut. |
+| **The members' groups** | Watch what happens and judge it by their own interest (below). | Through their representatives, only when their interest is at stake. |
+| **The local paper** | Reports the friendlies and transfers, and wants to know what the new president intends. | What the president says in public becomes an expectation. |
+
+**The members' groups at a non-league members' club:**
+
+| Group | Wants | Voted for you because… |
+|---|---|---|
+| **The old guard** | Volunteers and long-time members. Wants the club to stay theirs: affordable tickets, the clubhouse, local players. | …or against you, depending on what you promised in the election. |
+| **The ambitious** | Promotion and a step up. Accepts risk for it. | |
+| **The careful** | The club must survive. No debt; the ground first. | |
+| **The young** | Younger supporters and families. Wants a club that grows: youth teams, the women's team, the community. | |
 
 ## 5. What reaches the president
 
-Only at the seams of the vision (§5 of GAME_VISION): interests collide, a mandate ends, something is large or irreversible, or an outside party wants the president.
+Only at the seams of the [vision](GAME_VISION.md): interests collide, a mandate ends, something is large or irreversible, or an outside party wants the president personally.
 
-### The coaching vacancy (the storyline of the summer)
-- Candidates appear over the weeks. The president can interview them, ask for references and make an offer.
+### The vacancy: the storyline of the summer
+
+- Candidates appear over the weeks. The president can meet them, ask people in the game about them, and make an offer.
 - Candidates can refuse, or sign elsewhere while the president waits.
-- **The interim coach is a candidate**, with the dressing room partly behind him. His support grows or shrinks with the friendlies and with how he handles the squad. If the president passes him over, he can:
+- **The interim is a candidate**, with part of the dressing room behind them. If passed over, they:
   - accept it and go back to the youth set-up;
-  - stay on with resentment, which affects the dressing room;
+  - stay with resentment, which affects the dressing room; or
   - leave the club.
-- A candidate can demand a say in transfers. That collides with the chief scout.
 
-### A bid for a player (only when a club really needs one)
-There is no technical director yet, so the bid reaches the president.
+  Which of these depends on their ambition and how they were treated.
+- A candidate can ask for something the club has to give: a budget, a say over signings, a full-time assistant. Saying yes binds the club.
+
+### A bid for a player
+
+There is no director of football at this level, so a bid reaches the president.
 
 | Who | Typical position |
 |---|---|
-| The captain | Keep him |
-| The interim | Play him |
-| The treasurer | The money is needed for the terrace |
-| The Terrace | A local boy leaving |
-| The player | May want to go |
+| The player | May want the step up. |
+| The interim or new manager | Wants to keep the player for the opening day. |
+| The treasurer | The fee pays for the terrace roof. |
+| The old guard | A local lad leaving. |
+| The ambitious | Sell, and lose the promotion push? |
 
-Options: sell, ask for more, refuse, or refuse and offer a new contract. Each has a price. In some careers no bid comes; in others two.
+Options:
+- sell;
+- ask for more;
+- refuse;
+- refuse and offer a better contract the club can barely afford.
 
-### The terrace inspection
-- Repair now: costs money that does not go to the squad.
-- Accept fewer places: less income, and an angry Terrace.
+Each has a price that someone pays. A player kept against their will plays and behaves accordingly.
 
-How serious the problem is depends on the actual state of the ground.
+### The ground grading
+
+- **Repair now:** the money does not go to the squad.
+- **Accept reduced capacity:** less income on matchdays and an angry old guard.
+- **Ask the members for money:** a share issue or a fundraising drive. The members' groups decide whether they back it.
+
+How serious it is depends on the actual condition of the ground.
 
 ### The season-ticket price
-The club secretary makes a proposal. The Terrace and the Treasurers each want something different.
+
+The secretary sets it inside the agreed range. It reaches the president only if the old guard and the careful want something the range cannot give.
 
 ### The interview
-What the president says publicly (promotion, sound finances, our own youth) becomes an expectation the members hold him to.
+
+What the president says in public becomes an expectation the members' groups hold them to. Examples: promotion, no debt, our own youth.
 
 **Promises are not a separate system.** They arise inside these situations:
-- to keep the talent, the president promises him a first-team place;
-- to win the coach, he promises him a budget;
-- to bring the Terrace along, he promises the season ticket will not go up.
+- a contract promise to keep a player;
+- a budget promise to win a manager;
+- a price promise to the old guard.
 
-They are recorded in the existing agreements system and judged there.
+They bind the club, and the people they were made to remember them.
 
 ## 6. How the president gets to know the club
 
-Mainly from the pitch:
-- fitness tests;
-- match reports of the friendlies: who stood out, who fell short, how the interim plays.
+- **From the pitch:** training reports, the fitness of returning players, and the friendlies. Each friendly has a match report: who stood out, who struggled, how the interim set the team up.
+- **From people:** the interim, the captain, the secretary and the treasurer. Each sees part of the picture and has their own view.
 
-Then the reports of the chief scout and the club secretary.
-
-This knowledge is uncertain. One friendly says little, and a first impression can mislead. Friendly results do not count for the league table.
+**The player never sees the engine's true ratings.** A friendly says little, and a first impression can mislead.
 
 ## 7. What is different after six weeks
 
-- **Coach:** who he is, what he wants and what he was promised. If it is not the interim, how the interim took it.
-- **Squad:** who left, who arrived, how fit the group is.
-- **Ground:** capacity after the inspection.
-- **Season tickets sold:** this sets cash and crowd.
-- **Public statements:** what the members now expect.
-- **Relationships:** with the interim, the captain, the sponsor and the members' groups.
+- **The manager:** who it is, what they wanted and what they were promised. If it is not the interim, how the interim took it.
+- **The squad:** who left, who arrived, who is fit for the opening day.
+- **The ground:** its grading and capacity.
+- **Season tickets sold:** this sets the cash and the crowd.
+- **What the president said in public**, and what each members' group now expects.
+- **Relationships:** with the interim, the captain, the new manager and each members' group.
 
-Then the season starts and everything carries on. The summer transfer window stays open into the first weeks of the season, as it already does.
+Then the season starts and everything carries on.
 
 ## 8. Check against the vision
 
 | Element | Happens without the player? | Who wants something different? |
 |---|---|---|
-| Training, fitness tests, friendlies | Yes | The interim, against the president's preference |
-| Bids and agents | Yes, out of other clubs' need | Player, captain, treasurer, Terrace |
-| Coaching vacancy | Yes: candidates sign elsewhere if the president waits | Interim, chief scout, candidate |
-| Inspection | Yes | Treasurer against the Terrace |
-| Season-ticket price | Yes: the proposal comes by itself | Terrace against Treasurers |
-| Interview | Yes: the paper asks | Each members' group wants to hear something different |
+| Training, fitness, friendlies | Yes | The interim's choices against the president's preference |
+| Bids | Yes, out of other clubs' real need | Player, manager, treasurer, members' groups |
+| Vacancy | Yes: candidates sign elsewhere if the president waits | Interim, candidates, dressing room |
+| Ground grading | Yes | The careful against the old guard |
+| Season-ticket price | Yes: the secretary sets it | Old guard against the careful |
+| Interview | Yes: the paper asks | Every members' group wants to hear something different |
 
-**Removed from the current version:**
-- the choice screen "who do you see tonight";
-- characters reading out numbers;
-- the knowledge overview that is separate from what the president saw.
+**A president who does nothing still gets a summer:**
+- the interim leads training and the friendlies;
+- candidates sign elsewhere;
+- bids lapse;
+- the secretary sets the price;
+- the inspection has its outcome;
+- the season starts with whatever is left.
 
-**Kept:** the election as the opening, and the members' representatives as people.
+**There is nothing to click to raise trust, mood or support.** Relationships change because of what happened in football.
 
-## 9. What exists and what is new
+## 9. The engine: what we use, what we extend, what we do not use
 
-**Exists:**
-- the match simulation;
-- simple bids from other clubs;
-- the coaching market;
-- licence and ground;
-- season tickets and sponsor tender;
-- members' groups and agreements;
-- the summer transfer window.
+**Used as it is:**
+- the clubs, players, contracts, wages and finances;
+- the match simulation: lineups, coach style, tactics, injuries, cards and fitness;
+- each club's squad needs and the sale offers that follow from them;
+- whether a player is interested in a club;
+- free agents;
+- the coaching market: generated candidates, and from the second season coaches sacked elsewhere;
+- stands and their condition;
+- supporters' sentiment and matchday income.
 
-**New:**
-- the six pre-season weeks as part of the same game loop;
-- friendlies that do not count for the table;
-- fitness tests on return;
-- coaching candidates with a career, rival offers and the right to refuse;
-- the interim coach as a character, with ambition and dressing-room support;
-- bids that arise from real need;
-- the terrace inspection;
-- public statements as expectations.
+**Built in `game/`, around the engine:**
+- the six-week calendar;
+- friendlies, simulated on a copy of the world, with only fitness and injuries carried back;
+- the interim;
+- candidates with rival offers;
+- the members' club and its groups;
+- the inspection;
+- the interview;
+- promises.
+
+**Not changing the engine yet.** The engine runs the summer as one step: one transfer window, then the league starts. For the first slice:
+- bids to us come from the engine's own sale offers during the six weeks;
+- the rest of the world's transfer window runs at the end, as the engine does now.
+
+If that feels wrong in play, spreading the window over the weeks is a deliberate engine change with its own review.
+
+**Not used:** the engine's own decision layer:
+- its pop-up events (pay rise, protest, coach, budget, community);
+- supporter demands;
+- the board confidence number;
+- automatic objectives and AGM approval;
+- the owner's personal money.
+
+That layer is the artificial decision generator the vision forbids. Building the slice includes checking which of these the engine runs by itself, and switching them off at the boundary.
 
 ## 10. Acceptance
 
-- Two careers with different seeds have recognisably different summers, for traceable reasons.
-- A president who does nothing still gets a summer: the interim leads, candidates sign elsewhere, bids are handled or lapse, and the inspection has its outcome.
-- Every decision on the president's desk passes both tests of §8.
-- A phone-size play session answers the four questions of the game feel charter.
+- Two careers at different clubs, or the same club with different seeds, give recognisably different summers, and the reasons can be traced in the world.
+- A president who does nothing still gets a coherent summer (§8).
+- Every decision on the president's desk passes both vision tests.
+- No true ratings are shown.
+- A phone-size play session answers the four questions of the game feel charter: what did I want, what did I do, what did the club do on its own, and what changed because of me.
+
+## 11. Open points
+
+- **Which clubs the player can pick:** this follows from the database once `world.json` can be generated here (the download is currently blocked in the build environment).
+- **The "match that matters":** a derby needs club locations. If the database has none, the members' groups simply look to the opening match and the first match against last season's top sides.
+- **Promotion and relegation rules** at the lowest tiers follow the engine's pyramid allocations. These are checked when building.

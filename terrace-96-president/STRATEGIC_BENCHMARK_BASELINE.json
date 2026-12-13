@@ -1,0 +1,3471 @@
+[
+  {
+    "seed": 3,
+    "style": "passive",
+    "games": 28,
+    "phase": "failed",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 7,
+        "pts": 12,
+        "cash": 65.6,
+        "cap": 3500,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 58,
+        "agm": 51,
+        "votes": [
+          [
+            "terrace",
+            57
+          ],
+          [
+            "promo",
+            44
+          ],
+          [
+            "treas",
+            46
+          ],
+          [
+            "next",
+            48
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "recent form",
+              -4
+            ]
+          ],
+          "promo": [
+            [
+              "7th in the table",
+              -15
+            ],
+            [
+              "3 signings this season",
+              12
+            ]
+          ],
+          "treas": [
+            [
+              "wages 91% of turnover",
+              -10
+            ],
+            [
+              "spend to grow policy",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 3,
+        "sold": 0,
+        "wage": 25.8,
+        "reserve": 52,
+        "promises": []
+      },
+      {
+        "season": 2,
+        "tier": 2,
+        "rank": 5,
+        "pts": 16,
+        "cash": 27.8,
+        "cap": 3500,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 57,
+        "agm": 42,
+        "votes": [
+          [
+            "terrace",
+            56
+          ],
+          [
+            "promo",
+            35
+          ],
+          [
+            "treas",
+            28
+          ],
+          [
+            "next",
+            46
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "3 local lads in the side",
+              3
+            ]
+          ],
+          "promo": [
+            [
+              "5th in the table",
+              -5
+            ],
+            [
+              "recent form",
+              -3
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £28k at season end",
+              -5
+            ],
+            [
+              "spend to grow policy",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 0,
+        "sold": 0,
+        "wage": 22.6,
+        "reserve": 45,
+        "promises": []
+      }
+    ],
+    "actions": []
+  },
+  {
+    "seed": 3,
+    "style": "promotion",
+    "games": 35,
+    "phase": "failed",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 4,
+        "pts": 19,
+        "cash": 101.9,
+        "cap": 3500,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 58,
+        "agm": 59,
+        "votes": [
+          [
+            "terrace",
+            65
+          ],
+          [
+            "promo",
+            55
+          ],
+          [
+            "treas",
+            54
+          ],
+          [
+            "next",
+            48
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "3 local lads in the side",
+              3
+            ],
+            [
+              "recent form",
+              -2
+            ]
+          ],
+          "promo": [
+            [
+              "2 signings this season",
+              8
+            ],
+            [
+              "recent form",
+              -5
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £102k at season end",
+              13
+            ],
+            [
+              "spend to grow policy",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 2,
+        "sold": 0,
+        "wage": 24.3,
+        "reserve": 49,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 2,
+        "tier": 2,
+        "rank": 2,
+        "pts": 23,
+        "cash": 136.8,
+        "cap": 3500,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 58,
+        "agm": 62,
+        "votes": [
+          [
+            "terrace",
+            67
+          ],
+          [
+            "promo",
+            55
+          ],
+          [
+            "treas",
+            64
+          ],
+          [
+            "next",
+            47
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "recent form",
+              -4
+            ]
+          ],
+          "promo": [
+            [
+              "licence not in order",
+              -13
+            ],
+            [
+              "2nd in the table",
+              10
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £137k at season end",
+              20
+            ],
+            [
+              "spend to grow policy",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 1,
+        "sold": 0,
+        "wage": 25.8,
+        "reserve": 52,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "s": 1,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "fund",
+        "error": "The funding would put the current season reserve at risk."
+      },
+      {
+        "s": 1,
+        "w": 5,
+        "key": "survey:3500",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 6,
+        "key": "ground:1",
+        "error": "No project slot or sufficient funds."
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "fund",
+        "error": "The funding would put the current season reserve at risk."
+      },
+      {
+        "s": 2,
+        "w": 5,
+        "key": "ground:1",
+        "error": "No project slot or sufficient funds."
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "fund",
+        "error": "The funding would put the current season reserve at risk."
+      },
+      {
+        "s": 3,
+        "w": 5,
+        "key": "ground:1",
+        "error": "No project slot or sufficient funds."
+      }
+    ]
+  },
+  {
+    "seed": 3,
+    "style": "talent",
+    "games": 42,
+    "phase": "planning",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 1,
+        "pts": 29,
+        "cash": 112.2,
+        "cap": 3500,
+        "academy": 1,
+        "training": 1,
+        "graduates": 0,
+        "xi": 57,
+        "agm": 63,
+        "votes": [
+          [
+            "terrace",
+            68
+          ],
+          [
+            "promo",
+            61
+          ],
+          [
+            "treas",
+            59
+          ],
+          [
+            "next",
+            54
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "4 local lads in the side",
+              6
+            ],
+            [
+              "recent form",
+              5
+            ]
+          ],
+          "promo": [
+            [
+              "1st in the table",
+              15
+            ],
+            [
+              "licence not in order",
+              -13
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £112k at season end",
+              16
+            ],
+            [
+              "wages 60% of turnover",
+              5
+            ]
+          ],
+          "next": [
+            [
+              "academy level 1",
+              8
+            ]
+          ]
+        },
+        "signings": 1,
+        "sold": 0,
+        "wage": 24,
+        "reserve": 48,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 2,
+        "tier": 2,
+        "rank": 5,
+        "pts": 16,
+        "cash": 154.7,
+        "cap": 3500,
+        "academy": 1,
+        "training": 1,
+        "graduates": 0,
+        "xi": 55,
+        "agm": 63,
+        "votes": [
+          [
+            "terrace",
+            68
+          ],
+          [
+            "promo",
+            52
+          ],
+          [
+            "treas",
+            66
+          ],
+          [
+            "next",
+            47
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "4 local lads in the side",
+              6
+            ]
+          ],
+          "promo": [
+            [
+              "1 signing this season",
+              4
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £155k at season end",
+              20
+            ],
+            [
+              "wages 63% of turnover",
+              5
+            ]
+          ],
+          "next": [
+            [
+              "academy level 1",
+              8
+            ]
+          ]
+        },
+        "signings": 1,
+        "sold": 0,
+        "wage": 25.2,
+        "reserve": 50,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ],
+          [
+            "Two academy graduates play for the first team",
+            "broken"
+          ]
+        ]
+      },
+      {
+        "season": 3,
+        "tier": 2,
+        "rank": 2,
+        "pts": 25,
+        "cash": 132.4,
+        "cap": 3500,
+        "academy": 1,
+        "training": 2,
+        "graduates": 1,
+        "xi": 53,
+        "agm": 65,
+        "votes": [
+          [
+            "terrace",
+            70
+          ],
+          [
+            "promo",
+            55
+          ],
+          [
+            "treas",
+            67
+          ],
+          [
+            "next",
+            51
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "recent form",
+              5
+            ],
+            [
+              "3 local lads in the side",
+              3
+            ]
+          ],
+          "promo": [
+            [
+              "2nd in the table",
+              15
+            ],
+            [
+              "licence not in order",
+              -13
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £132k at season end",
+              20
+            ],
+            [
+              "wages 49% of turnover",
+              5
+            ]
+          ],
+          "next": [
+            [
+              "graduates' games",
+              10
+            ],
+            [
+              "academy level 1",
+              8
+            ]
+          ]
+        },
+        "signings": 0,
+        "sold": 0,
+        "wage": 23.3,
+        "reserve": 47,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ],
+          [
+            "Two academy graduates play for the first team",
+            "broken"
+          ]
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "s": 1,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "scout",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "academy",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 4,
+        "key": "youth",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "scout",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "youth",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 5,
+        "key": "training",
+        "error": "This would breach the cash buffer or wage budget."
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "scout",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 5,
+        "key": "training",
+        "error": null
+      }
+    ]
+  },
+  {
+    "seed": 3,
+    "style": "builder",
+    "games": 42,
+    "phase": "planning",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 1,
+        "pts": 24,
+        "cash": 55.6,
+        "cap": 4100,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 57,
+        "agm": 62,
+        "votes": [
+          [
+            "terrace",
+            67
+          ],
+          [
+            "promo",
+            61
+          ],
+          [
+            "treas",
+            54
+          ],
+          [
+            "next",
+            48
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "4 local lads in the side",
+              6
+            ],
+            [
+              "recent form",
+              3
+            ]
+          ],
+          "promo": [
+            [
+              "1st in the table",
+              15
+            ],
+            [
+              "recent form",
+              5
+            ]
+          ],
+          "treas": [
+            [
+              "wages 59% of turnover",
+              5
+            ],
+            [
+              "spend to grow policy",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 1,
+        "sold": 0,
+        "wage": 24.1,
+        "reserve": 48,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 2,
+        "tier": 1,
+        "rank": 8,
+        "pts": 11,
+        "cash": 186.6,
+        "cap": 4100,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 57,
+        "agm": 63,
+        "votes": [
+          [
+            "terrace",
+            69
+          ],
+          [
+            "promo",
+            48
+          ],
+          [
+            "treas",
+            67
+          ],
+          [
+            "next",
+            48
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "5 local lads in the side",
+              9
+            ],
+            [
+              "recent form",
+              -2
+            ]
+          ],
+          "promo": [
+            [
+              "8th in the table",
+              -10
+            ],
+            [
+              "recent form",
+              -5
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £187k at season end",
+              20
+            ],
+            [
+              "wages 53% of turnover",
+              5
+            ]
+          ],
+          "next": []
+        },
+        "signings": 0,
+        "sold": 0,
+        "wage": 23.9,
+        "reserve": 48,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 3,
+        "tier": 2,
+        "rank": 3,
+        "pts": 23,
+        "cash": 224.1,
+        "cap": 4100,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 56,
+        "agm": 67,
+        "votes": [
+          [
+            "terrace",
+            71
+          ],
+          [
+            "promo",
+            56
+          ],
+          [
+            "treas",
+            71
+          ],
+          [
+            "next",
+            48
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "4 local lads in the side",
+              6
+            ],
+            [
+              "recent form",
+              5
+            ]
+          ],
+          "promo": [
+            [
+              "recent form",
+              9
+            ],
+            [
+              "3rd in the table",
+              5
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £224k at season end",
+              20
+            ],
+            [
+              "wages 48% of turnover",
+              5
+            ]
+          ],
+          "next": []
+        },
+        "signings": 1,
+        "sold": 0,
+        "wage": 22.2,
+        "reserve": 44,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "s": 1,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "finance",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "protect",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "survey:3500",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 2,
+        "key": "ground:1",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 6,
+        "key": "lights",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 8,
+        "key": "commercial",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "finance",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "protect",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "finance",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "protect",
+        "error": null
+      }
+    ]
+  },
+  {
+    "seed": 88,
+    "style": "passive",
+    "games": 14,
+    "phase": "failed",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 8,
+        "pts": 8,
+        "cash": 72.9,
+        "cap": 3200,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 61,
+        "agm": 43,
+        "votes": [
+          [
+            "terrace",
+            54
+          ],
+          [
+            "promo",
+            33
+          ],
+          [
+            "treas",
+            36
+          ],
+          [
+            "next",
+            49
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "4 local lads in the side",
+              6
+            ],
+            [
+              "1 favourite sold",
+              -6
+            ]
+          ],
+          "promo": [
+            [
+              "8th in the table",
+              -20
+            ],
+            [
+              "3 signings this season",
+              12
+            ]
+          ],
+          "treas": [
+            [
+              "wages 97% of turnover",
+              -13
+            ],
+            [
+              "forecast £73k at season end",
+              5
+            ]
+          ],
+          "next": []
+        },
+        "signings": 3,
+        "sold": 1,
+        "wage": 25.7,
+        "reserve": 51,
+        "promises": []
+      }
+    ],
+    "actions": []
+  },
+  {
+    "seed": 88,
+    "style": "promotion",
+    "games": 21,
+    "phase": "failed",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 3,
+        "pts": 22,
+        "cash": 67.1,
+        "cap": 3200,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 63,
+        "agm": 54,
+        "votes": [
+          [
+            "terrace",
+            62
+          ],
+          [
+            "promo",
+            43
+          ],
+          [
+            "treas",
+            49
+          ],
+          [
+            "next",
+            49
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "5 local lads in the side",
+              9
+            ],
+            [
+              "1 favourite sold",
+              -6
+            ]
+          ],
+          "promo": [
+            [
+              "licence not in order",
+              -13
+            ],
+            [
+              "recent form",
+              9
+            ]
+          ],
+          "treas": [
+            [
+              "wages 83% of turnover",
+              -6
+            ],
+            [
+              "spend to grow policy",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 2,
+        "sold": 1,
+        "wage": 27.3,
+        "reserve": 55,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "s": 1,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "fund",
+        "error": "The funding would put the current season reserve at risk."
+      },
+      {
+        "s": 1,
+        "w": 12,
+        "key": "survey:3200",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 13,
+        "key": "ground:1",
+        "error": "No project slot or sufficient funds."
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "fund",
+        "error": "The funding would put the current season reserve at risk."
+      }
+    ]
+  },
+  {
+    "seed": 88,
+    "style": "talent",
+    "games": 42,
+    "phase": "planning",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 1,
+        "pts": 24,
+        "cash": 126.9,
+        "cap": 3200,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 60,
+        "agm": 59,
+        "votes": [
+          [
+            "terrace",
+            62
+          ],
+          [
+            "promo",
+            58
+          ],
+          [
+            "treas",
+            57
+          ],
+          [
+            "next",
+            49
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "4 local lads in the side",
+              6
+            ],
+            [
+              "1 favourite sold",
+              -6
+            ]
+          ],
+          "promo": [
+            [
+              "1st in the table",
+              15
+            ],
+            [
+              "licence not in order",
+              -13
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £127k at season end",
+              16
+            ],
+            [
+              "wages 79% of turnover",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 2,
+        "sold": 1,
+        "wage": 26.9,
+        "reserve": 54,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 2,
+        "tier": 2,
+        "rank": 4,
+        "pts": 21,
+        "cash": 108,
+        "cap": 3200,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 59,
+        "agm": 61,
+        "votes": [
+          [
+            "terrace",
+            68
+          ],
+          [
+            "promo",
+            54
+          ],
+          [
+            "treas",
+            54
+          ],
+          [
+            "next",
+            48
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "5 local lads in the side",
+              9
+            ]
+          ],
+          "promo": [
+            [
+              "4th in the table",
+              5
+            ],
+            [
+              "recent form",
+              3
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £108k at season end",
+              12
+            ],
+            [
+              "wages 82% of turnover",
+              -6
+            ]
+          ],
+          "next": []
+        },
+        "signings": 0,
+        "sold": 0,
+        "wage": 27.5,
+        "reserve": 55,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 3,
+        "tier": 2,
+        "rank": 8,
+        "pts": 10,
+        "cash": 91.6,
+        "cap": 3200,
+        "academy": 1,
+        "training": 1,
+        "graduates": 0,
+        "xi": 61,
+        "agm": 58,
+        "votes": [
+          [
+            "terrace",
+            68
+          ],
+          [
+            "promo",
+            42
+          ],
+          [
+            "treas",
+            53
+          ],
+          [
+            "next",
+            53
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "3 local lads in the side",
+              3
+            ],
+            [
+              "recent form",
+              -2
+            ]
+          ],
+          "promo": [
+            [
+              "8th in the table",
+              -15
+            ],
+            [
+              "2 signings this season",
+              8
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £92k at season end",
+              9
+            ],
+            [
+              "spend to grow policy",
+              -4
+            ]
+          ],
+          "next": [
+            [
+              "academy level 1",
+              8
+            ]
+          ]
+        },
+        "signings": 2,
+        "sold": 0,
+        "wage": 26.6,
+        "reserve": 53,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "s": 1,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "scout",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "academy",
+        "error": "This would breach the cash buffer or wage budget."
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "scout",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "academy",
+        "error": "This would breach the cash buffer or wage budget."
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "scout",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "academy",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 4,
+        "key": "youth",
+        "error": null
+      }
+    ]
+  },
+  {
+    "seed": 88,
+    "style": "builder",
+    "games": 42,
+    "phase": "planning",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 6,
+        "pts": 16,
+        "cash": 96.4,
+        "cap": 3500,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 58,
+        "agm": 57,
+        "votes": [
+          [
+            "terrace",
+            65
+          ],
+          [
+            "promo",
+            46
+          ],
+          [
+            "treas",
+            52
+          ],
+          [
+            "next",
+            49
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "5 local lads in the side",
+              9
+            ]
+          ],
+          "promo": [
+            [
+              "6th in the table",
+              -10
+            ],
+            [
+              "1 signing this season",
+              4
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £96k at season end",
+              11
+            ],
+            [
+              "spend to grow policy",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 1,
+        "sold": 0,
+        "wage": 24.7,
+        "reserve": 49,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 2,
+        "tier": 2,
+        "rank": 4,
+        "pts": 23,
+        "cash": 91.7,
+        "cap": 3500,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 60,
+        "agm": 62,
+        "votes": [
+          [
+            "terrace",
+            70
+          ],
+          [
+            "promo",
+            56
+          ],
+          [
+            "treas",
+            53
+          ],
+          [
+            "next",
+            48
+          ]
+        ],
+        "reasons": {
+          "terrace": [],
+          "promo": [
+            [
+              "2 signings this season",
+              8
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £92k at season end",
+              9
+            ],
+            [
+              "spend to grow policy",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 2,
+        "sold": 0,
+        "wage": 26.6,
+        "reserve": 53,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 3,
+        "tier": 2,
+        "rank": 3,
+        "pts": 17,
+        "cash": 88.8,
+        "cap": 3500,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 61,
+        "agm": 63,
+        "votes": [
+          [
+            "terrace",
+            71
+          ],
+          [
+            "promo",
+            51
+          ],
+          [
+            "treas",
+            56
+          ],
+          [
+            "next",
+            48
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "recent form",
+              -4
+            ],
+            [
+              "3 local lads in the side",
+              3
+            ]
+          ],
+          "promo": [
+            [
+              "licence not in order",
+              -13
+            ],
+            [
+              "recent form",
+              -9
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £89k at season end",
+              9
+            ],
+            [
+              "wages 67% of turnover",
+              5
+            ]
+          ],
+          "next": []
+        },
+        "signings": 1,
+        "sold": 0,
+        "wage": 25.4,
+        "reserve": 51,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "s": 1,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "finance",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "protect",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "survey:3200",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 2,
+        "key": "ground:1",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 4,
+        "key": "survey:3500",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 5,
+        "key": "ground:2",
+        "error": "No project slot or sufficient funds."
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "finance",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "protect",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "ground:2",
+        "error": "No project slot or sufficient funds."
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "finance",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "protect",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "ground:2",
+        "error": "No project slot or sufficient funds."
+      }
+    ]
+  },
+  {
+    "seed": 111,
+    "style": "passive",
+    "games": 14,
+    "phase": "failed",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 4,
+        "pts": 18,
+        "cash": 96,
+        "cap": 3500,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 63,
+        "agm": 48,
+        "votes": [
+          [
+            "terrace",
+            49
+          ],
+          [
+            "promo",
+            42
+          ],
+          [
+            "treas",
+            53
+          ],
+          [
+            "next",
+            49
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "0 local lads in the side",
+              -6
+            ],
+            [
+              "1 favourite sold",
+              -6
+            ]
+          ],
+          "promo": [
+            [
+              "1 signing this season",
+              4
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £96k at season end",
+              12
+            ],
+            [
+              "wages 80% of turnover",
+              -5
+            ]
+          ],
+          "next": []
+        },
+        "signings": 1,
+        "sold": 1,
+        "wage": 24,
+        "reserve": 48,
+        "promises": []
+      }
+    ],
+    "actions": []
+  },
+  {
+    "seed": 111,
+    "style": "promotion",
+    "games": 33,
+    "phase": "failed",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 3,
+        "pts": 20,
+        "cash": 70.4,
+        "cap": 4100,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 61,
+        "agm": 54,
+        "votes": [
+          [
+            "terrace",
+            57
+          ],
+          [
+            "promo",
+            52
+          ],
+          [
+            "treas",
+            52
+          ],
+          [
+            "next",
+            50
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "1 favourite sold",
+              -6
+            ],
+            [
+              "3 local lads in the side",
+              3
+            ]
+          ],
+          "promo": [
+            [
+              "licence not in order",
+              -7
+            ],
+            [
+              "3rd in the table",
+              5
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £70k at season end",
+              6
+            ],
+            [
+              "wages 70% of turnover",
+              5
+            ]
+          ],
+          "next": []
+        },
+        "signings": 1,
+        "sold": 1,
+        "wage": 23.6,
+        "reserve": 47,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 2,
+        "tier": 2,
+        "rank": 3,
+        "pts": 24,
+        "cash": 60.2,
+        "cap": 4100,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 62,
+        "agm": 60,
+        "votes": [
+          [
+            "terrace",
+            63
+          ],
+          [
+            "promo",
+            65
+          ],
+          [
+            "treas",
+            51
+          ],
+          [
+            "next",
+            47
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "recent form",
+              5
+            ]
+          ],
+          "promo": [
+            [
+              "recent form",
+              9
+            ],
+            [
+              "2 signings this season",
+              8
+            ]
+          ],
+          "treas": [
+            [
+              "spend to grow policy",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 2,
+        "sold": 0,
+        "wage": 26,
+        "reserve": 52,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "s": 1,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "fund",
+        "error": "The funding would put the current season reserve at risk."
+      },
+      {
+        "s": 1,
+        "w": 5,
+        "key": "survey:3500",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 9,
+        "key": "ground:1",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "fund",
+        "error": "The funding would put the current season reserve at risk."
+      },
+      {
+        "s": 2,
+        "w": 5,
+        "key": "lights",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "fund",
+        "error": "The funding would put the current season reserve at risk."
+      }
+    ]
+  },
+  {
+    "seed": 111,
+    "style": "talent",
+    "games": 20,
+    "phase": "failed",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 3,
+        "pts": 24,
+        "cash": 91.8,
+        "cap": 3500,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 62,
+        "agm": 54,
+        "votes": [
+          [
+            "terrace",
+            57
+          ],
+          [
+            "promo",
+            55
+          ],
+          [
+            "treas",
+            50
+          ],
+          [
+            "next",
+            50
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "1 favourite sold",
+              -6
+            ]
+          ],
+          "promo": [
+            [
+              "licence not in order",
+              -13
+            ],
+            [
+              "3rd in the table",
+              5
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £92k at season end",
+              10
+            ],
+            [
+              "spend to grow policy",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 1,
+        "sold": 1,
+        "wage": 25.1,
+        "reserve": 50,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "s": 1,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "scout",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "academy",
+        "error": "This would breach the cash buffer or wage budget."
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "scout",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "academy",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 4,
+        "key": "youth",
+        "error": null
+      }
+    ]
+  },
+  {
+    "seed": 111,
+    "style": "builder",
+    "games": 21,
+    "phase": "failed",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 3,
+        "pts": 22,
+        "cash": 175.9,
+        "cap": 3500,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 61,
+        "agm": 57,
+        "votes": [
+          [
+            "terrace",
+            58
+          ],
+          [
+            "promo",
+            54
+          ],
+          [
+            "treas",
+            59
+          ],
+          [
+            "next",
+            50
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "1 favourite sold",
+              -6
+            ],
+            [
+              "3 local lads in the side",
+              3
+            ]
+          ],
+          "promo": [
+            [
+              "licence not in order",
+              -13
+            ],
+            [
+              "3rd in the table",
+              5
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £176k at season end",
+              20
+            ],
+            [
+              "wages 69% of turnover",
+              5
+            ]
+          ],
+          "next": []
+        },
+        "signings": 1,
+        "sold": 1,
+        "wage": 23.4,
+        "reserve": 47,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "s": 1,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "finance",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "protect",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "survey:3500",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 2,
+        "key": "ground:1",
+        "error": "No project slot or sufficient funds."
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "finance",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "protect",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "ground:1",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 5,
+        "key": "lights",
+        "error": "This would breach the cash buffer or wage budget."
+      }
+    ]
+  },
+  {
+    "seed": 424242,
+    "style": "passive",
+    "games": 14,
+    "phase": "failed",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 8,
+        "pts": 9,
+        "cash": 183.7,
+        "cap": 3100,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 63,
+        "agm": 41,
+        "votes": [
+          [
+            "terrace",
+            38
+          ],
+          [
+            "promo",
+            29
+          ],
+          [
+            "treas",
+            58
+          ],
+          [
+            "next",
+            47
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "2 favourites sold",
+              -12
+            ],
+            [
+              "recent form",
+              -5
+            ]
+          ],
+          "promo": [
+            [
+              "8th in the table",
+              -20
+            ],
+            [
+              "recent form",
+              -11
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £184k at season end",
+              20
+            ],
+            [
+              "wages 79% of turnover",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 2,
+        "sold": 2,
+        "wage": 21.7,
+        "reserve": 43,
+        "promises": []
+      }
+    ],
+    "actions": []
+  },
+  {
+    "seed": 424242,
+    "style": "promotion",
+    "games": 42,
+    "phase": "planning",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 1,
+        "pts": 31,
+        "cash": 95.7,
+        "cap": 3500,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 62,
+        "agm": 58,
+        "votes": [
+          [
+            "terrace",
+            60
+          ],
+          [
+            "promo",
+            63
+          ],
+          [
+            "treas",
+            54
+          ],
+          [
+            "next",
+            47
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "1 favourite sold",
+              -6
+            ],
+            [
+              "recent form",
+              5
+            ]
+          ],
+          "promo": [
+            [
+              "1st in the table",
+              15
+            ],
+            [
+              "licence not in order",
+              -13
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £96k at season end",
+              11
+            ],
+            [
+              "spend to grow policy",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 1,
+        "sold": 1,
+        "wage": 25.2,
+        "reserve": 50,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 2,
+        "tier": 2,
+        "rank": 1,
+        "pts": 29,
+        "cash": 49.6,
+        "cap": 4100,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 62,
+        "agm": 63,
+        "votes": [
+          [
+            "terrace",
+            66
+          ],
+          [
+            "promo",
+            75
+          ],
+          [
+            "treas",
+            48
+          ],
+          [
+            "next",
+            47
+          ]
+        ],
+        "reasons": {
+          "terrace": [],
+          "promo": [
+            [
+              "1st in the table",
+              15
+            ],
+            [
+              "4 signings this season",
+              12
+            ]
+          ],
+          "treas": [
+            [
+              "spend to grow policy",
+              -4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 4,
+        "sold": 0,
+        "wage": 26.1,
+        "reserve": 52,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 3,
+        "tier": 2,
+        "rank": 2,
+        "pts": 25,
+        "cash": 137,
+        "cap": 4100,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 59,
+        "agm": 65,
+        "votes": [
+          [
+            "terrace",
+            68
+          ],
+          [
+            "promo",
+            66
+          ],
+          [
+            "treas",
+            61
+          ],
+          [
+            "next",
+            48
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "3 local lads in the side",
+              3
+            ],
+            [
+              "recent form",
+              -2
+            ]
+          ],
+          "promo": [
+            [
+              "2nd in the table",
+              10
+            ],
+            [
+              "licence not in order",
+              -7
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £137k at season end",
+              20
+            ],
+            [
+              "wages 65% of turnover",
+              5
+            ]
+          ],
+          "next": []
+        },
+        "signings": 0,
+        "sold": 0,
+        "wage": 24.2,
+        "reserve": 48,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "s": 1,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "fund",
+        "error": "The funding would put the current season reserve at risk."
+      },
+      {
+        "s": 1,
+        "w": 5,
+        "key": "survey:3100",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 6,
+        "key": "ground:1",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 8,
+        "key": "survey:3500",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 9,
+        "key": "ground:2",
+        "error": "No project slot or sufficient funds."
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "fund",
+        "error": "The funding would put the current season reserve at risk."
+      },
+      {
+        "s": 2,
+        "w": 5,
+        "key": "ground:2",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 9,
+        "key": "lights",
+        "error": "This would breach the cash buffer or wage budget."
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "fund",
+        "error": "The funding would put the current season reserve at risk."
+      },
+      {
+        "s": 3,
+        "w": 5,
+        "key": "lights",
+        "error": "This would breach the cash buffer or wage budget."
+      }
+    ]
+  },
+  {
+    "seed": 424242,
+    "style": "talent",
+    "games": 42,
+    "phase": "planning",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 1,
+        "pts": 28,
+        "cash": 149,
+        "cap": 3100,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 60,
+        "agm": 58,
+        "votes": [
+          [
+            "terrace",
+            57
+          ],
+          [
+            "promo",
+            59
+          ],
+          [
+            "treas",
+            64
+          ],
+          [
+            "next",
+            47
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "recent form",
+              7
+            ],
+            [
+              "1 favourite sold",
+              -6
+            ]
+          ],
+          "promo": [
+            [
+              "1st in the table",
+              15
+            ],
+            [
+              "licence not in order",
+              -13
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £149k at season end",
+              20
+            ],
+            [
+              "wages 65% of turnover",
+              5
+            ]
+          ],
+          "next": []
+        },
+        "signings": 1,
+        "sold": 1,
+        "wage": 23.9,
+        "reserve": 48,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 2,
+        "tier": 2,
+        "rank": 2,
+        "pts": 23,
+        "cash": 96.8,
+        "cap": 3100,
+        "academy": 1,
+        "training": 1,
+        "graduates": 0,
+        "xi": 59,
+        "agm": 60,
+        "votes": [
+          [
+            "terrace",
+            62
+          ],
+          [
+            "promo",
+            62
+          ],
+          [
+            "treas",
+            61
+          ],
+          [
+            "next",
+            53
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "recent form",
+              4
+            ],
+            [
+              "1 local lads in the side",
+              -3
+            ]
+          ],
+          "promo": [
+            [
+              "2nd in the table",
+              15
+            ],
+            [
+              "licence not in order",
+              -13
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £97k at season end",
+              11
+            ],
+            [
+              "wages 68% of turnover",
+              5
+            ]
+          ],
+          "next": [
+            [
+              "academy level 1",
+              8
+            ]
+          ]
+        },
+        "signings": 3,
+        "sold": 0,
+        "wage": 25.7,
+        "reserve": 51,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 3,
+        "tier": 2,
+        "rank": 1,
+        "pts": 30,
+        "cash": 76.5,
+        "cap": 3100,
+        "academy": 1,
+        "training": 1,
+        "graduates": 0,
+        "xi": 61,
+        "agm": 61,
+        "votes": [
+          [
+            "terrace",
+            63
+          ],
+          [
+            "promo",
+            62
+          ],
+          [
+            "treas",
+            58
+          ],
+          [
+            "next",
+            47
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "recent form",
+              4
+            ],
+            [
+              "1 local lads in the side",
+              -3
+            ]
+          ],
+          "promo": [
+            [
+              "1st in the table",
+              20
+            ],
+            [
+              "licence not in order",
+              -13
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £77k at season end",
+              5
+            ],
+            [
+              "wages 69% of turnover",
+              5
+            ]
+          ],
+          "next": [
+            [
+              "academy level 1",
+              8
+            ]
+          ]
+        },
+        "signings": 0,
+        "sold": 0,
+        "wage": 27,
+        "reserve": 54,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ],
+          [
+            "Two academy graduates play for the first team",
+            "broken"
+          ]
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "s": 1,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "scout",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "academy",
+        "error": "This would breach the cash buffer or wage budget."
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "scout",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "academy",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 4,
+        "key": "youth",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "scout",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "director",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "youth",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 5,
+        "key": "training",
+        "error": "This would breach the cash buffer or wage budget."
+      }
+    ]
+  },
+  {
+    "seed": 424242,
+    "style": "builder",
+    "games": 42,
+    "phase": "planning",
+    "years": [
+      {
+        "season": 1,
+        "tier": 2,
+        "rank": 2,
+        "pts": 26,
+        "cash": 26.2,
+        "cap": 4100,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 62,
+        "agm": 56,
+        "votes": [
+          [
+            "terrace",
+            59
+          ],
+          [
+            "promo",
+            61
+          ],
+          [
+            "treas",
+            47
+          ],
+          [
+            "next",
+            48
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "1 favourite sold",
+              -6
+            ],
+            [
+              "recent form",
+              5
+            ]
+          ],
+          "promo": [
+            [
+              "2nd in the table",
+              10
+            ],
+            [
+              "recent form",
+              9
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £26k at season end",
+              -6
+            ],
+            [
+              "wages 67% of turnover",
+              5
+            ]
+          ],
+          "next": []
+        },
+        "signings": 1,
+        "sold": 1,
+        "wage": 24.8,
+        "reserve": 50,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 2,
+        "tier": 2,
+        "rank": 1,
+        "pts": 34,
+        "cash": 67.2,
+        "cap": 4100,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 60,
+        "agm": 63,
+        "votes": [
+          [
+            "terrace",
+            66
+          ],
+          [
+            "promo",
+            73
+          ],
+          [
+            "treas",
+            53
+          ],
+          [
+            "next",
+            47
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "3 local lads in the side",
+              3
+            ],
+            [
+              "recent form",
+              3
+            ]
+          ],
+          "promo": [
+            [
+              "1st in the table",
+              15
+            ],
+            [
+              "2 signings this season",
+              8
+            ]
+          ],
+          "treas": [
+            [
+              "wages 60% of turnover",
+              5
+            ],
+            [
+              "forecast £67k at season end",
+              4
+            ]
+          ],
+          "next": []
+        },
+        "signings": 2,
+        "sold": 0,
+        "wage": 24.5,
+        "reserve": 49,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      },
+      {
+        "season": 3,
+        "tier": 2,
+        "rank": 1,
+        "pts": 28,
+        "cash": 107.3,
+        "cap": 4100,
+        "academy": 0,
+        "training": 1,
+        "graduates": 0,
+        "xi": 62,
+        "agm": 66,
+        "votes": [
+          [
+            "terrace",
+            68
+          ],
+          [
+            "promo",
+            70
+          ],
+          [
+            "treas",
+            63
+          ],
+          [
+            "next",
+            48
+          ]
+        ],
+        "reasons": {
+          "terrace": [
+            [
+              "recent form",
+              5
+            ]
+          ],
+          "promo": [
+            [
+              "1st in the table",
+              15
+            ],
+            [
+              "recent form",
+              9
+            ]
+          ],
+          "treas": [
+            [
+              "forecast £107k at season end",
+              14
+            ],
+            [
+              "wages 58% of turnover",
+              5
+            ]
+          ],
+          "next": []
+        },
+        "signings": 0,
+        "sold": 0,
+        "wage": 24.8,
+        "reserve": 50,
+        "promises": [
+          [
+            "No ticket price rise (£12)",
+            "kept"
+          ]
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "s": 1,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "finance",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "protect",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 1,
+        "key": "survey:3100",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 2,
+        "key": "ground:1",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 4,
+        "key": "survey:3500",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 5,
+        "key": "ground:2",
+        "error": null
+      },
+      {
+        "s": 1,
+        "w": 9,
+        "key": "lights",
+        "error": "This would breach the cash buffer or wage budget."
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "finance",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "protect",
+        "error": null
+      },
+      {
+        "s": 2,
+        "w": 1,
+        "key": "lights",
+        "error": "This would breach the cash buffer or wage budget."
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "coach",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "finance",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "protect",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 1,
+        "key": "lights",
+        "error": null
+      },
+      {
+        "s": 3,
+        "w": 3,
+        "key": "commercial",
+        "error": "This would breach the cash buffer or wage budget."
+      }
+    ]
+  }
+]

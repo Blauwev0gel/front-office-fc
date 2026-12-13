@@ -104,6 +104,8 @@ jobs:
           mkdir -p site/terrace-96-president-ux
           cp club-president-source/terrace-96-president-ux/index.html club-president-source/terrace-96-president-ux/preseason.js club-president-source/terrace-96-president-ux/experience.js site/terrace-96-president-ux/
           node club-president-source/terrace-96-president-ux/experience.test.cjs
+          node club-president-source/terrace-96-president-ux/captain-match.test.cjs
+          node club-president-source/terrace-96-president-ux/captain-routes.test.cjs
       - name: Publish isolated Football Commissioner
         run: |
           mkdir -p site/football-commissioner

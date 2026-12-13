@@ -65,7 +65,7 @@ function psFriendly(c){
  }finally{S=original;}
  const g=r.score[side],ag=r.score[1-side],ranked=r.lineups[side].slice().sort((a,b)=>(r.ratings[b]||0)-(r.ratings[a]||0));
  const recd={week,opponent:oppName,home:side===0,score:[g,ag],xg:[r.xg[side],r.xg[1-side]],lineup:r.lineups[side].map(i=>({id:i,name:namesById[i],rating:r.ratings[i],position:player(i)?.pos})),best:namesById[ranked[0]],worst:namesById[ranked.at(-1)],coach:coach?.name||'Caretaker',shape:r.shapes[side],style:r.styles[side],injuries:squad(c).filter(p=>p.injury).map(p=>p.name+' ('+p.injury+'w)')};
- P.reports.push(recd);P.played=true;
+ recd.replay={id:r.id,teams:r.teams,score:r.score,shapes:r.shapes,events:r.events.map(e=>({...e})),shots:r.shots,xg:r.xg};P.reports.push(recd);P.played=true;
  if(coach?.id===P.interim&&coach.interim){coach.support=clamp(coach.support+(g>ag?6:g<ag?-5:1)+(recd.lineup.filter(x=>player(x.id)?.age<=22).length>=3?2:0),10,95);coach.trust=coach.support;}
  let gate=side===0?Math.round(Math.min(c.capacity,c.fans*(week===2?.18:.32))*6/100)/10:0;if(gate)finance(c,'friendly gate',gate,oppName);
  c.fans=clamp(c.fans+(g>ag?ri(5,25):g<ag?-ri(0,12):4),500,50000);

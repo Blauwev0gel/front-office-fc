@@ -85,3 +85,6 @@ D24 remains open for independently reconciled full accounts and broader sample; 
 
 ## V0.6 proposed decisions
 D26: model employment and schedule compatibility at individual level; D27: separate sporting promotion from institutional readiness; D28: distinguish survival financing from operating sustainability. All proposed, not approved or tested. See [16](16_ORGANISATIONAL_TRANSITIONS.md) for evidence and comparative tests.
+
+## V0.7 proposed decisions
+D29: a player can initiate career actions independently and evaluate staying or leaving football as alternatives to an offer. D30: separate feasibility, preferences, beliefs, actual terms and sporting evaluation; no single universal attraction score or public hidden-potential number. D31: follow individual player career histories through loans, release, inactivity and retirement, with bounded simulation cost; no compulsory simulated family or unrelated life events. D32: reconcile [17](17_PLAYER_CAREER_AND_LABOUR_MARKET.md) with existing player identity and recruitment studies before implementation. All proposed, no model or human test executed.

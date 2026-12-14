@@ -21,10 +21,13 @@ The owner agreed that the game's foundations must be documented before implement
 | [13 Estate and economy research](13_ESTATE_AND_ECONOMY_RESEARCH.md) | Official source evidence and calibration limitations |
 | [14 Comparative club operating models](14_COMPARATIVE_CLUB_MODELS.md) | Documented real club decisions, structural differences and testable game mechanisms |
 
+## Research versus game design
+The owner clarified that this library is research, not a translated or validated game design. Read the separate [game development methods study](../../research/GAME_DEVELOPMENT_METHODS.md) before proposing the next playable design. All proposed systems here are candidates, not a feature checklist. Do not assume that integrating all domains makes an enjoyable game.
+
 ## Canon and conflicts
 1. Latest explicit owner instructions: foundation before building; onboarding may be guided; ongoing play must generate meaningful situations autonomously; 1996 is a fictional setting, not a restriction on modern football organisation or technology.
 2. Current Game Vision and approved Pre-season: member-elected club president, Northport FC, summer 1996, six weeks of onboarding. A guided onboarding may arrange exposure to existing processes, not invent their outcomes.
-3. This library: proposed integrated design, subject to owner approval. Illustrative numbers, job combinations and future eras are not fixed balance rules.
+3. This library: research, design hypotheses and possible mechanisms, not approved playable specifications. Illustrative numbers, job combinations and future eras are not fixed balance rules. Owner agreement to research is not approval to implement every hypothesis.
 4. Earlier design/research: evidence, hypotheses and historical implementation; not automatically current canon. In particular, the original Northmarch owner/dynasty fantasy is not the same constitutional role as the Terrace president. Do not import owner cash injections, shareholder votes, family mechanics, or old action quotas by default.
 
 ## Integration contract

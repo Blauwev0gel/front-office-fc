@@ -42,3 +42,7 @@
 |33|Alliance of the Sacred Suns|[developer announcements](https://steamcommunity.com/app/1113400/announcements/)|Scope/funding setback|
 |34|Broken Bat|[community](https://www.reddit.com/r/gmgames/comments/1ed0xnw/)|Shared league|
 Selection: #1,2,3,10,14,16,28,29,30,32 for contrasting activities and accessible evidence. #33 separate failure case. Community-only leads require direct verification; suite titles are related rather than independent design discoveries. No claims of comprehensive market coverage.
+
+
+## Follow-up
+[Development trajectories: three primary benchmarks](DEVELOPMENT_TRAJECTORIES.md) records developer iterations, negative feedback, and proposed comparative tests. No hands-on benchmark completed.

@@ -70,3 +70,12 @@ This library defines scope and relationships, not executable schemas, exact form
 | D21 | Proposed | No facility level directly guarantees a win, player development or commercial profit. Show actual consumed services and outcomes. |
 
 Paper scenarios: repair versus lease versus build; a scheduled event competes with academy pitch use; restricted funds cannot cover wages; a profitable year contains a cash crisis; expansion opens but demand is weak; project completion precedes inspection; a relegated club must meet existing loan obligations. Compare matched starts and realistic alternatives; do not select the route with the highest nominal asset value as the automatic winner. No runtime or human test performed.
+
+## V0.4 — reject generic archetypes
+| ID | Status | Decision |
+|---|---|---|
+| D22 | Owner correction | The earlier efficient/talent/community/commercial club archetypes were insufficiently researched; remove them as a design model. |
+| D23 | Proposed | Derive distinct operating trajectories from documented mechanisms, overlapping operating dimensions, concrete policies and persistent commitments; no type classification or archetype-based bonuses. |
+| D24 | Open | Broaden comparison with independently reviewed accounts and comparable lower-league clubs; validate numeric calibration separately. |
+
+Acceptance scenarios in [14 comparative club models](14_COMPARATIVE_CLUB_MODELS.md) must be used as comparative paper tests before architecture is approved. No gameplay implementation authorised.

@@ -1,5 +1,5 @@
 # Terrace '96 — integrated game foundation
-Version 0.3 | 13 December 2026 | Design only, proposed for owner review
+Version 0.4 | 13 December 2026 | Design only, proposed for owner review
 
 ## Purpose and reading order
 The owner agreed that the game's foundations must be documented before implementation. The approved [Game Vision](../GAME_VISION.md) and [Pre-season](../PRESEASON_DESIGN.md) remain binding. This library defines the institution that exists before events are produced. It is not a backlog of features or a mandate to code.
@@ -19,6 +19,7 @@ The owner agreed that the game's foundations must be documented before implement
 | [11 Asset and construction catalog](11_ASSET_AND_CONSTRUCTION_CATALOG.md) | Buildable and rentable assets, service units, staff, dependencies, operations and project alternatives |
 | [12 Financial and capital model](12_FINANCIAL_AND_CAPITAL_MODEL.md) | Seasonal cash model, financial planning, capital trade-offs and worked scenarios |
 | [13 Estate and economy research](13_ESTATE_AND_ECONOMY_RESEARCH.md) | Official source evidence and calibration limitations |
+| [14 Comparative club operating models](14_COMPARATIVE_CLUB_MODELS.md) | Documented real club decisions, structural differences and testable game mechanisms |
 
 ## Canon and conflicts
 1. Latest explicit owner instructions: foundation before building; onboarding may be guided; ongoing play must generate meaningful situations autonomously; 1996 is a fictional setting, not a restriction on modern football organisation or technology.

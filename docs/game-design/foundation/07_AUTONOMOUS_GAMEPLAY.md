@@ -32,3 +32,6 @@ Keep approved six-week structure and interim storyline. A guided experience may 
 
 ## Long-run design
 The meaningful difference between eras is changing organisation and choices: volunteer club deciding whether to employ a coach versus professional club coordinating academy, stadium debt and sporting ambitions. Identity and power emerge from actual history. The institution can contract, stagnate or fail. Good delegation may result in few interventions and still be rewarded by outcomes. No predetermined twenty-season win condition. See validation before any implementation.
+
+## V0.4 — strategic differentiation is an outcome
+No club-type selector, passive identity bonus, four archetypes, or hidden archetype driving AI. Use the operating dimensions and cases in [14 comparative club models](14_COMPARATIVE_CLUB_MODELS.md). A club's policy, capabilities, actual behaviour, financing dependence and public reputation may disagree. Their divergence creates legitimate pressure. A new strategy takes time to change contracts, people, pathways, assets and expectations. Club identity is an evidence-based description and a set of real commitments, not the cause of an arbitrary boost.

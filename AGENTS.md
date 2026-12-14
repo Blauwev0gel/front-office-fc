@@ -8,7 +8,8 @@ One repository. One active engine. One game in development. Do not create a seco
 3. [Foundations](docs/architecture/FOUNDATIONS.md) and [Validation](docs/architecture/VALIDATION.md) before touching `engine/` or `tests/`.
 4. The [integrated club foundation](docs/game-design/foundation/README.md): research and design hypotheses, not an implementation backlog or a validated game. Read only the relevant sections for the current design question. Resolve decisions needed for that slice with the owner; do not wait for every hypothetical subsystem to be specified.
    - The [game development methods study](docs/research/GAME_DEVELOPMENT_METHODS.md) investigates how to turn research into playable experiments. Its proposed workflow and experiments require review before implementation.
-5. The design document for the slice you are building, in `docs/game-design/`.
+5. [Gameplay development framework](docs/game-design/GAMEPLAY_DEVELOPMENT_FRAMEWORK.md): binding experimental workflow; research does not validate enjoyment.
+6. The design document for the slice you are building, in `docs/game-design/`.
 
 ## The game in one sentence
 The simulation produces the gameplay; the gameplay never consists of artificially generated decision moments.

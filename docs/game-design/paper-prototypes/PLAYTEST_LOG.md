@@ -94,3 +94,19 @@ Points after R4 / season: __ · Position: __ · Verdict: __% · Tolland stands? 
 
 #### Observer's summary (observations only; interpretations marked *H*)
 -
+
+## Playable test 01, slice 1: bot runs (not human play)
+
+Two scripted careers at Binfield (tier 8, seed 42, England data, three seasons). These are machine runs, not a playtest. They check that the loop holds, not whether it is fun.
+
+| | Passive (answers nothing) | Active (always takes the first option) |
+|---|---|---|
+| Final ranks | 6, 1, 13 | 10, 14, 14 |
+| Supporters | 588 → 714 | 588 → 533 |
+| Weeks with something on the desk | 70 of 147 | 17 of 147 |
+| Legacy stakeholder events on the desk | 46 | 10 |
+| Failed answers | 0 | 0 |
+
+What this suggests (to be tested with the owner):
+- The club runs on its own; doing nothing is a viable, even strong, strategy. The desk options are not yet weighed so that a thoughtful president beats an absent one. That is a design question, not a bug.
+- The engine's stakeholder event generator fills the desk when it is left unanswered. It is the main source of noise and conflicts with the vision.

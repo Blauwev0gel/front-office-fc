@@ -1,0 +1,192 @@
+{
+"use strict";
+const DATA="england.json";
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=v=>{const n=Math.round(v||0),a=Math.abs(n);return (n<0?"−":"")+"€"+(a>=1e6?(a/1e6).toFixed(1)+"m":a>=1e4?Math.round(a/1e3)+"k":a.toLocaleString("en-GB"));};
+const DEPT={coach:"First team",technical:"Squad building",scouting:"Scouting",youth:"Youth academy",medical:"Medical",commercial:"Commercial",infrastructure:"Ground and facilities",finance:"Finance",club:"Club"};
+const REPLACE={coach:"coach",technical:"technical",commercial:"commercial",infrastructure:"infrastructure",finance:"finance"};
+const ICON={club:'<path d="M4 21V9l8-6 8 6v12h-5v-6H9v6z"/>',desk:'<path d="M3 13h18M5 13l2-7h10l2 7v6H5z"/>',week:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',numbers:'<path d="M5 20V10M12 20V4M19 20v-7"/>'};
+let state={view:null,since:null,tab:"club",clubs:null,error:null,saved:false};
+
+// ---------------------------------------------------------------- simulation host
+let host=null;
+function useWorker(){
+  return new Promise((ok,fail)=>{
+    let w;try{w=new Worker("sim-worker.js");}catch(e){return fail(e);}
+    let seq=0;const wait=new Map();
+    w.onmessage=e=>{const x=wait.get(e.data.id);if(!x)return;if("progress" in e.data){x.p&&x.p(e.data.progress);return;}wait.delete(e.data.id);e.data.error?x.no(Error(e.data.error)):x.ok(e.data.result);};
+    w.onerror=e=>{e.preventDefault&&e.preventDefault();for(const x of wait.values())x.no(Error("The simulation stopped"));wait.clear();fail(Error("worker"));};
+    const call=(msg,p)=>new Promise((ok,no)=>{const id=++seq;wait.set(id,{ok,no,p});w.postMessage({id,msg});});
+    const timer=setTimeout(()=>fail(Error("worker timeout")),8000);
+    call({cmd:"boot"}).then(r=>{clearTimeout(timer);ok({call,boot:r});},e=>{clearTimeout(timer);fail(e);});
+  });
+}
+function script(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(Error("Could not load "+src));document.head.appendChild(s);});}
+async function usePage(){
+  for(const s of ["engine.js","world.js","sim.js"])await script(s);
+  const call=(msg,p)=>new Promise(r=>setTimeout(r,30)).then(()=>window.FrontOfficeSim.handle(msg,p));
+  return {call,boot:await call({cmd:"boot"})};
+}
+async function connect(){try{host=await useWorker();}catch(e){host=await usePage();}return host.boot;}
+
+// ---------------------------------------------------------------- busy and errors
+function busy(text,total){
+  $("#layer").innerHTML='<div class="busy" role="status"><div><span id="busyText">'+esc(text)+'</span><div class="bar"><i id="busyBar"></i></div></div></div>';
+  return n=>{const b=$("#busyBar");if(!b)return;if(total){b.style.width=Math.min(100,n/total*100)+"%";}else{b.style.width="100%";}};
+}
+function idle(){$("#layer").innerHTML="";}
+async function run(msg,text,total,label){
+  const tick=busy(text,total);
+  try{const r=await host.call(msg,n=>{tick(n);if(label){const t=$("#busyText");if(t)t.textContent=label(n);}});state.error=null;return r;}
+  catch(e){state.error=e.message;render();return null;}
+  finally{idle();}
+}
+
+// ---------------------------------------------------------------- start
+async function boot(){
+  try{const b=await connect();state.saved=b.saved;}catch(e){state.error="This browser cannot run the game: "+e.message;}
+  renderStart();
+}
+function renderStart(){
+  $("#tabs").hidden=true;
+  const list=state.clubs;
+  $("#app").innerHTML=`<section class="hero gut"><div class="wrap"><h1>Front Office FC</h1>
+<p>The members have elected you chair of their club in English non-league football. You do not pick the team. You choose the people who run each department, decide how far they may go without asking, and deal with what reaches your desk. The world does not wait for you.</p></div></section>
+<main class="gut"><div class="wrap grid">
+${state.error?`<p class="err">${esc(state.error)}</p>`:""}
+${state.saved?`<div class="card"><h3>Your career</h3><p class="k">A saved career is on this device.</p><div class="opts"><button class="go" id="resume">Continue</button><button id="abandon">Start again</button></div></div>`:""}
+<div class="card"><h3>Choose your club</h3>
+${list?`<label class="k" for="q">Search ${list.length} clubs in the seventh to ninth level</label><input id="q" placeholder="Club or league" autocomplete="off"><div class="pick" id="pick"></div>`:`<p class="k">The football world is about 7 MB: every club, player and fixture in the English pyramid.</p><div class="opts"><button class="go" id="load">Load the clubs</button></div>`}
+</div>
+<p class="note">Clubs, players and leagues: OpenFootballBase (CC BY-SA 4.0), season 2026/27. Money is shown in euros as the engine keeps it.</p>
+</div></main>`;
+  $("#resume")&&($("#resume").onclick=resume);
+  $("#abandon")&&($("#abandon").onclick=async()=>{await run({cmd:"abandon"},"Clearing the saved career…");state.saved=false;renderStart();});
+  $("#load")&&($("#load").onclick=loadClubs);
+  if(list){const q=$("#q");const draw=()=>{const t=q.value.trim().toLowerCase();const rows=(t?list.filter(c=>(c.name+" "+c.league).toLowerCase().includes(t)):list.filter(c=>c.tier===8)).slice(0,30);
+    $("#pick").innerHTML=rows.map(c=>`<button data-id="${esc(c.id)}"><span>${esc(c.name)}<br><small>${esc(c.league)}</small></span><small>${c.capacity?esc(c.capacity.toLocaleString("en-GB"))+" capacity":""}</small></button>`).join("")||'<p class="k">No club found.</p>';
+    for(const b of $("#pick").querySelectorAll("button"))b.onclick=()=>begin(b.dataset.id);};
+    q.oninput=draw;draw();}
+}
+async function loadClubs(){
+  const r=await run({cmd:"clubs",url:DATA},"Loading the football world…",7.5e6,n=>"Loading the football world… "+(n/1e6).toFixed(1)+" MB");
+  if(r){state.clubs=r.sort((a,b)=>a.name.localeCompare(b.name));renderStart();}
+}
+async function begin(id){
+  const r=await run({cmd:"start",url:DATA,club:id,seed:Math.floor(Math.random()*1e5)},"Building the season…");
+  if(r){state.view=r.view;state.since=r.view.sequence;state.tab="club";location.hash="club";render();}
+}
+async function resume(){
+  const r=await run({cmd:"resume"},"Opening your career…");
+  if(r){state.view=r.view;state.since=r.view.sequence;render();}
+}
+
+// ---------------------------------------------------------------- actions
+async function advance(weeks,untilDesk){
+  const since=state.view.sequence;
+  const r=await run({cmd:"advance",weeks,untilDesk,since},"Playing…",weeks,n=>"Playing week "+(state.view.week+n)+"…");
+  if(r){state.view=r.view;state.since=since;state.tab="week";location.hash="week";render();}
+}
+async function decide(action){
+  const r=await run({cmd:"decide",action,since:state.since},"Done. Updating the club…");
+  if(r){state.view=r.view;render();}
+}
+async function rollover(){
+  const r=await run({cmd:"rollover"},"The summer starts…");
+  if(r){state.view=r.view;state.since=r.view.sequence;state.tab="desk";location.hash="desk";render();}
+}
+async function openMarket(role){
+  const r=await run({cmd:"market",role},"Asking around…");if(!r)return;
+  sheet(role==="coach"?"Head coach candidates":"Candidates: "+(DEPT[role]||role),r.length?r.map(p=>`<div class="card"><b>${esc(p.name)}</b><span class="k">${esc(p.detail)}</span><div class="opts"><button class="go" data-id="${esc(p.id)}" ${p.available===false?"disabled":""}>Appoint</button></div></div>`).join(""):'<p class="k">Nobody suitable is available.</p>',
+    el=>{for(const b of el.querySelectorAll("button[data-id]"))b.onclick=()=>{closeSheet();decide(role==="coach"?{type:"coach",id:b.dataset.id}:{type:"appoint",role,id:b.dataset.id});};});
+}
+async function openSquad(){
+  const r=await run({cmd:"squad"},"Fetching the squad list…");if(!r)return;
+  sheet("Squad",`<p class="k">Ratings are not shown: you know players from their record, their age and what the scouts say.</p><div class="scroll"><table><thead><tr><th>Pos</th><th>Player</th><th>Age</th><th>Apps</th><th>Goals</th><th>Wage</th><th>Until</th></tr></thead><tbody>${r.map(p=>`<tr><td>${esc(p.pos.slice(0,3))}</td><td>${esc(p.name)}${p.academy?" ·&nbsp;academy":""}${p.injured?" ·&nbsp;injured":""}${p.loan?" ·&nbsp;on loan":""}<br><span class="small">${esc(p.outlook)}</span></td><td>${esc(p.age??"")}</td><td>${p.apps}</td><td>${p.goals}</td><td>${money(p.wage)}</td><td>${esc(p.contract)}</td></tr>`).join("")}</tbody></table></div>`);
+}
+function sheet(title,html,wire){
+  $("#layer").innerHTML=`<div class="sheet" id="sheet"><div role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2><button id="close">Close</button></header><div class="grid">${html}</div></div></div>`;
+  $("#close").onclick=closeSheet;$("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet();};wire&&wire($("#sheet"));
+}
+function closeSheet(){$("#layer").innerHTML="";}
+
+// ---------------------------------------------------------------- screens
+function render(){
+  const v=state.view;if(!v)return renderStart();
+  const tabs=[["club","Club"],["desk","Desk"],["week","Week"],["numbers","Numbers"]];
+  $("#tabs").hidden=false;
+  $("#tabs").innerHTML=tabs.map(([k,l])=>`<a href="#${k}" ${state.tab===k?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${ICON[k]}</svg>${l}${k==="desk"&&v.desk.length?`<span class="badge">${v.desk.length}</span>`:""}</a>`).join("");
+  const done=v.phase==="complete",ended=!!v.ended;
+  const when=v.phase==="summer"?"Summer "+v.year:v.phase==="winter"?"Winter window "+v.year:done?"Season "+v.year+" finished":"Week "+v.week+" of "+v.weeks+" · "+v.year;
+  const top=`<header class="band gut"><div class="wrap row"><div><h2>${esc(v.club.name)}</h2><div class="meta"><span>${esc(v.club.league)}</span><span>${esc(when)}</span><span><b>${v.week>0||done?esc(v.club.rank)+"<small>/"+esc(v.club.size)+"</small>":"–"}</b> position</span><span><b>${money(v.club.cash)}</b> cash</span></div></div>
+<div class="adv">${ended?"":done?`<button id="next">Start next season</button>`:`<button id="one">Next week</button><button class="alt" id="many">Until something needs me</button>`}</div></div></header>`;
+  const body={club:clubScreen,desk:deskScreen,week:weekScreen,numbers:numbersScreen}[state.tab](v);
+  $("#app").innerHTML=top+`<main class="gut"><div class="wrap grid">${state.error?`<p class="err">${esc(state.error)}</p>`:""}${ended?`<div class="card desk"><h3>Your time as chair is over</h3><p>${esc(v.ended.reason)}.</p><div class="opts"><button class="go" id="again">Start a new career</button></div></div>`:""}${body}</div></main>`;
+  $("#one")&&($("#one").onclick=()=>advance(1,false));
+  $("#many")&&($("#many").onclick=()=>advance(8,true));
+  $("#next")&&($("#next").onclick=rollover);
+  $("#again")&&($("#again").onclick=async()=>{await run({cmd:"abandon"},"Clearing…");state.view=null;state.saved=false;state.clubs=null;renderStart();});
+  wire();
+}
+function lines(rows){return rows.length?`<ul class="lines">${rows.map(r=>`<li><span class="w">${r.week?"wk "+esc(r.week):"summer"}</span><span>${esc(r.text)}</span></li>`).join("")}</ul>`:"";}
+function clubScreen(v){
+  const auth=v.authorities;
+  return `<h1>The club</h1><p class="k">${esc(v.club.objective||"")}. Each department works on its own within what you allow.</p><div class="grid two">${v.departments.map(d=>{
+    const role=d.key==="technical"?"technical":["commercial","infrastructure","finance"].includes(d.key)?d.key:null;
+    return `<section class="card"><h3>${esc(d.title)}</h3>
+<div class="lead"><b>${esc(d.lead.name||"Vacant")}</b><span class="k">${esc(d.lead.role)}</span><span class="chip">${esc(d.lead.note)}</span><span class="chip">${esc(d.lead.quality)}</span></div>
+<div><span class="k">May decide alone: </span>${esc(d.authority)}</div>
+${role?`<div class="toggle"><span class="k">Without asking you</span><button data-auth="${role}" data-val="delegate" aria-pressed="${auth[role]==="delegate"}">Yes</button><button data-auth="${role}" data-val="ask" aria-pressed="${auth[role]!=="delegate"}">Ask me first</button></div>`:""}
+<div><span class="k">Now: </span>${esc(d.doing)}</div>
+<dl>${d.facts.map(([k,x])=>`<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join("")}</dl>
+${lines(d.recent)}
+<div class="opts">${d.key==="coach"?'<button data-squad>Squad</button>':""}${d.key==="technical"?`<select data-direction aria-label="Recruitment direction">${[["balanced","Balanced"],["youth","Talent development"],["promotion","Immediate results"],["experience","Experienced core"],["trading","Transfer profits"]].map(([k,l])=>`<option value="${k}" ${d.facts.find(f=>f[0]==="Club direction")?.[1]===l?"selected":""}>${l}</option>`).join("")}</select>`:""}${REPLACE[d.key]?`<button class="quiet" data-market="${REPLACE[d.key]}">Replace ${d.key==="coach"?"the coach":"this head"}</button>`:""}</div>
+</section>`;}).join("")}</div>`;
+}
+function deskScreen(v){
+  if(!v.desk.length)return `<h1>Your desk</h1><p class="empty">Nothing needs you this week. The departments carry on within their mandates.</p>`;
+  return `<h1>Your desk</h1><p class="k">Only what your people cannot or may not decide themselves.</p>${v.desk.map((x,i)=>`<section class="card desk"><div class="lead"><span class="chip">${esc(DEPT[x.dept]||"Club")}</span>${x.from?`<span class="k">from ${esc(x.from)}</span>`:""}${x.weeks!=null?`<span class="due">${x.weeks?esc(x.weeks)+" weeks left":"this week"}</span>`:""}</div>
+<h3>${esc(x.title)}</h3>${x.why?`<p style="margin:0">${esc(x.why)}</p>`:""}
+${x.views.length?`<div><span class="k">What others say</span><ul class="views">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:""}
+${x.agm?`<label class="k" for="strat${i}">Three-season direction</label><select id="strat${i}" data-strategy>${x.strategies.map(s=>`<option value="${esc(s.key)}" ${s.key===x.current?"selected":""}>${esc(s.name)}: ${esc(s.goal)}</option>`).join("")}</select>`:""}
+${x.candidates?`<div class="cand">${x.candidates.map((c,j)=>`<div><span><b>${esc(c.name)}</b><br>${esc(c.detail)}</span><button class="go" data-item="${i}" data-cand="${j}">Sign</button></div>`).join("")}</div>`:""}
+<div class="opts">${x.options.map((o,j)=>`<button ${j===0&&!x.candidates?'class="go"':""} data-item="${i}" data-opt="${j}">${esc(o.label)}</button>`).join("")}</div></section>`).join("")}`;
+}
+function weekScreen(v){
+  const w=v.recent,ours=v.table.find(r=>r.ours);
+  const groups={};for(const r of w.reports)(groups[r.dept]=groups[r.dept]||[]).push(r);
+  const span=w.from===w.to?(w.to?"Week "+w.to:"The summer"):"Weeks "+(w.from||1)+"–"+w.to;
+  return `<h1>${esc(span)}</h1><p class="k">${w.matches.length?"":"No match. "}Cash ${w.cash>=0?"up":"down"} ${money(Math.abs(w.cash))} since you last looked.</p>
+${w.matches.length?`<section class="card"><h3>Matches</h3>${w.matches.map(m=>`<div class="match"><span class="res ${m.result}">${m.result}</span><div><b>${esc(m.home)}</b> v <b>${esc(m.away)}</b><div class="small">${m.attendance?esc(m.attendance.toLocaleString("en-GB"))+" crowd":""}${m.gate?" · gate "+money(m.gate):""}${m.scorers.filter(s=>s.ours).length?" · "+m.scorers.filter(s=>s.ours).map(s=>esc(s.name)+" "+esc(s.minute)+"′").join(", "):""}</div></div><span class="score">${m.hg}–${m.ag}</span></div>`).join("")}</section>`:""}
+<div class="grid two">${Object.entries(groups).map(([k,rows])=>`<section class="card"><h3>${esc(DEPT[k]||k)}</h3>${lines(rows.slice(0,8))}</section>`).join("")||'<p class="empty">Nothing was reported.</p>'}</div>
+<section class="card"><h3>${esc(v.club.league)}${ours&&v.week>0?" · "+esc(ours.pos)+ordinal(ours.pos):""}</h3><div class="scroll"><table><thead><tr><th>#</th><th>Club</th><th>P</th><th>GD</th><th>Pts</th></tr></thead><tbody>${v.table.map(r=>`<tr class="${r.ours?"ours":""}"><td>${r.pos}</td><td>${esc(r.name)}</td><td>${r.p}</td><td>${r.gd>0?"+":""}${r.gd}</td><td>${r.pts}</td></tr>`).join("")}</tbody></table></div></section>`;
+}
+function ordinal(n){return ["th","st","nd","rd"][(n%100-20)%10]||["th","st","nd","rd"][n%100]||"th";}
+function delta(a,b,isMoney){if(a==null||b==null)return "";const d=b-a;if(!d)return '<span class="small">no change</span>';return `<span class="${d>0?"up":"down"}">${d>0?"+":"−"}${isMoney?money(Math.abs(d)):Math.abs(Math.round(d)).toLocaleString("en-GB")}</span>`;}
+function rowsOf(list,isMoney){return list.map(([k,a,b])=>`<tr><td></td><td>${esc(k)}</td><td>${a==null?"":isMoney?money(a):Math.round(a).toLocaleString("en-GB")}</td><td>${b==null?"–":isMoney?money(b):Math.round(b).toLocaleString("en-GB")}</td><td>${delta(a,b,isMoney)}</td></tr>`).join("");}
+function numbersScreen(v){
+  const n=v.numbers;
+  if(!n)return `<h1>The club in numbers</h1><p class="empty">The first review comes when this season ends: supporters, sponsors, facilities, the squad and the money, each with what caused the change.</p>`;
+  const table=(title,list,isMoney)=>`<section class="card"><h3>${title}</h3><div class="scroll"><table><thead><tr><th></th><th>&nbsp;</th><th>Start</th><th>End</th><th>Change</th></tr></thead><tbody>${rowsOf(list,isMoney)}</tbody></table></div></section>`;
+  const names=(t,l)=>l.length?`<div><span class="k">${t}: </span>${esc(l.join(", "))}</div>`:"";
+  return `<h1>${esc(n.year)}: ${esc(n.rank)}${ordinal(n.rank)} in ${esc(n.league)}</h1>${v.vote?`<p class="k">Annual meeting: ${esc(v.vote.result)}. ${esc(v.vote.detail)}.</p>`:""}
+<div class="grid two">${table("The base",n.base)}${table("The club",n.club)}</div>
+${n.causes.length?`<section class="card"><h3>Why the support changed</h3><ul class="lines">${n.causes.map(c=>`<li><span class="w ${c.change>0?"up":c.change<0?"down":""}">${c.change>0?"+":""}${esc(c.change)}</span><span>${esc(c.label)}</span></li>`).join("")}</ul></section>`:""}
+${table("Money",n.money,true)}
+<section class="card"><h3>People and projects</h3>${names("Built",n.built)}${names("Signed",n.signed)}${names("Left",n.sold.concat(n.departures))}${names("New this summer",n.arrivals)}${names("Development",n.development)}</section>`;
+}
+function wire(){
+  const v=state.view;
+  for(const b of document.querySelectorAll("[data-auth]"))b.onclick=()=>decide({type:"authority",role:b.dataset.auth,authority:b.dataset.val});
+  for(const b of document.querySelectorAll("[data-market]"))b.onclick=()=>openMarket(b.dataset.market);
+  for(const b of document.querySelectorAll("[data-squad]"))b.onclick=openSquad;
+  for(const s of document.querySelectorAll("[data-direction]"))s.onchange=()=>decide({type:"direction",policy:s.value});
+  for(const b of document.querySelectorAll("[data-opt]")){const x=v.desk[+b.dataset.item],o=x.options[+b.dataset.opt];
+    b.onclick=()=>{if(o.open)return openMarket(o.open);let a=o.action;if(x.agm){const sel=b.closest(".card").querySelector("[data-strategy]");a={type:"agm",options:{...a.options,strategy:sel.value}};}decide(a);};}
+  for(const b of document.querySelectorAll("[data-cand]"))b.onclick=()=>decide(v.desk[+b.dataset.item].candidates[+b.dataset.cand].action);
+}
+function route(){const t=(location.hash||"").slice(1);if(["club","desk","week","numbers"].includes(t)&&state.view){state.tab=t;render();window.scrollTo(0,0);}}
+window.addEventListener("hashchange",route);
+boot();
+}

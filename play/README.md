@@ -1,6 +1,6 @@
 # play/
 
-A generated, playable copy of the game in `game/`, committed so it can be opened straight from GitHub. Do not edit files here: change `game/` or `engine/` and rebuild.
+A generated, playable copy of the game in `game/`, committed so it can be opened straight from GitHub: after a merge to `main`, `.github/workflows/pages.yml` publishes it to GitHub Pages (https://blauwev0gel.github.io/front-office-fc/). Until then: https://raw.githack.com/Blauwev0gel/front-office-fc/claude/loving-goodall-uv00vn/play/index.html Do not edit files here: change `game/` or `engine/` and rebuild.
 
 ```bash
 node game/build.cjs --out play

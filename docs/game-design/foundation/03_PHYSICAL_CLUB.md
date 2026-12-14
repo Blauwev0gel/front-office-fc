@@ -35,3 +35,15 @@ Project record: site/asset ID, scope, alternatives, sponsor, supplier, permissio
 
 ## Current engine boundary
 Existing nine facility categories: training, academy, medical, stadium, commercial, recovery, analysis, community, hospitality. Existing four stands, condition, roofs, land, expansion, renovation, construction closures, loans, upkeep and timed projects are valuable. Existing level bonuses, fixed quote formulas and simple land units are baseline approximations. No verified parcel rights, real suppliers, asset staffing/bookings or inspection process in current code. Do not implement a competing estate ledger. Reconcile and incrementally adapt only after the domain design is approved.
+
+## V0.3 — estate strategy and physical progression
+See [11 asset catalog](11_ASSET_AND_CONSTRUCTION_CATALOG.md) for the service-level definitions and [12 financial model](12_FINANCIAL_AND_CAPITAL_MODEL.md) for costs and funding. The estate is a collection of sites and operating assets, not a single stadium rating. Maintain a distinction between club-owned assets, leased assets, booked third-party services and restricted use rights. Ownership offers control, not automatically cheaper service; renting can be a long-term strategy. Existing stand condition and project completion must feed actual availability, bookings and certification.
+
+### Player-directed development
+From a real site or club plan the president can commission a feasibility study, request alternatives, negotiate with a landowner, approve a capital envelope, seek member consent, phase a project or cancel uncommitted work. Estate staff carry out the search, contracting, build and handover within their authority. The player chooses direction and scope, not every construction task. A project may originate proactively rather than from a deficiency. Conversely, staff can handle ordinary maintenance without a presidential decision.
+
+### Growth paths
+A low-capital club can rent training and medical services and invest in a modest compliant home ground. A talent club may prioritise training access, coaching and partner pitches before stadium expansion. A community/commercial club may own multipurpose assets and let external groups use spare time. A promotion-led club may prioritise compliance, capacity and first-team resources while deferring academy expansion. Each path has real operating consequences and can be combined or reversed; none is a prescribed tier upgrade. Decline may require closing space, letting it, renegotiating leases or selling assets under valid authority and market demand.
+
+### Presentation requirements
+The club view should evolve visibly from actual asset records: occupied site, stand size/condition, pitch count and open/closed facilities. Construction and use must be discernible in the world; a planned building is not a completed one. Show constraints, relevant people and available initiatives in context, not a long shop catalog. No UI design or asset art is implemented by this document.

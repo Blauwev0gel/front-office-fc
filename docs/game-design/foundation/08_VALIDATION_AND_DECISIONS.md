@@ -58,3 +58,15 @@ Review these docs together with approved vision and onboarding. Resolve ownershi
 
 ## Known limitations and next review
 This library defines scope and relationships, not executable schemas, exact formulas, complete role staffing for every division or balanced economics. Scale and economic calibration, constitution and initial club configuration still need explicit review. No game implementation is authorised by this document. No external archival or deployment changes are included.
+
+## V0.3 — additional design decisions and gates
+| ID | Status | Decision |
+|---|---|---|
+| D16 | Proposed | Estate services are measured as usable, scheduled capacity; owned, rented and partner capacity share allocation rules. |
+| D17 | Proposed | Projects and financing use one dated commitment and cash model, including operating costs and displaced service. |
+| D18 | Open | Agree starting site layout, tenure, asset inventory, usable capacity, staffing and demand baseline. |
+| D19 | Open | Approve fictional promotion/licence requirements, payment conventions, emergency funding and default procedures. |
+| D20 | Open | Calibrate prices, wages, capital costs, utilisation and financing across several club scales; worked examples are not defaults. |
+| D21 | Proposed | No facility level directly guarantees a win, player development or commercial profit. Show actual consumed services and outcomes. |
+
+Paper scenarios: repair versus lease versus build; a scheduled event competes with academy pitch use; restricted funds cannot cover wages; a profitable year contains a cash crisis; expansion opens but demand is weak; project completion precedes inspection; a relegated club must meet existing loan obligations. Compare matched starts and realistic alternatives; do not select the route with the highest nominal asset value as the automatic winner. No runtime or human test performed.

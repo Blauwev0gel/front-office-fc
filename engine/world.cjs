@@ -81,6 +81,7 @@ function apply(game,action){
     case "appoint": E.appointDepartmentLeader(s,a.role,a.id);break;
     case "coach": E.hireCoach(s,a.id);break;
     case "direction": E.setRecruitmentPolicy(s,a.policy);break;
+    case "sporting-review": E.requestSportingReview(s,a.pos);break;
     case "strategy": E.setClubStrategy(s,a.key);break;
     case "ambition": E.setAmbition(s,a.key);break;
     case "agm": E.approveAGM(s,a.options||{});break;
@@ -254,7 +255,7 @@ function president(game,{live=false,since=null}={}){
   const vote=o.lastVote?{result:o.lastVote.result,detail:o.lastVote.against?.length?"Against: "+o.lastVote.against.join(", "):"All groups backed you"}:null;
   return {year:s.year,week:s.week,weeks:E.WEEKS,phase:s.phase,ended:o.ended?{...o.ended,reason:tidy(o.ended.reason)}:null,sequence:game.sequence,
     club:{name:c.name,league:l.name,tier:c.tier,rank,size:l.size,cash:c.finance.cash,capacity:estate.capacity,objective:o.objective?.text||null},
-    departments,desk:items,recent:weekly,table,numbers,vote,
+    sporting:{positions:plan.positions.map(p=>({pos:p.pos,name:POS[p.pos],depth:p.depth,projected:p.projected,target:p.target,unavailable:p.unavailable,succession:p.succession,concern:p.coachConcern,risk:p.risk.map(x=>({name:x.name,reason:x.reason}))})),priority:POS[plan.priority],review:desk.review?.year===s.year&&weeksLeft(s,desk.review.until)>0?desk.review:null,brief:brief?{pos:POS[brief.pos],status:brief.status,reason:brief.reason,blocker:brief.blocker,targets:brief.targets.map(t=>({name:t.name,club:t.club,fee:t.fee,wage:t.wage}))}:null,wageRoom:plan.wageRoom},departments,desk:items,recent:weekly,table,numbers,vote,
     authorities:{technical:o.delegate?"delegate":"ask",commercial:deps.commercial.authority,infrastructure:deps.infrastructure.authority,finance:deps.finance.authority}};
 }
 

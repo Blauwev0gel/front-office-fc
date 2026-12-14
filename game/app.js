@@ -130,9 +130,17 @@ function render(){
   wire();
 }
 function lines(rows){return rows.length?`<ul class="lines">${rows.map(r=>`<li><span class="w">${r.week?"wk "+esc(r.week):"summer"}</span><span>${esc(r.text)}</span></li>`).join("")}</ul>`:"";}
+function sportingPanel(v){
+ const s=v.sporting;if(!s)return "";
+ return `<section class="card"><h3>Football office</h3><p class="k">TD priority: ${esc(s.priority)} · wage room ${money(s.wageRoom)}/wk</p><div class="opts"><button data-squad>Meet the squad</button><button data-sporting>Review squad needs</button></div>${s.review?`<p><b>${esc(s.review.pos)} review:</b> ${esc(s.review.reason)}</p>`:""}${s.brief?`<p><b>${esc(s.brief.pos)} · ${esc(s.brief.status)}</b><br>${esc(s.brief.blocker||s.brief.reason)}</p>`:""}</section>`;
+}
+function openSporting(){
+ const s=state.view.sporting;if(!s)return;
+ sheet("Squad review",s.positions.map(p=>`<section class="card"><h3>${esc(p.name)}</h3><p>${p.depth} players · ${p.projected} projected / ${p.target} desired · ${p.unavailable} unavailable</p><p class="k">${esc(p.concern)} · ${p.succession} succession gaps</p>${p.risk.map(r=>`<p class="small">${esc(r.name)} · ${esc(r.reason)}</p>`).join("")}<button data-review="${esc(p.pos)}" ${s.review||state.view.ended?"disabled":""}>Ask TD to review</button></section>`).join("")+`<section class="card"><h3>Current recruitment</h3>${s.brief?`<p>${esc(s.brief.pos)} · ${esc(s.brief.status)} · ${esc(s.brief.blocker||s.brief.reason)}</p>${s.brief.targets.map(t=>`<p>${esc(t.name)} · ${esc(t.club)} · ${money(t.fee)} / ${money(t.wage)} per week</p>`).join("")}`:"No active brief."}</section>`,el=>{for(const b of el.querySelectorAll("[data-review]"))b.onclick=()=>{closeSheet();decide({type:"sporting-review",pos:b.dataset.review});};});
+}
 function clubScreen(v){
   const auth=v.authorities;
-  return `<h1>The club</h1><p class="k">${esc(v.club.objective||"")}. Each department works on its own within what you allow.</p><div class="grid two">${v.departments.map(d=>{
+  return `<h1>The club</h1>${sportingPanel(v)}<p class="k">${esc(v.club.objective||"")}. Each department works on its own within what you allow.</p><div class="grid two">${v.departments.map(d=>{
     const role=d.key==="technical"?"technical":["commercial","infrastructure","finance"].includes(d.key)?d.key:null;
     return `<section class="card"><h3>${esc(d.title)}</h3>
 <div class="lead"><b>${esc(d.lead.name||"Vacant")}</b><span class="k">${esc(d.lead.role)}</span><span class="chip">${esc(d.lead.note)}</span><span class="chip">${esc(d.lead.quality)}</span></div>
@@ -181,6 +189,7 @@ function wire(){
   for(const b of document.querySelectorAll("[data-auth]"))b.onclick=()=>decide({type:"authority",role:b.dataset.auth,authority:b.dataset.val});
   for(const b of document.querySelectorAll("[data-market]"))b.onclick=()=>openMarket(b.dataset.market);
   for(const b of document.querySelectorAll("[data-squad]"))b.onclick=openSquad;
+  for(const b of document.querySelectorAll("[data-sporting]"))b.onclick=openSporting;
   for(const s of document.querySelectorAll("[data-direction]"))s.onchange=()=>decide({type:"direction",policy:s.value});
   for(const b of document.querySelectorAll("[data-opt]")){const x=v.desk[+b.dataset.item],o=x.options[+b.dataset.opt];
     b.onclick=()=>{if(o.open)return openMarket(o.open);let a=o.action;if(x.agm){const sel=b.closest(".card").querySelector("[data-strategy]");a={type:"agm",options:{...a.options,strategy:sel.value}};}decide(a);};}

@@ -38,10 +38,10 @@ async function handle(msg,progress){
     case "decide":{W.apply(game,m.action);await save();return {view:view(m.since)};}
     case "advance":{
       // Advance week by week; stop early when something new reaches the desk, the season ends or the tenure ends.
-      const before=deskIds(),limit=m.weeks||1;let n=0;
+      const before=deskIds(),limit=m.weeks||1;let n=0;const storyIds=()=>new Set((game.world.clubs[game.world.owner.club].academyProgramme?.events||[]).filter(r=>r.key!=="fixture"&&r.key!=="youth-exposure").map(r=>r.id));const oldStories=storyIds();
       while(n<limit&&game.world.phase!=="complete"&&!game.world.owner.ended){
         W.step(game,{check:false});n++;progress&&progress(n);
-        if(m.untilDesk){const now=deskIds();if([...now].some(id=>!before.has(id)))break;}
+        if(m.untilDesk){const now=deskIds();if([...now].some(id=>!before.has(id))||[...storyIds()].some(id=>!oldStories.has(id)))break;}
       }
       W.validate(game);await save();return {view:view(m.since),weeks:n};
     }

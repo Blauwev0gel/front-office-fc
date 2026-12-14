@@ -42,3 +42,5 @@ console.log(JSON.stringify(results,null,2));
 module.exports=results;
 
 require("./development.test.cjs");
+
+require("./academy.test.cjs");

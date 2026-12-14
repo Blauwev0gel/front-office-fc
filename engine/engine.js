@@ -1678,7 +1678,7 @@ function youth(s,c,pos){
   p.potential=Math.max(p.potential,90+Math.floor(hash01(id+":academy-peak")*10));
   const old=p.rating;p.rating=Math.min(p.potential,Math.max(old,Math.round(58+quality*13+hash01(id+":academy-ready")*8)));developSkills(p,old);
  }
- p.academyClub=c.id;p.wage=marketWage(p,c);p.value=modelValue(p,c);p.peakReputation=p.rating;return p;
+ p.academyClub=c.academyProgramme?null:c.id;p.wage=marketWage(p,c);p.value=modelValue(p,c);p.peakReputation=p.rating;return p;
 }
 // A local development league uses the same event match function and player objects.
 // Youth registrations are kept outside the senior market until graduation.
@@ -1695,13 +1695,14 @@ function academyCoach(c,role,paid=false){
  const id="academy-staff:"+c.id+":"+role;return staffIdentity({id,real:false,quality:clamp(Math.round((c.staff.assistant||40)+(hash01(id)-.5)*18+(paid?12:0)),25,90),hours:paid?6:6,wage:paid?Math.max(25,Math.round(c.finance.revenue*.025/52)):0,role,style:hash01(id+":style")<.5?"youth":"balanced"},c,role);
 }
 function academyCost(c){const a=c.academyProgramme;return a?75+(a.specialist?30+a.specialist.wage:0):0;}
+function academyFixtures(s,ids){const rng={rng:Math.floor(hash01(s.owner.club+":academy:"+s.year)*4294967295)};return Array.from({length:3},()=>fixtures(rng,ids)).flat();}
 function initAcademy(s){
  if(s.academyLeague||!s.owner)return;
  const c=own(s),peers=Object.values(s.clubs).filter(x=>x.id!==c.id&&!x.reserve&&x.country===c.country&&Math.abs(x.tier-c.tier)<=1).sort((a,b)=>Number(b.league===c.league)-Number(a.league===c.league)||Math.abs(a.tier-c.tier)-Math.abs(b.tier-c.tier)||a.id.localeCompare(b.id)).slice(0,3);
  if(peers.length<1)return;
  const ids=[c.id,...peers.map(x=>x.id)];
  for(const id of ids){const x=s.clubs[id];x.academyProgramme={players:ACADEMY_POS.map((pos,j)=>academyPlayer(s,x,pos,16+(j%2))),coach:academyCoach(x,"Lead youth coach"),specialist:null,focus:"balanced",sessions:0,paid:0,events:[],lastTraining:[],follows:[]};}
- s.academyLeague={ids,year:s.year,round:0,fixtures:fixtures({rng:Math.floor(hash01(c.id+":academy:"+s.year)*4294967295)},ids),table:Object.fromEntries(ids.map(id=>[id,tableRow(id)])),results:[]};
+ s.academyLeague={ids,year:s.year,round:0,fixtures:academyFixtures(s,ids),table:Object.fromEntries(ids.map(id=>[id,tableRow(id)])),results:[]};
  logOwner(s,"A local U18 development programme is operating with a volunteer coach and rented training time. Budget allowance: €75 per week.");
 }
 function academyEvent(s,c,key,title,detail,player=null,evidence={}){
@@ -1739,12 +1740,28 @@ function independentPractice(p,focus,quality,hours,year,week){
 function academySide(c){
  const a=c.academyProgramme;return {...c,id:c.id+":U18",league:"LOCAL-U18",players:a.players,coach:a.coach,staff:{assistant:a.coach.quality,medical:c.staff.medical,recruitment:c.staff.recruitment},form:[],pathwaySelection:null,developmentTrial:null,commissionerYouth:null,commissionerForeign:null};
 }
+function academyIntelligence(s,c){
+ const a=c.academyProgramme;
+ const check=(p,key,condition,title,detail,evidence)=>{
+  p.storyFlags=p.storyFlags||{};const k=s.year+":"+key,old=p.storyFlags[k]||false;
+  if(condition&&!old)academyEvent(s,c,key,title,detail,p.id,evidence);
+  p.storyFlags[k]=condition;
+ };
+ for(const p of a.players){
+  const d=p.clubSeason[c.id+":U18"]||{},min=d.observedMinutes||0;
+  const goals=d.goals||0,passes=d.passes||0,accuracy=passes?Math.round((d.completedPasses||0)/passes*100):0;
+  check(p,"passing-pattern",min>=270&&passes>=80&&accuracy>=75&&p.pos==="MF","Midfielder's passing stands out",p.name+" has completed "+accuracy+"% of "+passes+" passes over "+min+" observed minutes. The coach will monitor whether this persists against stronger opposition.",{minutes:min,passes,accuracy});
+  check(p,"scoring-pattern",min>=270&&goals>=4&&goals*90/min>=.65,"Consistent goalscoring",p.name+" has scored "+goals+" goals in "+min+" minutes. The coach will assess whether the output persists.",{minutes:min,goals});
+  const played=s.academyLeague.table[c.id].p;
+  check(p,"youth-exposure",played>=4&&min<played*90*.2&&p.injury<=0,"Limited youth match exposure",p.name+" has "+min+" minutes across "+played+" team fixtures. Competition for places warrants review.",{minutes:min,teamFixtures:played});
+ }
+}
 function academyWeek(s){
  const l=s.academyLeague;if(!l||l.year!==s.year)return;
  const round=l.fixtures[l.round],matchWeek=!!round&&s.week>=2+l.round*Math.max(1,Math.floor((WEEKS-4)/Math.max(1,l.fixtures.length)));
  for(const id of l.ids){
   const c=s.clubs[id],a=c.academyProgramme;
-  const focus=ACADEMY_FOCUS[a.focus],available=a.players.filter(p=>p.injury<=0);a.lastTraining=[];
+  const focus=ACADEMY_FOCUS[a.focus];a.lastTraining=[];const plays=matchWeek&&round.some(pair=>pair.includes(id));a.work={teamHours:3,matchHours:plays?2:0,planningHours:1,individualHours:a.specialist?1.5:0};
   // 6 volunteer hours: two 90-minute sessions, prep and one match allocation.
   // Additional paid specialist provides a further 90-minute session.
   for(const p of a.players){p.fitness=Math.min(100,p.fitness+16);if(p.injury>0)p.injury--;const fit=p.injury<=0;
@@ -1753,7 +1770,7 @@ function academyWeek(s){
    const changes=independentPractice(p,[...new Set([...focus,...individual])],a.coach.quality,3/Math.max(1,focus.length),s.year,s.week);
    if(a.specialist)changes.push(...independentPractice(p,individual,a.specialist.quality,1.5,s.year,s.week));
    a.lastTraining.push({id:p.id,hours:3+(a.specialist?1.5:0),focus:[...new Set([...focus,...individual])],changes});
-   if(changes.length){p.academyHistory.unshift({year:s.year,week:s.week,type:"training",hours:3+(a.specialist?1.5:0),changes});p.academyHistory=p.academyHistory.slice(0,60);}
+   if(s.week%4===0){p.academyHistory.unshift({year:s.year,week:s.week,type:"training",hours:3+(a.specialist?1.5:0),focus:[...new Set([...focus,...individual])]});p.academyHistory=p.academyHistory.slice(0,60);}
   }
   a.sessions+=2+(a.specialist?1:0);
   const charge=academyCost(c);c.finance.cash-=charge;c.finance.expenses+=charge;a.paid+=charge;
@@ -1780,6 +1797,7 @@ function academyWeek(s){
    const ownGoals=r.goals.filter(g=>g.club===club.id+":U18");
    academyEvent(s,club,"fixture","U18 match report",hc.name+" "+r.hg+"–"+r.ag+" "+ac.name+" · "+(ownGoals.map(g=>g.player).join(", ")||"No goals scored"),null,{h:hId,a:aId,hg:r.hg,ag:r.ag});
   }
+  academyIntelligence(s,hc);academyIntelligence(s,ac);
  }
  l.round++;
 }
@@ -1801,7 +1819,7 @@ function academyRollover(s){
   for(const p of a.players){p.season={};p.clubSeason={};p.fitness=100;p.injury=0;p.ban=0;p.cards=0;}
   a.sessions=0;a.paid=0;a.lastTraining=[];
  }
- l.year=s.year;l.round=0;l.fixtures=fixtures({rng:Math.floor(hash01(s.owner.club+":academy:"+s.year)*4294967295)},l.ids);l.table=Object.fromEntries(l.ids.map(id=>[id,tableRow(id)]));l.results=[];
+ l.year=s.year;l.round=0;l.fixtures=academyFixtures(s,l.ids);l.table=Object.fromEntries(l.ids.map(id=>[id,tableRow(id)]));l.results=[];
 }
 function offseasonSnapshot(c){
  return {league:c.league,tier:c.tier,cash:c.finance.cash,strength:strength(c),value:c.players.reduce((n,p)=>n+p.value,0),reputation:reputation(c),supporters:fanDemand(c),condition:estateSummary(c).condition,wages:payroll(c),players:c.players.map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,age:age(p),academy:p.academyClub===c.id}))};
@@ -1896,7 +1914,7 @@ function nextSeason(s){
   while(c.players.length<22){const need=squadNeeds(c)[0];c.players.push(youth(s,c,need.pos));}
   // A continuous academy pipeline, rather than intake only when veterans retire.
   // Limit first-team additions and leave owner-specific academy decisions intact.
-  if(s.owner?.club!==c.id){
+  if(s.owner?.club!==c.id&&!c.academyProgramme){
    const target=c.tier<=2?5:4+(s.commissionerDev?.country===c.country&&c.tier<=4?s.commissionerDev.academy||0:0);
    const young=c.players.filter(p=>age(p)<=21).length;
    const intake=Math.min(2,Math.max(0,target-young),Math.max(0,27-c.players.length));

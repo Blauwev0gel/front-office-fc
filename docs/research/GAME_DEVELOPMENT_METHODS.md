@@ -82,3 +82,7 @@ Suggested stop criteria: user cannot state goal or meaningful action after orien
  
 ## 9. Minimal documentation and development discipline
 For each experiment one short record: question, target feeling, alternatives including no change, smallest rules/state, borrowed evidence and limitations, expected observable behavior, test procedure, results and decision keep/change/cut. Record what is out of scope. Do not write another large master document before learning from prototypes. Once a loop is supported, create a concise design specification linking only required mechanisms and authoritative decisions. Keep library in place; mark hypotheses and superseded decisions, do not duplicate them into production requirements. Human approval governs merge per AGENTS. No source code changes here.
+
+
+## Follow-up study
+Read [Gameplay loops, agency and progression](GAMEPLAY_LOOPS_AND_PROGRESSION.md) for the next research round: documented football-game interactions, motivational theory, pacing, feedback, three competing loop hypotheses and falsifiable paper-test designs. No loop approved or tested yet.

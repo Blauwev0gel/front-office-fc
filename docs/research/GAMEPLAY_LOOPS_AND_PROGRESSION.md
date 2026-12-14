@@ -58,3 +58,7 @@ For each, explicitly contrast two contexts where different options may be reason
 
 ## 7. Research decision and next deliverable
 Recommend comparative interaction logging and paper exercises next, not feature implementation, final master document or a large new simulator. Hands-on reference tests remain outstanding; manual/review analysis is not a substitute. Next record actual sessions (version, time, screen, action, reason, feedback, mandatory/optional, next goal) for FCP2 and President FC, plus relevant mobile president titles if accessible. Use public recordings only where actually inspected; record limits. Keep short per-experiment evidence sheet and choose or reject central loop on evidence. No new code or tests in this commit.
+
+
+## Evidence log 01
+[Concrete interaction evidence](GAMEPLAY_EVIDENCE_LOG_01.md) records reported FCP2 careers, President FC manual actions, verified walkthrough chapter metadata and release feedback. Direct session observation remains blocked; no benchmark completion claimed. Next proposed step is a bounded comparative paper exercise.

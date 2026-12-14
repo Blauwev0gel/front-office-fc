@@ -30,3 +30,6 @@ All approaches have initiator, recipient/route, subject, motive, evidence, terms
 
 ## Research boundary
 Current professional case studies and older governance designs are references; actual game law is the approved fictional constitution and league rulebook. Need fictional constitution, league rulebook and explicit authority decisions before vote or licence implementation. Old bloc percentages and fixed reaction scores are illustrative/rejected as default. No new voting model implemented here.
+
+## V0.8 external institutions
+[18 External football ecosystem](18_EXTERNAL_FOOTBALL_ECOSYSTEM.md) extends the actor table with distinct objectives, resources, decision procedures, actual agreement terms, competing commitments and knowledge. Do not substitute a universal relationship meter for contract rights, willingness, political approval or service capacity. An internal mandate to negotiate is not an outside commitment. Public, reported and private knowledge remain distinct. Northport constitution and fictional rules still require approval.

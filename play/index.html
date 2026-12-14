@@ -1,0 +1,103 @@
+<meta charset="utf-8">
+<title>Front Office FC</title>
+<meta name="claude:search" content="A football club management game for phones. You are the elected chair of an English non-league club: you appoint department heads, decide what reaches your desk and watch the season play out week by week. Green club colours, department cards, a desk of decisions, weekly results and a yearly club-in-numbers review. Similar to a football chairman or president simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday game, the club office rather than a dashboard
+   IDEA the secretary's noticeboard: one card per department, a desk tray, the weekly results sheet
+   PICTURE the club itself: a green club band with position, week and cash; department cards below
+   COLOUR white ground, pitch green band, ink, desk yellow for what waits on the president
+   TYPE Archivo condensed for names and numbers + Inter for text
+   LAYOUT sticky club band and advance buttons on top, tabs at the bottom; cards in two columns from 720px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1411);--ink:light-dark(#10150f,#eef3ef);--soft:light-dark(#5b6660,#a9b6ae);--line:light-dark(#dfe5e1,#26342d);--card:light-dark(#f5f8f6,#131e19);--green:#0b6e4f;--green2:light-dark(#e3f1eb,#123327);--yellow:#ffd84a;--red:light-dark(#b42318,#ff8a7a);--win:light-dark(#0b6e4f,#5fd3a5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--green);z-index:30}
+h1,h2,h3,.num{font-family:Archivo,Inter,sans-serif;font-stretch:80%;letter-spacing:-.01em;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,7vw,52px);font-weight:800}
+h2{font-size:26px;font-weight:800}
+h3{font-size:20px;font-weight:700}
+.gut{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600}
+button:hover{border-color:var(--green)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+button.go{background:var(--green);color:#fff;border-color:var(--green)}
+button.quiet{background:none;border-color:transparent;color:var(--green);padding-inline:6px}
+button:disabled{opacity:.5;cursor:default}
+select,input{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);min-height:44px;font-size:16px}
+.band{background:var(--green);color:#fff;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;padding-block:12px}
+.band .row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.band h2{font-size:24px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;opacity:.92}
+.meta b{font-family:Archivo,Inter,sans-serif;font-stretch:80%;font-size:18px}
+.adv{display:flex;gap:8px;flex-wrap:wrap}
+.adv button{background:#fff;color:var(--green);border:0}
+.adv button.alt{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)}
+main{padding-block:20px 32px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 12px;color:var(--soft);text-decoration:none;font-size:13px;font-weight:600;position:relative}
+.tabs a[aria-current=page]{color:var(--green)}
+.tabs a[aria-current=page]::before{content:"";position:absolute;top:0;left:25%;right:25%;height:3px;background:var(--green);border-radius:0 0 3px 3px}
+.tabs svg{width:22px;height:22px}
+.badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--yellow);color:#111;border-radius:99px;font-size:12px;padding:0 6px;font-weight:700}
+.grid{display:grid;gap:14px}
+@media(min-width:720px){.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card.desk{border-left:6px solid var(--yellow)}
+.lead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px}
+.chip{background:var(--green2);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600}
+.k{color:var(--soft);font-size:14px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:14px}
+dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
+.lines{margin:0;padding:0;list-style:none;font-size:14px;display:grid;gap:4px}
+.lines li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px}
+.lines .w{color:var(--soft);font-variant-numeric:tabular-nums}
+.toggle{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px}
+.toggle button{min-height:36px;padding:6px 12px;font-size:14px}
+.toggle button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.views{margin:0;padding-left:18px;font-size:14px;color:var(--soft)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.cand{display:grid;gap:8px}
+.cand div{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;flex-wrap:wrap}
+.cand span{font-size:14px}
+.due{font-size:13px;font-weight:700;background:var(--yellow);color:#111;border-radius:6px;padding:1px 8px;align-self:flex-start}
+.match{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.res{font-family:Archivo,Inter,sans-serif;font-weight:800;font-size:18px;width:2em;height:2em;display:grid;place-items:center;border-radius:8px;color:#fff;background:var(--soft)}
+.res.W{background:var(--win)}.res.L{background:var(--red)}
+.score{font-family:Archivo,Inter,sans-serif;font-stretch:80%;font-size:22px;font-weight:800;white-space:nowrap}
+.small{font-size:13px;color:var(--soft)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}
+th{color:var(--soft);font-weight:600}
+tr.ours td{background:var(--green2);font-weight:700}
+.up{color:var(--win);font-weight:700}.down{color:var(--red);font-weight:700}
+.hero{background:var(--green);color:#fff;padding-block:calc(env(safe-area-inset-top,0px) + 40px) 36px;margin-top:calc(-1*env(safe-area-inset-top,0px))}
+.hero p{max-width:60ch;font-size:17px;margin:14px 0 0}
+.pick{display:grid;gap:8px;margin-top:14px}
+.pick button{display:flex;justify-content:space-between;gap:12px;text-align:left;font-weight:500}
+.pick small{color:var(--soft)}
+.busy{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 80%,transparent);display:grid;place-items:center;z-index:50}
+.busy div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 24px;font-weight:600;text-align:center;max-width:300px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green);width:0;transition:width .2s}
+.sheet{position:fixed;inset:0;z-index:40;background:color-mix(in srgb,#000 45%,transparent);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--bg);width:min(720px,100%);max-height:86vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px max(5vw,16px) calc(24px + env(safe-area-inset-bottom,0px))}
+.sheet header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.err{background:color-mix(in srgb,var(--red) 15%,var(--bg));border:1px solid var(--red);border-radius:10px;padding:10px 12px;font-size:14px}
+.empty{padding:28px 0;color:var(--soft)}
+.note{font-size:13px;color:var(--soft);margin-top:24px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+<div id="app"><section class="hero gut"><div class="wrap"><h1>Front Office FC</h1><p>Loading the football world…</p></div></section></div>
+<nav class="tabs" id="tabs" hidden></nav>
+<div id="layer"></div>
+<script src="app.js"></script>

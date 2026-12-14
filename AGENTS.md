@@ -39,3 +39,6 @@ Two tests for every feature, applied **before** building:
 - Develop on a branch; the owner merges to `main`.
 - Old prototypes, routes and branches live in history and the backup bundle. Do not restore them into the active tree without owner approval.
 - Documents are written in English. Talk to the owner in Dutch.
+
+## Research-first development (owner instruction, 14 December 2026)
+Before building any gameplay area, research real football operations and relevant game interactions, distinguish evidence from hypotheses, audit existing engine, define causal scenarios and authority, then design interface and implementation for owner review. Use the FM-inspired inbox/calendar and contextual navigation direction; do not turn scenarios into random approval queues. Start with academy research: [comparative club models](docs/research/academy/COMPARATIVE_CLUB_MODELS.md). Research is not approval to implement.

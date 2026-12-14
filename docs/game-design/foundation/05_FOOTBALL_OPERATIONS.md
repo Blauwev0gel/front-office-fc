@@ -35,3 +35,6 @@ Six guided pre-season weeks introduce club, people and matches; normal season is
 
 ## Baseline and gaps
 Current engine implements squad, matches, player skills/development, club reputation, scouting, contract/transfer systems, pathways and departmental reviews. Existing approvals, full staffing defaults and coarse strategy/bonus effects need reconciliation. Pre-season and complete Northport governance not demonstrated. Preserve one engine; no alternate calendar or separate youth truth.
+
+## V0.5 lower-league evidence
+Partick Thistle's documented February 2025 restructuring and subsequent apprenticeship/loan announcements, plus Chester's education and first-team pathway, substantiate explicit staff handoffs, signed contract options, dual education/football pathways and repeat loans. See [15](15_LOWER_LEAGUE_LONGITUDINAL_EVIDENCE.md). Do not equate a first-team debut with successful long-term development, or a cohort with guaranteed transfer income. A change in football leadership must preserve the actual existing squad and contractual obligations.

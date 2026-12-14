@@ -79,3 +79,6 @@ Paper scenarios: repair versus lease versus build; a scheduled event competes wi
 | D24 | Open | Broaden comparison with independently reviewed accounts and comparable lower-league clubs; validate numeric calibration separately. |
 
 Acceptance scenarios in [14 comparative club models](14_COMPARATIVE_CLUB_MODELS.md) must be used as comparative paper tests before architecture is approved. No gameplay implementation authorised.
+
+## V0.5 evidence and gate
+D24 remains open for independently reconciled full accounts and broader sample; the new [lower-league evidence](15_LOWER_LEAGUE_LONGITUDINAL_EVIDENCE.md) supplies preliminary longitudinal observations. Proposed D25: test service in-sourcing vs outsourcing, restricted fan funding vs ordinary receipts, condition-related fixture relocation and football leadership restructuring as interacting operational mechanisms, not club types or scripted events. No numeric values approved. Paper tests and source inconsistencies are recorded in 15.

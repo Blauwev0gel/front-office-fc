@@ -85,3 +85,6 @@ Paper tests, not scripted events:
 
 ## 4. Further research required before numeric calibration
 Collect a consistent comparison set of lower-league and member-controlled clubs (including failed/declining cases), accounts for multiple years with consistent definitions, source actual wage commitments, trading proceeds and instalments, ownership and lease terms, staffing and academy output, matchday/venue operating costs. Compare cohort and player-trading outcomes with appropriate denominators, not raw fees. Study independent sources alongside club self-description. A full evidence matrix and comparable data are necessary before assigning values or claiming an empirical taxonomy. No new playtest or model execution.
+
+## V0.5 follow-up
+[15 Lower-league longitudinal evidence](15_LOWER_LEAGUE_LONGITUDINAL_EVIDENCE.md) adds multi-season reporting from Chester, Hereford and Darlington and a dated football restructuring case from Partick Thistle. These cases are more directly useful for the starting scale. They do not establish a statistical taxonomy.

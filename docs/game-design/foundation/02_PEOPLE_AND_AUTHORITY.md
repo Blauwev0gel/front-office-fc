@@ -95,3 +95,6 @@ A staffing gap may arise from a vacancy, prolonged backlog, inadequate expertise
 
 ### Evaluation and intervention
 Use evidence by role (see table), assess context and opportunity cost, and allow the employee to explain. A poor scout may have excellent coverage but weak judgement; a good scout may have no budget to observe a target. President can change remit, support capacity, appoint a replacement or accept trade-offs. Do not equate recent results with staff quality, or hand the player hidden motives as precise numbers. Individual reports should include concrete work accomplished, blocked work, credible next steps and real decisions already made.
+
+## V0.6 employment transitions
+See [16](16_ORGANISATIONAL_TRANSITIONS.md). Player and staff availability must intersect actual session schedules and other employment. Hybrid arrangements are negotiated assignments, not a club-wide quality multiplier. Changes require consent, capacity, contract continuity and a transition plan.

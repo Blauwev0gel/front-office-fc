@@ -82,3 +82,6 @@ Acceptance scenarios in [14 comparative club models](14_COMPARATIVE_CLUB_MODELS.
 
 ## V0.5 evidence and gate
 D24 remains open for independently reconciled full accounts and broader sample; the new [lower-league evidence](15_LOWER_LEAGUE_LONGITUDINAL_EVIDENCE.md) supplies preliminary longitudinal observations. Proposed D25: test service in-sourcing vs outsourcing, restricted fan funding vs ordinary receipts, condition-related fixture relocation and football leadership restructuring as interacting operational mechanisms, not club types or scripted events. No numeric values approved. Paper tests and source inconsistencies are recorded in 15.
+
+## V0.6 proposed decisions
+D26: model employment and schedule compatibility at individual level; D27: separate sporting promotion from institutional readiness; D28: distinguish survival financing from operating sustainability. All proposed, not approved or tested. See [16](16_ORGANISATIONAL_TRANSITIONS.md) for evidence and comparative tests.

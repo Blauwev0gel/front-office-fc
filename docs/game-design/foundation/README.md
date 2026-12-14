@@ -1,5 +1,5 @@
 # Terrace '96 — integrated game foundation
-Version 0.5 | 13 December 2026 | Design only, proposed for owner review
+Version 0.6 | 13 December 2026 | Design only, proposed for owner review
 
 ## Purpose and reading order
 The owner agreed that the game's foundations must be documented before implementation. The approved [Game Vision](../GAME_VISION.md) and [Pre-season](../PRESEASON_DESIGN.md) remain binding. This library defines the institution that exists before events are produced. It is not a backlog of features or a mandate to code.
@@ -42,3 +42,5 @@ Contemporary clubs are legitimate references: no historical reconstruction or ar
 
 ### Lower-league evidence extension
 Read [15 Lower-league longitudinal evidence](15_LOWER_LEAGUE_LONGITUDINAL_EVIDENCE.md) alongside 14. It compares real changes in income, costs, organisation, staffing, financing and football pathways. Reported data are source-specific, not calibrated game defaults.
+
+[16 Organisational transitions](16_ORGANISATIONAL_TRANSITIONS.md): employment regimes, promotion readiness, restructuring and financial recovery.

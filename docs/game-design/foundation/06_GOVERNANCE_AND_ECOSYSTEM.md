@@ -33,3 +33,6 @@ Current professional case studies and older governance designs are references; a
 
 ## V0.8 external institutions
 [18 External football ecosystem](18_EXTERNAL_FOOTBALL_ECOSYSTEM.md) extends the actor table with distinct objectives, resources, decision procedures, actual agreement terms, competing commitments and knowledge. Do not substitute a universal relationship meter for contract rights, willingness, political approval or service capacity. An internal mandate to negotiate is not an outside commitment. Public, reported and private knowledge remain distinct. Northport constitution and fictional rules still require approval.
+
+## V0.9 political power
+[19](19_PRESIDENTIAL_POLITICS_AND_GAME_BENCHMARKS.md) distinguishes holding office, reserved powers, coalition support, information, credibility and actual implementation capacity. Preserve the owner-directed annual member vote and meaningful loss of office. Exact electoral and board rules remain unapproved; compare direct presidential election versus annual confidence vote in a separately elected board. No stakeholder mood sum or invented influence currency determines authority. Political groups may form around live proposals and dissolve; members belong to multiple constituencies but have only one ballot each. The player need not write a manifesto on arrival before learning the club.

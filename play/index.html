@@ -41,7 +41,7 @@ select,input{border:1px solid var(--line);border-radius:10px;padding:10px 12px;b
 .adv button{background:#fff;color:var(--green);border:0}
 .adv button.alt{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)}
 main{padding-block:20px 32px}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 12px;color:var(--soft);text-decoration:none;font-size:13px;font-weight:600;position:relative}
 .tabs a[aria-current=page]{color:var(--green)}
 .tabs a[aria-current=page]::before{content:"";position:absolute;top:0;left:25%;right:25%;height:3px;background:var(--green);border-radius:0 0 3px 3px}
@@ -95,6 +95,7 @@ tr.ours td{background:var(--green2);font-weight:700}
 .empty{padding:28px 0;color:var(--soft)}
 .note{font-size:13px;color:var(--soft);margin-top:24px}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.dev-head{display:flex;justify-content:space-between;gap:8px}.dev-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dev-summary>div{padding:10px;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column}.dev-summary b{font-size:25px}.dev-summary span,.dev-player small{font-size:12px;color:var(--soft)}.dev-player{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:9px 0;width:100%}.dev-player small{display:block;font-weight:400}.dev-player>span:last-child{font-size:13px}.dev-progress{height:7px;background:var(--line);border-radius:6px;overflow:hidden}.dev-progress i{display:block;height:100%;background:var(--green)}.dev-note{padding:10px 12px;border-left:3px solid var(--green);background:var(--green2);font-size:14px;margin:0}.dev-note p{margin:6px 0}.dev-row{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:8px 0;font-size:14px}.dev-row span:last-child{text-align:right}
 </style>
 
 <div id="app"><section class="hero gut"><div class="wrap"><h1>Front Office FC</h1><p>Loading the football world…</p></div></section></div>

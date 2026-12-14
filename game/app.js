@@ -6,8 +6,8 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const money=v=>{const n=Math.round(v||0),a=Math.abs(n);return (n<0?"−":"")+"€"+(a>=1e6?(a/1e6).toFixed(1)+"m":a>=1e4?Math.round(a/1e3)+"k":a.toLocaleString("en-GB"));};
 const DEPT={coach:"First team",technical:"Squad building",scouting:"Scouting",youth:"Youth academy",medical:"Medical",commercial:"Commercial",infrastructure:"Ground and facilities",finance:"Finance",club:"Club"};
 const REPLACE={coach:"coach",technical:"technical",commercial:"commercial",infrastructure:"infrastructure",finance:"finance"};
-const ICON={club:'<path d="M4 21V9l8-6 8 6v12h-5v-6H9v6z"/>',desk:'<path d="M3 13h18M5 13l2-7h10l2 7v6H5z"/>',week:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',numbers:'<path d="M5 20V10M12 20V4M19 20v-7"/>'};
-let state={view:null,since:null,tab:"club",clubs:null,error:null,saved:false};
+const ICON={club:'<path d="M4 21V9l8-6 8 6v12h-5v-6H9v6z"/>',desk:'<path d="M3 13h18M5 13l2-7h10l2 7v6H5z"/>',week:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',numbers:'<path d="M5 20V10M12 20V4M19 20v-7"/>',development:'<circle cx="9" cy="7" r="3"/><path d="M3 20v-4a6 6 0 0 1 12 0v4M16 8l3 3 4-5"/>'};
+let state={prospect:null,view:null,since:null,tab:"club",clubs:null,error:null,saved:false};
 
 // ---------------------------------------------------------------- simulation host
 let host=null;
@@ -114,14 +114,14 @@ function closeSheet(){$("#layer").innerHTML="";}
 // ---------------------------------------------------------------- screens
 function render(){
   const v=state.view;if(!v)return renderStart();
-  const tabs=[["club","Club"],["desk","Desk"],["week","Week"],["numbers","Numbers"]];
+  const tabs=[["club","Club"],["desk","Inbox"],["week","Week"],["development","Develop"],["numbers","Numbers"]];
   $("#tabs").hidden=false;
   $("#tabs").innerHTML=tabs.map(([k,l])=>`<a href="#${k}" ${state.tab===k?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${ICON[k]}</svg>${l}${k==="desk"&&v.desk.length?`<span class="badge">${v.desk.length}</span>`:""}</a>`).join("");
   const done=v.phase==="complete",ended=!!v.ended;
   const when=v.phase==="summer"?"Summer "+v.year:v.phase==="winter"?"Winter window "+v.year:done?"Season "+v.year+" finished":"Week "+v.week+" of "+v.weeks+" · "+v.year;
   const top=`<header class="band gut"><div class="wrap row"><div><h2>${esc(v.club.name)}</h2><div class="meta"><span>${esc(v.club.league)}</span><span>${esc(when)}</span><span><b>${v.week>0||done?esc(v.club.rank)+"<small>/"+esc(v.club.size)+"</small>":"–"}</b> position</span><span><b>${money(v.club.cash)}</b> cash</span></div></div>
 <div class="adv">${ended?"":done?`<button id="next">Start next season</button>`:`<button id="one">Next week</button><button class="alt" id="many">Until something needs me</button>`}</div></div></header>`;
-  const body={club:clubScreen,desk:deskScreen,week:weekScreen,numbers:numbersScreen}[state.tab](v);
+  const body={club:clubScreen,desk:deskScreen,week:weekScreen,numbers:numbersScreen,development:developmentScreen}[state.tab](v);
   $("#app").innerHTML=top+`<main class="gut"><div class="wrap grid">${state.error?`<p class="err">${esc(state.error)}</p>`:""}${ended?`<div class="card desk"><h3>Your time as chair is over</h3><p>${esc(v.ended.reason)}.</p><div class="opts"><button class="go" id="again">Start a new career</button></div></div>`:""}${body}</div></main>`;
   $("#one")&&($("#one").onclick=()=>advance(1,false));
   $("#many")&&($("#many").onclick=()=>advance(8,true));
@@ -152,9 +152,27 @@ ${lines(d.recent)}
 <div class="opts">${d.key==="coach"?'<button data-squad>Squad</button>':""}${d.key==="technical"?`<select data-direction aria-label="Recruitment direction">${[["balanced","Balanced"],["youth","Talent development"],["promotion","Immediate results"],["experience","Experienced core"],["trading","Transfer profits"]].map(([k,l])=>`<option value="${k}" ${d.facts.find(f=>f[0]==="Club direction")?.[1]===l?"selected":""}>${l}</option>`).join("")}</select>`:""}${REPLACE[d.key]?`<button class="quiet" data-market="${REPLACE[d.key]}">Replace ${d.key==="coach"?"the coach":"this head"}</button>`:""}</div>
 </section>`;}).join("")}</div>`;
 }
+function developmentScreen(v){
+ const d=v.development,p=d.players.find(x=>x.id===state.prospect),active=d.reviews.some(r=>r.status==="active");
+ const fixture=d.nextFixture?"Next league fixture: "+esc(d.nextFixture.home)+" v "+esc(d.nextFixture.away):"No remaining league fixture.";
+ const progress=x=>x.plan?'<div class="dev-progress"><i style="width:'+Math.min(100,100*x.plan.minutes/Math.max(1,x.plan.target))+'%"></i></div>':"";
+ if(p){const r=p.review,plan=p.plan;return `<div class="dev-head"><button data-dev-back>← Prospects</button><button data-follow="${esc(p.id)}" ${v.ended?"disabled":""}>${d.followed.includes(p.id)?"Following · unfollow":"☆ Follow"}</button></div>
+ <h1>${esc(p.name)}</h1><p class="k">${esc(p.age??"—")} years · ${esc(p.pos||"—")} · ${esc(p.club)}${p.academy?" · Club graduate":""}</p>
+ <section class="card"><h3>Development pathway</h3>${plan?`<b>${esc(plan.route)} · ${esc(plan.status)}</b><p>${plan.minutes} observed minutes / ${plan.expected} expected to date · season target ${plan.target}</p>${progress(p)}<p class="k">Last staff review: week ${plan.reviewWeek}. ${plan.loan?"On loan at "+esc(plan.loan.club):""}</p>`:"<p>No active pathway plan. Staff have not assigned one this season.</p>"}<dl><dt>Contract</dt><dd>${esc(p.contract??"—")}</dd><dt>Weekly wage</dt><dd>${p.wage==null?"—":money(p.wage)}</dd><dt>Season record at current club</dt><dd>${p.apps} apps · ${p.goals} goals · ${p.observedMinutes} observed minutes</dd></dl></section>
+ <section class="card"><h3>Succession · ${esc(p.pos||"")}</h3><p class="k">Current positional peers and contract commitments. A vacancy is not a promise of selection.</p>${p.peers.length?`<table><thead><tr><th>Min</th><th>Player / contract</th><th>Wage</th></tr></thead><tbody>${p.peers.map(q=>`<tr><td>${q.minutes}</td><td>${esc(q.name)} · ${q.age}<br><span class="small">Until ${esc(q.end)} · ${esc(q.contract)}</span></td><td>${money(q.wage)}</td></tr>`).join("")}</tbody></table>`:"<p>No current positional peers available.</p>"}
+ ${p.loan?`<p><b>Loan desk: ${esc(p.loan.status)}</b> · ${esc(p.loan.club||"")}<br>${esc(p.loan.reason)}</p>`:""}<p class="k">TD: ${esc(d.td)} · Coach: ${esc(d.coach)}</p>
+ ${r?`<div class="dev-note"><b>Review · ${esc(r.status)}</b><p>${esc(r.reason)}</p><p>${esc(r.outcome||("Observed minutes since review: "+Math.max(0,r.minutes-r.baseline)+" · due week "+r.endWeek))}</p></div>`:""}
+ ${p.own&&plan&&!v.ended&&v.phase!=="complete"?`<button class="go" data-dev-review="${esc(p.id)}" ${active||(r?.year===v.year&&v.week-r.week<4)?"disabled":""}>Ask coach and TD to review pathway</button><p class="small">Staff may decline. Any selection preference is limited to four weeks and comparable fit players; contracts and loan authority are unchanged.</p>`:""}</section>
+ <section class="card"><h3>Observed senior appearances</h3>${p.matchHistory.length?p.matchHistory.map(m=>`<div class="dev-row"><span>${m.year} · wk ${m.week}<br><b>${esc(m.opponent)}</b></span><span>${esc(m.score)}<br>${m.minutes} min</span></div>`).join(""):"<p class='k'>No detailed appearance in the club's recorded league matches yet.</p>"}</section>`;
+ }
+ return `<h1>Development Centre</h1><p class="k">Senior development prospects · ${esc(d.coach)} · ${esc(d.td)}</p><p class="dev-note">${fixture}</p><div class="dev-summary"><div><b>${d.players.filter(p=>p.plan).length}</b><span>On a plan</span></div><div><b>${d.players.filter(p=>p.plan?.status==="Behind target").length}</b><span>Behind target</span></div><div><b>${d.followed.length}</b><span>Following</span></div></div>
+ <section class="card"><h3>Prospects and followed players</h3>${d.players.length?d.players.map(p=>`<button class="dev-player" data-prospect="${esc(p.id)}"><span><b>${esc(p.name)}${d.followed.includes(p.id)?" ★":""}</b><small>${esc(p.pos||"—")} · ${esc(p.age??"—")} · ${esc(p.plan?.status||"No current plan")}</small></span><span>${p.plan?p.plan.minutes+" min":"—"} ›</span></button>`).join(""):"<p>No current prospects. Staff continue normal squad planning.</p>"}</section>
+ <p class="k">This is the senior pathway, not a separate youth-team competition. The club's normal calendar and transfer windows remain in force.</p>`;
+}
+function developmentInbox(v){const d=v.development;if(!d)return "";const reports=d.reviews.filter(r=>d.followed.includes(r.id)||r.status==="active");const followed=d.players.filter(p=>d.followed.includes(p.id));return (reports.length||followed.length)?`<section class="card"><h3>Development watch</h3><p class="k">Followed players and review outcomes · no approval needed.</p>${followed.map(p=>`<button class="dev-player" data-prospect="${esc(p.id)}"><span><b>${esc(p.name)}</b><small>${esc(p.plan?.status||p.club)} · ${p.plan?.minutes??p.observedMinutes} observed minutes</small></span>›</button>`).join("")}${reports.map(r=>`<button class="dev-player" data-prospect="${esc(r.id)}"><span><b>${esc(r.name)} · ${esc(r.status)}</b><small>${esc(r.outcome||r.reason)}</small></span>›</button>`).join("")}</section>`:"";}
 function deskScreen(v){
-  if(!v.desk.length)return `<h1>Your desk</h1><p class="empty">Nothing needs you this week. The departments carry on within their mandates.</p>`;
-  return `<h1>Your desk</h1><p class="k">Only what your people cannot or may not decide themselves.</p>${v.desk.map((x,i)=>`<section class="card desk"><div class="lead"><span class="chip">${esc(DEPT[x.dept]||"Club")}</span>${x.from?`<span class="k">from ${esc(x.from)}</span>`:""}${x.weeks!=null?`<span class="due">${x.weeks?esc(x.weeks)+" weeks left":"this week"}</span>`:""}</div>
+  if(!v.desk.length)return `<h1>Your inbox</h1>${developmentInbox(v)}<p class="empty">Nothing needs you this week. The departments carry on within their mandates.</p>`;
+  return `<h1>Your inbox</h1>${developmentInbox(v)}<p class="k">Only what your people cannot or may not decide themselves.</p>${v.desk.map((x,i)=>`<section class="card desk"><div class="lead"><span class="chip">${esc(DEPT[x.dept]||"Club")}</span>${x.from?`<span class="k">from ${esc(x.from)}</span>`:""}${x.weeks!=null?`<span class="due">${x.weeks?esc(x.weeks)+" weeks left":"this week"}</span>`:""}</div>
 <h3>${esc(x.title)}</h3>${x.why?`<p style="margin:0">${esc(x.why)}</p>`:""}
 ${x.views.length?`<div><span class="k">What others say</span><ul class="views">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:""}
 ${x.agm?`<label class="k" for="strat${i}">Three-season direction</label><select id="strat${i}" data-strategy>${x.strategies.map(s=>`<option value="${esc(s.key)}" ${s.key===x.current?"selected":""}>${esc(s.name)}: ${esc(s.goal)}</option>`).join("")}</select>`:""}
@@ -186,6 +204,10 @@ ${table("Money",n.money,true)}
 }
 function wire(){
   const v=state.view;
+  for(const b of document.querySelectorAll("[data-prospect]"))b.onclick=()=>{state.prospect=b.dataset.prospect;state.tab="development";location.hash="development";render();window.scrollTo(0,0);};
+  for(const b of document.querySelectorAll("[data-dev-back]"))b.onclick=()=>{state.prospect=null;render();window.scrollTo(0,0);};
+  for(const b of document.querySelectorAll("[data-follow]"))b.onclick=()=>decide({type:"follow-player",id:b.dataset.follow});
+  for(const b of document.querySelectorAll("[data-dev-review]"))b.onclick=()=>decide({type:"development-review",id:b.dataset.devReview});
   for(const b of document.querySelectorAll("[data-auth]"))b.onclick=()=>decide({type:"authority",role:b.dataset.auth,authority:b.dataset.val});
   for(const b of document.querySelectorAll("[data-market]"))b.onclick=()=>openMarket(b.dataset.market);
   for(const b of document.querySelectorAll("[data-squad]"))b.onclick=openSquad;
@@ -195,7 +217,7 @@ function wire(){
     b.onclick=()=>{if(o.open)return openMarket(o.open);let a=o.action;if(x.agm){const sel=b.closest(".card").querySelector("[data-strategy]");a={type:"agm",options:{...a.options,strategy:sel.value}};}decide(a);};}
   for(const b of document.querySelectorAll("[data-cand]"))b.onclick=()=>decide(v.desk[+b.dataset.item].candidates[+b.dataset.cand].action);
 }
-function route(){const t=(location.hash||"").slice(1);if(["club","desk","week","numbers"].includes(t)&&state.view){state.tab=t;render();window.scrollTo(0,0);}}
+function route(){const t=(location.hash||"").slice(1);if(["club","desk","week","development","numbers"].includes(t)&&state.view){state.tab=t;render();window.scrollTo(0,0);}}
 window.addEventListener("hashchange",route);
 boot();
 }

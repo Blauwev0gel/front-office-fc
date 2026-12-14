@@ -82,6 +82,8 @@ function apply(game,action){
     case "coach": E.hireCoach(s,a.id);break;
     case "direction": E.setRecruitmentPolicy(s,a.policy);break;
     case "sporting-review": E.requestSportingReview(s,a.pos);break;
+    case "development-review": E.developmentReview(s,a.id);break;
+    case "follow-player": {const f=s.owner.followedPlayers||(s.owner.followedPlayers=[]);const exists=E.allPlayers(s).some(x=>x.p.id===a.id)||(s.freeAgents||[]).some(p=>p.id===a.id)||f.includes(a.id);if(!exists)throw Error("Unknown player");s.owner.followedPlayers=f.includes(a.id)?f.filter(id=>id!==a.id):[...f,a.id];break;}
     case "strategy": E.setClubStrategy(s,a.key);break;
     case "ambition": E.setAmbition(s,a.key);break;
     case "agm": E.approveAGM(s,a.options||{});break;
@@ -252,10 +254,23 @@ function president(game,{live=false,since=null}={}){
     development:(transition?.development||[]).slice(0,6).map(p=>p.name+(p.rating>p.previous?" improved":" declined")),
     built:(report.infrastructure.completed||[]).map(p=>p.name),signed:(report.technical.incoming||[]).map(t=>t.name||t.player),sold:(report.technical.outgoing||[]).map(t=>t.name||t.player)}:null;
 
+  const followed=o.followedPlayers||[], reviewRecords=Object.values(o.developmentReviews||{});
+  const ids=new Set([...paths.plans.map(p=>p.id),...c.players.filter(p=>p.age>=16&&p.age<=23).map(p=>p.id),...followed,...reviewRecords.map(r=>r.id)]);
+  const development={coach:c.coach?.name||"Vacant",td:deps.technical.person.name,followed,
+    reviews:reviewRecords.map(r=>({...r})),
+    players:[...ids].map(id=>{
+      const found=findPlayer(id),p=found?.p,x=paths.plans.find(q=>q.id===id),r=reviewRecords.find(q=>q.id===id);
+      const record=(p&&found.c)?p.clubSeason?.[found.c.id]:null;
+      const matchHistory=game.history.flatMap(h=>(h.matches||[]).map(m=>({m,year:h.year,week:h.week}))).filter(({m})=>(m.h===c.id?m.matchStats?.home?.players:m.matchStats?.away?.players)?.some(q=>q.id===id)).slice(-8).reverse().map(({m,year,week})=>({year,week,opponent:name(m.h===c.id?m.a:m.h),score:m.hg+"–"+m.ag,minutes:(m.h===c.id?m.matchStats.home.players:m.matchStats.away.players).find(q=>q.id===id).minutes}));
+      return {id,name:p?.name||r?.name||"Former player",age:p?.age??null,pos:p?.pos||null,club:found?.c?.name||(p?"Free agent":"No current record"),own:found?.c?.id===c.id,academy:p?.academyClub===c.id,contract:p?.contractEnd??null,wage:p?.wage??null,apps:record?.apps||0,goals:record?.goals||0,observedMinutes:record?.observedMinutes||0,injured:!!p?.injury,
+        plan:x?{route:x.route,status:x.status,minutes:x.minutes,expected:x.expected,target:x.target,reviewWeek:x.reviewWeek,loan:x.loan?{club:x.loan.club,minutes:x.loan.minutes}:null}:null,
+        peers:p&&found?.c?.id===c.id?c.players.filter(q=>q.pos===p.pos&&q.id!==id).map(q=>({name:q.name,age:q.age,end:q.contractEnd,wage:q.wage,minutes:q.clubSeason?.[c.id]?.observedMinutes||0,contract:contracts.entries.find(v=>v.id===q.id)?.reason||"No current contract alert"})).sort((a,b)=>b.minutes-a.minutes):[],
+        loan:loans.proposals.find(q=>q.id===id)?(({status,reason,club,hostWage})=>({status,reason,club,hostWage}))(loans.proposals.find(q=>q.id===id)):null,review:r||null,matchHistory};
+    }),nextFixture:(()=>{const rounds=s.schedules[c.league]||[];const pair=rounds.slice(s.playedRounds[c.league]||0).flat().find(([h,a])=>h===c.id||a===c.id);return pair?{home:name(pair[0]),away:name(pair[1])}:null})()};
   const vote=o.lastVote?{result:o.lastVote.result,detail:o.lastVote.against?.length?"Against: "+o.lastVote.against.join(", "):"All groups backed you"}:null;
   return {year:s.year,week:s.week,weeks:E.WEEKS,phase:s.phase,ended:o.ended?{...o.ended,reason:tidy(o.ended.reason)}:null,sequence:game.sequence,
     club:{name:c.name,league:l.name,tier:c.tier,rank,size:l.size,cash:c.finance.cash,capacity:estate.capacity,objective:o.objective?.text||null},
-    sporting:{positions:plan.positions.map(p=>({pos:p.pos,name:POS[p.pos],depth:p.depth,projected:p.projected,target:p.target,unavailable:p.unavailable,succession:p.succession,concern:p.coachConcern,risk:p.risk.map(x=>({name:x.name,reason:x.reason}))})),priority:POS[plan.priority],review:desk.review?.year===s.year&&weeksLeft(s,desk.review.until)>0?desk.review:null,brief:brief?{pos:POS[brief.pos],status:brief.status,reason:brief.reason,blocker:brief.blocker,targets:brief.targets.map(t=>({name:t.name,club:t.club,fee:t.fee,wage:t.wage}))}:null,wageRoom:plan.wageRoom},departments,desk:items,recent:weekly,table,numbers,vote,
+    development,sporting:{positions:plan.positions.map(p=>({pos:p.pos,name:POS[p.pos],depth:p.depth,projected:p.projected,target:p.target,unavailable:p.unavailable,succession:p.succession,concern:p.coachConcern,risk:p.risk.map(x=>({name:x.name,reason:x.reason}))})),priority:POS[plan.priority],review:desk.review?.year===s.year&&weeksLeft(s,desk.review.until)>0?desk.review:null,brief:brief?{pos:POS[brief.pos],status:brief.status,reason:brief.reason,blocker:brief.blocker,targets:brief.targets.map(t=>({name:t.name,club:t.club,fee:t.fee,wage:t.wage}))}:null,wageRoom:plan.wageRoom},departments,desk:items,recent:weekly,table,numbers,vote,
     authorities:{technical:o.delegate?"delegate":"ask",commercial:deps.commercial.authority,infrastructure:deps.infrastructure.authority,finance:deps.finance.authority}};
 }
 

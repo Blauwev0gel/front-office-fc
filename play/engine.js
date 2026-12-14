@@ -918,8 +918,42 @@ function trainPathways(s){
  const quality=clamp((coachQuality(c)+ensureDepartmentLeaders(c).technical.skills.development)/200,0,1),training=facility(c,"training");
  for(const x of Object.values(d.plans)){const p=c.players.find(p=>p.id===x.id);if(!p||p.injury>0||p.fitness<65)continue;x.trainingWeeks++;x.qualityWeeks+=quality*(.65+training*.12);}
 }
+// A president can commission a pathway review; the coach decides whether a
+// limited selection trial is justified. It never overrides availability or selection.
+function developmentReview(s,id){
+ live(s);if(s.phase==="complete")throw Error("Season finished");
+ const c=own(s),o=s.owner,plan=pathwayStatus(s).plans.find(x=>x.id===id),p=c.players.find(x=>x.id===id);
+ if(!p||!plan)throw Error("No current senior development plan");
+ const reviews=o.developmentReviews||(o.developmentReviews={});
+ if(Object.values(reviews).some(x=>x.status==="active"))throw Error("A development review is already active");
+ if(reviews[id]?.year===s.year&&s.week-reviews[id].week<4)throw Error("Allow four weeks before another review");
+ const peers=c.players.filter(q=>q.pos===p.pos).sort((a,b)=>b.rating-a.rating);
+ const cut=peers[(FORMATION[p.pos]||1)-1]?.rating??p.rating;
+ const meeting=o.sportingMeeting?.current;
+ const conflict=meeting?.year===s.year&&meeting.status==="pending";
+ const accepted=plan.status==="Behind target"&&p.injury<=0&&p.ban<=0&&p.fitness>=75&&p.rating>=cut-4&&!conflict;
+ const r={id,name:p.name,year:s.year,week:s.week,endWeek:s.week+4,status:accepted?"active":"declined",baseline:plan.minutes,minutes:plan.minutes,expected:plan.expected,
+ reason:accepted?"Coach agrees to consider this prospect when selecting comparable available players for four weeks.":conflict?"Resolve the existing sporting disagreement first.":plan.status!=="Behind target"?"Current minutes do not justify an additional selection trial.":p.injury>0||p.ban>0||p.fitness<75?"Player is not currently available for a trial.":"Coach judges the current first-team alternatives materially stronger.",
+ contracts:c.players.filter(q=>q.pos===p.pos&&q.id!==id&&q.contractEnd<=s.year+1).map(q=>({id:q.id,name:q.name,end:q.contractEnd,wage:q.wage}))};
+ reviews[id]=r;if(accepted)c.developmentTrial={id,year:s.year,endWeek:r.endWeek};
+ logOwner(s,"Development review: "+p.name+" · "+r.reason);return r;
+}
+function updateDevelopmentReviews(s,finish=false){
+ if(!s.owner)return;const c=own(s);
+ for(const r of Object.values(s.owner.developmentReviews||{})){
+  if(r.status!=="active")continue;
+  const p=c.players.find(q=>q.id===r.id),plan=p&&pathwayStatus(s).plans.find(x=>x.id===r.id);
+  if(plan)r.minutes=plan.minutes;
+  if(finish||s.year!==r.year||s.week>=r.endWeek||!p||!plan||s.owner.ended){
+   r.status="completed";r.closedWeek=s.week;r.outcome=Math.max(0,r.minutes-r.baseline)+" additional observed senior minutes during the review"+(!p?"; player no longer in senior squad":"")+". This does not establish that the review caused selection.";
+   if(c.developmentTrial?.id===r.id)delete c.developmentTrial;
+   logOwner(s,"Development review: "+r.name+" · "+r.outcome);
+  }
+ }
+}
 function lineup(c){
- const score=p=>p.rating+(p.fitness-100)*.13+(c.coach?.style==="youth"&&age(p)<=23?3:0)+(c.pathwaySelection?.bonuses?.[p.id]||0)+(age(p)<=21?(c.commissionerYouth?.selection||0):0);
+ const trialBonus=p=>{if(c.developmentTrial?.id!==p.id||p.fitness<75||p.injury>0||p.ban>0)return 0;const peers=c.players.filter(q=>q.pos===p.pos).sort((a,b)=>b.rating-a.rating);const cut=peers[(FORMATION[p.pos]||1)-1]?.rating??p.rating;return p.rating>=cut-4?(c.coach?.style==="results"?2:3.5):0;};
+ const score=p=>p.rating+(p.fitness-100)*.13+(c.coach?.style==="youth"&&age(p)<=23?3:0)+Math.max(c.pathwaySelection?.bonuses?.[p.id]||0,trialBonus(p))+(age(p)<=21?(c.commissionerYouth?.selection||0):0);
  const sort=a=>a.slice().sort((x,y)=>score(y)-score(x)||x.id.localeCompare(y.id));
  const eligible=c.players.filter(p=>p.injury<=0&&p.ban<=0);
  const used=new Set(),xi=[];
@@ -1693,6 +1727,7 @@ function developmentDelta(p,c,year,minutes,path=null){
 }
 
 function nextSeason(s){
+ updateDevelopmentReviews(s,true);
  if(s.phase!=="complete")throw Error("Season still active");
  if(s.owner?.ended)throw Error("Your tenure has ended. Start a new career.");
  const ownerTier=s.owner?s.clubs[s.owner.club].tier:null, before=s.owner?offseasonSnapshot(own(s)):null;
@@ -1770,7 +1805,7 @@ function step(s){
   while(s.playedRounds[l.id]<target){const index=s.playedRounds[l.id]++;for(const [h,a] of rounds[index])s.lastRound.push(match(s,h,a,l.id));}
  }
  europeWeek(s);internationalWeek(s);cupWeek(s);financeWeek(s);advanceProjects(s);trainPathways(s);ownerWeek(s);updateDepartments(s);updateRecruitment(s);
- if(s.week>=WEEKS)finish(s);
+ updateDevelopmentReviews(s,s.week>=WEEKS);if(s.week>=WEEKS)finish(s);
  return {type:s.phase==="complete"?"complete":"week",week:s.week,matches:s.lastRound.length};
 }
 function simulateSeason(s){let n=0;while(s.phase!=="complete"&&n++<WEEKS+8)step(s);if(s.phase!=="complete")throw Error("Season did not finish");return s;}
@@ -2353,7 +2388,7 @@ function endTenure(s,reason){
 function ensureTenure(s){const o=s.owner;if(!o||o.confidence!=null)return s;const c=s.clubs[o.club];if(!c)return s;o.confidence=60;o.trend=0;o.warned=0;o.objective=objectiveFor(s,c);if(!c.finance.overheadLocked){c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);c.finance.overheadLocked=true;}return s;}
 function newCareer(s){if(!s.owner?.ended)throw Error("Your current tenure is still active");s.pastOwners=s.pastOwners||[];s.pastOwners.unshift({...s.owner.ended,history:s.owner.history||[]});s.pastOwners=s.pastOwners.slice(0,10);const c=s.clubs[s.owner.club];if(c)c.finance.overheadLocked=false;s.owner=null;return s;}
 function growth(s){const c=own(s),supporters=c.supporters||initialDemand(c),value=c.players.reduce((n,p)=>n+p.value,0),base=newFinance(c,s.leagues[c.league]);const f=c.fans;return {supporters,capacity:c.capacity||12000,value,revenue:base.revenue,commercial:base.commercial,gate:base.gateEstimate,available:Math.max(0,c.finance.cash-s.owner.reserve),strength:strength(c),seasonTickets:f?.seasonTickets||0,attendance:f?.homeGames?Math.round(f.attendance/f.homeGames):0,occupancy:f?.seatsOffered?Math.round(100*f.attendance/f.seatsOffered):0,homeGames:f?.homeGames||0,sellouts:f?.sellouts||0,gateIncome:f?.gate||0,lastGate:f?.last||null};}
-const api={requestSportingReview,operatingInterest,careerPreference,careerFit,recruitmentIdentity,recruitmentFit,developmentDelta,developmentProfile,nationalSquads,nationLabel,AMBITIONS,ambitionOptions,ambitionOpen,setAmbition,ticketingStatus,ticketingOptions,decideTicketing,updateTicketing,ticketPrice,commercialStatus,updateCommercial,decideCommercial,sponsorBase,sportingMeetingStatus,updateSportingMeeting,decideSportingMeeting,sportingStatus,updateSportingReviews,decideSportingReview,loanStatus,updateLoans,decideLoan,activeLoans,pathwayStatus,updatePathways,trainPathways,squadPlan,updateSquadPlan,contractPlan,updateContracts,declineContract,financeForecast,financeActions,decideFinance,updateFinance,agmStatus,approveAGM,capitalAllowance,supporterOverview,annualDepartmentReport,departmentMarket,departmentContractQuote,appointDepartmentLeader,departmentPayroll,departmentStatus,setDepartmentAuthority,decideInfrastructure,updateDepartments,CLUB_STRATEGIES,clubStrategy,clubBudget,strategyStatus,setClubStrategy,strategyReserve,strategyWageRoom,RECRUITMENT_POLICIES,recruitmentPolicy,setRecruitmentPolicy,recruitmentAgePolicy,recruitmentDesk,updateRecruitment,decideRecruitment,setRecruitmentAuthority,benchmarkIndex,moneyballProfile,scoutNetwork,performance,evidenceScore,scoutStatus,requestScout,estateSummary,estateQuote,buildEstate,usableCapacity,stadiumCondition,stadiumUpkeep,infrastructureSummary,weeklyUpkeep,facility,recoveryBonus,analysisBonus,communityGrowth,hospitalityBoost,tacticalPlan,phaseRates,lineProfile,marketWage,modelValue,signingWage,careerFloor,contractQuote,careerAlerts,renewContract,freeAgentOffers,signFreeAgent,marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
+const api={developmentReview,updateDevelopmentReviews,requestSportingReview,operatingInterest,careerPreference,careerFit,recruitmentIdentity,recruitmentFit,developmentDelta,developmentProfile,nationalSquads,nationLabel,AMBITIONS,ambitionOptions,ambitionOpen,setAmbition,ticketingStatus,ticketingOptions,decideTicketing,updateTicketing,ticketPrice,commercialStatus,updateCommercial,decideCommercial,sponsorBase,sportingMeetingStatus,updateSportingMeeting,decideSportingMeeting,sportingStatus,updateSportingReviews,decideSportingReview,loanStatus,updateLoans,decideLoan,activeLoans,pathwayStatus,updatePathways,trainPathways,squadPlan,updateSquadPlan,contractPlan,updateContracts,declineContract,financeForecast,financeActions,decideFinance,updateFinance,agmStatus,approveAGM,capitalAllowance,supporterOverview,annualDepartmentReport,departmentMarket,departmentContractQuote,appointDepartmentLeader,departmentPayroll,departmentStatus,setDepartmentAuthority,decideInfrastructure,updateDepartments,CLUB_STRATEGIES,clubStrategy,clubBudget,strategyStatus,setClubStrategy,strategyReserve,strategyWageRoom,RECRUITMENT_POLICIES,recruitmentPolicy,setRecruitmentPolicy,recruitmentAgePolicy,recruitmentDesk,updateRecruitment,decideRecruitment,setRecruitmentAuthority,benchmarkIndex,moneyballProfile,scoutNetwork,performance,evidenceScore,scoutStatus,requestScout,estateSummary,estateQuote,buildEstate,usableCapacity,stadiumCondition,stadiumUpkeep,infrastructureSummary,weeklyUpkeep,facility,recoveryBonus,analysisBonus,communityGrowth,hospitalityBoost,tacticalPlan,phaseRates,lineProfile,marketWage,modelValue,signingWage,careerFloor,contractQuote,careerAlerts,renewContract,freeAgentOffers,signFreeAgent,marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
 api.stakeholders=stakeholders;api.personName=personName;api.decideEvent=decideEvent;api.eventTitle=eventTitle;
 // Owner decisions are judged by the people they affect.
 const react=(name,fn)=>{const base=api[name];api[name]=(s,...a)=>{const pre=s.owner&&!s.owner.ended?fn.before?.(s,...a):null;const out=base(s,...a);if(s.owner&&!s.owner.ended)fn.after(s,pre,...a);return out;};};

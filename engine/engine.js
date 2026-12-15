@@ -1475,7 +1475,7 @@ function footballKeep(s,p){if(!p)return false;const x=footballItem(s,p.pos);retu
 function footballPlanRecord(s,items){const o=s.owner,old=o.footballPlan;if(old){o.footballMinutes=o.footballMinutes||[];o.footballMinutes.unshift(JSON.parse(JSON.stringify(old)));o.footballMinutes=o.footballMinutes.slice(0,12);}
  o.footballPlan={year:s.year,week:s.week,reviewWeek:Math.min(WEEKS,s.week+4),items};
  updatePathways(s,true);footballPlanTick(s);logOwner(s,"Football conference: "+items.map(x=>x.pos+" "+x.route+(x.name?" ("+x.name+")":"")).join("; ")+". Review in four weeks.");}
-function footballPlanAction(s,choices){live(s);if(!boardCurrent(s)||s.phase==="complete")throw Error("A current board mandate is required");footballPlanRecord(s,footballPlanValidate(s,choices));boardRecruitment(s);}
+function footballPlanAction(s,choices){live(s);if(!boardCurrent(s)||s.phase==="complete")throw Error("A current board mandate is required");footballPlanRecord(s,footballPlanValidate(s,choices));boardRecruitment(s);monthlyResponse(s,"football-plan");}
 function footballPlanTick(s){const a=s.owner?.footballPlan;if(!a||a.year!==s.year||!boardCurrent(s)||s.phase==="complete")return;const c=own(s),plan=squadPlan(s);
  for(const item of a.items){if(item.status!=="active")continue;const n=plan.positions.find(x=>x.pos===item.pos),p=c.players.find(x=>x.id===item.person),y=c.academyProgramme?.players.find(x=>x.id===item.person),loan=activeLoans(s,c).find(x=>x.id===item.person);
  if(item.route==="retain"){if(!p){item.status="failed";item.outcome=item.name+" has left.";continue;}if(p.contractEnd>item.baselineEnd){item.status="completed";item.outcome=p.name+" retained until "+p.contractEnd+" at "+euro(p.wage)+"/wk.";continue;}
@@ -1516,7 +1516,7 @@ function boardAgreement(s,p){
  const policy=focus==="results"?"promotion":focus==="youth"?"youth":"balanced";
  if(footballItems)footballPlanRecord(s,footballItems);
  if(s.owner.recruitmentPolicy!==policy)setRecruitmentPolicy(s,policy);
- boardRecruitment(s);logOwner(s,"Board agreement: "+euro(fee)+" season fees, "+euro(cap)+" per deal, "+euro(wage)+"/week added player wages; "+scouts+" funded local scouts.");
+ boardRecruitment(s);monthlyResponse(s,"financial-perimeter");logOwner(s,"Board agreement: "+euro(fee)+" season fees, "+euro(cap)+" per deal, "+euro(wage)+"/week added player wages; "+scouts+" funded local scouts.");
  return m;
 }
 function boardReports(s,p,c){return (s.owner?.scouting?.[p.id]?.reports||[]).filter(r=>r.fixture&&r.club===c.id&&r.fixture.year===s.year);}
@@ -2603,6 +2603,11 @@ function monthlyBaseline(s){
  const o=s.owner;if(o.monthly?.year===s.year)return o.monthly;
  const baseline=monthlySnapshot(s);o.monthly={year:s.year,baseline,next:Math.min(WEEKS,Math.floor(s.week/4)*4+4),partial:s.week!==0};return o.monthly;
 }
+function monthlyResponse(s,kind){
+ const m=s.owner?.monthlyConferences?.[0];if(!m||m.year!==s.year||s.week<m.week||!m.ownerReview)return;
+ (m.responses||(m.responses=[])).push({week:s.week,kind});m.status="board-responded";
+ // A response is not proof of resolution. Next closed report measures it.
+}
 function monthlyStatus(s){
  const o=s.owner||{};return {latest:o.monthlyReports?.[0]||null,reports:copy((o.monthlyReports||[]).slice(0,24)),next:o.monthly?.year===s.year&&s.phase!=="complete"?o.monthly.next:null,conference:o.monthlyConferences?.[0]||null,conferences:copy((o.monthlyConferences||[]).slice(0,24))};
 }
@@ -2725,12 +2730,12 @@ function annualDepartmentReport(s,final=false){
 function coordinateDepartments(s){
  const c=own(s),a=departmentSeason(s),d=departmentDesk(s),now=recruitmentClock(s);
  if(a.coordinationNext>now)return;a.coordinationNext=now+4;
- const budget=clubBudget(s),p=CLUB_STRATEGIES[s.owner.strategy?.key],need=squadNeeds(c)[0],proposal=d.infrastructure.proposal,brief=recruitmentDesk(s).brief;
+ const budget=clubBudget(s),p=CLUB_STRATEGIES[s.owner.strategy?.key],need=squadNeeds(c)[0],proposal=d.infrastructure.proposal,desk=recruitmentDesk(s),briefs=s.owner.boardMandate?Object.values(desk.boardBriefs||{}):[desk.brief].filter(Boolean);
  const issues=[];
  if(p&&c.coach?.style!==p.coach)issues.push({key:"coach",role:"technical",detail:"Coach philosophy conflicts with "+p.name,action:"Review coaching candidates in Staff"});
- if(proposal?.status==="ready"&&brief&&["ready","approved"].includes(brief.status)){
- const t=brief.targets.find(t=>t.id===(brief.approved||brief.recommendation));
- if(t&&proposal.cost-(proposal.loan||0)+t.fee+t.wage*52*Math.max(0,WEEKS-s.week)/WEEKS>budget.available){
+ if(proposal?.status==="ready"){
+ const commitments=briefs.filter(b=>["ready","approved"].includes(b.status)).map(b=>b.targets.find(t=>t.id===(b.approved||b.recommendation))).filter(Boolean).reduce((n,t)=>n+t.fee+t.wage*52*Math.max(0,WEEKS-s.week)/WEEKS,0);
+ if(commitments>0&&proposal.cost-(proposal.loan||0)+commitments>budget.available){
  issues.push({key:"capital",role:"club",detail:"Recruitment and "+proposal.name+" compete for available cash",action:"Prioritize squad or construction"});
  }
  }

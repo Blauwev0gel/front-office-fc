@@ -168,3 +168,14 @@ console.log("Standing market watch: no unauthorised purchases");
  assert(E.integrity(s).ok);
  console.log("Continuous squad renewal: full unit, observed upgrade, budget guard, "+record.status);
 }
+
+{
+ const s=E.create(fixture(),17);E.takeClub(s,"a");const c=s.clubs.a,forwards=c.players.filter(p=>p.pos==="FW");
+ const skills=n=>({goalkeeping:n,defending:n,physical:n,passing:n,dribbling:n,finishing:n,pace:n,stamina:n});
+ for(const p of forwards){p.rating=40;p.age=27;p.fitness=100;p.skills=skills(35);}
+ const chosen=forwards.at(-1);chosen.skills=skills(70);
+ const row=E.footballConference(s).rows.find(r=>r.pos==="FW");
+ assert(row.players.find(p=>p.id===chosen.id).starter,"Coach ignored stronger position skills at identical general rating");
+ assert.equal(row.renewal.profiles[0].id,chosen.id);
+ console.log("Coach selection: stronger positional skills enter the XI at equal general ability.");
+}

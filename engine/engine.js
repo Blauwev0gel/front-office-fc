@@ -307,7 +307,7 @@ function contractQuote(s,c,p){
 function contractPlan(s){
  const c=own(s),d=s.owner.contractDesk||(s.owner.contractDesk={records:{},next:0});
  const entries=careerAlerts(s,c).map(({p,q})=>{
- const peers=c.players.filter(x=>x.pos===p.pos).sort((a,b)=>b.rating-a.rating||a.id.localeCompare(b.id)),rank=peers.findIndex(x=>x.id===p.id),core=rank<(FORMATION[p.pos]||1),depth=rank<(FORMATION[p.pos]||1)+1,young=age(p)<=23,expiring=p.contractEnd<=s.year+1;
+ const peers=c.players.filter(x=>x.pos===p.pos).sort((a,b)=>coachRoleQuality(c,b)-coachRoleQuality(c,a)||a.id.localeCompare(b.id)),rank=peers.findIndex(x=>x.id===p.id),core=rank<(FORMATION[p.pos]||1),depth=rank<(FORMATION[p.pos]||1)+1,young=age(p)<=23,expiring=p.contractEnd<=s.year+1;
  const important=core||depth||young,delta=Math.max(0,q.wage-p.wage),budget=clubBudget(s),remaining=Math.max(0,WEEKS-s.week)*52/WEEKS;
  const affordable=q.affordable&&(delta===0||(delta<=strategyWageRoom(s,c)&&delta*remaining<=budget.available));
  const old=d.records[p.id],settled=p.contractEnd>s.year+1&&!q.underpaid&&old?.status==="renewed";
@@ -967,9 +967,17 @@ function updateDevelopmentReviews(s,finish=false){
   }
  }
 }
+// Coaches prioritise the football skills used by the relevant unit, with
+// a general ability component and the existing fitness/youth rules.
+function coachRoleQuality(c,p){
+ const roles=UNIT_ROLES[p.pos],keys=RENEWAL_SKILLS[p.pos];if(!roles||!keys)return p.rating;
+ const skill=ks=>mean(ks.map(k=>p.skills?.[k]??p.rating)),style=c.coach?.style||"balanced",weight=style==="results"&&p.pos==="DF"?.7:style==="youth"&&p.pos==="MF"?.4:.55;
+ const a=skill(roles[0][1]),b=roles[1]?skill(roles[1][1]):a;
+ return .35*p.rating+.65*(.8*(weight*a+(1-weight)*b)+.2*skill(keys));
+}
 function lineup(c){
  const trialBonus=p=>{if(c.developmentTrial?.id!==p.id||p.fitness<75||p.injury>0||p.ban>0)return 0;const peers=c.players.filter(q=>q.pos===p.pos).sort((a,b)=>b.rating-a.rating);const cut=peers[(FORMATION[p.pos]||1)-1]?.rating??p.rating;return p.rating>=cut-4?(c.coach?.style==="results"?2:3.5):0;};
- const score=p=>p.rating+(p.fitness-100)*.13+(c.coach?.style==="youth"&&age(p)<=23?3:0)+Math.max(c.pathwaySelection?.bonuses?.[p.id]||0,trialBonus(p))+(age(p)<=21?(c.commissionerYouth?.selection||0):0);
+ const score=p=>coachRoleQuality(c,p)+(p.fitness-100)*.13+(c.coach?.style==="youth"&&age(p)<=23?3:0)+Math.max(c.pathwaySelection?.bonuses?.[p.id]||0,trialBonus(p))+(age(p)<=21?(c.commissionerYouth?.selection||0):0);
  const sort=a=>a.slice().sort((x,y)=>score(y)-score(x)||x.id.localeCompare(y.id));
  const eligible=c.players.filter(p=>p.injury<=0&&p.ban<=0);
  const used=new Set(),xi=[];
@@ -1383,7 +1391,7 @@ function renewalOffer(s,c,b,p,evidence,context=null){
 function unitQuality(s,c,pos){
  const slots=FORMATION[pos],roles=UNIT_ROLES[pos],league=s.leagues[c.league],target=s.owner?.objective?.target||Math.ceil(league.size/2);
  const aim=clamp(100*(1-target/league.size),50,85);
- const selected=x=>x.players.filter(p=>p.pos===pos).sort((a,b)=>b.rating-a.rating||a.id.localeCompare(b.id)).slice(0,slots);
+ const selected=x=>x.players.filter(p=>p.pos===pos).sort((a,b)=>coachRoleQuality(x,b)-coachRoleQuality(x,a)||a.id.localeCompare(b.id)).slice(0,slots);
  const own=selected(c),peers=league.clubs.map(id=>s.clubs[id]).filter(x=>x&&x.id!==c.id&&selected(x).length===slots);
  const assessments=roles.map(([role,keys])=>{
   const scores=peers.map(x=>mean(selected(x).map(p=>estimatedRole(s,p,c,keys)))).sort((a,b)=>a-b);
@@ -1414,7 +1422,7 @@ function publicUnitQuality(q){return {concern:q.concern,dataReview:q.dataReview,
 function squadPlan(s){
  const c=own(s),policy=s.owner.recruitmentPolicy||"balanced",td=ensureDepartmentLeaders(c).technical,style=c.coach?.style||"balanced",contracts=new Map(contractPlan(s).entries.map(x=>[x.id,x]));
  const positions=POS.map(pos=>{
- const slots=FORMATION[pos],players=c.players.filter(p=>p.pos===pos).sort((a,b)=>b.rating-a.rating||a.id.localeCompare(b.id));
+ const slots=FORMATION[pos],players=c.players.filter(p=>p.pos===pos).sort((a,b)=>coachRoleQuality(c,b)-coachRoleQuality(c,a)||a.id.localeCompare(b.id));
  const current=players.slice(0,slots),risk=players.filter(p=>{const x=contracts.get(p.id);return p.contractEnd<=s.year+1&&x&&["release","market","budget"].includes(x.decision)||age(p)>=35;});
  const returning=activeLoans(s,c).filter(x=>x.pos===pos).map(x=>s.clubs[x.host].players.find(p=>p.id===x.id));
  const future=players.filter(p=>!risk.includes(p)).concat(returning),coreRisk=current.filter(p=>risk.includes(p)||age(p)>=32);

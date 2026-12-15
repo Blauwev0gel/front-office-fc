@@ -1,6 +1,8 @@
 # Gameplay development framework
 14 December 2026 — owner agreed to playtest-driven development. This governs process, not approval of individual mechanics or deployment.
-## Baseline
+## Current binding extension — 15 December 2026
+Read [Gameplay integration and interaction design](GAMEPLAY_INTEGRATION_AND_INTERACTION_DESIGN.md) first. It sets the current priority, mandatory interaction-design gate and Football Office vertical slice. The 14 December baseline below is historical evidence only; start each task by verifying the current December integration tree. Owner approval and playtest gates remain binding.
+## Historical baseline (14 December 2026)
 Use the existing game/ and engine/ on claude/loving-goodall-uv00vn, baseline ae1f202c73aa4397e2b19c4ebe9dd45f8e0083cd. play/ is generated. Preserve paper prototypes and research. No second engine or game. Main and Pages remain untouched until owner explicitly approves replacement. Temporary build URL: https://raw.githack.com/Blauwev0gel/front-office-fc/claude/loving-goodall-uv00vn/play/index.html (not verified by this reviewer).
 ## Evidence
 Read [playtest log](paper-prototypes/PLAYTEST_LOG.md), [comparative assessment](paper-prototypes/COMPARATIVE_ASSESSMENT.md), [game README](../../game/README.md), [indie research](../research/indie-management/README.md), [development trajectories](../research/indie-management/DEVELOPMENT_TRAJECTORIES.md). Partial human paper session stopped in week one; facilitator setup error confounds result. Two machine careers compare passive and blind first-option policies, not skilled vs passive. Existing demo is a test instrument, not proven experience. Legacy event generator and confidence-based tenure remain known limitations.

@@ -1,0 +1,20 @@
+name: Full game preview
+on:
+  push:
+    branches: [preview/psv-full-20261215]
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node game/standalone-preview.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Front-Office-FC-full-game
+          path: preview-build/Front-Office-FC.html
+      - run: |
+          npm install --no-save playwright
+          node game/preview-smoke.cjs

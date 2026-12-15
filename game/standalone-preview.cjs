@@ -1,0 +1,17 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path");
+const read=name=>fs.readFileSync(path.join(__dirname,"../play",name),"utf8");
+const escapeScript=s=>s.replace(/<\/script/gi,"<\\/script");
+const script=s=>"<script>"+escapeScript(s)+"</script>";
+const data=read("england.json");
+const sim=read("sim.js").replace('const DB="front-office-fc"','const DB="front-office-psv-preview-20261215"').replace("if(data)return data;","if(data)return data;if(root.FO_PREVIEW_DATA){data=JSON.parse(root.FO_PREVIEW_DATA);return data;}");
+const bundle=read("engine.js")+"\n"+read("world.js")+"\n"+sim;
+const worker=read("sim-worker.js").replace('importScripts("engine.js","world.js","sim.js");',"");
+const inlineData="globalThis.FO_PREVIEW_DATA="+JSON.stringify(data)+";";
+const workerSource=inlineData+"\n"+bundle+"\n"+worker;
+let app=read("app.js").replace('new Worker("sim-worker.js")','new Worker(URL.createObjectURL(new Blob([globalThis.FO_PREVIEW_WORKER],{type:"text/javascript"})))').replace('for(const s of ["engine.js","world.js","sim.js"])await script(s);','if(!window.FrontOfficeSim)throw Error("Offline engine unavailable");');
+app=app.replace('Search \${list.length} clubs in the seventh to ninth level','Search \${list.length} playable clubs');
+const html=read("index.html").replace('<script src="app.js"></script>',()=>script(inlineData+"\nglobalThis.FO_PREVIEW_WORKER="+JSON.stringify(workerSource)+";")+script(bundle)+script(app));
+fs.mkdirSync(path.join(__dirname,"../preview-build"),{recursive:true});
+fs.writeFileSync(path.join(__dirname,"../preview-build/Front-Office-FC.html"),html);
+console.log("Standalone full game: "+html.length+" characters");

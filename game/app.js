@@ -130,6 +130,34 @@ function render(){
   wire();
 }
 function lines(rows){return rows.length?`<ul class="lines">${rows.map(r=>`<li><span class="w">${r.week?"wk "+esc(r.week):"summer"}</span><span>${esc(r.text)}</span></li>`).join("")}</ul>`:"";}
+
+function boardPanel(v){
+ const b=v.board;if(!b)return "";
+ const name={GK:"Goalkeeper",DF:"Defence",MF:"Midfield",FW:"Attack"}[b.priority]||"Squad planning";
+ return `<section class="card"><p class="k">EXECUTIVE OFFICE · ${b.active?"Agreement in force":b.expired?"New season review":"Season planning"}</p><h3>The boardroom</h3><p><b>${esc(b.staff.td)}</b> · Technical director</p><p>${esc(name)} · ${esc(b.agenda||"Assessing squad and department needs")}</p><div class="row"><span>${money(b.available)} available</span><span>${b.reportCount} fixture reports</span></div>${b.reviewDue?'<p class="k">Scheduled review due — open when convenient.</p>':""}<div class="opts"><button class="go" data-board>Meet the directors</button><button data-sporting>Squad plan</button></div></section>`;
+}
+function openBoard(){
+ const v=state.view,b=v.board;if(!b)return;const d={...b.draft};let section="agenda";const positions=v.sporting.positions,need=positions.find(p=>p.pos===b.priority)||positions[0],pos=need?.name||"Squad";
+ const currency=n=>money(Math.round(n));
+ function calculation(){return Math.max(0,d.fee-b.spent)+Math.max(0,b.basePayroll+d.wage-b.payroll)*b.wageRatio+Math.max(0,d.scouts-b.paidScouts)*b.scoutCost*b.wageRatio+(d.academy&&!b.specialist?b.specialistCost*b.remainingWeeks:0)+d.reserve;}
+ function draw(){
+ const inputs=[["fee","Season transfer ceiling",b.spent,Math.max(b.spent,d.fee,b.spent+b.headroom),500],["cap","Maximum autonomous deal",0,Math.max(0,d.fee),500],["wage","Additional player wages / week",Math.max(0,b.payroll-b.basePayroll),Math.max(d.wage,150,Math.ceil(b.headroom/b.wageRatio)),5],["reserve","Extra cash protection",0,Math.max(d.reserve,b.headroom),250],["scouts","Extra contracted local scouts",b.paidScouts,Math.max(3,b.paidScouts),1]];
+ const tab=`<div class="opts">${[["agenda","Discussion"],["agreement","Agreement"],["delivery","Delivery"]].map(([k,t])=>`<button data-boardtab="${k}" aria-pressed="${section===k}">${t}</button>`).join("")}</div>`;
+ const message=(name,title,body)=>`<section class="card"><p class="k">${esc(title)}</p><h3>${esc(name||"Vacant")}</h3><p>${esc(body)}</p></section>`;
+ const agenda=message(b.staff.td,"TECHNICAL DIRECTOR",pos+": "+need.depth+" players today; "+need.projected+" projected against "+need.target+" needed. "+(b.agenda||"We need a sustainable plan for the next window."))+message(b.staff.finance,"FINANCE DIRECTOR","Cash "+currency(b.cash)+". Forecast season-end "+currency(b.endCash)+". Existing commitments leave "+currency(b.headroom)+" to distribute, including any current extra reserve.")+message(b.staff.recruitment,"RECRUITMENT","We have "+b.localScouts+" locally available scouts. "+b.assignments.length+" active assignments and "+b.reportCount+" fixture observations this season. Extra local contracts consume "+currency(b.scoutCost)+" per week each.")+message(b.staff.academy,"ACADEMY",b.youth.length+" U18 players in "+pos.toLowerCase()+". "+b.youth.reduce((n,p)=>n+p.minutes,0)+" recorded minutes. Additional individual coaching costs "+currency(b.specialistCost)+" per playing week; no guaranteed promotion.")+`<div class="opts"><button class="go" data-boardtab="agreement">Discuss resources and mandate</button></div>`;
+ const agreement=`<section class="card"><h3>Football direction</h3><div class="opts">${[["balanced","Balanced"],["results","First-team results"],["youth","Succession & youth"]].map(([k,t])=>`<button data-focus="${k}" aria-pressed="${d.focus===k}">${t}</button>`).join("")}</div></section><section class="card"><h3>Financial perimeter</h3>${inputs.map(([k,t,min,max,step])=>`<div class="row"><div><b>${t}</b><p class="k">${k==="scouts"?d[k]:currency(d[k])}</p></div><div class="opts"><button data-adjust="${k}" data-delta="-${step}" ${d[k]<=min?"disabled":""}>−</button><button data-adjust="${k}" data-delta="${step}" ${d[k]>=max?"disabled":""}>+</button></div></div>`).join("")}<p class="k">Fees already spent: ${currency(b.spent)}. Existing employment contracts cannot be cancelled by reducing a budget.</p><label><input type="checkbox" data-academy ${d.academy?"checked":""} ${b.specialist?"disabled":""}> Fund individual development coach</label><p><label><input type="checkbox" data-protect ${d.protect?"checked":""}> Protect first-team starters from delegated sale</label></p><hr><p>Remaining commitments <b>${currency(calculation())}</b></p><p>Unallocated headroom <b>${currency(b.headroom-calculation())}</b></p><p class="k">${calculation()>b.headroom?"Finance cannot fund this plan.":"Finance: plan within available headroom. Actual transactions must still pass cash and wage checks."}</p><div class="opts"><button class="go" data-agree ${calculation()>b.headroom||d.cap>d.fee||v.ended||v.phase==="complete"?"disabled":""}>Record board agreement</button></div></section>`;
+ const delivery=`<section class="card"><h3>Delivery against agreement</h3><p>${b.active?"Agreed week "+b.mandate.week+" · review week "+b.mandate.reviewWeek:"No current-season agreement yet."}</p><p>Fees spent ${currency(b.spent)}${b.active?" / "+currency(b.mandate.fee):""} · Current payroll ${currency(b.payroll)}/wk</p><p>${esc(b.agenda||"TD monitoring the squad.")}</p></section><section class="card"><h3>Recruitment at work</h3>${b.assignments.map(t=>`<p>${esc(t.scout||"Scout")} → ${esc(t.name)}</p>`).join("")||"<p>No active assignment.</p>"}${b.targets.map(t=>`<p><b>${esc(t.name)}</b> · ${esc(t.club)} · ${t.age}<br><span class="k">${t.reports} matches · ${t.minutes} min · ${currency(t.fee)} · ${t.affordable?"within overall budget":"unaffordable or unavailable"}</span></p>`).join("")}</section><section class="card"><h3>Observed fixtures</h3>${b.reports.slice(-8).reverse().map(r=>`<p><b>${esc(r.name)}</b> · ${r.minutes} min<br><span class="k">Week ${r.fixture.week}: ${esc(r.fixture.home)} ${r.fixture.hg}–${r.fixture.ag} ${esc(r.fixture.away)} · ${esc(r.scout)}</span></p>`).join("")||"<p>Awaiting actual matches.</p>"}</section><section class="card"><h3>Academy pathway</h3>${b.youth.map(p=>`<p>${esc(p.name)} · ${p.age} · ${p.minutes} min</p>`).join("")||"<p>No matching U18 players.</p>"}<p class="k">Minutes are evidence of exposure, not proof of first-team readiness.</p></section><section class="card"><h3>Board minutes</h3>${b.history.map(h=>`<p>${h.year} · W${h.week} · ${esc(h.director)}<br><span class="k">${esc(h.focus)} · ${currency(h.fee)} fees · ${currency(h.cap)} per deal · ${h.scouts} added scouts</span></p>`).join("")||"<p>No recorded agreement.</p>"}${b.arrivals.map(t=>`<p>Signed ${esc(t.name)} · ${currency(t.fee)} · W${t.week}</p>`).join("")}</section>`;
+ sheet("Boardroom",tab+(section==="agenda"?agenda:section==="agreement"?agreement:delivery),el=>{
+ for(const x of el.querySelectorAll("[data-boardtab]"))x.onclick=()=>{section=x.dataset.boardtab;draw();};
+ for(const x of el.querySelectorAll("[data-focus]"))x.onclick=()=>{d.focus=x.dataset.focus;draw();};
+ for(const x of el.querySelectorAll("[data-adjust]"))x.onclick=()=>{const k=x.dataset.adjust,row=inputs.find(t=>t[0]===k);d[k]=Math.min(row[3],Math.max(row[2],d[k]+Number(x.dataset.delta)));if(k==="fee")d.cap=Math.min(d.cap,d.fee);draw();};
+ const academy=el.querySelector("[data-academy]");if(academy)academy.onchange=()=>{d.academy=academy.checked;draw();};
+ const protect=el.querySelector("[data-protect]");if(protect)protect.onchange=()=>{d.protect=protect.checked;draw();};
+ const confirm=el.querySelector("[data-agree]");if(confirm)confirm.onclick=async()=>{closeSheet();await decide({type:"board-agreement",plan:d});};
+ });}
+ draw();
+}
+
 function sportingPanel(v){
  const s=v.sporting;if(!s)return "";
  return `<section class="card"><h3>Football office</h3><p class="k">TD priority: ${esc(s.priority)} · wage room ${money(s.wageRoom)}/wk</p><div class="opts"><button data-squad>Meet the squad</button><button data-sporting>Review squad needs</button></div>${s.review?`<p><b>${esc(s.review.pos)} review:</b> ${esc(s.review.reason)}</p>`:""}${s.brief?`<p><b>${esc(s.brief.pos)} · ${esc(s.brief.status)}</b><br>${esc(s.brief.blocker||s.brief.reason)}</p>`:""}</section>`;
@@ -140,16 +168,16 @@ function openSporting(){
 }
 function clubScreen(v){
   const auth=v.authorities;
-  return `<h1>The club</h1>${sportingPanel(v)}<p class="k">${esc(v.club.objective||"")}. Each department works on its own within what you allow.</p><div class="grid two">${v.departments.map(d=>{
+  return `<h1>The club</h1>${boardPanel(v)}${sportingPanel(v)}<p class="k">${esc(v.club.objective||"")}. Each department works on its own within what you allow.</p><div class="grid two">${v.departments.map(d=>{
     const role=d.key==="technical"?"technical":["commercial","infrastructure","finance"].includes(d.key)?d.key:null;
     return `<section class="card"><h3>${esc(d.title)}</h3>
 <div class="lead"><b>${esc(d.lead.name||"Vacant")}</b><span class="k">${esc(d.lead.role)}</span><span class="chip">${esc(d.lead.note)}</span><span class="chip">${esc(d.lead.quality)}</span></div>
 <div><span class="k">May decide alone: </span>${esc(d.authority)}</div>
-${role?`<div class="toggle"><span class="k">Without asking you</span><button data-auth="${role}" data-val="delegate" aria-pressed="${auth[role]==="delegate"}">Yes</button><button data-auth="${role}" data-val="ask" aria-pressed="${auth[role]!=="delegate"}">Ask me first</button></div>`:""}
+${role&&!(role==="technical"&&v.board?.active)?`<div class="toggle"><span class="k">Without asking you</span><button data-auth="${role}" data-val="delegate" aria-pressed="${auth[role]==="delegate"}">Yes</button><button data-auth="${role}" data-val="ask" aria-pressed="${auth[role]!=="delegate"}">Ask me first</button></div>`:""}
 <div><span class="k">Now: </span>${esc(d.doing)}</div>
 <dl>${d.facts.map(([k,x])=>`<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join("")}</dl>
 ${lines(d.recent)}
-<div class="opts">${d.key==="coach"?'<button data-squad>Squad</button>':""}${d.key==="technical"?`<select data-direction aria-label="Recruitment direction">${[["balanced","Balanced"],["youth","Talent development"],["promotion","Immediate results"],["experience","Experienced core"],["trading","Transfer profits"]].map(([k,l])=>`<option value="${k}" ${d.facts.find(f=>f[0]==="Club direction")?.[1]===l?"selected":""}>${l}</option>`).join("")}</select>`:""}${REPLACE[d.key]?`<button class="quiet" data-market="${REPLACE[d.key]}">Replace ${d.key==="coach"?"the coach":"this head"}</button>`:""}</div>
+<div class="opts">${d.key==="coach"?'<button data-squad>Squad</button>':""}${d.key==="technical"&&!v.board?.active?`<select data-direction aria-label="Recruitment direction">${[["balanced","Balanced"],["youth","Talent development"],["promotion","Immediate results"],["experience","Experienced core"],["trading","Transfer profits"]].map(([k,l])=>`<option value="${k}" ${d.facts.find(f=>f[0]==="Club direction")?.[1]===l?"selected":""}>${l}</option>`).join("")}</select>`:""}${REPLACE[d.key]?`<button class="quiet" data-market="${REPLACE[d.key]}">Replace ${d.key==="coach"?"the coach":"this head"}</button>`:""}</div>
 </section>`;}).join("")}</div>`;
 }
 function academyScreen(v){
@@ -230,9 +258,10 @@ function wire(){
   for(const b of document.querySelectorAll("[data-market]"))b.onclick=()=>openMarket(b.dataset.market);
   for(const b of document.querySelectorAll("[data-squad]"))b.onclick=openSquad;
   for(const b of document.querySelectorAll("[data-sporting]"))b.onclick=openSporting;
+  for(const b of document.querySelectorAll("[data-board]"))b.onclick=openBoard;
   for(const s of document.querySelectorAll("[data-direction]"))s.onchange=()=>decide({type:"direction",policy:s.value});
   for(const b of document.querySelectorAll("[data-opt]")){const x=v.desk[+b.dataset.item],o=x.options[+b.dataset.opt];
-    b.onclick=()=>{if(o.open)return openMarket(o.open);let a=o.action;if(x.agm){const sel=b.closest(".card").querySelector("[data-strategy]");a={type:"agm",options:{...a.options,strategy:sel.value}};}decide(a);};}
+    b.onclick=()=>{if(o.board)return openBoard();if(o.open)return openMarket(o.open);let a=o.action;if(x.agm){const sel=b.closest(".card").querySelector("[data-strategy]");a={type:"agm",options:{...a.options,strategy:sel.value}};}decide(a);};}
   for(const b of document.querySelectorAll("[data-cand]"))b.onclick=()=>decide(v.desk[+b.dataset.item].candidates[+b.dataset.cand].action);
 }
 function route(){const t=(location.hash||"").slice(1);if(["club","desk","week","development","numbers"].includes(t)&&state.view){state.tab=t;render();window.scrollTo(0,0);}}

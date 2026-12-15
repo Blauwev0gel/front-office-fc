@@ -77,10 +77,11 @@ function apply(game,action){
     case "renew": E.renewContract(s,a.id);break;
     case "decline": E.declineContract(s,a.id);break;
     case "event": E.decideEvent(s,a.key);break;
-    case "authority": E.setDepartmentAuthority(s,a.role,a.authority);break;
+    case "authority": if(a.role==="technical"&&s.owner.boardMandate)throw Error("Use the board agreement");E.setDepartmentAuthority(s,a.role,a.authority);break;
     case "appoint": E.appointDepartmentLeader(s,a.role,a.id);break;
     case "coach": E.hireCoach(s,a.id);break;
-    case "direction": E.setRecruitmentPolicy(s,a.policy);break;
+    case "board-agreement": E.boardAgreement(s,a.plan||{});break;
+    case "direction": if(s.owner.boardMandate)throw Error("Use the board agreement");E.setRecruitmentPolicy(s,a.policy);break;
     case "sporting-review": E.requestSportingReview(s,a.pos);break;
     case "development-review": E.developmentReview(s,a.id);break;
     case "academy-policy": E.academyPolicy(s,a.focus);break;
@@ -209,7 +210,8 @@ function president(game,{live=false,since=null}={}){
   const fp=deps.finance.proposal;
   if(fp?.status==="ready")add({id:"finance",dept:"finance",from:fin.name+", finance director",title:fp.name,why:fp.reason+".",weeks:fp.kind==="capital"?weeksLeft(s,fp.created+4):null,
     views:["Forecast end of season: "+euro(budget.endCash)+"."],options:[{label:fp.kind==="capital"?"Put in "+euro(fp.amount):"Go ahead",action:{type:"finance",decision:"approve"}},{label:"No",action:{type:"finance",decision:"reject"}}]});
-  if(brief?.status==="ready")add({id:"recruitment",dept:"technical",from:deps.technical.person.name+", technical director",title:"Signing for "+POS[brief.pos],why:brief.reason+". Recommends "+(brief.targets.find(t=>t.id===brief.recommendation)?.name||"the first name")+".",weeks:weeksLeft(s,brief.created+14),
+  if(o.boardMandate&&brief?.board&&brief.status==="ready")add({id:"board-perimeter",dept:"technical",from:deps.technical.person.name+", technical director",title:"Football perimeter review",why:brief.blocker||brief.reason,views:[finLine],options:[{label:"Open boardroom",board:true}]});
+  if(!o.boardMandate&&brief?.status==="ready")add({id:"recruitment",dept:"technical",from:deps.technical.person.name+", technical director",title:"Signing for "+POS[brief.pos],why:brief.reason+". Recommends "+(brief.targets.find(t=>t.id===brief.recommendation)?.name||"the first name")+".",weeks:weeksLeft(s,brief.created+14),
     views:[finLine,"Head coach "+(c.coach?.name||"")+" plays a "+(c.coach?.style||"balanced")+" style."],
     candidates:brief.targets.map(t=>({name:t.name,detail:t.age+" · "+t.club+" · fee "+euro(t.fee)+" · "+euro(t.wage)+"/wk"+(t.scout?" · scout: "+t.scout.outlook.toLowerCase()+" ("+t.scout.confidence+"% sure)":""),action:{type:"recruitment",decision:"approve",id:t.id}})),
     options:[{label:"None of them",action:{type:"recruitment",decision:"reject"}}]});
@@ -279,7 +281,7 @@ function president(game,{live=false,since=null}={}){
   const vote=o.lastVote?{result:o.lastVote.result,detail:o.lastVote.against?.length?"Against: "+o.lastVote.against.join(", "):"All groups backed you"}:null;
   return {year:s.year,week:s.week,weeks:E.WEEKS,phase:s.phase,ended:o.ended?{...o.ended,reason:tidy(o.ended.reason)}:null,sequence:game.sequence,
     club:{name:c.name,league:l.name,tier:c.tier,rank,size:l.size,cash:c.finance.cash,capacity:estate.capacity,objective:o.objective?.text||null},
-    academy:youthProgramme,development,sporting:{positions:plan.positions.map(p=>({pos:p.pos,name:POS[p.pos],depth:p.depth,projected:p.projected,target:p.target,unavailable:p.unavailable,succession:p.succession,concern:p.coachConcern,risk:p.risk.map(x=>({name:x.name,reason:x.reason}))})),priority:POS[plan.priority],review:desk.review?.year===s.year&&weeksLeft(s,desk.review.until)>0?desk.review:null,brief:brief?{pos:POS[brief.pos],status:brief.status,reason:brief.reason,blocker:brief.blocker,targets:brief.targets.map(t=>({name:t.name,club:t.club,fee:t.fee,wage:t.wage}))}:null,wageRoom:plan.wageRoom},departments,desk:items,recent:weekly,table,numbers,vote,
+    board:E.boardStatus(s),academy:youthProgramme,development,sporting:{positions:plan.positions.map(p=>({pos:p.pos,name:POS[p.pos],depth:p.depth,projected:p.projected,target:p.target,unavailable:p.unavailable,succession:p.succession,concern:p.coachConcern,risk:p.risk.map(x=>({name:x.name,reason:x.reason}))})),priority:POS[plan.priority],review:desk.review?.year===s.year&&weeksLeft(s,desk.review.until)>0?desk.review:null,brief:brief?{pos:POS[brief.pos],status:brief.status,reason:brief.reason,blocker:brief.blocker,targets:brief.targets.map(t=>({name:t.name,club:t.club,fee:t.fee,wage:t.wage}))}:null,wageRoom:plan.wageRoom},departments,desk:items,recent:weekly,table,numbers,vote,
     authorities:{technical:o.delegate?"delegate":"ask",commercial:deps.commercial.authority,infrastructure:deps.infrastructure.authority,finance:deps.finance.authority}};
 }
 

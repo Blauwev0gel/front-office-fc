@@ -20,6 +20,7 @@ function summerFixtures(s){if(s.summerSchedule)return s.summerSchedule;if(!s.own
 function prepareSummer(s){if(s.calendarMode&&!s.summerSchedule)s.summerSchedule=summerFixtures(s);}
 function playSummerFriendly(s,h,a){
  const home=copy(h),away=copy(a),observed=boardObserveStart(s,h,a,h.league).concat(h.league===a.league?[]:boardObserveStart(s,h,a,a.league));
+ if(dailySummerActive(s)){for(const side of [home,away]){const round=s.summerRound;const bonuses={...(side.pathwaySelection?.bonuses||{})};for(const pos of POS){const pool=side.players.filter(p=>p.pos===pos&&p.injury<=0&&p.ban<=0).sort((a,b)=>coachRoleQuality(side,b)-coachRoleQuality(side,a)||a.id.localeCompare(b.id));if(round===4&&pool.length>FORMATION[pos])for(const p of pool.slice(FORMATION[pos],FORMATION[pos]*2))bonuses[p.id]=(bonuses[p.id]||0)+12;}side.pathwaySelection={...side.pathwaySelection,bonuses};}}
  const r=match(s,h.id,a.id,"FRIENDLY",true,false,false,{home,away});
  for(const {q,p,c,before} of observed){
   const simulated=(c.id===h.id?home:away).players.find(x=>x.id===p.id),after=simulated&&performance(simulated),minutes=(after?.observedMinutes||0)-before.observedMinutes;
@@ -40,6 +41,7 @@ function summerFriendly(s,round){
  // The rest of the pyramid has preparation fixtures too, independent of
  // who the president scouts. Pair from each seeded schedule; never double-book.
  const index=[2,4,5].indexOf(round);
+ if(dailySummerActive(s)){for(const l of Object.values(s.leagues)){const pool=l.clubs.filter(id=>!used.has(id)&&s.clubs[id].players.length>=11);if(pool.length>1){const offset=index%pool.length;pool.push(...pool.splice(0,offset));for(let i=0;i+1<pool.length;i+=2){used.add(pool[i]);used.add(pool[i+1]);playSummerFriendly(s,s.clubs[pool[i]],s.clubs[pool[i+1]]);}}}return ownerMatch;}
  for(const l of Object.values(s.leagues)){const rounds=s.schedules[l.id]||[],pairs=rounds[index%Math.max(1,rounds.length)]||[];
   for(const [h,a] of pairs){if(used.has(h)||used.has(a))continue;const home=s.clubs[h],away=s.clubs[a];if(home.players.length<11||away.players.length<11)continue;used.add(h);used.add(a);playSummerFriendly(s,home,away);}
  }
@@ -1717,6 +1719,7 @@ function refreshBoardBrief(s,b,c,m){
  // A coarse preliminary skills assessment is scouting triage, not a match
  // report or permission to sign. It also works before the first fixture.
  const preliminary=p=>renewalContext?.unit.weak?renewalScore(s,c,p,0)-renewalScore(s,c,renewalContext.unit.weak,3):0;
+ const projectedLineups=new Map();const likelyMinutes=(p,x)=>{if(!dailySummerActive(s))return 0;if(!projectedLineups.has(x.id))projectedLineups.set(x.id,new Set(lineup(x).map(y=>y.id)));return projectedLineups.get(x.id).has(p.id)?1:0;};
  const budget=clubBudget(s),spent=boardFees(s),remaining=wageWeeks(s);
  const constraint=(fee,wage,individual=false)=>fee<0||wage<0?"Invalid terms":spent+fee>m.fee?"Season transfer ceiling":individual&&fee>m.cap?"Individual transfer ceiling":wage>budget.wageRoom?"Weekly wage ceiling":fee+wage*remaining>budget.available?"Projected liquidity and reserve":c.finance.cash-fee<budget.reserve?"Current cash reserve":null;
  const within=(fee,wage,individual=false)=>!constraint(fee,wage,individual);
@@ -1729,10 +1732,10 @@ function refreshBoardBrief(s,b,c,m){
  if(b.targets.length<slots){
  const ids=new Set(b.targets.map(t=>t.id)),clubs=new Set(b.targets.map(t=>t.clubId)),list=[];
  for(const f of allPlayers(s)){const p=f.p,x=f.c,a=age(p);if(x===c||x.reserve||x.country!==c.country||Math.abs(x.tier-c.tier)>1||p.pos!==b.pos||a<18||a>(m.focus==="youth"?23:32)||ids.has(p.id)||clubs.has(x.id)||(b.excluded?.[p.id]||0)>recruitmentClock(s))continue;
- const pub=performance(p);if(!renewalContext&&!(s.calendarMode&&s.phase==="summer")&&(s.week===0||pub.observedMinutes<45))continue;const q=quote(s,p.id,f);if(!q?.available)continue;const affordable=within(q.asking,q.wage);list.push({id:p.id,name:p.name,club:x.name,clubId:x.id,pos:p.pos,age:a,fee:q.asking,wage:q.wage,contract:p.contractEnd,minutes:0,publicMinutes:pub.observedMinutes,affordable,local:x.league===c.league,preliminaryFit:preliminary(p),publicSignal:evidenceScore(p)});}
+ const pub=performance(p);if(!renewalContext&&!(s.calendarMode&&s.phase==="summer")&&(s.week===0||pub.observedMinutes<45))continue;const q=quote(s,p.id,f);if(!q?.available)continue;const affordable=within(q.asking,q.wage);list.push({id:p.id,name:p.name,club:x.name,clubId:x.id,pos:p.pos,age:a,fee:q.asking,wage:q.wage,contract:p.contractEnd,minutes:0,publicMinutes:pub.observedMinutes,affordable,local:x.league===c.league,likelyMinutes:likelyMinutes(p,x),preliminaryFit:preliminary(p),publicSignal:evidenceScore(p)});}
  for(const p of s.freeAgents||[]){const x=s.clubs[p.previousClub]||c,a=age(p);if(p.pos!==b.pos||a<18||a>(m.focus==="youth"?23:32)||ids.has(p.id)||(b.excluded?.[p.id]||0)>recruitmentClock(s)||x.country!==c.country||!playerInterest(p,x,c).ok)continue;
  const wage=signingWage(p,c),affordable=within(0,wage);list.push({id:p.id,name:p.name,club:"Free agent",clubId:"free:"+p.id,free:true,pos:p.pos,age:a,fee:0,wage,contract:null,minutes:0,publicMinutes:performance(p).observedMinutes,affordable,local:true,preliminaryFit:preliminary(p),publicSignal:evidenceScore(p)});}
- list.sort((a,b)=>Number(b.affordable)-Number(a.affordable)||Number(b.local)-Number(a.local)||(m.focus==="youth"?a.age-b.age:0)||Number(!!a.free)-Number(!!b.free)||(renewalContext?(b.preliminaryFit||0)-(a.preliminaryFit||0):0)||(b.publicSignal||0)-(a.publicSignal||0)||Math.min(900,b.publicMinutes)-Math.min(900,a.publicMinutes)||a.fee-b.fee||a.id.localeCompare(b.id));
+ list.sort((a,b)=>Number(b.affordable)-Number(a.affordable)||Number(b.local)-Number(a.local)||(m.focus==="youth"?a.age-b.age:0)||Number(!!a.free)-Number(!!b.free)||(dailySummerActive(s)?(b.likelyMinutes||0)-(a.likelyMinutes||0):0)||(renewalContext?(b.preliminaryFit||0)-(a.preliminaryFit||0):0)||(b.publicSignal||0)-(a.publicSignal||0)||Math.min(900,b.publicMinutes)-Math.min(900,a.publicMinutes)||a.fee-b.fee||a.id.localeCompare(b.id));
  for(const t of list){if(clubs.has(t.clubId))continue;b.targets.push(t);clubs.add(t.clubId);if(b.targets.length>=slots)break;}
  }
  const pending=[];

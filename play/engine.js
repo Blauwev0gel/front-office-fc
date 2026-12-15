@@ -1445,7 +1445,8 @@ function unitUpgradeOffer(s,c,b,p,evidence,context=null){
  const current=c.players.filter(x=>x.pos===b.pos).sort((a,b)=>coachRoleQuality(c,b)-coachRoleQuality(c,a)||a.id.localeCompare(b.id)).slice(0,slots);
  const estimated=(x,keys)=>estimatedRole(s,x,c,keys,x===p?n:3);
  const aggregate=(xs,keys)=>mean(xs.map(x=>estimated(x,keys)));
- const choices=current.map(out=>{const next=current.map(x=>x===out?p:x),roleGain=aggregate(next,role.keys)-aggregate(current,role.keys),other=Math.min(...roles.map(([,keys])=>aggregate(next,keys)-aggregate(current,keys))),overall=(renewalScore(s,c,p,n)-renewalScore(s,c,out,3))/slots;return {out,roleGain,other,overall};}).sort((a,b)=>Number(b.other>=-1.5&&b.overall>=-.5)-Number(a.other>=-1.5&&a.overall>=-.5)||b.roleGain-a.roleGain);
+ const next=[...current,p].sort((a,b)=>coachRoleQuality(c,b)-coachRoleQuality(c,a)||a.id.localeCompare(b.id)).slice(0,slots),out=current.find(x=>!next.includes(x));
+ const choices=out?[{out,roleGain:aggregate(next,role.keys)-aggregate(current,role.keys),other:Math.min(...roles.map(([,keys])=>aggregate(next,keys)-aggregate(current,keys))),overall:(renewalScore(s,c,p,n)-renewalScore(s,c,out,3))/slots}]:[];
  const best=choices[0],depth=c.players.filter(x=>x.pos===b.pos).length,depthOK=depth<=slots+3&&c.players.length<28;
  const internal=c.players.filter(x=>x.pos===b.pos&&!current.includes(x)&&!x.injury&&!x.ban).reduce((max,x)=>Math.max(max,...current.map(out=>{const next=current.map(y=>y===out?x:y);return roles.every(([,keys])=>aggregate(next,keys)-aggregate(current,keys)>=-1.5)?aggregate(next,role.keys)-aggregate(current,role.keys):0;})),0);
  const margin=p.stint==="free_agent"&&performance(p).observedMinutes<450?1.75:1.25,eligible=!!best&&depthOK&&best.roleGain>=margin&&best.other>=-1.5&&best.overall>=-.5&&best.roleGain>=internal+.5;
@@ -1745,7 +1746,7 @@ function boardRecruitment(s){
  d.brief=needs.length?briefs[needs[0].pos]:positions.length?briefs[positions[0].pos]:null;
 }
 function refreshBoardBrief(s,b,c,m){
- b.targets=b.targets.filter(t=>{const exists=t.free?(s.freeAgents||[]).some(p=>p.id===t.id):s.clubs[t.clubId]?.players.some(p=>p.id===t.id);if(!exists){const q=s.owner.scouting?.[t.id];if(q?.boardTask)delete q.due;}return exists;});
+ b.targets=b.targets.filter(t=>{const exists=t.free?(s.freeAgents||[]).some(p=>p.id===t.id):s.clubs[t.clubId]?.players.some(p=>p.id===t.id);if(!exists){const q=s.owner.scouting?.[t.id];if(q?.boardTask)delete q.due;const archive=b.assessed||(b.assessed=[]);archive.push({id:t.id,name:t.name,date:calendarNow(s),reports:q?.reports?.length||0,reason:"No longer on the market"});if(archive.length>50)archive.shift();}return exists;});
  const slots=b.monitor?2:Math.min(6,scoutNetwork(c).filter(x=>x.region===c.country).length+1);
  const renewalContext=(b.qualityOnly||b.standing)?{unit:renewalUnit(s,c,b.pos,false),role:unitQuality(s,c,b.pos).priority}:null;
  // A coarse preliminary skills assessment is scouting triage, not a match
@@ -1995,7 +1996,7 @@ function transferWindow(s,kind,stage=0){
   logOwner(s,(kind==="summer"?"Summer":"January")+" recruitment: "+incoming.length+" signed, "+outgoing.length+" sold. "+ownerReport.reason);
  }
  s.lastWindow={year:s.year,window:kind,count:result.length,fees:result.reduce((a,x)=>a+x.fee,0)};
- s.transferLog=s.transferLog.slice(0,2400);return result;
+ s.transferLog=s.transferLog.filter((t,i)=>i<2400||s.owner&&(t.to===s.owner.club||t.from===s.owner.club&&!t.free));return result;
 }
 function eligiblePromotion(c){
  // Reserve teams may not play in the same division as their first team.

@@ -1654,7 +1654,10 @@ function boardRecruitment(s){
  // Allocate one assignment per position per pass. Rotate the first position
  // across weeks so a scarce scout cannot permanently monopolise a dossier.
  const rotate=q=>{const offset=q.length?Math.max(0,now)%q.length:0;return q.slice(offset).concat(q.slice(0,offset));};
- const ordered=rotate(queues.filter(x=>!x.b.monitor)).concat(rotate(queues.filter(x=>x.b.monitor)));
+ // Vacancies take precedence, but discretionary quality and market work
+ // share the remaining scouts in a single rotating queue. This prevents
+ // permanent starvation of a complete unit's renewal watch.
+ const ordered=rotate(queues.filter(x=>x.b.vacancy)).concat(rotate(queues.filter(x=>!x.b.vacancy)));
  for(let pass=0;pass<6;pass++)for(const {pending} of ordered){const x=pending[pass];if(x)boardAssign(s,x.t,x.f);}
  d.brief=needs.length?briefs[needs[0].pos]:positions.length?briefs[positions[0].pos]:null;
 }
@@ -1702,7 +1705,7 @@ function refreshBoardBrief(s,b,c,m){
  if(viable.length&&!b.monitor){viable.sort((a,b)=>((a.renewal||b.renewal)?((b.renewalGain||0)/(1+(b.fee+52*b.wage)/Math.max(1,budget.available)))-((a.renewalGain||0)/(1+(a.fee+52*a.wage)/Math.max(1,budget.available))):0)||b.score-a.score||a.fee-b.fee||a.id.localeCompare(b.id));const authorised=viable.find(t=>within(t.fee,t.wage,true)),t=authorised||viable[0];b.recommendation=t.id;if(authorised&&s.owner.delegate){b.status="approved";b.approved=t.id;b.authority="delegated";delete b.blocker;}else{b.status="ready";b.blocker=authorised?"Delegation paused; board must restore the mandate":"Individual fee perimeter would be exceeded: "+euro(t.fee)+" vs "+euro(m.cap)+". Review at board level.";}if(prior!==b.status)logOwner(s,"TD: "+(b.blocker||"Evidence-backed signing planned within mandate.")+" "+t.name+".");}
  if(b.qualityOnly&&!viable.length&&b.targets.some(t=>t.renewal&&!t.renewal.eligible)&&!constraints.length)b.blocker="Observed candidates do not clearly improve the targeted role; continue searching";
  if(b.monitor){b.status="monitoring";b.blocker=b.waiting?"Board agreed to wait for the review":"Looking for a clear upgrade over the current XI; no purchase for headcount alone";}
- pending.sort((a,b)=>Number(b.t.affordable)-Number(a.t.affordable)||(a.t.reports||0)-(b.t.reports||0)||a.t.id.localeCompare(b.t.id));
+ pending.sort((a,b)=>Number(b.t.affordable)-Number(a.t.affordable)||(b.t.reports||0)-(a.t.reports||0)||(b.t.preliminaryFit||0)-(a.t.preliminaryFit||0)||a.t.id.localeCompare(b.t.id));
  return pending;
 }
 // Sell only after an upgrade is registered, with a genuine buyer and depth

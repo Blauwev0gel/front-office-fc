@@ -152,7 +152,7 @@ console.log("Standing market watch: no unauthorised purchases");
  assert.equal(s.phase,"winter");
  const b=s.owner.recruitmentDesk.boardBriefs.FW;
  const proof=(s.owner.scouting[candidate.id]?.reports||[]).filter(r=>r.fixture&&r.club===source.id);
- assert(proof.length>=2&&proof.reduce((n,r)=>n+r.minutes,0)>=90,"Upgrade not observed in real matches");
+ assert(proof.length>=2&&proof.reduce((n,r)=>n+r.minutes,0)>=90,"Upgrade not observed in real matches: "+JSON.stringify({candidate:candidate.id,brief:b,scout:s.owner.scouting[candidate.id],source:source.id}));
  assert.equal(b.approved,candidate.id,"No approved clear upgrade: "+JSON.stringify(b));
  assert(b.opportunity||b.qualityOnly,"Upgrade lost its quality mandate");
  const restricted=JSON.parse(JSON.stringify(s)),limited=E.boardStatus(restricted).draft;E.boardAgreement(restricted,{...limited,fee:0,cap:0});

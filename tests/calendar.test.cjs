@@ -33,3 +33,40 @@ for(const size of [4,5,18,20,22,23,24,26])for(const seed of [17,111,2026]){
  }
 }
 console.log("Calendar regression: 24 seeded league schedules passed");
+
+ // Exercise actual league settlement, not just generated fixtures.
+for(const seed of [17,111,2026]){
+ const d=league(24),s=E.create(d,seed),id=d.leagues[0].id;
+ let checkedWinter=false,steps=0;
+ while(s.phase!=="complete"&&steps++<E.WEEKS+8){
+  E.step(s);
+  const completed=s.schedules[id].slice(0,s.playedRounds[id]).flat();
+  for(const c of Object.values(s.clubs)){
+   const h=completed.filter(p=>p[0]===c.id).length;
+   const a=completed.filter(p=>p[1]===c.id).length;
+   assert.equal(c.fans.homeGames,h,"Matchday receipts not aligned with completed home games");
+   assert.ok(Number.isFinite(c.finance.cash),"Non-finite club cash");
+   assert.ok(Math.abs(h-a)<=2,"Cash exposure from uneven home/away schedule");
+  }
+  if(s.week===23&&s.playedRounds[id]===23){
+   for(const c of Object.values(s.clubs))assert.ok([11,12].includes(c.fans.homeGames),"Uneven winter home gate exposure");
+   checkedWinter=true;
+  }
+ }
+ assert.equal(s.phase,"complete","Season did not finish");
+ assert.ok(checkedWinter,"Winter checkpoint not reached");
+ for(const c of Object.values(s.clubs))assert.equal(c.fans.homeGames,23,"Incorrect full-season home receipts count");
+}
+ // The owner's forecast must read the remaining fixture list, not an attendance
+ // counter. Remove one outstanding home game in an isolated forecast-only copy.
+{
+ const d=league(24),s=E.create(d,111),id=d.leagues[0].id,c=s.clubs.club0;
+ E.takeClub(s,c.id);
+ const before=E.clubBudget(s),copy=JSON.parse(JSON.stringify(s));
+ const round=copy.schedules[id].find(r=>r.some(p=>p[0]===c.id));
+ round.splice(round.findIndex(p=>p[0]===c.id),1);
+ const after=E.clubBudget(copy),expected=c.finance.gateEstimate/23;
+ assert.ok(Math.abs((before.remainingIncome-after.remainingIncome)-expected)<=2,"Forecast failed to remove one home gate");
+ assert.ok(after.endCash<before.endCash,"Missing home gate did not lower cash forecast");
+}
+console.log("Calendar settlement: three complete 24-club seasons and gate forecast regression passed");

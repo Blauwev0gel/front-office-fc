@@ -1383,7 +1383,7 @@ function squadPlan(s){
  const baseline=squadNeeds(c).find(n=>n.pos===pos)?.score||0;
  const priority=baseline+Math.max(0,players.length-future.length)*5+succession*4+(coachConcern==="Availability"?3:coachConcern==="Immediate quality"?2:0)+(unit.concern?4+Math.min(8,unit.priority.estimatedGap):0);
  return {pos,slots,depth:players.length,projected:future.length,target:desired,weak:quality,gap,succession,unavailable,coachConcern:unit.concern&&coachConcern==="Stable"?"Immediate quality":coachConcern,quality:publicUnitQuality(unit),score:priority,core:current.map(p=>({id:p.id,name:p.name,age:age(p),rating:p.rating})),risk:risk.map(p=>({id:p.id,name:p.name,age:age(p),reason:age(p)>=35?"Age / retirement exposure":contracts.get(p.id)?.reason})),successors:successors.map(p=>({id:p.id,name:p.name,age:age(p),rating:p.rating}))};
- }).sort((a,b)=>b.score-a.score);
+ }).sort((a,b)=>Number(b.depth<b.slots+1)-Number(a.depth<a.slots+1)||Number(b.gap>0)-Number(a.gap>0)||b.score-a.score);
  return {year:s.year,week:s.week,policy,coach:c.coach?.name||"Vacant",style,td:td.name,positions,priority:positions[0]?.pos,projectedSquad:positions.reduce((n,p)=>n+p.projected,0),wageRoom:strategyWageRoom(s,c)};
 }
 // One operational agreement per meeting, with measurable execution and explicit escalation.

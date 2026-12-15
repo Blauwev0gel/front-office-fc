@@ -17,8 +17,8 @@ function setup(){
  assert.throws(()=>E.buyPlayer(s,s.clubs.c.players[0].id,1000),/delegated/);
  E.updateRecruitment(s);
  let desk=s.owner.recruitmentDesk;
- assert(desk.brief.targets.some(t=>t.free&&t.id===p.id),"Free agent missing from PSV shortlist");
- assert.equal(desk.brief.status,"scouting","Unassessed free agent auto-approved");
+ assert(desk.boardBriefs.GK.targets.some(t=>t.free&&t.id===p.id),"Free agent missing from PSV shortlist");
+ assert.equal(desk.boardBriefs.GK.status,"scouting","Unassessed free agent auto-approved");
  E.step(s);
  assert(!s.transferLog.some(t=>t.to===c.id&&t.id===p.id),"Signed before evidence");
  // Retain a free agent for the controlled winter assessment, regardless of
@@ -33,7 +33,7 @@ function setup(){
  assert(reports.length>=2,"Free agent never received two completed desk assessments");
  assert(reports.every(r=>!r.fixture&&r.minutes===0),"Invented free-agent match data");
  E.updateRecruitment(s);
- assert(s.owner.recruitmentDesk.brief.targets.some(t=>t.id===p.id&&t.free),"Lost free-agent target before registration");
+ assert(s.owner.recruitmentDesk.boardBriefs.GK.targets.some(t=>t.id===p.id&&t.free),"Lost free-agent target before registration");
  E.step(s);
  const signed=s.transferLog.find(t=>t.id===p.id&&t.to===c.id);
  assert(signed&&signed.free&&signed.fee===0,"TD did not register the assessed free agent");

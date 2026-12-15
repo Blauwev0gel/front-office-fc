@@ -97,3 +97,13 @@ console.log("Standing market watch: no unauthorised purchases");
  assert(E.integrity(s).ok);
  console.log("Paid transfer passed: "+signed.player+" · fee "+signed.fee+" · actual match reports "+proof.length+" · identical restricted save refused");
 }
+
+{
+ const d=fixture();for(const x of d.clubs)for(const p of x.players){p.rating=50;p.skills={goalkeeping:50,defending:50,physical:50,passing:50,dribbling:50,finishing:50,pace:50,stamina:50};if(x.id==="a"&&p.pos==="FW"){p.skills.finishing=15;p.skills.pace=15;}}
+ const s=E.create(d,17);E.takeClub(s,"a");const c=s.clubs.a;c.finance.cash=1000000;
+ const row=E.footballConference(s).rows.find(r=>r.pos==="FW");
+ assert.equal(row.depth,5);assert(row.quality.concern,"Full but weak attack must be flagged");assert.equal(row.recommended,"external");assert(row.options.some(o=>o.key==="monitor"),"Chairman needs a wait option");assert(row.quality.roles.some(x=>x.role==="Goal threat"&&x.concern));assert(row.quality.roles.every(x=>!("ownScore" in x)&&!("reference" in x)),"Leaked hidden ratings");
+ const draft=E.boardStatus(s).draft;E.boardAgreement(s,{...draft,fee:10000,cap:10000,wage:100,scouts:0,academy:false});
+ const b=s.owner.recruitmentDesk.boardBriefs.FW;assert(b&&!b.monitor&&b.qualityOnly,"Quality diagnosis did not activate recruitment");assert(/quality improvement/i.test(b.reason));
+ console.log("Full squad quality diagnosis: weak attack activated recruitment without a numerical shortage.");
+}

@@ -16,14 +16,14 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"Horizontal overflow");
  await page.locator('[data-inbox="football-conference"]').click();
  await page.locator("[data-opt]").first().click();
- await page.locator("[data-boardtab=plan]").click();
+ await page.locator("[data-boardtab=plan]").first().click();
  await page.getByText("SPORTING DIRECTOR · FOUR-WEEK PLAN").waitFor();
  assert.equal(await page.getByText("No demonstrated shortage.",{exact:false}).count(),0);
  await page.screenshot({path:"preview-build/football-plan.png",fullPage:true});
- await page.locator("[data-boardtab=team]").click();
+ await page.locator("[data-boardtab=team]").first().click();
  await page.getByText("Observed league performance",{exact:true}).waitFor();
  await page.screenshot({path:"preview-build/quality-analysis.png",fullPage:true});
- await page.locator("[data-boardtab=agreement]").click();
+ await page.locator("[data-boardtab=agreement]").first().click();
  await page.locator("[data-agree]").click();
  await page.locator("[data-match-preview]").waitFor();
  assert.equal(await page.locator(".err").count(),0);

@@ -1,7 +1,7 @@
 name: Full game preview
 on:
   push:
-    branches: [preview/psv-full-20261215]
+    branches: [preview/psv-full-20261215, experiment/calendar-transfer-summer-20261215]
 jobs:
   preview:
     runs-on: ubuntu-latest

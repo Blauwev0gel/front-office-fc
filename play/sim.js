@@ -30,7 +30,7 @@ async function handle(msg,progress){
   switch(m.cmd){
     case "boot":return {saved:await exists()};
     case "clubs":{await loadData(m.url,progress);return W.clubs(data);}
-    case "start":{await loadData(m.url,progress);game=W.start(data,m.club,m.seed||Date.now()%100000);await save();return {view:view(game.sequence)};}
+    case "start":{await loadData(m.url,progress);game=W.start(data,m.club,m.seed||Date.now()%100000,{calendar:true});await save();return {view:view(game.sequence)};}
     case "resume":{const saved=await read();if(!saved)throw Error("No saved career");game=W.load(saved);return {view:view(m.since??game.sequence)};}
     case "view":return {view:view(m.since)};
     case "squad":return W.squad(game,{live:true});

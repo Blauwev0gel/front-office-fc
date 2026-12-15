@@ -14,6 +14,7 @@ jobs:
           node-version: '22'
       - run: node tests/world.test.cjs
       - run: node tests/calendar.test.cjs
+      - run: node tests/preseason.test.cjs
       - run: node tests/finance.test.cjs
       - run: node tests/psv-recruitment.test.cjs
       - run: node tests/monthly.test.cjs

@@ -11,9 +11,11 @@ const roles = ["technical","infrastructure","finance","commercial"];
 const schema = 1;
 
 // ---------------------------------------------------------------- lifecycle
-function start(data, clubId, seed=17) {
+function start(data, clubId, seed=17, {calendar=false}={}) {
   const world = E.create(data,seed);
+  if(calendar)world.calendarMode=true;
   E.takeClub(world,clubId);
+  if(calendar)E.prepareSummer(world);
   for (const role of roles) E.setDepartmentAuthority(world,role,"delegate");
   return {schema, world, sequence:0, history:[]};
 }
@@ -40,8 +42,8 @@ function step(game,{check=true}={}) {
   const s=game.world, c=s.clubs[s.owner.club], beforeCash=c.finance.cash,
     beforeLog=clone(s.owner.log||[]), beforeMood=clone(s.owner.moodLog||[]);
   const result=E.step(s);
-  const matches=(result.type==="week"||result.type==="complete")?(s.lastRound||[]).filter(m=>m.h===c.id||m.a===c.id).map(m=>clone(m)):[];
-  const record={id:++game.sequence,type:result.type,year:s.year,week:s.week,phase:s.phase,result:clone(result),matches,
+  const matches=(result.type==="week"||result.type==="complete"||result.type==="preseason")?(s.lastRound||[]).filter(m=>m.h===c.id||m.a===c.id).map(m=>clone(m)):[];
+  const record={id:++game.sequence,type:result.type,year:s.year,week:s.week,phase:s.phase,date:E.calendarNow(s),result:clone(result),matches,
     cash:{before:beforeCash,after:c.finance.cash,delta:c.finance.cash-beforeCash},
     clubReports:prependDiff(beforeLog,s.owner.log||[]),stakeholderReports:prependDiff(beforeMood,s.owner.moodLog||[]),
     vote:result.type==="complete"?clone(s.owner.lastVote||null):null};
@@ -54,6 +56,7 @@ function rollover(game){
   validate(game);
   if(game.world.owner.ended||game.world.phase!=="complete")throw Error("Cannot start next season");
   E.nextSeason(game.world);
+  if(game.world.calendarMode)E.prepareSummer(game.world);
   game.history.push({id:++game.sequence,type:"new-season",year:game.world.year,week:game.world.week});
   return validate(game);
 }
@@ -139,7 +142,7 @@ function department(text){
   if(/coach|Appointed/i.test(t))return "coach";
   return "club";
 }
-function weeksLeft(s,expires){if(expires==null)return null;const now=(s.year-2026)*(E.WEEKS+1)+s.week;return Math.max(0,expires-now);}
+function weeksLeft(s,expires){if(expires==null)return null;const now=E.recruitmentClock(s);return Math.max(0,expires-now);}
 
 function president(game,{live=false,since=null}={}){
   const s=live?game.world:clone(game.world), o=s.owner, c=s.clubs[o.club], l=s.leagues[c.league];
@@ -242,19 +245,26 @@ function president(game,{live=false,since=null}={}){
   const fresh=since==null?game.history.slice(-1):game.history.filter(x=>x.id>since);
   const name=id=>s.clubs[id]?.name||id;
   const weekly={from:fresh[0]?.week??s.week,to:s.week,cash:fresh.reduce((n,x)=>n+(x.cash?.delta||0),0),
-    matches:fresh.flatMap(x=>x.matches||[]).map(m=>({week:m.week,home:name(m.h),away:name(m.a),hg:m.hg,ag:m.ag,ours:m.h===c.id?"home":"away",
+    matches:fresh.flatMap(x=>x.matches||[]).map(m=>({week:m.week,date:m.date||E.calendarDate(s.year,E.SUMMER_ROUNDS+m.week),friendly:!!m.friendly,home:name(m.h),away:name(m.a),hg:m.hg,ag:m.ag,ours:m.h===c.id?"home":"away",
       result:(m.h===c.id?m.hg-m.ag:m.ag-m.hg)>0?"W":m.hg===m.ag?"D":"L",attendance:m.attendance||null,gate:m.h===c.id?m.gate||null:null,
       scorers:(m.goals||[]).map(g=>({minute:g.minute,name:g.player||g.name||g.scorer,ours:g.club===c.id||g.team===c.id})).filter(g=>g.name)})),
-    reports:fresh.flatMap(x=>x.clubReports||[]).map(x=>({week:x.week,text:tidy(x.text),dept:department(x.text)})),
+    reports:fresh.flatMap(x=>x.clubReports||[]).map(x=>({week:x.week,date:x.date||null,text:tidy(x.text),dept:department(x.text)})),
     decisions:fresh.filter(x=>x.type==="decision").map(x=>x.action)};
   const table=E.sortedTable(s,c.league).map((r,i)=>({pos:i+1,id:r.id,name:s.clubs[r.id].name,p:r.p,pts:r.pts,gd:r.gf-r.ga,ours:r.id===c.id}));
   const rounds=s.schedules[c.league]||[],played=s.playedRounds[c.league]||0,fixtures=[];
   const breaks=s.international?.groups.length?[4,12,24,28,32,36,41,45,...(s.qualifiers?[7,19,30]:[])]:[];
   for(let i=played;i<rounds.length;i++){const pair=rounds[i].find(([h,a])=>h===c.id||a===c.id);if(!pair)continue;
     let week=s.week+1;while(week<E.WEEKS&&Math.ceil((week-breaks.filter(w=>w<=week).length)*rounds.length/(E.WEEKS-breaks.length))<=i)week++;
-    const home=pair[0]===c.id,opp=home?pair[1]:pair[0];fixtures.push({week,home:name(pair[0]),away:name(pair[1]),opponent:name(opp),venue:home?"Home":"Away",opponentRank:table.find(x=>x.id===opp)?.pos||null});
+    const home=pair[0]===c.id,opp=home?pair[1]:pair[0];fixtures.push({week,date:E.calendarDate(s.year,E.SUMMER_ROUNDS+week),home:name(pair[0]),away:name(pair[1]),opponent:name(opp),venue:home?"Home":"Away",opponentRank:table.find(x=>x.id===opp)?.pos||null});
   }
-  const matchHistory=game.history.filter(x=>x.year===s.year).flatMap(x=>(x.matches||[]).map(m=>({week:x.week,home:name(m.h),away:name(m.a),hg:m.hg,ag:m.ag,result:(m.h===c.id?m.hg-m.ag:m.ag-m.hg)>0?"W":m.hg===m.ag?"D":"L",attendance:m.attendance||0,gate:m.h===c.id?m.gate||0:0,events:(m.events||[]).filter(e=>["goal","red","injury","sub"].includes(e.type)).map(e=>({minute:e.minute,type:e.type,player:e.player||"",out:e.out||null,side:e.club===m.h?"home":"away",weeks:e.weeks||0})),stats:m.matchStats?{home:{shots:m.matchStats.home.shots,onTarget:m.matchStats.home.onTarget,possession:m.matchStats.home.possession,xg:m.matchStats.home.xg},away:{shots:m.matchStats.away.shots,onTarget:m.matchStats.away.onTarget,possession:m.matchStats.away.possession,xg:m.matchStats.away.xg}}:null}))).slice(-12).reverse();
+  const matchHistory=game.history.filter(x=>x.year===s.year).flatMap(x=>(x.matches||[]).map(m=>({week:x.week,date:m.date||x.date||E.calendarDate(x.year,E.SUMMER_ROUNDS+x.week),friendly:!!m.friendly,home:name(m.h),away:name(m.a),hg:m.hg,ag:m.ag,result:(m.h===c.id?m.hg-m.ag:m.ag-m.hg)>0?"W":m.hg===m.ag?"D":"L",attendance:m.attendance||0,gate:m.h===c.id?m.gate||0:0,events:(m.events||[]).filter(e=>["goal","red","injury","sub"].includes(e.type)).map(e=>({minute:e.minute,type:e.type,player:e.player||"",out:e.out||null,side:e.club===m.h?"home":"away",weeks:e.weeks||0})),stats:m.matchStats?{home:{shots:m.matchStats.home.shots,onTarget:m.matchStats.home.onTarget,possession:m.matchStats.home.possession,xg:m.matchStats.home.xg},away:{shots:m.matchStats.away.shots,onTarget:m.matchStats.away.onTarget,possession:m.matchStats.away.possession,xg:m.matchStats.away.xg}}:null}))).slice(-12).reverse();
+  const summerRows=game.history.filter(x=>x.year===s.year&&x.type==="preseason");
+  const summerEvents=Array.from({length:E.SUMMER_ROUNDS},(_,i)=>{const round=i+1,f=E.summerFixtures(s).find(x=>x.round===round),played=summerRows.find(x=>x.result.round===round);return {date:E.calendarDate(s.year,round),round,kind:"summer",title:round===6?"Final summer registration":round===4?"Football review & registration":round===2?"Registration & squad work":"Squad and recruitment work",friendly:f?{home:name(f.home?c.id:f.opponent),away:name(f.home?f.opponent:c.id),...(played?.matches[0]?.friendly?{hg:played.matches[0].hg,ag:played.matches[0].ag}:{})}:null,completed:!!played};});
+  const seasonEvents=game.history.filter(x=>x.year===s.year).flatMap(x=>(x.matches||[]).filter(m=>!m.friendly).map(m=>({date:x.date||E.calendarDate(x.year,E.SUMMER_ROUNDS+x.week),kind:"result",title:name(m.h)+" "+m.hg+"–"+m.ag+" "+name(m.a),completed:true}))).concat(fixtures.map(f=>({date:f.date,kind:"fixture",title:f.home+" v "+f.away,fixture:f})));
+  const nextTick=s.phase==="summer"?(s.summerRound||0)+1:E.SUMMER_ROUNDS+Math.min(E.WEEKS,s.week+1),nextDate=E.calendarDate(s.year,nextTick);
+  const calendar={enabled:!!s.calendarMode,today:E.calendarNow(s),nextDate:s.phase==="complete"?null:s.phase==="winter"||s.week===23&&!s.winterDone?E.calendarNow(s):nextDate,
+    events:[...(s.calendarMode?[{date:E.calendarDate(s.year,0),kind:"meeting",title:"Opening squad conference",completed:o.boardMandate?.year===s.year},...summerEvents]:[]),...seasonEvents],reviewDate:o.footballPlan?.year===s.year&&o.footballPlan.reviewTick!=null?E.calendarDate(s.year,o.footballPlan.reviewTick):null,summerRound:s.summerRound||0,summerTotal:E.SUMMER_ROUNDS,
+    summer:{cash:summerRows.reduce((n,x)=>n+(x.cash?.delta||0),0),completed:summerRows.length,transfers:s.transferLog.filter(t=>t.year===s.year&&t.window==="summer"&&(t.to===c.id||t.from===c.id&&!t.free)).map(t=>({name:t.player,date:t.date||null,fee:t.fee,wage:t.wage,incoming:t.to===c.id})),reviewDue:!!s.calendarMode&&s.summerRound>=4,friendlies:summerRows.flatMap(x=>x.matches||[]).filter(m=>m.friendly).map(m=>({date:m.date,home:name(m.h),away:name(m.a),hg:m.hg,ag:m.ag}))}};
   const stakeholders=E.stakeholders(s),office={fixtures:fixtures.slice(0,8),lastMatch:matchHistory[0]||null,matchHistory,form:(c.form||[]).slice(-5),confidence:stakeholders.board,fans:stakeholders.fans,staff:stakeholders.staff,forecast:budget.minimumCash,available:budget.available,target:o.objective?.target||null,news:log.filter(x=>x.year===s.year&&!/assigned to|Report due|\(TD\): Priority|\(Infrastructure\):/.test(x.text)).slice(0,16)};
 
   // The club in numbers: the last finished season, with causes.
@@ -291,7 +301,7 @@ function president(game,{live=false,since=null}={}){
   const vote=o.lastVote?{result:o.lastVote.result,detail:o.lastVote.against?.length?"Against: "+o.lastVote.against.join(", "):"All groups backed you"}:null;
   return {year:s.year,week:s.week,weeks:E.WEEKS,phase:s.phase,ended:o.ended?{...o.ended,reason:tidy(o.ended.reason)}:null,sequence:game.sequence,
     club:{name:c.name,league:l.name,tier:c.tier,rank,size:l.size,cash:c.finance.cash,capacity:estate.capacity,objective:o.objective?.text||null},
-    office,monthly:E.monthlyStatus(s),football:E.footballConference(s),board:E.boardStatus(s),academy:youthProgramme,development,sporting:{positions:plan.positions.map(p=>({pos:p.pos,name:POS[p.pos],depth:p.depth,projected:p.projected,target:p.target,unavailable:p.unavailable,succession:p.succession,concern:p.coachConcern,risk:p.risk.map(x=>({name:x.name,reason:x.reason}))})),priority:POS[plan.priority],review:desk.review?.year===s.year&&weeksLeft(s,desk.review.until)>0?desk.review:null,brief:brief?{pos:POS[brief.pos],status:brief.status,reason:brief.reason,blocker:brief.blocker,targets:brief.targets.map(t=>({name:t.name,club:t.club,fee:t.fee,wage:t.wage}))}:null,wageRoom:plan.wageRoom},departments,desk:items,recent:weekly,table,numbers,vote,
+    calendar,office,monthly:E.monthlyStatus(s),football:E.footballConference(s),board:E.boardStatus(s),academy:youthProgramme,development,sporting:{positions:plan.positions.map(p=>({pos:p.pos,name:POS[p.pos],depth:p.depth,projected:p.projected,target:p.target,unavailable:p.unavailable,succession:p.succession,concern:p.coachConcern,risk:p.risk.map(x=>({name:x.name,reason:x.reason}))})),priority:POS[plan.priority],review:desk.review?.year===s.year&&weeksLeft(s,desk.review.until)>0?desk.review:null,brief:brief?{pos:POS[brief.pos],status:brief.status,reason:brief.reason,blocker:brief.blocker,targets:brief.targets.map(t=>({name:t.name,club:t.club,fee:t.fee,wage:t.wage}))}:null,wageRoom:plan.wageRoom},departments,desk:items,recent:weekly,table,numbers,vote,
     authorities:{technical:o.delegate?"delegate":"ask",commercial:deps.commercial.authority,infrastructure:deps.infrastructure.authority,finance:deps.finance.authority}};
 }
 

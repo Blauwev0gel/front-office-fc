@@ -121,3 +121,61 @@ console.log("Standing market watch: no unauthorised purchases");
  assert(E.footballConference(s).rows.find(x=>x.pos==="FW").quality.dataReview,"Poor measured output did not reach TD diagnosis");
  console.log("Observed league data: no fabricated preseason comparison; actual per-90 benchmark verified.");
 }
+
+{
+ // A strong, numerically complete unit. The market contains one clearly
+ // better player; he must be observed and registered before any linked exit.
+ const d=fixture(),template=d.clubs[0],skills=n=>({goalkeeping:n,defending:n,physical:n,passing:n,dribbling:n,finishing:n,pace:n,stamina:n});
+ d.clubs=Array.from({length:18},(_,i)=>({...template,id:"renew"+i,name:"Renewal test "+i,players:template.players.map((p,j)=>({...p,id:"renew"+i+"p"+j,age:27,rating:40,value:500,wage:10,skills:skills(i===0?58:45)}))}));
+ d.leagues[0].size=18;d.leagues[0].clubs=d.clubs.map(c=>c.id);d.meta.clubCount=18;
+ const s=E.create(d,17),id="renew0";E.takeClub(s,id);const c=s.clubs[id];c.finance.cash=1000000;
+ const draft=E.boardStatus(s).draft;E.boardAgreement(s,{...draft,fee:10000,cap:10000,wage:100,scouts:0,academy:false,protect:true});
+ E.step(s);
+ // Control the market after the opening AI window so the opportunity
+ // remains at a known seller; observation and transfer still use real engine steps.
+ for(const x of Object.values(s.clubs))for(const p of x.players.filter(y=>y.pos==="FW")){
+  p.skills=skills(x.id===id?58:45);p.age=27;p.rating=40;
+ }
+ const source=Object.values(s.clubs).find(x=>x.id!==id&&x.players.filter(p=>p.pos==="FW").length>=5);
+ const candidate=source.players.filter(p=>p.pos==="FW")[0];candidate.skills=skills(76);candidate.rating=43;candidate.age=31;candidate.peakReputation=40;candidate.potential=43;candidate.value=500;candidate.wage=10;
+ const plan=E.footballConference(s).rows.find(r=>r.pos==="FW");
+ assert(plan.depth>=plan.target,"Controlled test must have full depth");
+ assert(!plan.quality.concern,"Controlled test must begin above league quality benchmark");
+ assert(plan.renewal.profiles.length===plan.depth&&plan.renewal.starter,"Missing individual squad hierarchy");
+ assert(plan.renewal.profiles.every(p=>p.skills.length>0&&p.skills.every(x=>typeof x.assessment==="string"&&!("rating" in x))),"Missing qualitative skill profile");
+ const brief=s.owner.recruitmentDesk.boardBriefs.FW;
+ brief.targets=[{id:candidate.id,name:candidate.name,club:source.name,clubId:source.id,pos:"FW",age:31,fee:1000,wage:10,publicMinutes:0,affordable:true}];
+ for(const q of Object.values(s.owner.scouting||{}))delete q.due;
+ assert(E.quote(s,candidate.id).available,"Controlled target must be willing to join");
+ E.updateRecruitment(s);
+ assert(!s.transferLog.some(t=>t.to===id&&t.id===candidate.id),"Signed before observations");
+ let steps=0;while(s.phase!=="winter"&&steps++<30)E.step(s);
+ assert.equal(s.phase,"winter");
+ const b=s.owner.recruitmentDesk.boardBriefs.FW;
+ const proof=(s.owner.scouting[candidate.id]?.reports||[]).filter(r=>r.fixture&&r.club===source.id);
+ assert(proof.length>=2&&proof.reduce((n,r)=>n+r.minutes,0)>=90,"Upgrade not observed in real matches: "+JSON.stringify({candidate:candidate.id,brief:b,scout:s.owner.scouting[candidate.id],source:source.id}));
+ assert.equal(b.approved,candidate.id,"No approved clear upgrade: "+JSON.stringify(b));
+ assert(b.opportunity||b.qualityOnly,"Upgrade lost its quality mandate");
+ // Controlled buyer with a genuine need, cash and wage capacity.
+ const buyer=Object.values(s.clubs).find(x=>x.id!==id&&x.id!==source.id&&x.players.filter(p=>p.pos==="FW").length>=5);
+ const kept=buyer.players.filter(p=>p.pos==="FW").slice(0,2);buyer.players=buyer.players.filter(p=>p.pos!=="FW"||kept.includes(p));buyer.finance.cash=1000000;buyer.finance.revenue=1000000;
+ const restricted=JSON.parse(JSON.stringify(s)),limited=E.boardStatus(restricted).draft;E.boardAgreement(restricted,{...limited,fee:0,cap:0});
+ E.step(restricted);assert(!restricted.transferLog.some(t=>t.to===id&&t.id===candidate.id),"Renewal ignored funding");assert(!E.boardStatus(restricted).renewals.some(x=>x.incoming===candidate.id),"Recorded a replacement that did not sign");
+ E.step(s);
+ const record=E.boardStatus(s).renewals.find(x=>x.incoming===candidate.id);
+ assert(record&&s.transferLog.some(t=>t.to===id&&t.id===candidate.id),"Observed renewal not registered");
+ assert.equal(record.status,"exit completed","Replacement was registered but genuine exit was not completed");if(record.status==="exit completed")assert(s.transferLog.some(t=>t.from===id&&t.player===record.outgoing&&t.fee===record.received),"Phantom exit");
+ assert(E.integrity(s).ok);
+ console.log("Continuous squad renewal: full unit, observed upgrade, budget guard, "+record.status);
+}
+
+{
+ const s=E.create(fixture(),17);E.takeClub(s,"a");const c=s.clubs.a,forwards=c.players.filter(p=>p.pos==="FW");
+ const skills=n=>({goalkeeping:n,defending:n,physical:n,passing:n,dribbling:n,finishing:n,pace:n,stamina:n});
+ for(const p of forwards){p.rating=40;p.age=27;p.fitness=100;p.skills=skills(35);}
+ const chosen=forwards.at(-1);chosen.skills=skills(70);
+ const row=E.footballConference(s).rows.find(r=>r.pos==="FW");
+ assert(row.players.find(p=>p.id===chosen.id).starter,"Coach ignored stronger position skills at identical general rating");
+ assert.equal(row.renewal.profiles[0].id,chosen.id);
+ console.log("Coach selection: stronger positional skills enter the XI at equal general ability.");
+}

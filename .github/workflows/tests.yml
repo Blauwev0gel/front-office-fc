@@ -13,3 +13,4 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/world.test.cjs
+      - run: node tests/calendar.test.cjs

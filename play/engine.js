@@ -626,10 +626,14 @@ function newFinance(c,l){
  return {cash:cash(Math.max(1.2e6,revenue*.32)),revenue:cash(revenue),media:cash(media),commercial:cash(commercial),gateEstimate:cash(gate),income:0,expenses:0,feesIn:0,feesOut:0,startCash:0};
 }
 function fixtures(s,ids){
- const a=shuffle(s,ids);if(a.length%2)a.push(null);const n=a.length,first=[];
+ // Alternate the fixed team's venue by round, and the rotating slots by
+ // slot parity only. Adding round parity to rotating slots cancels their
+ // natural alternation and creates season-long home/away streaks.
+ // With an odd league, anchor the bye instead of rotating it.
+ const a=shuffle(s,ids);if(a.length%2)a.unshift(null);const n=a.length,first=[];
  for(let r=0;r<n-1;r++){
   const round=[];
-  for(let i=0;i<n/2;i++){let h=a[i],v=a[n-1-i];if((i===0?r:r+i)%2)[h,v]=[v,h];if(h!==null&&v!==null)round.push([h,v]);}
+  for(let i=0;i<n/2;i++){let h=a[i],v=a[n-1-i];if((i===0?r:i)%2)[h,v]=[v,h];if(h!==null&&v!==null)round.push([h,v]);}
   first.push(round);
   a.splice(1,0,a.pop());
  }
@@ -2252,7 +2256,9 @@ function capitalAllowance(s,c,role){const b=clubBudget(s),mode=s.owner.capitalPr
 function strategyCanSign(s,c,fee,wage){if(s.owner?.boardMandate&&c.id===s.owner.club&&!boardWithin(s,fee,wage,false))return false;if(!s.owner.strategy&&!s.owner.capitalPriority)return true;const b=clubBudget(s),remaining=Math.max(0,WEEKS-s.week);return wage<=b.wageRoom&&fee+wage*52*remaining/WEEKS<=capitalAllowance(s,c,"technical");}
 function clubBudget(s){
  const c=own(s),f=c.finance,p=CLUB_STRATEGIES[s.owner.strategy?.key],l=s.leagues[c.league],base=newFinance(c,l),e=estateSummary(c),remaining=s.phase==="complete"?0:Math.max(0,WEEKS-s.week);
- const homeGames=s.phase==="complete"?0:Math.max(0,l.size-1-(c.fans?.homeGames||0)),gate=base.gateEstimate/Math.max(1,l.size-1)*homeGames;
+ // Forecast only actual outstanding home league fixtures; a saved calendar
+ // may differ from the standard schedule, and attendance is not a schedule.
+ const homeGames=s.phase==="complete"?0:(s.schedules[l.id]||[]).slice(s.playedRounds[l.id]||0).reduce((n,round)=>n+round.filter(([h])=>h===c.id).length,0),gate=base.gateEstimate/Math.max(1,l.size-1)*homeGames;
  const recurring=(base.media+base.commercial)*remaining/WEEKS+gate;
  const operating=(academyCost(c)*WEEKS+(payroll(c)+departmentPayroll(c))*52+(c.coach?.wage||Math.max(salaryFloor(c),Math.round(base.revenue*.015/52)))*52+base.revenue*operatingRate(c)+weeklyUpkeep(c)*WEEKS+e.upkeep)*remaining/WEEKS;
  const debt=e.annualDebt*remaining/WEEKS;

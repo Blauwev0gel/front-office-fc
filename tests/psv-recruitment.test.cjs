@@ -107,3 +107,16 @@ console.log("Standing market watch: no unauthorised purchases");
  const b=s.owner.recruitmentDesk.boardBriefs.FW;assert(b&&!b.monitor&&b.qualityOnly,"Quality diagnosis did not activate recruitment");assert(/quality improvement/i.test(b.reason));
  console.log("Full squad quality diagnosis: weak attack activated recruitment without a numerical shortage.");
 }
+
+{
+ const d=fixture(),s=E.create(d,17);E.takeClub(s,"a");
+ const r=E.footballConference(s).rows.find(x=>x.pos==="FW");
+ assert(r.quality.observed.metrics.every(x=>x.own===null),"Preseason invented observed statistics");
+ const league=s.clubs.a.league;
+ for(const c of Object.values(s.clubs))for(const p of c.players.filter(p=>p.pos==="FW")){
+  p.season[league]={observedMinutes:900,observed_goals:c.id==="a"?1:6,observed_xg:c.id==="a"?2:5,observed_assists:2};
+ }
+ const m=E.footballConference(s).rows.find(x=>x.pos==="FW").quality.observed.metrics.find(x=>x.label==="Goals");
+ assert.equal(m.own,0.1);assert.equal(m.median,0.6);assert.equal(m.percentile,0);
+ console.log("Observed league data: no fabricated preseason comparison; actual per-90 benchmark verified.");
+}

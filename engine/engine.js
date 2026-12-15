@@ -1336,6 +1336,14 @@ function estimatedRole(s,p,viewer,keys,observed=0){
  const quality=viewer.staff?.recruitment||40,ownPlayer=viewer.players.some(x=>x.id===p.id),uncertainty=Math.max(2,(ownPlayer?5:9)-quality*.035-Math.min(4,observed));
  return mean(keys.map(k=>p.skills?.[k]??p.rating))+(hash01(viewer.id+":"+p.id+":"+keys.join(":")+":"+s.year)-.5)*2*uncertainty;
 }
+// Observed league output is a separate source of evidence. Rates are per
+ // 90 player-minutes, not team totals. Require an actual sample on both sides.
+const UNIT_METRICS={GK:[["Save rate","savePct","%"]],DF:[["Tackles","tackles90","/90"],["Interceptions","interceptions90","/90"],["Pass completion","passPct","%"]],MF:[["Pass completion","passPct","%"],["Assists","assists90","/90"],["Interceptions","interceptions90","/90"]],FW:[["Goals","goals90","/90"],["Expected goals","xg90","/90"],["Assists","assists90","/90"]]};
+function unitObserved(c,pos,league){
+ const rows=c.players.filter(p=>p.pos===pos).map(p=>p.season?.[league]).filter(Boolean),sum=k=>rows.reduce((n,r)=>n+(r[k]||0),0),minutes=sum("observedMinutes");
+ const per=k=>minutes?90*sum(k)/minutes:null;
+ return {minutes,goals90:per("observed_goals"),xg90:per("observed_xg"),assists90:per("observed_assists"),tackles90:per("tackles"),interceptions90:per("interceptions"),passPct:sum("passes")?100*sum("completedPasses")/sum("passes"):null,savePct:sum("saves")+sum("goalsAgainst")?100*sum("saves")/(sum("saves")+sum("goalsAgainst")):null};
+}
 function unitQuality(s,c,pos){
  const slots=FORMATION[pos],roles=UNIT_ROLES[pos],league=s.leagues[c.league],target=s.owner?.objective?.target||Math.ceil(league.size/2);
  const aim=clamp(100*(1-target/league.size),50,85);
@@ -1350,9 +1358,15 @@ function unitQuality(s,c,pos){
   return {role,keys,percentile:rank,targetPercentile:Math.round(aim),peerClubs:scores.length,concern,estimatedGap:Math.round(gap),weakest:weakest?.name||null,weakestId:weakest?.id||null,reference,ownScore};
  });
  const priority=assessments.slice().sort((a,b)=>Number(b.concern)-Number(a.concern)||b.estimatedGap-a.estimatedGap)[0];
- return {roles:assessments,priority,concern:!!priority?.concern};
+ const ownData=unitObserved(c,pos,c.league),minMinutes=450*slots,peerData=peers.map(x=>unitObserved(x,pos,c.league)).filter(d=>d.minutes>=minMinutes);
+ const observed=UNIT_METRICS[pos].map(([label,key,unit])=>{
+  const cohort=peerData.map(x=>x[key]).filter(Number.isFinite).sort((a,b)=>a-b);
+  const value=ownData[key],enough=ownData.minutes>=minMinutes&&Number.isFinite(value)&&cohort.length>=3,round=x=>Number.isFinite(x)?Math.round(x*100)/100:null;
+  return {label,unit,own:enough?round(value):null,median:enough?round(cohort[Math.floor(cohort.length/2)]):null,percentile:enough?Math.round(100*cohort.filter(x=>x<=value).length/cohort.length):null,peerClubs:cohort.length};
+ });
+ return {roles:assessments,priority,concern:!!priority?.concern,observed:{minutes:ownData.minutes,minimumMinutes:minMinutes,metrics:observed}};
 }
-function publicUnitQuality(q){return {concern:q.concern,priority:q.priority?.role,roles:q.roles.map(({reference,ownScore,keys,weakestId,estimatedGap,...r})=>({...r,gap:estimatedGap>0?"Below target benchmark": "At or above target benchmark"}))};}
+function publicUnitQuality(q){return {concern:q.concern,priority:q.priority?.role,observed:q.observed,roles:q.roles.map(({reference,ownScore,keys,weakestId,estimatedGap,...r})=>({...r,gap:estimatedGap>0?"Below target benchmark": "At or above target benchmark"}))};}
 function squadPlan(s){
  const c=own(s),policy=s.owner.recruitmentPolicy||"balanced",td=ensureDepartmentLeaders(c).technical,style=c.coach?.style||"balanced",contracts=new Map(contractPlan(s).entries.map(x=>[x.id,x]));
  const positions=POS.map(pos=>{

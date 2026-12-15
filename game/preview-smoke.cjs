@@ -22,16 +22,16 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
  assert.equal(await page.locator(".err").count(),0);
  await page.locator("[data-match-preview]").click();
  await page.locator("#one").click();
- await page.locator('[data-go="desk"]').first().waitFor();
- await page.locator('[data-go="desk"]').first().click();
+ await page.locator('.primary-action[data-go="desk"]').waitFor();
+ await page.locator('.primary-action[data-go="desk"]').click();
  for(let i=0;i<5;i++){
   await page.locator("[data-match-preview]").click();await page.locator("#one").click();
-  await page.locator('[data-go="desk"]').first().waitFor();
-  if(await page.locator(".result-hero").count()){await page.screenshot({path:"preview-build/matchday.png",fullPage:true});break;}
-  await page.locator('[data-go="desk"]').first().click();
+  await page.locator('.primary-action[data-go="desk"]').waitFor();
+  console.log("After step: "+await page.locator("main .section-title").first().innerText());if(await page.locator(".result-hero").count()){await page.screenshot({path:"preview-build/matchday.png",fullPage:true});break;}
+  await page.locator('.primary-action[data-go="desk"]').click();
  }
  assert.equal(await page.locator(".result-hero").count(),1,"No football result");
- await page.locator('[data-go="desk"]').first().click();
+ await page.locator('.primary-action[data-go="desk"]').click();
  await page.locator('#tabs a[href="#club"]').click();
  await page.locator('[data-room="technical"]').click();
  await page.locator("[data-room-back]").waitFor();

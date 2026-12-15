@@ -13,13 +13,32 @@ function calendarNow(s){return calendarDate(s.year,calendarTick(s));}
 function calendarReviewDue(s,x){return x.reviewTick!=null?calendarTick(s)>=x.reviewTick:s.week>=x.reviewWeek;}
 function summerFixtures(s){if(s.summerSchedule)return s.summerSchedule;if(!s.owner)return [];const c=own(s),candidates=Object.values(s.clubs).filter(x=>x.id!==c.id&&!x.reserve&&x.country===c.country&&Math.abs(x.tier-c.tier)<=1&&x.players.length>=11).sort((a,b)=>Math.abs(a.tier-c.tier)-Math.abs(b.tier-c.tier)||a.id.localeCompare(b.id));return [2,4,5].slice(0,candidates.length).map((round,i)=>({round,opponent:candidates[i].id,home:i!==1}));}
 function prepareSummer(s){if(s.calendarMode&&!s.summerSchedule)s.summerSchedule=summerFixtures(s);}
-function summerFriendly(s,round){const f=summerFixtures(s).find(x=>x.round===round);if(!f)return null;
- const c=own(s),opp=s.clubs[f.opponent],h=f.home?c:opp,a=f.home?opp:c,home=copy(h),away=copy(a);
- // Real match engine, no league points, competitive minutes, gate or bans.
- // Fitness and injuries are real and carry into the next dated event.
+function playSummerFriendly(s,h,a){
+ const home=copy(h),away=copy(a),observed=boardObserveStart(s,h,a,h.league).concat(h.league===a.league?[]:boardObserveStart(s,h,a,a.league));
  const r=match(s,h.id,a.id,"FRIENDLY",true,false,false,{home,away});
+ for(const {q,p,c,before} of observed){
+  const simulated=(c.id===h.id?home:away).players.find(x=>x.id===p.id),after=simulated&&performance(simulated),minutes=(after?.observedMinutes||0)-before.observedMinutes;
+  if(minutes<=0){q.misses=(q.misses||0)+1;delete q.due;continue;}
+  const scout=scoutNetwork(own(s)).find(x=>x.id===q.scoutId);if(!scout)continue;
+  const stats=Object.fromEntries(["goals","assists","shots","xg","passes","completedPasses","tackles","interceptions","saves","goalsAgainst"].map(k=>[k,after[k]-before[k]]));
+  q.reports=(q.reports||[]).filter(x=>x.fixture);q.reports.push({kind:"friendly",fixture:{year:s.year,week:s.week,date:calendarNow(s),kind:"friendly",home:r.h,away:r.a,hg:r.hg,ag:r.ag},club:c.id,minutes,stats,scout:scout.name,observations:q.reports.length+1,confidence:Math.min(65,25+q.reports.length*10),outlook:"Observed pre-season friendly",asOf:calendarNow(s)});
+  q.observations=q.reports.length;q.misses=0;delete q.due;logOwner(s,"Scouting report: "+p.name+" — "+minutes+" friendly minutes observed.");
+ }
+ // Competitive stats and bans are deliberately not carried forward.
  for(const [actual,played] of [[h,home],[a,away]]){for(const p of actual.players){const q=played.players.find(x=>x.id===p.id);if(q){p.fitness=q.fitness;p.injury=q.injury;p.seasonInjuryWeeks=q.seasonInjuryWeeks||0;}}actual.seasonInjuries=played.seasonInjuries||0;actual.seasonInjuryWeeks=played.seasonInjuryWeeks||0;}
  return {...r,friendly:true,date:calendarNow(s),attendance:0};
+}
+function summerFriendly(s,round){
+ if(![2,4,5].includes(round))return null;
+ const f=summerFixtures(s).find(x=>x.round===round),c=own(s),used=new Set([c.id]);let ownerMatch=null;
+ if(f){const opp=s.clubs[f.opponent];used.add(opp.id);ownerMatch=playSummerFriendly(s,f.home?c:opp,f.home?opp:c);}
+ // The rest of the pyramid has preparation fixtures too, independent of
+ // who the president scouts. Pair from each seeded schedule; never double-book.
+ const index=[2,4,5].indexOf(round);
+ for(const l of Object.values(s.leagues)){const rounds=s.schedules[l.id]||[],pairs=rounds[index%Math.max(1,rounds.length)]||[];
+  for(const [h,a] of pairs){if(used.has(h)||used.has(a))continue;const home=s.clubs[h],away=s.clubs[a];if(home.players.length<11||away.players.length<11)continue;used.add(h);used.add(a);playSummerFriendly(s,home,away);}
+ }
+ return ownerMatch;
 }
 const FORMATION={GK:1,DF:4,MF:4,FW:2};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -1633,7 +1652,7 @@ function boardAgreement(s,p){
 function boardReports(s,p,c){return (s.owner?.scouting?.[p.id]?.reports||[]).filter(r=>r.fixture&&r.club===c.id&&((s.year-r.fixture.year)*WEEKS+s.week-r.fixture.week)<=24&&r.fixture.year<=s.year);}
 function boardEvidence(s,p,c){const reports=boardReports(s,p,c),minutes=reports.reduce((n,r)=>n+r.minutes,0),sum=k=>reports.reduce((n,r)=>n+(r.stats[k]||0),0),per=k=>minutes?90*sum(k)/minutes:0;
  const score=p.pos==="MF"?(sum("passes")?5*sum("completedPasses")/sum("passes"):0)+per("assists")*5+per("interceptions"):p.pos==="DF"?per("tackles")+per("interceptions"):p.pos==="FW"?per("xg")*10+per("assists")*6:sum("saves")+sum("goalsAgainst")?8*sum("saves")/(sum("saves")+sum("goalsAgainst")):0;
- return {reports,minutes,score:score*Math.min(1,minutes/360),eligible:reports.length>=2&&minutes>=90};}
+ return {reports,minutes,score:score*Math.min(1,minutes/360)*(reports.some(r=>r.kind==="friendly")?.8:1),eligible:reports.length>=2&&minutes>=90};}
 function recruitmentEvidence(s,t,f){
  if(!t.free)return boardEvidence(s,f.p,f.c);
  const reports=(s.owner?.scouting?.[t.id]?.reports||[]).filter(r=>r.kind==="free-review"&&r.year===s.year);
@@ -1705,7 +1724,7 @@ function refreshBoardBrief(s,b,c,m){
  if(b.targets.length<slots){
  const ids=new Set(b.targets.map(t=>t.id)),clubs=new Set(b.targets.map(t=>t.clubId)),list=[];
  for(const f of allPlayers(s)){const p=f.p,x=f.c,a=age(p);if(x===c||x.reserve||x.country!==c.country||Math.abs(x.tier-c.tier)>1||p.pos!==b.pos||a<18||a>(m.focus==="youth"?23:32)||ids.has(p.id)||clubs.has(x.id)||(b.excluded?.[p.id]||0)>recruitmentClock(s))continue;
- const pub=performance(p);if(!renewalContext&&(s.week===0||pub.observedMinutes<45))continue;const q=quote(s,p.id,f);if(!q?.available)continue;const affordable=within(q.asking,q.wage);list.push({id:p.id,name:p.name,club:x.name,clubId:x.id,pos:p.pos,age:a,fee:q.asking,wage:q.wage,contract:p.contractEnd,minutes:0,publicMinutes:pub.observedMinutes,affordable,local:x.league===c.league,preliminaryFit:preliminary(p),publicSignal:evidenceScore(p)});}
+ const pub=performance(p);if(!renewalContext&&!(s.calendarMode&&s.phase==="summer")&&(s.week===0||pub.observedMinutes<45))continue;const q=quote(s,p.id,f);if(!q?.available)continue;const affordable=within(q.asking,q.wage);list.push({id:p.id,name:p.name,club:x.name,clubId:x.id,pos:p.pos,age:a,fee:q.asking,wage:q.wage,contract:p.contractEnd,minutes:0,publicMinutes:pub.observedMinutes,affordable,local:x.league===c.league,preliminaryFit:preliminary(p),publicSignal:evidenceScore(p)});}
  for(const p of s.freeAgents||[]){const x=s.clubs[p.previousClub]||c,a=age(p);if(p.pos!==b.pos||a<18||a>(m.focus==="youth"?23:32)||ids.has(p.id)||(b.excluded?.[p.id]||0)>recruitmentClock(s)||x.country!==c.country||!playerInterest(p,x,c).ok)continue;
  const wage=signingWage(p,c),affordable=within(0,wage);list.push({id:p.id,name:p.name,club:"Free agent",clubId:"free:"+p.id,free:true,pos:p.pos,age:a,fee:0,wage,contract:null,minutes:0,publicMinutes:performance(p).observedMinutes,affordable,local:true,preliminaryFit:preliminary(p),publicSignal:evidenceScore(p)});}
  list.sort((a,b)=>Number(b.affordable)-Number(a.affordable)||Number(b.local)-Number(a.local)||(m.focus==="youth"?a.age-b.age:0)||Number(!!a.free)-Number(!!b.free)||(renewalContext?(b.preliminaryFit||0)-(a.preliminaryFit||0):0)||(b.publicSignal||0)-(a.publicSignal||0)||Math.min(900,b.publicMinutes)-Math.min(900,a.publicMinutes)||a.fee-b.fee||a.id.localeCompare(b.id));
@@ -2328,7 +2347,7 @@ function step(s){
  academyWeek(s);updateDevelopmentReviews(s,s.week>=WEEKS);if(s.week>=WEEKS)finish(s);if(s.owner)monthlyTick(s);
  return {type:s.phase==="complete"?"complete":"week",week:s.week,matches:s.lastRound.length};
 }
-function simulateSeason(s){let n=0;while(s.phase!=="complete"&&n++<WEEKS+8)step(s);if(s.phase!=="complete")throw Error("Season did not finish");return s;}
+function simulateSeason(s){let n=0;while(s.phase!=="complete"&&n++<WEEKS+SUMMER_ROUNDS+8)step(s);if(s.phase!=="complete")throw Error("Season did not finish");return s;}
 function integrity(s){
  const issues=[],clubs=new Set(),players=new Set();
  for(const l of Object.values(s.leagues)){if(l.clubs.length!==l.size)issues.push("Wrong size "+l.id);for(const id of l.clubs){if(clubs.has(id))issues.push("Duplicate club "+id);clubs.add(id);if(!s.clubs[id]||s.clubs[id].league!==l.id)issues.push("League membership mismatch "+id);}}

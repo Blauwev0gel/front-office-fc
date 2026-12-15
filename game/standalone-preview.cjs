@@ -4,7 +4,7 @@ const read=name=>fs.readFileSync(path.join(__dirname,"../play",name),"utf8");
 const escapeScript=s=>s.replace(/<\/script/gi,"<\\/script");
 const script=s=>"<script>"+escapeScript(s)+"</script>";
 const data=read("england.json");
-const sim=read("sim.js").replace('const DB="front-office-fc"','const DB="front-office-psv-preview-20261215"').replace("if(data)return data;","if(data)return data;if(root.FO_PREVIEW_DATA){data=JSON.parse(root.FO_PREVIEW_DATA);return data;}");
+const sim=read("sim.js").replace('const DB="front-office-fc"','const DB="front-office-daily-summer-20261215"').replace("if(data)return data;","if(data)return data;if(root.FO_PREVIEW_DATA){data=JSON.parse(root.FO_PREVIEW_DATA);return data;}");
 const bundle=read("engine.js")+"\n"+read("world.js")+"\n"+sim;
 const worker=read("sim-worker.js").replace('importScripts("engine.js","world.js","sim.js");',"");
 const inlineData="globalThis.FO_PREVIEW_DATA="+JSON.stringify(data)+";";

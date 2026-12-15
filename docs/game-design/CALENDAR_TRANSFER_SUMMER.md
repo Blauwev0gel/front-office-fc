@@ -1,18 +1,10 @@
-# Calendar-led transfer summer
-15 December 2026. Experiment on current December tree; no merge/deployment approval.
-## Experience
-One integrated football-office journey: opening squad conference before discovery, real dated agenda, named staff interactions, squad skills, plan and mandate, autonomous market work, actual friendly results and summer review.
-| Date in 2026 | Scheduled activity |
-|---|---|
-| 4 July | Opening squad conference and direction |
-| 11 July | Contracts, staff planning, recruitment work |
-| 18 July | Friendly and first registration checkpoint |
-| 25 July | Work and evidence follow-up |
-| 1 August | Football progress review, friendly, second registration |
-| 8 August | Final preparation friendly |
-| 15 August | Third registration, summer review and transition |
-| 22 August | First league checkpoint |
-## Implementation
-One engine, phase and existing league tick; calendarMode for new browser careers, six persisted summerRound checkpoints in the same step() method. Old saves retain original summer mechanics; dates are projections, not official fixtures or a daily simulator. Summer schedule stored; match outcomes real; friendly points, minutes and cards not counted in competitive records; fitness and injury carry over. Other clubs play seeded preparation fixtures independent of scout targets. Friendly scouting uses observed minutes and stats, labelled friendly and discounted for confidence; two observations and 90 minutes still required for attached players. Free agents need real desk assessments. Three market passes share moved IDs and seller caps; no owner signing without a current agreement. Staff plan reviews use elapsed calendar ticks. Annual operating finance remains spread over 46 competitive ticks; no additional summer wages/gate charges are booked.
-## Verification and limitations
-Three seeded small-world summer careers passed deterministic replay, save/load, dates, three match results with no league points, registration cadence, cash reconciliation and league transition. Passive club progresses without a mandate. A test with seed 111 produced two real friendly scout observations and no owner arrivals; the market is not a guarantee of transfers. Full-world performance, funded summer signings, mobile browser CI and human play remain unverified here. The generated play/ uses existing football data; no new game route. Seven-day notices, trialists, negotiation day-by-day, gate-share agreements, official window overlap, and calendar-day payroll remain unimplemented. The six checkpoints are not six forced board meetings.
+# Daily calendar-led transfer summer
+15 December 2026 — experiment on the December integration tree, not deployment approval.
+## Gameplay
+The club starts with the squad and technical director. A president can agree a football plan and financial mandate or allow the staff to continue; there is no discovery-first flow. The summer runs from 4 July to 15 August 2026 on the fictional calendar. Continue to next event (up to seven quiet days; stops on actual activity) or advance exactly one day. The month calendar shows planned staff work, payroll, preparation matches, real scout observations, seller responses, player terms, registrations and actual correspondence. The transfer desk shows active talks, terms, outcomes and next dates. Board exceptions route to the mandate. Reviews on 1 and 15 August persist a squad/finance baseline comparison, agreement outcomes, real transfer and scout activity.
+## Simulation
+A daily mode is enabled for new browser careers. The same engine step, world, seed, squads, money and saves persist; no separate simulated world. Existing careers keep their prior summer mode. Daily free-agent desk work requires two completed assessments; paid candidates require two actual match observations and at least 90 minutes. Pre-season opponents independently rotate selection and play actual simulated friendlies, with injuries, fitness and distinct friendly minutes. No competitive points, minutes, bans or gate receipts from friendlies. Three wider market passes persist moved IDs and seller caps; TD negotiations can register between those passes. Bids use the existing seller minimum/asking price, actual counteroffer, player interest and wage quote, then final revalidation of authority, evidence, eligibility, budget, and roster. Changed terms or revoked authority can close talks; no invented acceptance. Real negotiated fees enter the ledger. Weekly payroll/operating settlement now uses 52 periods for daily careers (6 summer + 46 league), with forecast, wage commitment and debt settlement aligned; academy training costs actual sessions. Dates use fictional Saturday anchor rather than official fixtures.
+## Verified
+In-memory regression executes three old-mode seeded summers and new daily free/paid paths, 42 dates, three friendlies, six payrolls, save/reload, actual signings, counteroffer, revoked mandate, inaction and competition transition. In controlled fixtures free GK signed 15 July, paid GK 13 August; no guaranteed signing in normal play. Full browser test/CI is separate. User playtest still required.
+## Limits
+The daily layer ends at the first league preparation date; league simulation retains its existing weekly cadence, official transfer-window overlap, full multi-party agent bargaining, training-day micro-events, non-league notice and registration rules and friendly gate-sharing are not simulated. Staff reviews are scheduled, not forced board decisions; negotiation durations and fictional dates are design choices. Generated play/ remains one game route, with existing data.

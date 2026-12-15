@@ -1640,9 +1640,14 @@ function boardRecruitment(s){
  const wanted=new Set(positions.map(n=>n.pos)),policy=s.owner.recruitmentPolicy||"balanced";
  const close=(b,reason)=>{if(b.status!=="signed"){b.status="expired";b.blocker=reason;}d.archive.unshift(b);d.archive=d.archive.slice(0,20);for(const t of b.targets||[]){const q=s.owner.scouting?.[t.id];if(q?.boardTask)delete q.due;}delete briefs[b.pos];};
  for(const b of Object.values(briefs)){if(!wanted.has(b.pos)||b.policy!==policy||["signed","rejected","expired"].includes(b.status))close(b,!wanted.has(b.pos)?"Squad need resolved or internal solution agreed":"Mandate or dossier changed");}
+ const newVacancy=needs.some(n=>(n.gap||n.depth-n.unavailable<n.slots)&&(!briefs[n.pos]||briefs[n.pos].standing));
+ if(newVacancy)for(const b of Object.values(briefs))if(b.standing)for(const t of b.targets){const q=s.owner.scouting?.[t.id];if(q?.boardTask)delete q.due;}
  const queues=[];
  for(const n of positions){
   let b=briefs[n.pos];if(!b){b=briefs[n.pos]={board:true,year:s.year,policyVersion:2,policy,created:now,pos:n.pos,depth:n.depth,status:"scouting",targets:[],reason:n.succession?"Succession planning":n.gap?"Projected squad shortage":active.has(n.pos)?n.coachConcern:"Standing market watch"};logOwner(s,"TD opened recruitment dossier: "+b.pos+" — "+b.reason+".");}
+  // A newly urgent vacancy needs a fresh shortlist. Keep all completed
+  // scout evidence but release watch-only assignments competing for capacity.
+  if(b.standing&&active.has(n.pos)&&(n.gap||n.depth-n.unavailable<n.slots)){for(const t of b.targets){const q=s.owner.scouting?.[t.id];if(q?.boardTask)delete q.due;}b.targets=[];}
   b.year=s.year;b.depth=n.depth;b.waiting=waiting(n);b.standing=!active.has(n.pos);b.opportunity=false;b.qualityOnly=!!n.quality?.concern&&!n.gap&&!n.succession&&n.coachConcern!=="Availability";b.qualityRole=n.quality?.priority||null;b.monitor=!active.has(n.pos);b.reason=b.monitor?"Standing market watch":n.succession?"Succession planning":n.gap?"Projected squad shortage":n.quality?.concern?"Quality improvement: "+n.quality.priority:n.coachConcern;queues.push({b,pending:refreshBoardBrief(s,b,c,m)});
  }
  // Allocate one assignment per position per pass. Rotate the first position

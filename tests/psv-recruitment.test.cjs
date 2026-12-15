@@ -62,3 +62,13 @@ console.log("PSV recruitment: free-agent discovery, real scout capacity, no inve
  assert.equal(E.boardStatus(restored).briefs.length,Object.keys(restored.owner.recruitmentDesk.boardBriefs).length);
 }
 console.log("PSV recruitment: concurrent position dossiers and assignment capacity passed");
+
+{
+ const s=E.create(fixture(),17);E.takeClub(s,"a");s.clubs.a.finance.cash=1000000;
+ const d=E.boardStatus(s).draft;E.boardAgreement(s,{...d,fee:0,cap:0,wage:0,scouts:0,academy:false});
+ const briefs=Object.values(s.owner.recruitmentDesk.boardBriefs);
+ assert(briefs.length>=2&&briefs.some(b=>b.monitor),"No standing market watch");
+ for(let i=0;i<8;i++)E.step(s);
+ for(const b of Object.values(s.owner.recruitmentDesk.boardBriefs).filter(b=>b.monitor))assert.notEqual(b.status,"approved","Market watch authorised an unneeded signing");
+}
+console.log("Standing market watch: no unauthorised purchases");

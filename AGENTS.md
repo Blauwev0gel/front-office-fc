@@ -3,6 +3,7 @@
 One repository. One active engine. One game in development. Do not create a second.
 
 ## Read first
+0. [Gameplay integration and interaction design](docs/game-design/GAMEPLAY_INTEGRATION_AND_INTERACTION_DESIGN.md): binding owner-approved standard, 15 December 2026. Read before every player-facing task. Gameplay integration and interaction design are the current priority; use the latest December tree and existing research/engine. The standard supersedes historical baseline references, not owner approval gates.
 1. [Game vision](docs/game-design/GAME_VISION.md): what the game is and is not. Binding.
 2. [Lessons learned](docs/lessons-learned/LESSONS.md): the mistakes we already made. Do not repeat them.
 3. [Foundations](docs/architecture/FOUNDATIONS.md) and [Validation](docs/architecture/VALIDATION.md) before touching `engine/` or `tests/`.
@@ -29,6 +30,7 @@ Two tests for every feature, applied **before** building:
 - A new engine, a copied engine, a second clock, a second published game or a parallel route.
 
 ## How we work
+0. **Experience before functionality.** Follow the interaction-design standard: one coherent player journey, mobile storyboard, causal effects and playtest criteria before adding screens or subsystems. For TD/recruitment start with the squad and ongoing renewal, not discovery. Do not call a feature list, a working button or green CI a playable experience.
 1. **Design first.** Write the design in `docs/game-design/`, check it against the vision tests and show it to the owner. Build only after the owner agrees.
 2. **Build the smallest coherent slice** on `engine/`. No string-patching of the engine; changes to `engine.js` need a deliberate review and a new baseline.
 3. **Facts trace to state.** No fabricated scores, transfers or mood changes. Players do not see true attributes.

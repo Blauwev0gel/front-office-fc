@@ -18,3 +18,8 @@ jobs:
       - run: |
           npm install --no-save playwright
           node game/preview-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Mobile-UX-screenshots
+          path: preview-build/*.png

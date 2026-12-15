@@ -19,3 +19,5 @@ jobs:
       - run: node tests/psv-recruitment.test.cjs
       - run: node tests/monthly.test.cjs
       - run: node tests/career.test.cjs
+
+      - run: node tests/northwich-summer.test.cjs

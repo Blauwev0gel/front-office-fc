@@ -30,7 +30,7 @@ async function handle(msg,progress){
   switch(m.cmd){
     case "boot":return {saved:await exists()};
     case "clubs":{await loadData(m.url,progress);return W.clubs(data);}
-    case "start":{await loadData(m.url,progress);game=W.start(data,m.club,m.seed||Date.now()%100000,{calendar:true});await save();return {view:view(game.sequence)};}
+    case "start":{await loadData(m.url,progress);game=W.start(data,m.club,m.seed||Date.now()%100000,{calendar:true,daily:true});await save();return {view:view(game.sequence)};}
     case "resume":{const saved=await read();if(!saved)throw Error("No saved career");game=W.load(saved);return {view:view(m.since??game.sequence)};}
     case "view":return {view:view(m.since)};
     case "squad":return W.squad(game,{live:true});
@@ -38,9 +38,10 @@ async function handle(msg,progress){
     case "decide":{W.apply(game,m.action);await save();return {view:view(m.since)};}
     case "advance":{
       // Advance week by week; stop early when something new reaches the desk, the season ends or the tenure ends.
-      const before=deskIds(),limit=m.weeks||1;let n=0;const storyIds=()=>new Set((game.world.clubs[game.world.owner.club].academyProgramme?.events||[]).filter(r=>r.key!=="fixture"&&r.key!=="youth-exposure").map(r=>r.id));const oldStories=storyIds();
+      const daily=game.world.dailySummer&&game.world.phase==="summer",before=m.untilDesk?deskIds():new Set(),limit=daily?(m.dayOnly?1:7):(m.weeks||1);let n=0;const storyIds=()=>new Set((game.world.clubs[game.world.owner.club].academyProgramme?.events||[]).filter(r=>r.key!=="fixture"&&r.key!=="youth-exposure").map(r=>r.id));const oldStories=storyIds();
       while(n<limit&&game.world.phase!=="complete"&&!game.world.owner.ended){
         W.step(game,{check:false});n++;progress&&progress(n);
+        if(daily&&(game.world.phase!=="summer"||game.history.at(-1).result.notable))break;
         if(m.untilDesk){const now=deskIds();if([...now].some(id=>!before.has(id))||[...storyIds()].some(id=>!oldStories.has(id)))break;}
       }
       W.validate(game);await save();return {view:view(m.since),weeks:n};

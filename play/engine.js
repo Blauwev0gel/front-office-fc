@@ -1357,16 +1357,24 @@ function unitQuality(s,c,pos){
   const gap=reference-ownScore,concern=scores.length>=3&&own.length===slots&&gap>=3&&rank<aim-10;
   return {role,keys,percentile:rank,targetPercentile:Math.round(aim),peerClubs:scores.length,concern,estimatedGap:Math.round(gap),weakest:weakest?.name||null,weakestId:weakest?.id||null,reference,ownScore};
  });
- const priority=assessments.slice().sort((a,b)=>Number(b.concern)-Number(a.concern)||b.estimatedGap-a.estimatedGap)[0];
  const ownData=unitObserved(c,pos,c.league),minMinutes=450*slots,peerData=peers.map(x=>unitObserved(x,pos,c.league)).filter(d=>d.minutes>=minMinutes);
  const observed=UNIT_METRICS[pos].map(([label,key,unit])=>{
   const cohort=peerData.map(x=>x[key]).filter(Number.isFinite).sort((a,b)=>a-b);
   const value=ownData[key],enough=ownData.minutes>=minMinutes&&Number.isFinite(value)&&cohort.length>=3,round=x=>Number.isFinite(x)?Math.round(x*100)/100:null;
   return {label,unit,own:enough?round(value):null,median:enough?round(cohort[Math.floor(cohort.length/2)]):null,percentile:enough?Math.round(100*cohort.filter(x=>x<=value).length/cohort.length):null,peerClubs:cohort.length};
  });
- return {roles:assessments,priority,concern:!!priority?.concern,observed:{minutes:ownData.minutes,minimumMinutes:minMinutes,metrics:observed}};
+ // Match output is a diagnostic signal, not proof of ability. Only strengthen
+ // a recruitment diagnosis when staff estimates support the same role.
+ const signals={"Shot stopping":["Save rate"],"Defensive security":["Tackles","Interceptions"],"Distribution":["Pass completion"],"Possession":["Pass completion","Assists"],"Ball recovery":["Interceptions"],"Goal threat":["Goals","Expected goals"],"Chance creation":["Assists"]};
+ for(const a of assessments){
+  const poor=observed.filter(x=>(signals[a.role]||[]).includes(x.label)&&x.percentile!=null&&x.percentile<=25&&x.own<x.median);
+  a.dataSignals=poor.map(x=>x.label);a.dataReview=poor.length>0;
+  if(a.dataReview&&a.estimatedGap>=2&&a.percentile<a.targetPercentile-10)a.concern=true;
+ }
+ const priority=assessments.slice().sort((a,b)=>Number(b.concern)-Number(a.concern)||Number(b.dataReview)-Number(a.dataReview)||b.estimatedGap-a.estimatedGap)[0];
+ return {roles:assessments,priority,concern:!!priority?.concern,dataReview:assessments.some(x=>x.dataReview),observed:{minutes:ownData.minutes,minimumMinutes:minMinutes,metrics:observed}};
 }
-function publicUnitQuality(q){return {concern:q.concern,priority:q.priority?.role,observed:q.observed,roles:q.roles.map(({reference,ownScore,keys,weakestId,estimatedGap,...r})=>({...r,gap:estimatedGap>0?"Below target benchmark": "At or above target benchmark"}))};}
+function publicUnitQuality(q){return {concern:q.concern,dataReview:q.dataReview,priority:q.priority?.role,observed:q.observed,roles:q.roles.map(({reference,ownScore,keys,weakestId,estimatedGap,...r})=>({...r,gap:estimatedGap>0?"Below target benchmark": "At or above target benchmark"}))};}
 function squadPlan(s){
  const c=own(s),policy=s.owner.recruitmentPolicy||"balanced",td=ensureDepartmentLeaders(c).technical,style=c.coach?.style||"balanced",contracts=new Map(contractPlan(s).entries.map(x=>[x.id,x]));
  const positions=POS.map(pos=>{
@@ -1497,7 +1505,7 @@ function footballConference(s){
  if(need)options.push({key:"external",label:urgent?"Find immediate cover":qualityNeed?"Improve "+quality.priority.toLowerCase():"Prepare an external successor",detail:urgent?"The coach needs cover now. TD to investigate the market.":qualityNeed?"Scout players who can improve "+quality.priority.toLowerCase()+" relative to "+(quality.roles.find(x=>x.role===quality.priority)?.weakest||"the current XI")+". Compare match evidence, estimated suitability and total cost; do not buy a sideways replacement.":"Recruitment prepares a succession shortlist, observes matches and checks terms. TD chooses the candidate."});
  if(need&&renew)options.push({key:"retain",label:"Explore keeping "+renew.name,detail:"TD to seek a "+renew.renewal.years+"-year extension at "+euro(renew.renewal.wage)+"/wk (+"+euro(renew.renewal.delta)+"/wk).",person:renew.id,name:renew.name});
  if(need&&!urgent&&prospect)options.push({key:"internal",label:"Test the internal route first",detail:"Staff follow "+prospect.name+" for four weeks; pause this position's acquisitions while evidence develops. Coach retains selection rights.",person:prospect.id,name:prospect.name,senior:!!senior});
- if(!urgent)options.push({key:"monitor",label:need?"Maintain the current group for now":"Maintain and benchmark",detail:qualityNeed?"Accept the current quality gap for now; scouts maintain the market watch and staff review the evidence.":need?"Preserve funds; staff continue monitoring the identified risks.":"No material quality or depth gap against the current benchmark. Continue monitoring performance, contracts and market opportunities."});
+ if(!urgent)options.push({key:"monitor",label:need?"Maintain the current group for now":quality.dataReview?"Investigate performance with the coach":"Maintain and benchmark",detail:qualityNeed?"Accept the current quality gap for four weeks; scouts maintain the market watch and staff review the evidence.":need?"Preserve funds; staff continue monitoring the identified risks.":quality.dataReview?"Review "+quality.roles.flatMap(x=>x.dataSignals||[]).filter((x,i,a)=>a.indexOf(x)===i).join(", ").toLowerCase()+" against the league. Current evidence does not establish that buying a player will solve the issue.":"No material quality or depth gap against the current benchmark. Continue monitoring performance, contracts and market opportunities."});
  const recommended=urgent?"external":!need?"monitor":qualityNeed&&!n.gap&&!n.succession?"external":renew&&renew.renewal.delta===0?"retain":prospect&&(td.philosophy==="Development"||budget.available===0)?"internal":"external",recommendation=options.find(o=>o.key===recommended)||options[0],active=previous?.year===s.year?previous.items.find(x=>x.pos===n.pos):null;
  const starters=players.filter(x=>x.starter).map(x=>x.name),missing=players.filter(x=>x.injury||x.ban).map(x=>x.name);
  return {pos:n.pos,name:names[n.pos],quality,depth:n.depth,projected:n.projected,target:n.target,slots:n.slots,fit,need,urgent,succession:n.succession,players,youth,returning,options,recommended:recommendation.key,active:active?{...active}:null,voices:[
@@ -1509,7 +1517,7 @@ function footballConference(s){
  });
  return {year:s.year,week:s.week,priority:plan.priority,coach:c.coach?.name||"Vacant",td:td.name,rows,agreement:previous?.year===s.year?{...previous}:null,history:(s.owner.footballMinutes||[]).slice(0,8)};
 }
-function footballPlanValidate(s,choices){return footballConference(s).rows.map(r=>{const key=choices?.[r.pos]||r.recommended,option=r.options.find(x=>x.key===key);if(!option)throw Error("The "+r.name+" proposal is no longer supported.");const person=option.person||null,p=r.players.find(x=>x.id===person)||r.youth.find(x=>x.id===person)||r.returning.find(x=>x.id===person);return {pos:r.pos,route:key,person,name:option.name||null,senior:!!option.senior,year:s.year,week:s.week,reviewWeek:Math.min(WEEKS,s.week+4),baseline:p?.minutes||0,baselineEnd:p?.end??null,projected:r.projected,target:r.target,detail:option.detail,status:"active",outcome:null};});}
+function footballPlanValidate(s,choices){return footballConference(s).rows.map(r=>{const key=choices?.[r.pos]||r.recommended,option=r.options.find(x=>x.key===key);if(!option)throw Error("The "+r.name+" proposal is no longer supported.");const person=option.person||null,p=r.players.find(x=>x.id===person)||r.youth.find(x=>x.id===person)||r.returning.find(x=>x.id===person);return {pos:r.pos,route:key,person,name:option.name||null,senior:!!option.senior,year:s.year,week:s.week,reviewWeek:Math.min(WEEKS,s.week+4),baseline:p?.minutes||0,baselineEnd:p?.end??null,baselineQuality:!!r.quality?.concern,projected:r.projected,target:r.target,detail:option.detail,status:"active",outcome:null};});}
 function footballItem(s,pos){const a=s.owner?.footballPlan;return a?.year===s.year?a.items.find(x=>x.pos===pos):null;}
 function footballHold(s,pos){const x=footballItem(s,pos);return !!x&&x.status==="active"&&["retain","internal"].includes(x.route)&&s.week<x.reviewWeek;}
 function footballKeep(s,p){if(!p)return false;const x=footballItem(s,p.pos);return x?.person===p.id&&footballHold(s,p.pos);}
@@ -1525,7 +1533,7 @@ function footballPlanTick(s){const a=s.owner?.footballPlan;if(!a||a.year!==s.yea
  const shortage=c.players.filter(x=>x.pos===item.pos&&!x.injury&&!x.ban).length<n.slots;
  if(["retain","internal"].includes(item.route)&&item.status==="active"&&(shortage||s.week>=item.reviewWeek)){item.status="review";item.outcome=(item.outcome||"No completed internal solution.")+(shortage?" Immediate availability shortage; reopen market.":" Review point reached; reopen market if gap persists.");logOwner(s,"TD football plan: "+item.pos+" · "+item.outcome);}
  if(item.route==="external"){const signed=s.transferLog.find(t=>t.to===c.id&&t.year===item.year&&t.week>=item.week&&c.players.some(x=>x.id===t.id&&x.pos===item.pos));if(signed){item.status="completed";item.outcome="TD signed "+signed.player+" at "+euro(signed.fee)+"; coach will assess integration.";}else{const b=s.owner.recruitmentDesk?.boardBriefs?.[item.pos]||s.owner.recruitmentDesk?.brief;item.outcome=b?.board&&b.pos===item.pos?(b.blocker||b.reason):"Awaiting recruitment capacity.";}}
- if(item.route==="monitor"&&(shortage||n.quality?.concern)){item.status="review";item.outcome="Availability changed; TD must revisit this position.";}
+ if(item.route==="monitor"&&(shortage||n.quality?.concern&&(!item.baselineQuality||s.week>=item.reviewWeek))){item.status="review";item.outcome=shortage?"Availability changed; TD must revisit this position.":"Quality remains below the target benchmark; TD can reopen the market search.";}
  }}
 
 function boardCurrent(s){const m=s.owner?.boardMandate;return m?.year===s.year?m:null;}
@@ -1588,7 +1596,7 @@ function boardRecruitment(s){
  const briefs=d.boardBriefs;
  if(!m){for(const b of Object.values(briefs))b.blocker="New season board perimeter required";for(const q of Object.values(s.owner.scouting||{}))if(q.boardTask)delete q.due;return;}
  footballPlanTick(s);
- const plan=squadPlan(s),needs=plan.positions.filter(n=>!footballHold(s,n.pos)&&(n.gap||n.succession||n.quality?.concern||n.coachConcern==="Availability"||n.coachConcern==="Immediate quality"||(footballItem(s,n.pos)?.route==="external"&&footballItem(s,n.pos)?.status==="active"))).sort((a,b)=>Number(footballItem(s,b.pos)?.route==="external"&&footballItem(s,b.pos)?.status==="active")-Number(footballItem(s,a.pos)?.route==="external"&&footballItem(s,a.pos)?.status==="active"));
+ const plan=squadPlan(s),waiting=n=>{const x=footballItem(s,n.pos);return x?.route==="monitor"&&x.status==="active"&&x.baselineQuality&&s.week<x.reviewWeek&&!n.gap&&!n.succession&&n.coachConcern!=="Availability";},needs=plan.positions.filter(n=>!footballHold(s,n.pos)&&!waiting(n)&&(n.gap||n.succession||n.quality?.concern||n.coachConcern==="Availability"||n.coachConcern==="Immediate quality"||(footballItem(s,n.pos)?.route==="external"&&footballItem(s,n.pos)?.status==="active"))).sort((a,b)=>Number(footballItem(s,b.pos)?.route==="external"&&footballItem(s,b.pos)?.status==="active")-Number(footballItem(s,a.pos)?.route==="external"&&footballItem(s,a.pos)?.status==="active"));
  // Maintain a standing market watch even with a complete squad. Monitoring
  // generates knowledge, not authority to buy; live shortages are prioritised.
  const active=new Set(needs.map(n=>n.pos)),watch=plan.positions.filter(n=>!active.has(n.pos)&&!footballHold(s,n.pos)),positions=needs.concat(watch);

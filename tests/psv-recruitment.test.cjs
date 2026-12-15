@@ -118,5 +118,6 @@ console.log("Standing market watch: no unauthorised purchases");
  }
  const m=E.footballConference(s).rows.find(x=>x.pos==="FW").quality.observed.metrics.find(x=>x.label==="Goals");
  assert.equal(m.own,0.1);assert.equal(m.median,0.6);assert.equal(m.percentile,0);
+ assert(E.footballConference(s).rows.find(x=>x.pos==="FW").quality.dataReview,"Poor measured output did not reach TD diagnosis");
  console.log("Observed league data: no fabricated preseason comparison; actual per-90 benchmark verified.");
 }

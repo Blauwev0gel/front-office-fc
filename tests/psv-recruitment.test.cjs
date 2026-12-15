@@ -72,3 +72,28 @@ console.log("PSV recruitment: concurrent position dossiers and assignment capaci
  for(const b of Object.values(s.owner.recruitmentDesk.boardBriefs).filter(b=>b.monitor))assert.notEqual(b.status,"approved","Market watch authorised an unneeded signing");
 }
 console.log("Standing market watch: no unauthorised purchases");
+
+{
+ const d=fixture(),template=d.clubs[0];
+ d.clubs=Array.from({length:18},(_,i)=>({...template,id:"paid"+i,name:"Paid test "+i,players:template.players.map((p,j)=>({...p,id:"paid"+i+"p"+j,rating:j===0?39:35+j%3,value:500,wage:10}))}));
+ d.leagues[0].size=18;d.leagues[0].clubs=d.clubs.map(c=>c.id);d.meta.clubCount=18;
+ const s=E.create(d,17),id="paid0";E.takeClub(s,id);const c=s.clubs[id];c.finance.cash=1000000;
+ c.players=c.players.filter(p=>p.pos!=="GK"||p.id==="paid0p0");
+ const draft=E.boardStatus(s).draft;E.boardAgreement(s,{...draft,fee:10000,cap:10000,wage:100,scouts:0,academy:false,protect:true});
+ let steps=0;while(s.phase!=="winter"&&steps++<30)E.step(s);
+ assert.equal(s.phase,"winter");
+ const b=s.owner.recruitmentDesk.boardBriefs.GK;
+ assert(b&&!b.monitor&&b.status==="approved","Funded GK shortage was not approved: "+JSON.stringify(b));
+ const candidate=b.targets.find(t=>t.id===b.approved);assert(candidate&&!candidate.free&&candidate.fee>0);
+ const proof=(s.owner.scouting[candidate.id].reports||[]).filter(r=>r.fixture&&r.club===candidate.clubId);
+ assert(proof.length>=2&&proof.reduce((n,r)=>n+r.minutes,0)>=90,"Paid target lacks observed match evidence");
+ const blocked=JSON.parse(JSON.stringify(s)),perimeter=E.boardStatus(blocked).draft;
+ E.boardAgreement(blocked,{...perimeter,fee:0,cap:0});
+ E.step(blocked);assert(!blocked.transferLog.some(t=>t.to===id&&t.fee>0),"TD bypassed withdrawn fee mandate");
+ E.step(s);
+ const signed=s.transferLog.find(t=>t.to===id&&t.id===candidate.id&&t.fee>0);
+ assert(signed,"Funded and observed target was not registered");
+ assert(signed.fee<=10000&&c.players.some(p=>p.id===signed.id));
+ assert(E.integrity(s).ok);
+ console.log("Paid transfer passed: "+signed.player+" · fee "+signed.fee+" · actual match reports "+proof.length+" · identical restricted save refused");
+}

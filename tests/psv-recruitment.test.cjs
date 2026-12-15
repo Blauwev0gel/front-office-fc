@@ -41,3 +41,24 @@ function setup(){
  assert(E.integrity(s).ok);
 }
 console.log("PSV recruitment: free-agent discovery, real scout capacity, no invented fixtures, delegated registration");
+
+{
+ const {s,c,p}=setup();
+ // Create a second, independent shortage. The TD must keep both open.
+ c.players=c.players.filter(p=>p.pos!=="FW"||p.id==="a17");
+ const f=s.clubs.c.players.find(p=>p.pos==="FW");s.clubs.c.players=s.clubs.c.players.filter(x=>x.id!==f.id);
+ f.previousClub="c";f.stint="free_agent";f.freeSince=s.year;f.unattachedYears=0;s.freeAgents.push(f);
+ E.updateRecruitment(s);
+ const map=s.owner.recruitmentDesk.boardBriefs;
+ assert(map.GK&&map.FW,"Missing concurrent goalkeeper and forward dossiers");
+ assert(map.GK.targets.some(t=>t.id===p.id));assert(map.FW.targets.some(t=>t.id===f.id));
+ const pending=Object.values(s.owner.scouting).filter(q=>q.due!=null);
+ assert.equal(new Set(pending.map(q=>q.scoutId)).size,pending.length,"Scout double-booked");
+ assert(pending.some(q=>q.name===p.name)&&pending.some(q=>q.name===f.name),"Parallel assignments not allocated");
+ const restored=JSON.parse(JSON.stringify(s)),created=map.GK.created;
+ E.updateRecruitment(restored);
+ assert.equal(restored.owner.recruitmentDesk.boardBriefs.GK.created,created,"Save/load restarted an active dossier");
+ assert(restored.owner.recruitmentDesk.boardBriefs.FW,"Save/load lost second dossier");
+ assert.equal(E.boardStatus(restored).briefs.length,Object.keys(restored.owner.recruitmentDesk.boardBriefs).length);
+}
+console.log("PSV recruitment: concurrent position dossiers and assignment capacity passed");

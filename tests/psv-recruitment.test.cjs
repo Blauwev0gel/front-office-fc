@@ -17,8 +17,8 @@ function setup(){
  assert.throws(()=>E.buyPlayer(s,s.clubs.c.players[0].id,1000),/delegated/);
  E.updateRecruitment(s);
  let desk=s.owner.recruitmentDesk;
- assert(desk.brief.targets.some(t=>t.free&&t.id===p.id),"Free agent missing from PSV shortlist");
- assert.equal(desk.brief.status,"scouting","Unassessed free agent auto-approved");
+ assert(desk.boardBriefs.GK.targets.some(t=>t.free&&t.id===p.id),"Free agent missing from PSV shortlist");
+ assert.equal(desk.boardBriefs.GK.status,"scouting","Unassessed free agent auto-approved");
  E.step(s);
  assert(!s.transferLog.some(t=>t.to===c.id&&t.id===p.id),"Signed before evidence");
  // Retain a free agent for the controlled winter assessment, regardless of
@@ -33,7 +33,7 @@ function setup(){
  assert(reports.length>=2,"Free agent never received two completed desk assessments");
  assert(reports.every(r=>!r.fixture&&r.minutes===0),"Invented free-agent match data");
  E.updateRecruitment(s);
- assert(s.owner.recruitmentDesk.brief.targets.some(t=>t.id===p.id&&t.free),"Lost free-agent target before registration");
+ assert(s.owner.recruitmentDesk.boardBriefs.GK.targets.some(t=>t.id===p.id&&t.free),"Lost free-agent target before registration");
  E.step(s);
  const signed=s.transferLog.find(t=>t.id===p.id&&t.to===c.id);
  assert(signed&&signed.free&&signed.fee===0,"TD did not register the assessed free agent");
@@ -96,4 +96,28 @@ console.log("Standing market watch: no unauthorised purchases");
  assert(signed.fee<=10000&&c.players.some(p=>p.id===signed.id));
  assert(E.integrity(s).ok);
  console.log("Paid transfer passed: "+signed.player+" · fee "+signed.fee+" · actual match reports "+proof.length+" · identical restricted save refused");
+}
+
+{
+ const d=fixture();for(const x of d.clubs)for(const p of x.players){p.rating=50;p.skills={goalkeeping:50,defending:50,physical:50,passing:50,dribbling:50,finishing:50,pace:50,stamina:50};if(x.id==="a"&&p.pos==="FW"){p.skills.finishing=15;p.skills.pace=15;}}
+ const s=E.create(d,17);E.takeClub(s,"a");const c=s.clubs.a;c.finance.cash=1000000;
+ const row=E.footballConference(s).rows.find(r=>r.pos==="FW");
+ assert.equal(row.depth,5);assert(row.quality.concern,"Full but weak attack must be flagged");assert.equal(row.recommended,"external");assert(row.options.some(o=>o.key==="monitor"),"Chairman needs a wait option");assert(row.quality.roles.some(x=>x.role==="Goal threat"&&x.concern));assert(row.quality.roles.every(x=>!("ownScore" in x)&&!("reference" in x)),"Leaked hidden ratings");
+ const draft=E.boardStatus(s).draft;E.boardAgreement(s,{...draft,fee:10000,cap:10000,wage:100,scouts:0,academy:false});
+ const b=s.owner.recruitmentDesk.boardBriefs.FW;assert(b&&!b.monitor&&b.qualityOnly,"Quality diagnosis did not activate recruitment");assert(/quality improvement/i.test(b.reason));
+ console.log("Full squad quality diagnosis: weak attack activated recruitment without a numerical shortage.");
+}
+
+{
+ const d=fixture(),s=E.create(d,17);E.takeClub(s,"a");
+ const r=E.footballConference(s).rows.find(x=>x.pos==="FW");
+ assert(r.quality.observed.metrics.every(x=>x.own===null),"Preseason invented observed statistics");
+ const league=s.clubs.a.league;
+ for(const c of Object.values(s.clubs))for(const p of c.players.filter(p=>p.pos==="FW")){
+  p.season[league]={observedMinutes:900,observed_goals:c.id==="a"?1:6,observed_xg:c.id==="a"?2:5,observed_assists:2};
+ }
+ const m=E.footballConference(s).rows.find(x=>x.pos==="FW").quality.observed.metrics.find(x=>x.label==="Goals");
+ assert.equal(m.own,0.1);assert.equal(m.median,0.6);assert.equal(m.percentile,0);
+ assert(E.footballConference(s).rows.find(x=>x.pos==="FW").quality.dataReview,"Poor measured output did not reach TD diagnosis");
+ console.log("Observed league data: no fabricated preseason comparison; actual per-90 benchmark verified.");
 }

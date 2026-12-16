@@ -1,0 +1,1678 @@
+{
+  "name": "Far Horizons character atlas",
+  "version": "1.0.0",
+  "image": "far-horizons-characters.png",
+  "size": {
+    "w": 192,
+    "h": 96
+  },
+  "frameSize": {
+    "w": 16,
+    "h": 24
+  },
+  "origin": {
+    "x": 8,
+    "y": 22
+  },
+  "filter": "nearest",
+  "transparent": true,
+  "source": {
+    "filename": "16-Bit Nautical Character Sprite Atlas.png",
+    "sha256": "4f6ed7577f90ee7757599d13db0a259c92929b9d450b4ce9fec5d3e4036d37a5",
+    "sampling": "7:1 isotropic nearest-neighbor; alpha >=128; per-character 15 RGB555 colors"
+  },
+  "directions": [
+    "south",
+    "west",
+    "east",
+    "north"
+  ],
+  "characters": {
+    "captain": {
+      "palette": [
+        [
+          8,
+          0,
+          0
+        ],
+        [
+          25,
+          16,
+          8
+        ],
+        [
+          41,
+          25,
+          25
+        ],
+        [
+          41,
+          41,
+          58
+        ],
+        [
+          74,
+          49,
+          25
+        ],
+        [
+          66,
+          58,
+          90
+        ],
+        [
+          107,
+          66,
+          25
+        ],
+        [
+          90,
+          74,
+          74
+        ],
+        [
+          140,
+          90,
+          33
+        ],
+        [
+          148,
+          115,
+          66
+        ],
+        [
+          181,
+          123,
+          33
+        ],
+        [
+          189,
+          140,
+          90
+        ],
+        [
+          206,
+          140,
+          41
+        ],
+        [
+          239,
+          173,
+          115
+        ],
+        [
+          239,
+          230,
+          189
+        ]
+      ],
+      "idle": {
+        "south": "captain/south/idle",
+        "west": "captain/west/idle",
+        "east": "captain/east/idle",
+        "north": "captain/north/idle"
+      },
+      "walk": {
+        "south": [
+          "captain/south/step_a",
+          "captain/south/idle",
+          "captain/south/step_b",
+          "captain/south/idle"
+        ],
+        "west": [
+          "captain/west/step_a",
+          "captain/west/idle",
+          "captain/west/step_b",
+          "captain/west/idle"
+        ],
+        "east": [
+          "captain/east/step_a",
+          "captain/east/idle",
+          "captain/east/step_b",
+          "captain/east/idle"
+        ],
+        "north": [
+          "captain/north/step_a",
+          "captain/north/idle",
+          "captain/north/step_b",
+          "captain/north/idle"
+        ]
+      }
+    },
+    "dockworker": {
+      "palette": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          8,
+          8
+        ],
+        [
+          33,
+          16,
+          16
+        ],
+        [
+          49,
+          33,
+          25
+        ],
+        [
+          82,
+          49,
+          25
+        ],
+        [
+          123,
+          49,
+          33
+        ],
+        [
+          99,
+          66,
+          41
+        ],
+        [
+          123,
+          82,
+          41
+        ],
+        [
+          156,
+          74,
+          49
+        ],
+        [
+          132,
+          107,
+          82
+        ],
+        [
+          173,
+          132,
+          90
+        ],
+        [
+          206,
+          165,
+          115
+        ],
+        [
+          239,
+          173,
+          115
+        ],
+        [
+          222,
+          197,
+          156
+        ],
+        [
+          239,
+          222,
+          189
+        ]
+      ],
+      "idle": {
+        "south": "dockworker/south/idle",
+        "west": "dockworker/west/idle",
+        "east": "dockworker/east/idle",
+        "north": "dockworker/north/idle"
+      },
+      "walk": {
+        "south": [
+          "dockworker/south/step_a",
+          "dockworker/south/idle",
+          "dockworker/south/step_b",
+          "dockworker/south/idle"
+        ],
+        "west": [
+          "dockworker/west/step_a",
+          "dockworker/west/idle",
+          "dockworker/west/step_b",
+          "dockworker/west/idle"
+        ],
+        "east": [
+          "dockworker/east/step_a",
+          "dockworker/east/idle",
+          "dockworker/east/step_b",
+          "dockworker/east/idle"
+        ],
+        "north": [
+          "dockworker/north/step_a",
+          "dockworker/north/idle",
+          "dockworker/north/step_b",
+          "dockworker/north/idle"
+        ]
+      }
+    },
+    "merchant": {
+      "palette": [
+        [
+          8,
+          0,
+          0
+        ],
+        [
+          33,
+          25,
+          16
+        ],
+        [
+          74,
+          33,
+          25
+        ],
+        [
+          123,
+          49,
+          49
+        ],
+        [
+          107,
+          66,
+          8
+        ],
+        [
+          74,
+          74,
+          49
+        ],
+        [
+          140,
+          90,
+          16
+        ],
+        [
+          107,
+          115,
+          74
+        ],
+        [
+          173,
+          115,
+          58
+        ],
+        [
+          140,
+          148,
+          107
+        ],
+        [
+          197,
+          156,
+          107
+        ],
+        [
+          239,
+          181,
+          123
+        ],
+        [
+          222,
+          206,
+          156
+        ],
+        [
+          239,
+          230,
+          197
+        ],
+        [
+          247,
+          239,
+          206
+        ]
+      ],
+      "idle": {
+        "south": "merchant/south/idle",
+        "west": "merchant/west/idle",
+        "east": "merchant/east/idle",
+        "north": "merchant/north/idle"
+      },
+      "walk": {
+        "south": [
+          "merchant/south/step_a",
+          "merchant/south/idle",
+          "merchant/south/step_b",
+          "merchant/south/idle"
+        ],
+        "west": [
+          "merchant/west/step_a",
+          "merchant/west/idle",
+          "merchant/west/step_b",
+          "merchant/west/idle"
+        ],
+        "east": [
+          "merchant/east/step_a",
+          "merchant/east/idle",
+          "merchant/east/step_b",
+          "merchant/east/idle"
+        ],
+        "north": [
+          "merchant/north/step_a",
+          "merchant/north/idle",
+          "merchant/north/step_b",
+          "merchant/north/idle"
+        ]
+      }
+    },
+    "navigator": {
+      "palette": [
+        [
+          8,
+          8,
+          0
+        ],
+        [
+          33,
+          25,
+          16
+        ],
+        [
+          33,
+          41,
+          49
+        ],
+        [
+          74,
+          49,
+          25
+        ],
+        [
+          49,
+          66,
+          66
+        ],
+        [
+          58,
+          90,
+          90
+        ],
+        [
+          107,
+          90,
+          90
+        ],
+        [
+          140,
+          90,
+          33
+        ],
+        [
+          140,
+          123,
+          123
+        ],
+        [
+          197,
+          132,
+          41
+        ],
+        [
+          206,
+          148,
+          99
+        ],
+        [
+          173,
+          156,
+          156
+        ],
+        [
+          230,
+          173,
+          107
+        ],
+        [
+          239,
+          181,
+          123
+        ],
+        [
+          206,
+          197,
+          189
+        ]
+      ],
+      "idle": {
+        "south": "navigator/south/idle",
+        "west": "navigator/west/idle",
+        "east": "navigator/east/idle",
+        "north": "navigator/north/idle"
+      },
+      "walk": {
+        "south": [
+          "navigator/south/step_a",
+          "navigator/south/idle",
+          "navigator/south/step_b",
+          "navigator/south/idle"
+        ],
+        "west": [
+          "navigator/west/step_a",
+          "navigator/west/idle",
+          "navigator/west/step_b",
+          "navigator/west/idle"
+        ],
+        "east": [
+          "navigator/east/step_a",
+          "navigator/east/idle",
+          "navigator/east/step_b",
+          "navigator/east/idle"
+        ],
+        "north": [
+          "navigator/north/step_a",
+          "navigator/north/idle",
+          "navigator/north/step_b",
+          "navigator/north/idle"
+        ]
+      }
+    }
+  },
+  "frames": {
+    "captain/south/step_a": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        144,
+        33,
+        96,
+        141
+      ],
+      "opaqueBounds": [
+        1,
+        1,
+        15,
+        22
+      ]
+    },
+    "captain/south/idle": {
+      "frame": {
+        "x": 16,
+        "y": 0,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        284,
+        33,
+        91,
+        139
+      ],
+      "opaqueBounds": [
+        1,
+        2,
+        15,
+        22
+      ]
+    },
+    "captain/south/step_b": {
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        418,
+        33,
+        98,
+        142
+      ],
+      "opaqueBounds": [
+        1,
+        1,
+        15,
+        22
+      ]
+    },
+    "captain/west/step_a": {
+      "frame": {
+        "x": 0,
+        "y": 24,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        144,
+        189,
+        90,
+        132
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "captain/west/idle": {
+      "frame": {
+        "x": 16,
+        "y": 24,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        285,
+        189,
+        89,
+        132
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "captain/west/step_b": {
+      "frame": {
+        "x": 32,
+        "y": 24,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        423,
+        189,
+        89,
+        132
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "captain/east/step_a": {
+      "frame": {
+        "x": 0,
+        "y": 48,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        146,
+        336,
+        90,
+        130
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "captain/east/idle": {
+      "frame": {
+        "x": 16,
+        "y": 48,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        284,
+        336,
+        90,
+        129
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "captain/east/step_b": {
+      "frame": {
+        "x": 32,
+        "y": 48,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        424,
+        336,
+        92,
+        130
+      ],
+      "opaqueBounds": [
+        1,
+        3,
+        15,
+        22
+      ]
+    },
+    "captain/north/step_a": {
+      "frame": {
+        "x": 0,
+        "y": 72,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        142,
+        483,
+        95,
+        134
+      ],
+      "opaqueBounds": [
+        1,
+        2,
+        15,
+        22
+      ]
+    },
+    "captain/north/idle": {
+      "frame": {
+        "x": 16,
+        "y": 72,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        283,
+        483,
+        91,
+        131
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "captain/north/step_b": {
+      "frame": {
+        "x": 32,
+        "y": 72,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        420,
+        483,
+        96,
+        132
+      ],
+      "opaqueBounds": [
+        1,
+        3,
+        15,
+        22
+      ]
+    },
+    "dockworker/south/step_a": {
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        694,
+        42,
+        105,
+        134
+      ],
+      "opaqueBounds": [
+        0,
+        2,
+        16,
+        22
+      ]
+    },
+    "dockworker/south/idle": {
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        840,
+        41,
+        97,
+        131
+      ],
+      "opaqueBounds": [
+        1,
+        3,
+        15,
+        22
+      ]
+    },
+    "dockworker/south/step_b": {
+      "frame": {
+        "x": 80,
+        "y": 0,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        976,
+        41,
+        101,
+        135
+      ],
+      "opaqueBounds": [
+        1,
+        2,
+        15,
+        22
+      ]
+    },
+    "dockworker/west/step_a": {
+      "frame": {
+        "x": 48,
+        "y": 24,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        698,
+        194,
+        88,
+        129
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "dockworker/west/idle": {
+      "frame": {
+        "x": 64,
+        "y": 24,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        844,
+        194,
+        88,
+        128
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "dockworker/west/step_b": {
+      "frame": {
+        "x": 80,
+        "y": 24,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        988,
+        194,
+        85,
+        128
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "dockworker/east/step_a": {
+      "frame": {
+        "x": 48,
+        "y": 48,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        700,
+        339,
+        90,
+        128
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "dockworker/east/idle": {
+      "frame": {
+        "x": 64,
+        "y": 48,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        842,
+        339,
+        89,
+        127
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "dockworker/east/step_b": {
+      "frame": {
+        "x": 80,
+        "y": 48,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        984,
+        339,
+        90,
+        131
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "dockworker/north/step_a": {
+      "frame": {
+        "x": 48,
+        "y": 72,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        691,
+        487,
+        101,
+        131
+      ],
+      "opaqueBounds": [
+        1,
+        3,
+        15,
+        22
+      ]
+    },
+    "dockworker/north/idle": {
+      "frame": {
+        "x": 64,
+        "y": 72,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        840,
+        487,
+        94,
+        129
+      ],
+      "opaqueBounds": [
+        1,
+        3,
+        15,
+        22
+      ]
+    },
+    "dockworker/north/step_b": {
+      "frame": {
+        "x": 80,
+        "y": 72,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        981,
+        487,
+        96,
+        131
+      ],
+      "opaqueBounds": [
+        1,
+        3,
+        15,
+        22
+      ]
+    },
+    "merchant/south/step_a": {
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        144,
+        675,
+        98,
+        141
+      ],
+      "opaqueBounds": [
+        1,
+        1,
+        15,
+        22
+      ]
+    },
+    "merchant/south/idle": {
+      "frame": {
+        "x": 112,
+        "y": 0,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        285,
+        675,
+        89,
+        141
+      ],
+      "opaqueBounds": [
+        2,
+        1,
+        14,
+        22
+      ]
+    },
+    "merchant/south/step_b": {
+      "frame": {
+        "x": 128,
+        "y": 0,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        419,
+        675,
+        94,
+        142
+      ],
+      "opaqueBounds": [
+        1,
+        1,
+        15,
+        22
+      ]
+    },
+    "merchant/west/step_a": {
+      "frame": {
+        "x": 96,
+        "y": 24,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        142,
+        829,
+        87,
+        131
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "merchant/west/idle": {
+      "frame": {
+        "x": 112,
+        "y": 24,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        288,
+        831,
+        84,
+        128
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "merchant/west/step_b": {
+      "frame": {
+        "x": 128,
+        "y": 24,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        424,
+        831,
+        87,
+        130
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "merchant/east/step_a": {
+      "frame": {
+        "x": 96,
+        "y": 48,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        140,
+        972,
+        91,
+        130
+      ],
+      "opaqueBounds": [
+        1,
+        3,
+        15,
+        22
+      ]
+    },
+    "merchant/east/idle": {
+      "frame": {
+        "x": 112,
+        "y": 48,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        286,
+        974,
+        85,
+        128
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "merchant/east/step_b": {
+      "frame": {
+        "x": 128,
+        "y": 48,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        424,
+        974,
+        88,
+        128
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "merchant/north/step_a": {
+      "frame": {
+        "x": 96,
+        "y": 72,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        136,
+        1119,
+        95,
+        134
+      ],
+      "opaqueBounds": [
+        1,
+        2,
+        15,
+        22
+      ]
+    },
+    "merchant/north/idle": {
+      "frame": {
+        "x": 112,
+        "y": 72,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        282,
+        1119,
+        92,
+        133
+      ],
+      "opaqueBounds": [
+        1,
+        3,
+        15,
+        22
+      ]
+    },
+    "merchant/north/step_b": {
+      "frame": {
+        "x": 128,
+        "y": 72,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        423,
+        1119,
+        91,
+        134
+      ],
+      "opaqueBounds": [
+        2,
+        2,
+        14,
+        22
+      ]
+    },
+    "navigator/south/step_a": {
+      "frame": {
+        "x": 144,
+        "y": 0,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        691,
+        674,
+        110,
+        137
+      ],
+      "opaqueBounds": [
+        0,
+        2,
+        16,
+        22
+      ]
+    },
+    "navigator/south/idle": {
+      "frame": {
+        "x": 160,
+        "y": 0,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        837,
+        674,
+        102,
+        133
+      ],
+      "opaqueBounds": [
+        1,
+        3,
+        15,
+        22
+      ]
+    },
+    "navigator/south/step_b": {
+      "frame": {
+        "x": 176,
+        "y": 0,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        976,
+        674,
+        107,
+        137
+      ],
+      "opaqueBounds": [
+        0,
+        2,
+        16,
+        22
+      ]
+    },
+    "navigator/west/step_a": {
+      "frame": {
+        "x": 144,
+        "y": 24,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        695,
+        829,
+        93,
+        128
+      ],
+      "opaqueBounds": [
+        1,
+        3,
+        15,
+        22
+      ]
+    },
+    "navigator/west/idle": {
+      "frame": {
+        "x": 160,
+        "y": 24,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        846,
+        829,
+        82,
+        128
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "navigator/west/step_b": {
+      "frame": {
+        "x": 176,
+        "y": 24,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        989,
+        829,
+        86,
+        128
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "navigator/east/step_a": {
+      "frame": {
+        "x": 144,
+        "y": 48,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        689,
+        974,
+        94,
+        127
+      ],
+      "opaqueBounds": [
+        1,
+        3,
+        15,
+        22
+      ]
+    },
+    "navigator/east/idle": {
+      "frame": {
+        "x": 160,
+        "y": 48,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        842,
+        974,
+        86,
+        127
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "navigator/east/step_b": {
+      "frame": {
+        "x": 176,
+        "y": 48,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        985,
+        974,
+        89,
+        127
+      ],
+      "opaqueBounds": [
+        2,
+        3,
+        14,
+        22
+      ]
+    },
+    "navigator/north/step_a": {
+      "frame": {
+        "x": 144,
+        "y": 72,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        688,
+        1123,
+        98,
+        134
+      ],
+      "opaqueBounds": [
+        1,
+        2,
+        15,
+        22
+      ]
+    },
+    "navigator/north/idle": {
+      "frame": {
+        "x": 160,
+        "y": 72,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        834,
+        1123,
+        104,
+        130
+      ],
+      "opaqueBounds": [
+        1,
+        3,
+        15,
+        22
+      ]
+    },
+    "navigator/north/step_b": {
+      "frame": {
+        "x": 176,
+        "y": 72,
+        "w": 16,
+        "h": 24
+      },
+      "anchor": {
+        "x": 8,
+        "y": 22
+      },
+      "durationMs": 120,
+      "sourceRect": [
+        981,
+        1122,
+        96,
+        135
+      ],
+      "opaqueBounds": [
+        1,
+        2,
+        15,
+        22
+      ]
+    }
+  }
+}

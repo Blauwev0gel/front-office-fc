@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "atlas_sha256": "218ea889548cca8d6fbd61b5a02a1537a418f66e48409ac2a4c73d7dd1275f3a",
+  "dimensions": [
+    192,
+    96
+  ],
+  "frames": 48,
+  "frame_dimensions": [
+    16,
+    24
+  ],
+  "binary_alpha": true,
+  "anchor": [
+    8,
+    22
+  ],
+  "palette_limit": 15,
+  "walk_animation_frames": 4,
+  "preview_gif_frames": 4,
+  "visual_review": "6x atlas and archived V3 town scale proof, not live integration"
+}

@@ -101,3 +101,7 @@ Gerelateerde broncode: [build_art.py](playable-art/v09/art/build_art.py), [integ
 ## 7. Werkwijze
 
 Open bij grafische opdrachten eerst [AGENTS.md](AGENTS.md), dan deze registry en de relevante fysieke PNG/GIF/ZIP. Raadpleeg Library alleen voor benchmark/feedback of als een oorspronkelijke versie ontbreekt. Controleer de huidige game tegen de bron en historische baseline, valideer visuele kwaliteit onafhankelijk van technische werking en publiceer nooit een regressie als verbetering.
+
+## 8. Nieuwe afzonderlijke character-atlas kandidaat (2026-12-16)
+
+De gebruiker vroeg expliciet een productieklare atlas van de nieuwe [nautische character-sheet](https://chatgpt.com/library?file_id=libfile_bda56b848af8819189c34cb91076163c&account_id=personal). Deze originele bron is niet de oudere canonieke kapitein v4. De runtime-assets staan afzonderlijk in [snes-art/atlases/nautical-v1/](snes-art/atlases/nautical-v1/README.md): PNG 192×96, 48 frames op 16×24, transparant, 15 opaak RGB555-afgeleide kleuren per personage, foot anchor (8,22), JSON met exacte frames en loops. Technisch gecontroleerd, artistieke goedkeuring en live integratie niet voltooid; geen bestaande asset vervangen.

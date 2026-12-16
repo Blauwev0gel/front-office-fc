@@ -137,3 +137,13 @@ Nog niet gedaan: de andere richtingen, de loopframes, terugbrengen naar 15 kleur
 **Bestanden:** `snes-art/captain_v4.py`, `captain_v4_front.png` en `captain_v4_vs_ai.png`.
 
 **Nog open:** 25 kleuren. Voor de hardware is dat terug te brengen naar 15, of te verdelen over 2 paletten. Daarnaast ontbreken nog de andere richtingen, de loopframes en het inbouwen in de game.
+
+## 2026-12-16 — Nautical character atlas v1 (afzonderlijke kandidaat)
+
+**Scope:** productieklare atlas van de nieuwe, door de gebruiker gevraagde nautische personage-sheet. Geen game-integratie of vervanging van de bestaande kapitein v4. Basiscommit: `d5ba625e3d0dc1a1452cc685f4bdac7f302281f3`.
+
+Opnieuw geopend: AGENTS.md (`cec9c6ea9dce003e93d1f9b29f1e2ebf5eace074`), ASSET_REGISTRY.md (`d1d4554ec36dc6af0c7dd8d61eda9be001d45e16`), primaire eigen SNES-reference poster, archived V3 town/heroWalk/npcWalk en [de nieuwe bron-sheet](https://chatgpt.com/library?file_id=libfile_bda56b848af8819189c34cb91076163c&account_id=personal).
+
+De 48 geïsoleerde bronfiguren zijn met één 7:1 nearest-neighbor-factor op een 16×24-cel bemonsterd. Resultaat: 192×96 RGBA, vier richtingen × drie frames × vier personages, binaire alpha, voetanker (8,22), maximaal 15 opaak RGB555-afgeleide kleuren per personage. Native schaal, 6× atlas en 3× compositie op archived V3 town visueel gecontroleerd; onafhankelijke validatie PASS. Animatie-GIF gebruikt de werkelijke atlasframes. Er zijn kleine bronvariaties in gezichtsdetails tussen frames. Geen live game- of collisiontest geclaimd, aangezien de game niet gewijzigd is; definitieve art-goedkeuring nog open.
+
+Bestanden: [atlaspakket](snes-art/atlases/nautical-v1/far-horizons-character-atlas-v1.zip), [PNG](snes-art/atlases/nautical-v1/far-horizons-characters.png), [JSON](snes-art/atlases/nautical-v1/far-horizons-characters.json), [README](snes-art/atlases/nautical-v1/README.md), [validatie](snes-art/atlases/nautical-v1/validation.json).

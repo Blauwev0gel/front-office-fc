@@ -165,7 +165,11 @@ def person(x, y, pal):
         for i, ch in enumerate(r):
             c = base.get(ch)
             if c: put(x + i, y + j, c)
-person(117, 128, {'h': (248, 104, 48), 'H': (184, 48, 24), 'B': (56, 80, 200), 'L': (32, 40, 112)})             # captain
+cap = Image.open(OUT / 'captain16x24.png').crop((0, 0, 16, 24)).convert('RGBA')   # captain: own AI design at SNES size
+for j in range(24):
+    for i in range(16):
+        r, g_, b, a = cap.getpixel((i, j))
+        if a: put(117 + i, 120 + j, (r, g_, b))
 person(40, 140, {'h': (248, 248, 248), 'H': (176, 184, 200), 'B': (248, 248, 248), 'L': (48, 72, 168), 'y': (48, 72, 168)})  # sailor
 person(200, 132, {'h': (240, 200, 72), 'H': (176, 128, 40), 'B': (72, 152, 64), 'L': (96, 64, 32)})            # merchant
 person(150, 116, {'h': (152, 88, 40), 'H': (104, 56, 24), 'B': (200, 56, 72), 'L': (200, 56, 72), 'y': 'wh'})   # townswoman

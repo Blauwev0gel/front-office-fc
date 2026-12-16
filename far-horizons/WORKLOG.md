@@ -97,3 +97,21 @@ Dat besluit ligt bij de gebruiker.
 - `snes-art/mock2.py` maakt `mock2-town.png` en `mock2-town-x4.png` volgens die regels, met eigen gebouwen, borden, personages, palet, indeling en lettertype.
 
 **Status:** de mock wacht op het oordeel van de gebruiker. De game is niet gewijzigd.
+
+## 2026-12-16 — Kapitein: AI-ontwerp op SNES-maat
+
+**Opdracht:** de sprite moet de AI-afbeelding op GitHub volgen, volgens de regels voor 16-bit SNES-sprites.
+
+**Bron:** `references/sprite-sheets/Retro RPG Sprite Reference Sheet.png`, het blok "Hero walk", in vier richtingen bekeken.
+
+**Gemaakt:** `snes-art/captain16.py` maakt `captain16x24.png`.
+- 4 richtingen × 4 frames (stil, stap A, stil, stap B); links is gespiegeld van rechts.
+- Met de hand per pixel getekend op 16 × 24, een gangbare SNES-maat voor personages.
+- Ongeveer 14 kleuren en een bijna-zwarte contour.
+- Kenmerken uit de AI-afbeelding: grote rode stekelbos die over de zijkant van het gezicht valt, lange zwarte ogen, blauw vest met gouden schouders en wit hemd, rode sjerp, blauwe broek, bruine laarzen en blote armen.
+- Vergelijking met de bron: `captain16-vs-ai-v2.png`. Loopframes: `captain16-walk-x6.png`. In de stad: `mock2-town.png`.
+
+**Afwijkingen:**
+- De kapitein (24 px) is hoger dan een deur van 16 px en dan de NPC's van 16 × 16 in de mock. De NPC's moeten op dezelfde 16 × 24 komen.
+- Het zijaanzicht heeft nog een hoekige neus.
+- De kapitein staat nog niet in de speelbare game.

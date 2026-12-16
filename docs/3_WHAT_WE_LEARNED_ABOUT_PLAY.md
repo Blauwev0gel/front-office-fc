@@ -98,6 +98,8 @@ These are desk research from manuals, developer posts, reviews and community thr
 | Hometown FC | Squad planning with alternative targets; money, contract length and minutes as separate levers; AI-to-AI transfers; a post-window gazette | — |
 | Non-League Manager (2026) | Models day jobs, seven-day approaches, ground grading and clubs folding; praised for the feel of non-league | "Minimal to zero interaction with players, coaches or fans" |
 | Club Soccer Director | You hire a manager who does everything | Reviewer: "devoid of much responsibility". This is exactly the risk of a chairman game. |
+| Football Executive | Owner-nominated primary benchmark. Office, "watch" and full-time surfaces in portrait; quiet weeks are allowed; the chairman scouts and trades directly. The developer asked testers about first-season boredom and financial clarity | Never played hands-on by the project |
+| Football Coach: College Dynasty | Restricted authority creates interesting influence; added an explicit play-game button so players do not skip a match by accident | — |
 | Suzerain, No. 10, Crusader Kings III, John Company, Old World | Persistent people, factions, offices with formal powers, promises and their permanence, succession | Critics dislike hidden outcomes; intrigue detached from the core activity |
 | News Tower, Software Inc, GearCity, Motorsport Manager | Many specialists' work converging on one shared product; capability rather than upgrade bars | — |
 
@@ -107,7 +109,63 @@ From design literature (Sid Meier, Soren Johnson, Tynan Sylvester, self-determin
 - a rich simulation is wasted if its causes cannot be read;
 - autonomy, competence and attachment are associated with engagement.
 
-## 5. Patterns worth taking seriously
+## 5. Inbox, messages and choices
+
+The owner's reaction to an outside mockup (16 Dec) was that our screens cram data into small spaces while the inbox and the act of choosing are neglected. This section collects what the archive already knew about that.
+
+### What other games do
+
+- **Football Manager.** Developer usage data showed players spent far less time on the Home screen than in the Inbox. FM26 merged fixtures, the calendar, messages, tasks and news into the inbox, and FM27 revised navigation and message readability. The community still complains about inbox volume, scouting overload and duplicate recommendations.
+- **President FC.** Each item carries a subject, a deadline and a counterparty, and it persists until it is settled. An unanswered sponsorship signs itself. Players asked for grouped, daily-digest scouting and shortlist notifications, and the developer agreed. Its delegation is routing (approve or decline by default), not judgement.
+- **Hometown FC.** Cut the weekly click burden with delegation bounded by budget and with weekly summaries. It added a comparison of candidates that says *why* a signing was blocked, and a gazette after each window. It removed questions that kept repeating.
+- **Football Chairman Pro 2.** Its compact decision screens show the cost before you commit. Developer and players both report that the transfer screen carries too much cognitive load.
+- **Football Club President (two mobile titles).** Desk-card dilemmas and elections. These are direct competitors, and an example of the random card queue to avoid.
+- **Reigns and Yes, Your Grace.** Fast, readable decisions on a phone, from recurring people who remember. The risk is random mandatory cards and four meters as the whole game.
+- **Into the Breach.** Mechanics were cut until every consequence could be read before acting.
+
+### What we built and decided ourselves
+
+- **11 Dec, Club President inbox.** It was built on the owner's request, after FM Mobile and President FC, replacing a news list with no sender. The design:
+  - one inbox where every message has a sender with portrait and name;
+  - tags: *reply by Saturday*, *needs you*, *dossier*, *milestone*;
+  - filters for *needs you* and *unread*;
+  - opening a message goes straight to the place where it is handled;
+  - match reports already seen are marked read.
+
+  Together with delegated contract renewals, blocking decisions on one seed fell from 20 to 4 over two seasons. Later layers then covered the inbox again:
+  - departments;
+  - policies and plans;
+  - member blocs, with a strip on the week screen.
+- **12 Dec, vision.** "Make the inbox a report of a living club, not a task list." A matter reaches the president only at a seam:
+  - interests collide;
+  - a mandate ends;
+  - something is irreversible or large;
+  - an outside party asks for the president.
+
+  A quiet week costs about two taps. The original brief already said the inbox is "an important communication mechanism, but not a substitute for actual gameplay".
+- **12 Dec, "A club divided".** This is the clearest choice the project designed. The club is in the top three, the licence is missing an item, and the money covers one thing:
+  - the coach wants a striker;
+  - the finance officer wants the ground;
+  - the scout offers a young free agent who needs time.
+
+  It offered three feasible options, each showing its likely reactions in advance, and a follow-up note six weeks later. Built and screenshot-tested; never judged by a human player.
+- **15 Dec, integration design (owner-approved direction).** The main surface was to be "an inhabited football office with inbox/calendar and contextual navigation, not a wall of departmental tiles". It also called for:
+  - progressive disclosure;
+  - people before departments;
+  - context before choice.
+
+  What was then built was a dense strategy room, which the owner rejected. The week-first inbox that followed still missed a completed transfer.
+- **Escalation, from the recruitment study.** An escalated matter should state:
+  - the recommendation;
+  - the alternatives;
+  - the time left to decide;
+  - the effect on other needs;
+  - what happens if nobody intervenes.
+
+  Declining it means the staff pursue a fallback. It does not stop the work.
+- **Long-term audit.** Prefer one board-level dossier with conflicting advice over many small agreements, and "make the vote interesting to earn".
+
+## 6. Patterns worth taking seriously
 
 These are observations, not commandments; a design may break any of them on purpose.
 
@@ -117,11 +175,15 @@ These are observations, not commandments; a design may break any of them on purp
 - **Tests passing is not the game working.** Every rejected version passed its tests.
 - **Restarting is expensive.** Each restart rebuilt presentation and economy instead of deepening one thing.
 - **Football has to matter.** When politics, promises or approvals carried the play, the owner lost interest.
+- **Good cores get buried.** A calm, working core (the 11 Dec inbox, the 15 Dec office direction) was repeatedly covered by new systems, meters and panels until the screen became a dashboard again. The problem was adding, not missing knowledge.
+- **Players live in the inbox.** In the games that report it, the inbox is where players spend their time, and its failure modes are volume and repetition, not its existence.
 
-## 6. Questions still open
+## 7. Questions still open
 
 - What is the chairman's satisfying activity, minute to minute?
 - Why does a match matter when the player does not pick the team?
 - How do staff and player histories create attachment?
 - How do success, failure and possibility become something the player sees and feels rather than reads?
 - What would make someone come back to the game of their own accord?
+- What is the smallest set of messages that makes a quiet week feel like a living club rather than an empty one?
+- Can a choice between people ("A club divided") carry a season without becoming a card queue?

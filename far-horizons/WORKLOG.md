@@ -120,4 +120,6 @@ Dat besluit ligt bij de gebruiker.
 
 De gebruiker wees `captain16.py` af ("geen SNES-stijl") en vroeg om onderzoek. De bevindingen en bronnen staan in `snes-art/SNES_SPRITE_RESEARCH.md`. Ze zijn toegepast op één frame: `captain_v3.py` maakt `captain_v3_front.png` en een vergelijking met de AI-bron (`captain_v3_vs_ai.png`).
 
+Daarna versmald (feedback: "gezicht veel breder"): de figuur is nu ±11 px breed en het gezicht 7 px, volgens FF6- en New Horizons-verhoudingen. Zie `captain_v3b_vs_ai.png`.
+
 Nog niet gedaan: de andere richtingen, de loopframes, terugbrengen naar 15 kleuren per palet en inbouwen in de game.

@@ -22,36 +22,38 @@ P = {
  'P': (232, 160, 80), 'Q': (168, 96, 40), 'Z': (88, 40, 32),
 }
 FRONT = [
- ".....E..EE.E....",
- "....EBE.EBBE.E..",
- "...EBAEEBBCCEDE.",
- "..EBAABBBCCCCDE.",
- ".EBAABBBBBCCCDDE",
- ".EBABBCBBBCCDCDE",
- "EBBBCCBBCCCDDCDE",
- "EBCCsCCsCCCsCDDE",
- "EBCssssssssstDE.",
- ".ECsesssssetsDE.",
- ".EDsesssssetuDE.",
- ".EDtssssssttuDE.",
- "..EUUtttttuuUE..",
- "..OGHUUuuuUHIO..",
- ".OGHHMLWXMNNHIO.",
- ".UsOMLMWXMNNOuU.",
- ".UstOLMWXNNOuuU.",
- ".UtuOSRRRRSSOuU.",
- "..UUONMMNNNNOUU.",
- "...ONMMNONNNO...",
- "...ONMNO.ONNO...",
- "...ZPPQZ.ZPQZ...",
- "...ZPQQZ.ZQQZ...",
- "....ZZZ...ZZZ..."]
+ "......E.EE......",
+ ".....EBEBBE.E...",
+ "....EBABBCCEDE..",
+ "...EBAABBCCCDE..",
+ "..EBABBBCBCCDDE.",
+ "..EBBCBBCCCDCDE.",
+ "..EBCCsCCsCDDDE.",
+ "..ECsssssstDE...",
+ "..EDsesssetDE...",
+ "..EDsesssetDE...",
+ "...EUtsssuUE....",
+ "...OGHUuUHIO....",
+ "..OGHMLWXNHIO...",
+ "..UsOLMWXNOuU...",
+ "..UtOLMWXNOuU...",
+ "..UuOSRRRSOuU...",
+ "...UONMMNNOU....",
+ "....ONMNNNO.....",
+ "....ONMONNO.....",
+ "....ONO.ONO.....",
+ "...ZPPZ.ZPQZ....",
+ "...ZPQZ.ZQQZ....",
+ "....ZZ...ZZZ....",
+ "................"]
+FRONT = ['.' + r[:-1] for r in FRONT]
 assert all(len(r) == 16 for r in FRONT) and len(FRONT) == 24, [len(r) for r in FRONT]
 im = Image.new('RGBA', (16, 24), (0, 0, 0, 0))
 for y, r in enumerate(FRONT):
     for x, ch in enumerate(r):
         if ch in P: im.putpixel((x, y), P[ch] + (255,))
 im.save(OUT / 'captain_v3_front.png')
+OUTNAME = 'captain_v3b_vs_ai.png'
 ai = Image.open('/tmp/claude-0/s/111081052532/scratchpad/ai-captain-4dir.png').crop((0, 0, 256, 384))
 k = 16
 c = Image.new('RGB', (256 + 20 + 16 * k + 20 + 16 * 4 + 40, 384), (25, 24, 32))
@@ -59,4 +61,4 @@ c.paste(ai, (0, 0))
 big = im.resize((16 * k, 24 * k), Image.NEAREST); c.paste(big, (276, 0), big)
 grass = Image.new('RGB', (16 * 4 + 32, 24 * 4 + 32), (104, 176, 64)); sm = im.resize((64, 96), Image.NEAREST); grass.paste(sm, (16, 16), sm)
 c.paste(grass, (276 + 16 * k + 20, 0))
-c.save(OUT / 'captain_v3_vs_ai.png'); print('ok')
+c.save(OUT / OUTNAME); print('ok')

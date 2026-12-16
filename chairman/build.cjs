@@ -1,0 +1,5 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path");const dir=__dirname,read=n=>fs.readFileSync(path.join(dir,n),"utf8"),p=n=>read("../play/"+n),script=s=>"<script>"+s.replace(/<\/script/gi,"<\\/script")+"</script>";
+const worker= "globalThis.CHAIRMAN_DATA="+JSON.stringify(p("england.json"))+";\n"+p("engine.js")+"\n"+p("world.js")+"\n"+read("chronicle.js")+"\n"+read("worker.js").replace(/^importScripts[^\n]*\n/,"");
+let html=read("index.html").replace('<link rel="stylesheet" href="style.css">',()=>"<style>"+read("style.css")+"</style>").replace('<script src="app.js"></script>',()=>script("globalThis.CHAIRMAN_WORKER="+JSON.stringify(worker)+";")+script(read("app.js")));
+fs.mkdirSync(path.join(dir,"../chairman-build"),{recursive:true});fs.writeFileSync(path.join(dir,"../chairman-build/The-Club.html"),html);console.log("Standalone prototype: "+html.length+" characters");

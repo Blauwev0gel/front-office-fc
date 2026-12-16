@@ -1,0 +1,4 @@
+# THE CLUB — Chairman 26
+One-shot creative prototype, separate presentation and career saves, on the existing football engine. The old game is untouched.
+
+Open chairman/index.html over HTTP (requires ../play/england.json and the existing engine/world browser copies). Or run `node chairman/build.cjs` and open chairman-build/The-Club.html offline. Data attribution: OpenFootballBase CC BY-SA 4.0. The engine still uses euros and simulated staff. Starting mandate inherits the engine draft; it can be changed. Transfers and match highlights are taken from authoritative records; actual announcements persist in the career's Gazette. The current career includes existing legacy financial/governance mechanics, not a full implementation of every researched function. No new engine. No claims of human playtest.

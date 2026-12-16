@@ -38,3 +38,17 @@ Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGIST
 - rawgithack toont eerst een tussenpagina; klik op "Open the page".
 - De opgehaalde HTML is byte-identiek aan de lokale build (md5).
 - Getest in iPhone 13-emulatie met echte aanraakbediening: D-pad rechts ingedrukt houden laat het schip aanvaren, A twee keer drukken bevestigt het aanmeren en opent de stad, D-pad links laat de kapitein lopen. Bij loslaten blijft de kapitein stil in de linker stilstandpose (rij 3, frame 0). Er waren geen JS-fouten.
+
+## 2026-12-16 — Proefscherm met eigen SNES-pixelwerk
+
+**Aanleiding:** de gebruiker wees de verkleinde kapitein af. De helderheid haalt het niet bij de SNES-benchmark: "een clone, geen interpretatie". Een kloon van Uncharted Waters is niet toegestaan (zie §1 en §3 van het protocol). De gebruiker heeft daarom **expliciet toestemming gegeven voor nieuw, eigen pixelwerk** volgens SNES-regels, te beginnen met één proefscherm.
+
+**Diagnose:** de V0.7-stad en de spec-kapitein zijn verkleind uit AI-posters. Ze hebben geen tegelraster, honderden kleuren, ruis in elke tegel en zachte randen. Verkleinen lost dat niet op.
+
+**Gemaakt:** `snes-art/build.py`. Alle tegels, gebouwen, rekwisieten en de kapitein zijn met de hand per pixel uitgeschreven als tekenkaart. Er is niets overgetrokken of verkleind uit andere beelden.
+- **Regels:** 16×16-raster, één gedeeld palet (alle kanalen veelvouden van 8), 2 tot 4 tinten per materiaal, donkere contour, rustige bodem.
+- **Elementen uit de eigen Far Horizons-mock-ups:** rode kapitein in blauw-goud, blauw dak met ankerbord, oranje dak met kroesbord (taverne), witte stenen gevels, kade met bolders en een marktkraam.
+- **Kapitein:** 16×24, vier richtingen, loopcyclus 0-1-0-2. Links is gespiegeld van rechts.
+- **Uitvoer:** `snes-art/town-proof.png` (256×224), `town-proof-x4.png`, `captain-atlas.png` en `captain-atlas-x6.png`.
+
+**Status:** dit is alleen een proefscherm ter goedkeuring. Het is niet in `playable-art/index.html` verwerkt; de gepubliceerde build blijft `157a4b2`. De zeegolven zijn nog niet geanimeerd. De gebouwen zijn nog eenvoudig: geen dakkapellen of puntgevel.

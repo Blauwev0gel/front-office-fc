@@ -1,10 +1,18 @@
-# Front Office FC — fresh creative start
-16 December 2026: the owner wants to preserve the accumulated knowledge and begin game design anew.
+# Front Office FC — working agreement
 
-Start with [the core knowledge library](docs/core/README.md) and [the creative starting point](docs/core/08_CREATIVE_STARTING_POINT.md). Read the relevant original research for detail. The library distinguishes identity, evidence, proposed football models, technical baseline and rejected experiments.
+A football chairman game in development. Start at [docs/README.md](docs/README.md): four core documents hold what we know; [docs/archive/](docs/archive/README.md) holds the original research and every earlier design.
 
-The previous design documents, menus, UI, gameplay flows, mandatory interaction framework and creative instructions are historical material, not the design brief for this branch. They remain available for reference. No new gameplay concept, visual identity or menu is selected yet.
+## Design is open
+No interface, gameplay loop, menu structure, onboarding or earlier design obligation is in force. The archive records past decisions; it does not bind new work. The premise (the player leads a football club as its chairman) stands unless the owner changes it. Bring design proposals to the owner before building them.
 
-Develop a creative proposition for a football chairman game; use the researched world and people as material, not a checklist. Retain factual simulation evidence and distinguish hypotheses from observed behaviour. The existing code is preserved for reuse, not a presentation mandate.
+## Keep the technology
+- One football simulation: `engine/engine.js`, reached through `engine/world.cjs`. Do not add a second engine or a copy of it; extend this one.
+- Change `engine.js` deliberately, with tests that show the change. Do not string-patch it from elsewhere.
+- One authoritative world state and one clock. What the player sees must trace to that state, not be invented for display.
+- Keep the data pipeline (`data/`) and the OpenFootballBase attribution in any published build.
+- Keep the tests passing: `for t in tests/*.test.cjs; do node "$t" || echo "FAILED $t"; done`. Passing tests prove consistency, not that the game is good.
 
-This branch is documentation-only at reset. Do not deploy or modify main without owner approval. Keep one authoritative football world when implementing connected gameplay. Documents in English; communicate with the owner in Dutch.
+## Repository
+- Work on a branch; the owner merges to `main`.
+- Documents in English; talk to the owner in Dutch.
+- Record what was tested and what was not.

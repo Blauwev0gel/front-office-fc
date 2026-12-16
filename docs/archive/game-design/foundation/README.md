@@ -39,7 +39,7 @@ One football world, clock, club identity, people registry, contract register, fi
 - [Recruitment design study](../../research/RECRUITMENT_GAME_DESIGN_STUDY.md): four interacting lifecycles.
 - [Governance research](../../research/FOOTBALL_GOVERNANCE_RESEARCH_LIBRARY.md) and [comparative governance](../../research/COMPARATIVE_GOVERNANCE_RESEARCH.md).
 - [Nine-game research](../../research/NINE_GAME_DESIGN_RESEARCH.md); [lower league climb](../LOWER_LEAGUE_CLIMB_DESIGN.md); [presidential mandate](../PRESIDENTIAL_MANDATE_TRUST_DESIGN.md).
-- [Lessons learned](../../lessons-learned/LESSONS.md); [engine baseline](../../architecture/FOUNDATIONS.md); current [engine](../../../engine/engine.js).
+- [Lessons learned](../../lessons-learned/LESSONS.md); [engine baseline](../../architecture/FOUNDATIONS.md); current [engine](../../../../engine/engine.js).
 
 Contemporary clubs are legitimate references: no historical reconstruction or artificial technology locks. The fictional league and constitution require their own explicit rules and balanced economy. See [09 Modern club research](09_MODERN_CLUB_RESEARCH.md) for new official sources and limitations. No runtime or human playtests performed.
 

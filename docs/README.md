@@ -1,0 +1,24 @@
+# Front Office FC — what we know
+
+A football game about leading a club as its chairman, rather than picking the team. That premise and the football world it lives in are the project's identity. Everything else about the game — what the player does, the screens, the rhythm, the look — is open. No interface, gameplay loop, menu or earlier design is prescribed.
+
+## The core documents
+
+| | Document | What it gives you |
+|---|---|---|
+| 1 | [The club and its football](1_THE_CLUB_AND_ITS_FOOTBALL.md) | How real clubs are organised, who decides football, recruitment, player careers, youth development |
+| 2 | [Money, ground and power](2_MONEY_GROUND_AND_POWER.md) | Lower-league finances, grounds and grading, members and boards, outside parties, the non-league year |
+| 3 | [What we learned about play](3_WHAT_WE_LEARNED_ABOUT_PLAY.md) | Two years of prototypes, the owner's reactions, bot audits, reference games, open questions |
+| 4 | [Technical baseline](4_TECHNICAL_BASELINE.md) | The engine, data, world boundary, browser client and tests: what works, what is measured, what is missing |
+
+Documents 1 and 2 are distilled real-world research. Document 3 is evidence about play. Document 4 is the code as it stands. None of them is a feature list or a rule book.
+
+## The archive
+
+[archive/](archive/README.md) holds every original study, design, audit and playtest log (112 files), with full sources. Read it for depth. Its design prescriptions are history, not instructions.
+
+## Markers used
+
+- **Fact** — documented in a cited source; true about the source, not necessarily universal.
+- **Pattern** — our reading across several sources or tests.
+- **Open** — not established.

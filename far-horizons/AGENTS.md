@@ -10,6 +10,8 @@ Far Horizons is een origineel nautisch RPG-project. De gebruiker wil de eerder g
 
 ## 2. Canonieke bronnen — open deze vóór grafisch werk
 
+**Lees nu ook [ASSET_REGISTRY.md](ASSET_REGISTRY.md).** De eigen originele bestanden staan byte-voor-byte in [`references/`](references/), inclusief de originele ZIP, drie individueel toegankelijke posters, twee sprite-referentiebladen, bewegingspreviews, GIF en Far Horizons-feedback. De zes exacte historische V3-PNG's uit de bestaande gallery staan in [`references/archived-v3/`](references/archived-v3/). [`references/MANIFEST.json`](references/MANIFEST.json) bevat verificatiehashes, dimensies, Library-herkomst en status. Gebruik bij implementatie de fysieke GitHub-bestanden als primaire lokale bron; de Library-links blijven voor traceerbaarheid. Het screenshot van het oorspronkelijke Uncharted Waters-spel blijft uitsluitend een externe benchmark in Library, geen eigen asset.
+
 | Bestand | Functie | Library-link |
 |---|---|---|
 | Far Horizons SNES Sprite Reference Sheet.png | Primaire artistieke bron, eigen Far Horizons-ontwerp | [Open](https://chatgpt.com/library?file_id=libfile_95cb35eb21c08191a3d2ebf269b92cac&account_id=personal) |
@@ -49,6 +51,6 @@ Open de feitelijke beelden, ZIP-inhoud, GIF-frames en toepasselijke atlasbestand
 
 ## 5. Verplichte check bij volgende opdracht
 
-De eerste actie bij iedere Far Horizons-opdracht is de actuele versie van dit protocol openen. Bij grafisch werk daarna de toepasselijke canonieke bron openen en de vorige build inspecteren. Bij een review ook daadwerkelijk het spel inspecteren. Bij een pure uitleg of kleine codewijziging alleen de bronnen die nodig zijn, maar altijd dit protocol. Deze checklist geldt ook voor andere assistenten of modelwissels die aan het project werken.
+De eerste actie bij iedere Far Horizons-opdracht is de actuele versie van dit protocol openen, gevolgd door [ASSET_REGISTRY.md](ASSET_REGISTRY.md). Bij grafisch werk daarna de toepasselijke canonieke bron openen en de vorige build inspecteren. Bij een review ook daadwerkelijk het spel inspecteren. Bij een pure uitleg of kleine codewijziging alleen de bronnen die nodig zijn, maar altijd dit protocol. Deze checklist geldt ook voor andere assistenten of modelwissels die aan het project werken.
 
 Dit bestand heeft voorrang boven historische Far Horizons-werknotities en V0.9-artdocumentatie, behalve expliciete nieuwere instructies van de gebruiker. De gebruiker wil een origineel SNES-stijlspel, geen technische demo of reeks nieuwe mock-ups.

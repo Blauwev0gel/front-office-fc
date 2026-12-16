@@ -1,0 +1,103 @@
+# Far Horizons — Asset Registry
+
+**Verplicht lezen naast [AGENTS.md](AGENTS.md).** Dit is de actuele inventaris van originele bronnen en historische speelbare assets; geen nieuwe artistieke goedkeuring. Bewaar origineel ontwerp, gebruik het juiste bronbestand, implementeer alleen gevalideerde eigen assets.
+
+## 1. Bronarchief (Library → GitHub)
+
+Negen eigen Far Horizons-bestanden byte-voor-byte gekopieerd. Eén derdepartij-benchmarkscreenshot is alleen via de bestaande Library-link beschikbaar; niet als eigen game-asset in de repository. Alle tien bronnen zijn opgehaald en visueel geïdentificeerd. De ZIP-integriteit is gecontroleerd, de GIF bevat vier frames. Geen beeldhergeneratie of resampling.
+
+| Bron | Actuele GitHub-locatie | Afmetingen / bytes | Functie |
+|---|---|---|---|
+| [Animated Coastal Harbour Adventure.gif](https://chatgpt.com/library?file_id=libfile_ed23f916a3148191a682025266fa9593&account_id=personal) | [Animated Coastal Harbour Adventure.gif](references/animation-references/Animated%20Coastal%20Harbour%20Adventure.gif) | 623 × 623; 4 frames / 955.500 B | Beweging van schip, water en kust; 4 GIF-frames, geen runtime-sprites. |
+| [fh-motion-atlas-preview.png](https://chatgpt.com/library?file_id=libfile_3dc5746552948191a26f022f5231403c&account_id=personal) | [fh-motion-atlas-preview.png](references/animation-references/fh-motion-atlas-preview.png) | 400 × 340 / 22.323 B | Historische samengestelde preview van loop- en scheepsframes. |
+| [fh-motion-v3-preview.png](https://chatgpt.com/library?file_id=libfile_87b847853e088191879498cffd69dbe5&account_id=personal) | [fh-motion-v3-preview.png](references/animation-references/fh-motion-v3-preview.png) | 704 × 632 / 38.614 B | Historische V3-preview van kapitein, schepen en NPC's. |
+| [Far-Horizons-Original-Design-Mockups.zip](https://chatgpt.com/library?file_id=libfile_e825fa27df1c8191b9e317166d4403a5&account_id=personal) | [Far-Horizons-Original-Design-Mockups.zip](references/approved-mockups/Far-Horizons-Original-Design-Mockups.zip) | ZIP / 7.281.808 B | Originele ontwerpconcepten, ongewijzigd ZIP-archief; 3 posters. |
+| [Far Horizons SNES Sprite Reference Sheet.png](https://chatgpt.com/library?file_id=libfile_95cb35eb21c08191a3d2ebf269b92cac&account_id=personal) | [Far Horizons SNES Sprite Reference Sheet.png](references/sprite-sheets/Far%20Horizons%20SNES%20Sprite%20Reference%20Sheet.png) | 1536 × 1024 / 2.711.338 B | Primaire eigen art direction; volledige compositie, atlasstudies, scènes. |
+| [Retro RPG Sprite Reference Sheet.png](https://chatgpt.com/library?file_id=libfile_167647d648508191a180ddbcc1fbc00a&account_id=personal) | [Retro RPG Sprite Reference Sheet.png](references/sprite-sheets/Retro%20RPG%20Sprite%20Reference%20Sheet.png) | 1448 × 1086 / 2.325.395 B | Aanvullende loop- en vaarrichtingen; ontwerpblad, geen kant-en-klare atlas. |
+| [IMG_9023.webp](https://chatgpt.com/library?file_id=libfile_94083de1bb88819192728726494103ba&account_id=personal) | [IMG_9023.webp](references/visual-feedback/IMG_9023.webp) | 709 × 1536 / 144.170 B | Far Horizons op telefoon, visuele regressiecontrole. |
+| [image(20261216-174740).png](https://chatgpt.com/library?file_id=libfile_904171e790208191b90e6ac1b93facd8&account_id=personal) | [image(20261216-174740).png](references/visual-feedback/image(20261216-174740).png) | 829 × 691 / 146.027 B | Far Horizons town, verhoudingen en scherpte. |
+| [image(20261216-174758).webp](https://chatgpt.com/library?file_id=libfile_cc72519ccb088191966b9cdf55da073d&account_id=personal) | Niet toegevoegd — benchmark, alleen Library | 1155 × 936 / 162.242 B | Screenshot van het originele Uncharted Waters: New Horizons; alleen benchmark, geen eigen asset. |
+| [image(20261216-184523).webp](https://chatgpt.com/library?file_id=libfile_33fcd47bc3ac81918666fbec6c58af85&account_id=personal) | [image(20261216-184523).webp](references/visual-feedback/image(20261216-184523).webp) | 753 × 475 / 89.522 B | Afgewezen Far Horizons-render; negatieve regressiecontrole. |
+
+## 2. Originele ZIP — direct toegankelijke posters
+
+De drie originele ZIP-leden zijn ook afzonderlijk opgeslagen, zonder conversie. De eerste is exact gelijk aan het primaire SNES-reference sheet (zelfde SHA-256). Dit lost de ontbrekende volledige bronposters in de historische [DESIGN_BASELINE.md](playable-art/design/DESIGN_BASELINE.md) op.
+
+| Poster | Afmetingen | Gebruik |
+|---|---|---|
+| [01-visual-direction.png](references/approved-mockups/extracted/01-visual-direction.png) | 1536 × 1024 | Primaire visual direction: omgeving, UI, personages en schepen |
+| [02-atlantic-world.png](references/approved-mockups/extracted/02-atlantic-world.png) | 1341 × 1173 | Atlantic world / kaart- en omgevingconcept |
+| [03-animation-spec.png](references/approved-mockups/extracted/03-animation-spec.png) | 1536 × 1024 | Player/ship animation-spec; richtingen en beweging |
+
+## 3. Echte historische V3-game-assets — direct bruikbare PNG-bestanden
+
+Zes originele PNG's die al in [visual-baseline.html](playable-art/design/visual-baseline.html) zitten, byte-voor-byte uitgepakt naar `references/archived-v3/`. Dit zijn **historische mock-derived runtime-assets**, niet nieuwe art en niet automatisch individueel goedgekeurd voor de volgende build. Bron: Animation V3, commit `b7f86326efd1920c1f93d18bdfe3393b3e589b9a`. Laat de frames en pixels intact; controleer de werkelijke uitsnedes/foot anchors in de bijbehorende historische renderer. V3's 64×88 hero-atlas is niet gelijk aan de afgewezen V0.9 64×64 atlas.
+
+| Bestand | Afmetingen | Functie |
+|---|---|---|
+| [sea.png](references/archived-v3/sea.png) | 256 × 224 | Zee-scène |
+| [town.png](references/archived-v3/town.png) | 256 × 224 | Stad/harbour-scène |
+| [shop.png](references/archived-v3/shop.png) | 256 × 224 | Merchant-interieur |
+| [heroWalk.png](references/archived-v3/heroWalk.png) | 64 × 88 | Kapiteinloopatlas |
+| [boatDirections.png](references/archived-v3/boatDirections.png) | 176 × 48 | Schepen in richtingen |
+| [npcWalk.png](references/archived-v3/npcWalk.png) | 160 × 22 | Historisch NPC-atlas; geen bewijs van volledige vier-richtingsanimatie |
+
+## 4. Bestaande losse GitHub-assets (ongewijzigd)
+
+`visual-prototype/` is een afzonderlijk ouder experiment, geen actuele goedgekeurde art direction. De zes PNG's zijn via GitHub opgehaald (blob SHA bevestigd) en geïnventariseerd. [Prototype README](visual-prototype/README.md), [map.json](visual-prototype/map.json), [index.html](visual-prototype/index.html) blijven exact behouden.
+
+| Asset | Afmetingen | Bytes |
+|---|---|---|
+| [visual-prototype/assets/objects.png](visual-prototype/assets/objects.png) | 48 × 16 | 3156 |
+| [visual-prototype/assets/ships.png](visual-prototype/assets/ships.png) | 128 × 16 | 8276 |
+| [visual-prototype/assets/terrain.png](visual-prototype/assets/terrain.png) | 128 × 24 | 12380 |
+| [visual-prototype/assets/town.png](visual-prototype/assets/town.png) | 128 × 32 | 16484 |
+| [visual-prototype/previews/sea.png](visual-prototype/previews/sea.png) | 256 × 224 | 229683 |
+| [visual-prototype/previews/town.png](visual-prototype/previews/town.png) | 256 × 224 | 229683 |
+
+## 5. Huidige ingebedde assets in V0.9 (afgewezen)
+
+[playable-art/index.html](playable-art/index.html) bevat 27 PNG's in het ART-object. De assetlijst is uit de exacte huidige HTML-blob (`ab1c834ae3408ebc00da0233dc358cd8af0dfd00`) gelezen. Deze versie is artistiek afgewezen, dus onderstaande lijst is uitsluitend een technisch archief/regressieoverzicht. **Gebruik V0.9 niet als art direction.** Geen gameplay, sprites of HTML gewijzigd tijdens deze archivering.
+
+| ART-key | Afmetingen | Bytes |
+|---|---|---|
+| `tree` | 12 × 16 | 173 |
+| `port` | 19 × 19 | 259 |
+| `collision` | 256 × 224 | 413 |
+| `mountain` | 16 × 15 | 177 |
+| `hero` | 16 × 22 | 1293 |
+| `grass` | 8 × 8 | 107 |
+| `water` | 16 × 16 | 704 |
+| `boat` | 22 × 24 | 315 |
+| `shop` | 256 × 224 | 100913 |
+| `back` | 16 × 22 | 1144 |
+| `town` | 256 × 224 | 11206 |
+| `heroWalk` | 64 × 64 | 1229 |
+| `boatDirections` | 176 × 48 | 1428 |
+| `npcWalk` | 512 × 64 | 7547 |
+| `harbour` | 256 × 224 | 2663 |
+| `marketroom` | 256 × 224 | 2206 |
+| `yard` | 256 × 224 | 2477 |
+| `guildroom` | 256 × 224 | 2540 |
+| `tavern` | 256 × 224 | 2798 |
+| `palace` | 256 × 224 | 2321 |
+| `district` | 256 × 224 | 9147 |
+| `paper` | 8 × 8 | 78 |
+| `merchantPortrait` | 40 × 48 | 4413 |
+| `navigatorPortrait` | 40 × 48 | 3820 |
+| `coast` | 256 × 224 | 7349 |
+| `oceanTile` | 32 × 32 | 288 |
+| `bitmap` | 96 × 63 | 1141 |
+
+Gerelateerde broncode: [build_art.py](playable-art/v09/art/build_art.py), [integrate.py](playable-art/v09/integrate.py), [test-regression.cjs](playable-art/v09/test-regression.cjs). [ART_DIRECTION_V09.md](playable-art/ART_DIRECTION_V09.md) is expliciet gearchiveerd als afgewezen experiment. [UWNH_GAP_AUDIT.md](playable-art/design/UWNH_GAP_AUDIT.md) bevat historisch ontwerp- en onderzoekscontext.
+
+## 6. Verificatie en ontbrekende onderdelen
+
+- Alle tien in AGENTS.md genoemde Library-bestanden zijn gevonden. Negen eigen originele bestanden, drie ongewijzigde ZIP-leden en zes historische PNG's zijn fysiek opgenomen (18 paden, 17 unieke Git-blobs doordat ZIP-poster 01 en de primaire referentie identiek zijn).
+- De derdepartij-screenshot is uitsluitend gelinkt; gebruik die om visueel te vergelijken, niet om artwork over te nemen. Geen originele benchmark-game-assets opgenomen.
+- Alle bronhashes, bytes, Library-identiteiten/versies, Git blob SHA's, dimensies en bestaande assets staan in [references/MANIFEST.json](references/MANIFEST.json). De bronbestanden zijn ongewijzigd; referenties zijn niet hetzelfde als gevalideerde runtimeframes. Een volledige definitieve atlas met exacte celcoördinaten, individuele goedkeuringsstatus en foot anchors voor alle personages/ships ontbreekt; inventariseer dit pas bij de afzonderlijke implementatie, uit de bron, zonder nieuw ontwerp.
+- Historische losse bronposter-filenames in DESIGN_BASELINE.md zijn niet als afzonderlijke oude bestandsnamen teruggevonden; de inhoudelijke drie originele conceptposters zijn geraadpleegd via de ZIP. De primaire poster is aantoonbaar identiek aan de SNES-referentie. Andere oude attachment-versies buiten AGENTS.md zijn niet in deze opdracht gecentraliseerd.
+
+## 7. Werkwijze
+
+Open bij grafische opdrachten eerst [AGENTS.md](AGENTS.md), dan deze registry en de relevante fysieke PNG/GIF/ZIP. Raadpleeg Library alleen voor benchmark/feedback of als een oorspronkelijke versie ontbreekt. Controleer de huidige game tegen de bron en historische baseline, valideer visuele kwaliteit onafhankelijk van technische werking en publiceer nooit een regressie als verbetering.

@@ -1,0 +1,532 @@
+{
+  "schema_version": 1,
+  "recorded": "2026-12-16",
+  "repository": "Blauwev0gel/front-office-fc",
+  "branch": "far-horizons-playable-art",
+  "base_commit": "4b781197e725312d030ec5c96e4a9ea4a271189e",
+  "verification": "Exact original bytes, SHA-256 calculated locally, Git blob SHA-1 verified from GitHub object; tree verified before and after branch update.",
+  "library_sources": [
+    {
+      "path": "animation-references/Animated Coastal Harbour Adventure.gif",
+      "bytes": 955500,
+      "sha256": "6600d0d43a885c50ecea25e5c6085a5481cf848467ab4da0e79fbdc9c07fc328",
+      "git_sha": "b5a7abfaa53c9f57ff81002ff17be94ca0976260",
+      "width": 623,
+      "height": 623,
+      "frames": 4,
+      "format": "GIF",
+      "library_file_id": "libfile_ed23f916a3148191a682025266fa9593",
+      "file_id": "file_000000005b8c81f59f8957c4165e6458",
+      "library_version": 0,
+      "status": "archived-original",
+      "source": "Library",
+      "repository_path": "far-horizons/references/animation-references/Animated Coastal Harbour Adventure.gif"
+    },
+    {
+      "path": "animation-references/fh-motion-atlas-preview.png",
+      "bytes": 22323,
+      "sha256": "f3b96b23aa6691ebc10f0b4af5121fb67a4041dd2fd793ece0b806bf2a47e5af",
+      "git_sha": "d698ac19a0c3d0ff16a33d67a52e0ace4e7b4055",
+      "width": 400,
+      "height": 340,
+      "frames": 1,
+      "format": "PNG",
+      "library_file_id": "libfile_3dc5746552948191a26f022f5231403c",
+      "file_id": "file_000000007c4481f5990f6178e6d1d00f",
+      "library_version": 0,
+      "status": "archived-original",
+      "source": "Library",
+      "repository_path": "far-horizons/references/animation-references/fh-motion-atlas-preview.png"
+    },
+    {
+      "path": "animation-references/fh-motion-v3-preview.png",
+      "bytes": 38614,
+      "sha256": "cf758c248f2c62bb520a17f2806bfd295af89f38a8301445da8cd803306873fa",
+      "git_sha": "335cdae7d01f9aec48fff3614493ba54f4016d77",
+      "width": 704,
+      "height": 632,
+      "frames": 1,
+      "format": "PNG",
+      "library_file_id": "libfile_87b847853e088191879498cffd69dbe5",
+      "file_id": "file_000000004d5081f5ae9c6c96baa5dfb6",
+      "library_version": 0,
+      "status": "archived-original",
+      "source": "Library",
+      "repository_path": "far-horizons/references/animation-references/fh-motion-v3-preview.png"
+    },
+    {
+      "path": "approved-mockups/Far-Horizons-Original-Design-Mockups.zip",
+      "bytes": 7281808,
+      "sha256": "a6f14aa78cfa7a92db543102c96a56a644ccbce9dce3ca74c18891e81e7715fa",
+      "git_sha": "d6e6da93035846e2d625df4237b7db139d2fbba8",
+      "zip_entries": [
+        {
+          "name": "01-visual-direction.png",
+          "bytes": 2711338
+        },
+        {
+          "name": "02-atlantic-world.png",
+          "bytes": 2294862
+        },
+        {
+          "name": "03-animation-spec.png",
+          "bytes": 2384324
+        }
+      ],
+      "zip_integrity": null,
+      "library_file_id": "libfile_e825fa27df1c8191b9e317166d4403a5",
+      "file_id": "file_00000000485881f5bb7f06ef771d2194",
+      "library_version": 0,
+      "status": "archived-original",
+      "source": "Library",
+      "repository_path": "far-horizons/references/approved-mockups/Far-Horizons-Original-Design-Mockups.zip"
+    },
+    {
+      "path": "sprite-sheets/Far Horizons SNES Sprite Reference Sheet.png",
+      "bytes": 2711338,
+      "sha256": "78b6481de42482ea95e986ad98941024888eef9dbbf8aca56c58b86628f0b706",
+      "git_sha": "8b9e7fdde97263c76ffde2517e71ff7c8554f1b2",
+      "width": 1536,
+      "height": 1024,
+      "frames": 1,
+      "format": "PNG",
+      "library_file_id": "libfile_95cb35eb21c08191a3d2ebf269b92cac",
+      "file_id": "file_00000000a42481f592a0d0253b0c62dd",
+      "library_version": 0,
+      "status": "archived-original",
+      "source": "Library",
+      "repository_path": "far-horizons/references/sprite-sheets/Far Horizons SNES Sprite Reference Sheet.png"
+    },
+    {
+      "path": "sprite-sheets/Retro RPG Sprite Reference Sheet.png",
+      "bytes": 2325395,
+      "sha256": "4ec790dfa74eda5b8d891f4bfb99854f0cfe6aa10b0140285a00b8847747181c",
+      "git_sha": "5d52c7f5a0c73dd6aa7b6f471bda46d2dcf45c7f",
+      "width": 1448,
+      "height": 1086,
+      "frames": 1,
+      "format": "PNG",
+      "library_file_id": "libfile_167647d648508191a180ddbcc1fbc00a",
+      "file_id": "file_000000000d2081f5ba21ca5a67ad2092",
+      "library_version": 0,
+      "status": "archived-original",
+      "source": "Library",
+      "repository_path": "far-horizons/references/sprite-sheets/Retro RPG Sprite Reference Sheet.png"
+    },
+    {
+      "path": "visual-feedback/IMG_9023.webp",
+      "bytes": 144170,
+      "sha256": "e912206b230357e1496ec75d1fe10abfc3e715d6db7cac50520a1f7df1d57277",
+      "git_sha": "20515af52013177b391084ab4f6abe2593d16026",
+      "width": 709,
+      "height": 1536,
+      "frames": 1,
+      "format": "WEBP",
+      "library_file_id": "libfile_94083de1bb88819192728726494103ba",
+      "file_id": "file_00000000ba7c81f5ad3265223a36dbab",
+      "library_version": 0,
+      "status": "archived-original",
+      "source": "Library",
+      "repository_path": "far-horizons/references/visual-feedback/IMG_9023.webp"
+    },
+    {
+      "path": "visual-feedback/image(20261216-174740).png",
+      "bytes": 146027,
+      "sha256": "96b83f9a4e86f337d20abf761053b442409eb4fa2cb29099fe2ad78b819bf380",
+      "git_sha": "a1cd96716cf68c8b216e0d4b45732e332a90d28a",
+      "width": 829,
+      "height": 691,
+      "frames": 1,
+      "format": "PNG",
+      "library_file_id": "libfile_904171e790208191b90e6ac1b93facd8",
+      "file_id": "file_00000000ebcc81f4ad3cd69f00614bfe",
+      "library_version": 0,
+      "status": "archived-original",
+      "source": "Library",
+      "repository_path": "far-horizons/references/visual-feedback/image(20261216-174740).png"
+    },
+    {
+      "path": "visual-feedback/image(20261216-174758).webp",
+      "bytes": 162242,
+      "sha256": "569980d87df750721643773ba2746d435ccbcbd57f5045c2a461b2267044183c",
+      "git_sha": "942a15fbae20e6a7912fe180f8d6956ad49634db",
+      "width": 1155,
+      "height": 936,
+      "frames": 1,
+      "format": "WEBP",
+      "library_file_id": "libfile_cc72519ccb088191966b9cdf55da073d",
+      "file_id": "file_000000006dc881f48d5131bb699e053e",
+      "library_version": 0,
+      "status": "library-only-third-party-benchmark",
+      "source": "Library",
+      "repository_path": null
+    },
+    {
+      "path": "visual-feedback/image(20261216-184523).webp",
+      "bytes": 89522,
+      "sha256": "a17c061887f348746002a12970dd11eb45057c8ef9942286fd6832b5be14853e",
+      "git_sha": "7b12caf8b89a02e5bd42cb43eddb6c1f496d1f58",
+      "width": 753,
+      "height": 475,
+      "frames": 1,
+      "format": "WEBP",
+      "library_file_id": "libfile_33fcd47bc3ac81918666fbec6c58af85",
+      "file_id": "file_00000000284881f4bd874ee47f01e93b",
+      "library_version": 0,
+      "status": "archived-original",
+      "source": "Library",
+      "repository_path": "far-horizons/references/visual-feedback/image(20261216-184523).webp"
+    }
+  ],
+  "zip_members": [
+    {
+      "path": "approved-mockups/extracted/01-visual-direction.png",
+      "bytes": 2711338,
+      "sha256": "78b6481de42482ea95e986ad98941024888eef9dbbf8aca56c58b86628f0b706",
+      "git_sha": "8b9e7fdde97263c76ffde2517e71ff7c8554f1b2",
+      "width": 1536,
+      "height": 1024,
+      "status": "exact-zip-member",
+      "source": "Far-Horizons-Original-Design-Mockups.zip",
+      "repository_path": "far-horizons/references/approved-mockups/extracted/01-visual-direction.png"
+    },
+    {
+      "path": "approved-mockups/extracted/02-atlantic-world.png",
+      "bytes": 2294862,
+      "sha256": "a9f6e8bb43ddac10e692ea4f52adfe50ee12f04eddcbcb6042512aadf40c44af",
+      "git_sha": "b8f946b2c75c64f42db2407ec2434771881b66bb",
+      "width": 1341,
+      "height": 1173,
+      "status": "exact-zip-member",
+      "source": "Far-Horizons-Original-Design-Mockups.zip",
+      "repository_path": "far-horizons/references/approved-mockups/extracted/02-atlantic-world.png"
+    },
+    {
+      "path": "approved-mockups/extracted/03-animation-spec.png",
+      "bytes": 2384324,
+      "sha256": "995c44bebcefea17480b8223c0fb0dda6c06c1f16bce945b869b069721f1203e",
+      "git_sha": "5ac3c1ed0c5c92f182b819a21f3eb31dddcf4d69",
+      "width": 1536,
+      "height": 1024,
+      "status": "exact-zip-member",
+      "source": "Far-Horizons-Original-Design-Mockups.zip",
+      "repository_path": "far-horizons/references/approved-mockups/extracted/03-animation-spec.png"
+    }
+  ],
+  "archived_v3": [
+    {
+      "path": "archived-v3/sea.png",
+      "bytes": 134554,
+      "sha256": "3c85b38571006c1fe8b59837034a901a88027fd2a8f44beee8bb790575b8d423",
+      "git_sha": "213613b51417e61c4c0be72c65cebc1cc2d1b632",
+      "width": 256,
+      "height": 224,
+      "status": "historical-derived-v3",
+      "source": "far-horizons/playable-art/design/visual-baseline.html (b7f86326efd1920c1f93d18bdfe3393b3e589b9a)",
+      "repository_path": "far-horizons/references/archived-v3/sea.png"
+    },
+    {
+      "path": "archived-v3/town.png",
+      "bytes": 145812,
+      "sha256": "16382eab3f2a5a9fc8cf55e4de9c3562f41e701d179d2ae8064b7e51b196b6d9",
+      "git_sha": "974c92dad504a6c5376cc959895f939b93179815",
+      "width": 256,
+      "height": 224,
+      "status": "historical-derived-v3",
+      "source": "far-horizons/playable-art/design/visual-baseline.html (b7f86326efd1920c1f93d18bdfe3393b3e589b9a)",
+      "repository_path": "far-horizons/references/archived-v3/town.png"
+    },
+    {
+      "path": "archived-v3/shop.png",
+      "bytes": 100913,
+      "sha256": "f2b64a3f1226e29de3ccdda4ab088e0a1d9b4fd09e1c80d8d0538405c9ee2e4c",
+      "git_sha": "e6850bff3aad39feaea55c47e751a9062cdd4a94",
+      "width": 256,
+      "height": 224,
+      "status": "historical-derived-v3",
+      "source": "far-horizons/playable-art/design/visual-baseline.html (b7f86326efd1920c1f93d18bdfe3393b3e589b9a)",
+      "repository_path": "far-horizons/references/archived-v3/shop.png"
+    },
+    {
+      "path": "archived-v3/heroWalk.png",
+      "bytes": 5097,
+      "sha256": "af81fa43607a48005d64a4ec5eda745eab60247aab40b93c64b06e7db93545f3",
+      "git_sha": "c5e6108598a2463df27ffb5fdb71fa70f6d1a683",
+      "width": 64,
+      "height": 88,
+      "status": "historical-derived-v3",
+      "source": "far-horizons/playable-art/design/visual-baseline.html (b7f86326efd1920c1f93d18bdfe3393b3e589b9a)",
+      "repository_path": "far-horizons/references/archived-v3/heroWalk.png"
+    },
+    {
+      "path": "archived-v3/boatDirections.png",
+      "bytes": 11115,
+      "sha256": "9e024e17ebb2b28a1e48bc0951edb5978640aa2c227bfb453f6eb6f7d13381fc",
+      "git_sha": "75f5d16de8536998c51092afab5239a06f13c83d",
+      "width": 176,
+      "height": 48,
+      "status": "historical-derived-v3",
+      "source": "far-horizons/playable-art/design/visual-baseline.html (b7f86326efd1920c1f93d18bdfe3393b3e589b9a)",
+      "repository_path": "far-horizons/references/archived-v3/boatDirections.png"
+    },
+    {
+      "path": "archived-v3/npcWalk.png",
+      "bytes": 7036,
+      "sha256": "1e3448f8137b3ae3ccd0eb2d76e2256435354604a52ba77ecebdd208b1685c26",
+      "git_sha": "9c60d1753d2b2c74504663b95641cd0cdd6b438a",
+      "width": 160,
+      "height": 22,
+      "status": "historical-derived-v3",
+      "source": "far-horizons/playable-art/design/visual-baseline.html (b7f86326efd1920c1f93d18bdfe3393b3e589b9a)",
+      "repository_path": "far-horizons/references/archived-v3/npcWalk.png"
+    }
+  ],
+  "existing_prototype_assets": [
+    {
+      "path": "far-horizons/visual-prototype/assets/objects.png",
+      "git_sha": "80cf7475f34f145b419b53a03ebb1c65ed0c9ede",
+      "bytes": 3156,
+      "dimensions": [
+        48,
+        16
+      ]
+    },
+    {
+      "path": "far-horizons/visual-prototype/assets/ships.png",
+      "git_sha": "483dda66af0796fbd553e0c60045d8b849c7de58",
+      "bytes": 8276,
+      "dimensions": [
+        128,
+        16
+      ]
+    },
+    {
+      "path": "far-horizons/visual-prototype/assets/terrain.png",
+      "git_sha": "03367fe6e22ef8b9b651a79c46e36c62618303c2",
+      "bytes": 12380,
+      "dimensions": [
+        128,
+        24
+      ]
+    },
+    {
+      "path": "far-horizons/visual-prototype/assets/town.png",
+      "git_sha": "e9ec17c86929ae2824952c8761af49c1f72e9624",
+      "bytes": 16484,
+      "dimensions": [
+        128,
+        32
+      ]
+    },
+    {
+      "path": "far-horizons/visual-prototype/previews/sea.png",
+      "git_sha": "1d7ad06149784a2a5f209f93db29125d8a711a7a",
+      "bytes": 229683,
+      "dimensions": [
+        256,
+        224
+      ]
+    },
+    {
+      "path": "far-horizons/visual-prototype/previews/town.png",
+      "git_sha": "570bd83bc5623f06869cabf5d01fb8a009f06697",
+      "bytes": 229683,
+      "dimensions": [
+        256,
+        224
+      ]
+    }
+  ],
+  "current_game_embedded_assets": [
+    {
+      "name": "tree",
+      "width": 12,
+      "height": 16,
+      "bytes": 173,
+      "sha256": "c877ff8f46fa11075bd845c32882b178ca98d111e533d42f4b65565566d7cac8"
+    },
+    {
+      "name": "port",
+      "width": 19,
+      "height": 19,
+      "bytes": 259,
+      "sha256": "3e09d7cb650afeb49d162484eb4ee5c96c5a4e1cb2001050a9a429bae6795359"
+    },
+    {
+      "name": "collision",
+      "width": 256,
+      "height": 224,
+      "bytes": 413,
+      "sha256": "394ab962f1bf96d99ddd6172ed09c7ffb6d57e396885691ee9ca8671cab5c8a9"
+    },
+    {
+      "name": "mountain",
+      "width": 16,
+      "height": 15,
+      "bytes": 177,
+      "sha256": "6547a178239c335ecbf76e1ebfc7252d39db0fa3a4c792752f1c872736e9a972"
+    },
+    {
+      "name": "hero",
+      "width": 16,
+      "height": 22,
+      "bytes": 1293,
+      "sha256": "0b145b24c239ae02e5a65cb2f2ac59e353c5055eec1e0498ab3d7cfbc9ecd5ee"
+    },
+    {
+      "name": "grass",
+      "width": 8,
+      "height": 8,
+      "bytes": 107,
+      "sha256": "08705aba8beeefdd994874f68d0518cd13e6c768a1fb749d8d8cea47a5375e45"
+    },
+    {
+      "name": "water",
+      "width": 16,
+      "height": 16,
+      "bytes": 704,
+      "sha256": "62b846f5eb3dfc95387b3f63cde55fccc69c3558636503e1b6eae2677a765cc8"
+    },
+    {
+      "name": "boat",
+      "width": 22,
+      "height": 24,
+      "bytes": 315,
+      "sha256": "fb2facdc20d5159e201ff92556be162a7c721c4833d1689d3b728a1f8ab1824f"
+    },
+    {
+      "name": "shop",
+      "width": 256,
+      "height": 224,
+      "bytes": 100913,
+      "sha256": "f2b64a3f1226e29de3ccdda4ab088e0a1d9b4fd09e1c80d8d0538405c9ee2e4c"
+    },
+    {
+      "name": "back",
+      "width": 16,
+      "height": 22,
+      "bytes": 1144,
+      "sha256": "fd86efe6ea6ba75aafa09dff40d6f861f18aa1ac30e2eae430361a465894b109"
+    },
+    {
+      "name": "town",
+      "width": 256,
+      "height": 224,
+      "bytes": 11206,
+      "sha256": "bc80d93f3dc2caa740cb5cea0f689d8ffd0c3de88254d7565dbaab289e0366e6"
+    },
+    {
+      "name": "heroWalk",
+      "width": 64,
+      "height": 64,
+      "bytes": 1229,
+      "sha256": "5a0e7ad119eed5326cead3befd6f5811471e22c23e67d5d260e2329be110900f"
+    },
+    {
+      "name": "boatDirections",
+      "width": 176,
+      "height": 48,
+      "bytes": 1428,
+      "sha256": "8e41ac66e94d4f9eec9c3f29826ac69cb22eb9dacc4985ab80c3116a73482429"
+    },
+    {
+      "name": "npcWalk",
+      "width": 512,
+      "height": 64,
+      "bytes": 7547,
+      "sha256": "9e5d224c72c5608debc0ff37a13490006ce7f99a7f3b0e348b74b79b87f07e71"
+    },
+    {
+      "name": "harbour",
+      "width": 256,
+      "height": 224,
+      "bytes": 2663,
+      "sha256": "dff9c5a4df8eeeb5796e6ae0432860bc49f44c51952c7f04aac831ed61f3cd80"
+    },
+    {
+      "name": "marketroom",
+      "width": 256,
+      "height": 224,
+      "bytes": 2206,
+      "sha256": "7b095b22cf1e539efc979a5f4f95f71034ea2b938655369152a7a21d0b069bc0"
+    },
+    {
+      "name": "yard",
+      "width": 256,
+      "height": 224,
+      "bytes": 2477,
+      "sha256": "0f099ddfe6838f71ba7997eb0fd22b30af70f969bee8d6ee3e5fa55b9fbe0f08"
+    },
+    {
+      "name": "guildroom",
+      "width": 256,
+      "height": 224,
+      "bytes": 2540,
+      "sha256": "5a2c92d8a7ebf0202f853651110a00908e15f32f7ee50e2a36cdcc4fbda3674d"
+    },
+    {
+      "name": "tavern",
+      "width": 256,
+      "height": 224,
+      "bytes": 2798,
+      "sha256": "ffdc61325d0975c62bbad5db0fd586585f66c9fecd2327d8800fd4ff3325813c"
+    },
+    {
+      "name": "palace",
+      "width": 256,
+      "height": 224,
+      "bytes": 2321,
+      "sha256": "85c54d4e31427e7fc50410765004d87fd3b01a8ccae03c1228fab5866ef495de"
+    },
+    {
+      "name": "district",
+      "width": 256,
+      "height": 224,
+      "bytes": 9147,
+      "sha256": "9530a4212382c6a2c79f73698e4fa77ab10e4798449333e07a9b0672ceaf242b"
+    },
+    {
+      "name": "paper",
+      "width": 8,
+      "height": 8,
+      "bytes": 78,
+      "sha256": "29101f4d4a94c44d7bbb8c41dbb09e3fc249d01c2d95f03ee987901ef23e2181"
+    },
+    {
+      "name": "merchantPortrait",
+      "width": 40,
+      "height": 48,
+      "bytes": 4413,
+      "sha256": "52504625d7e9bbfa5d953021b2dcbe6fe0d777c0fdbb4d7a31f5501cce921097"
+    },
+    {
+      "name": "navigatorPortrait",
+      "width": 40,
+      "height": 48,
+      "bytes": 3820,
+      "sha256": "2da62739cc5cb761caa66a87f2ab56c32721d2101cc32e97f3cab88a112b7f40"
+    },
+    {
+      "name": "coast",
+      "width": 256,
+      "height": 224,
+      "bytes": 7349,
+      "sha256": "64320f9ec98363b23f3ce61fdb4b76870aff127c0d0ae6aff060c6cc682e7931"
+    },
+    {
+      "name": "oceanTile",
+      "width": 32,
+      "height": 32,
+      "bytes": 288,
+      "sha256": "37ee888b24cff8515ff4fdb8b9b283464427d1eb4a0b36ad8acc7613aca4ebd4"
+    },
+    {
+      "name": "bitmap",
+      "width": 96,
+      "height": 63,
+      "bytes": 1141,
+      "sha256": "ab916633cf8fda194d08618da9a9c25545c39e7a77b3d1f1f5e7b3019d44d6b6"
+    }
+  ],
+  "current_game_blob": "ab1c834ae3408ebc00da0233dc358cd8af0dfd00"
+}

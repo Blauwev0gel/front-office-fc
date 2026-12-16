@@ -52,3 +52,19 @@ Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGIST
 - **Uitvoer:** `snes-art/town-proof.png` (256×224), `town-proof-x4.png`, `captain-atlas.png` en `captain-atlas-x6.png`.
 
 **Status:** dit is alleen een proefscherm ter goedkeuring. Het is niet in `playable-art/index.html` verwerkt; de gepubliceerde build blijft `157a4b2`. De zeegolven zijn nog niet geanimeerd. De gebouwen zijn nog eenvoudig: geen dakkapellen of puntgevel.
+
+## 2026-12-16 — Mock: stad volgens 16-bit RPG-conventies
+
+**Aanleiding:** de gebruiker vond het proefscherm (`snes-art/town-proof.png`) niet lijken op de SNES-benchmark en vroeg om eerst een mock, vóór de vertaalslag naar de game.
+
+**Gemaakt:** `snes-art/mock.py` maakt `mock-town.png` (256×224) en `mock-town-x4.png`. Dit is een stilstaand ontwerpplaatje en zit niet in de game.
+- **Overgenomen (algemene SNES-RPG-conventies):** 3/4-bovenaanzicht met schuine daken in perspectief, gestippeld gras in twee tinten, slagschaduwen op de grond, mollige personages van 16×24 met groot hoofd en contour, ronde kadestenen met een palenrij en HUD-tekst met contour.
+- **Niet overgenomen uit de benchmark:** geen graphics, gebouwen, plattegrond of personages.
+- **Eigen inhoud:**
+  - havenkantoor met blauw schilddak en witte puntgevel met ankerbord
+  - zeevaartgilde met kompasroos-bord
+  - taverne met terracotta dak, schoorsteen en kroesbord
+  - kapitein, matroos, koopman en stadsvrouw
+  - eigen 5×7-lettertype
+
+**Status:** de mock wacht op het oordeel van de gebruiker. De game is ongewijzigd; die blijft op `157a4b2`.

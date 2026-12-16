@@ -6,13 +6,13 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
  await page.goto(pathToFileURL(path.resolve("preview-build/Front-Office-FC.html")).href);
  await page.locator("#load").click();await page.locator("#pick button").first().click();await page.locator("[data-match-preview]").waitFor();
  await page.locator('[data-board-section="team"]').first().click();
- await page.locator(".football-cases").waitFor();await page.locator(".pitch-details summary").click();await page.locator(".football-pitch").waitFor();assert.equal(await page.locator("[data-pitchplayer]").count()>=11,true);
+ await page.locator(".squad-matrix").last().waitFor();await page.locator(".pitch-details summary").click();await page.locator(".football-pitch").waitFor();assert.equal(await page.locator("[data-pitchplayer]").count()>=11,true);
  await page.locator(".pitch-player").first().click();await page.locator(".skill-chips").waitFor();
  await page.screenshot({path:"preview-build/squad-planner.png",fullPage:true});
  assert.equal(await page.evaluate(()=>document.querySelector(".office-room").scrollWidth>innerWidth),false,"Football office horizontal overflow");
  await page.locator('[data-boardtab="discussion"]').first().click();assert.equal(await page.locator(".meeting-voice").count(),5);await page.locator(".integrated-meeting summary").click();await page.locator(".route-option").first().click();
  await page.screenshot({path:"preview-build/td-meeting.png",fullPage:true});
- await page.locator('[data-boardtab="plan"]').click();await page.locator('[data-boardtab="agreement"]').click();
+ await page.locator('[data-boardtab="plan"]').last().click();await page.locator('[data-priority="MF"]').click();assert.equal(await page.locator('[data-priority="MF"]').getAttribute("aria-pressed"),"true");await page.screenshot({path:"preview-build/strategy.png",fullPage:true});await page.locator('[data-boardtab="agreement"]').click();
  await page.locator("[data-advanced]").click();await page.locator("[data-advanced]").click();
  await page.screenshot({path:"preview-build/mandate.png",fullPage:true});
  await page.locator("[data-agree]").click();await page.locator("[data-match-preview]").waitFor();

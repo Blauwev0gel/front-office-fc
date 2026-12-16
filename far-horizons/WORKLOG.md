@@ -32,3 +32,9 @@ Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGIST
 - De kapitein is 18 px hoog en de V0.7-NPC's 16 px. Dat volgt de verhouding in de poster. De NPC's zelf zijn nog V0.7. Hun zij- en achteraanzichten zijn ingekleurde varianten van een andere held-sprite en niet uit de NPC-bron. Dat moet een volgende, aparte stap worden.
 - De titelbalk zegt nog "V0.7 · Living Ports".
 - `image(20261216-184523).webp` (in de registry "afgewezen render") toont dezelfde stad als V0.7, wazig opgeschaald. Aangenomen is dat de afwijzing de scherpte en de kapitein betrof, niet de stadsillustratie. Dat is nog niet bevestigd door de gebruiker.
+
+**Gepubliceerd en geverifieerd:**
+- Commit `157a4b2`, speelbare link: https://raw.githack.com/Blauwev0gel/front-office-fc/157a4b2d6f78e4b262b53c1d25919caf9c04ce6e/far-horizons/playable-art/index.html
+- rawgithack toont eerst een tussenpagina; klik op "Open the page".
+- De opgehaalde HTML is byte-identiek aan de lokale build (md5).
+- Getest in iPhone 13-emulatie met echte aanraakbediening: D-pad rechts ingedrukt houden laat het schip aanvaren, A twee keer drukken bevestigt het aanmeren en opent de stad, D-pad links laat de kapitein lopen. Bij loslaten blijft de kapitein stil in de linker stilstandpose (rij 3, frame 0). Er waren geen JS-fouten.

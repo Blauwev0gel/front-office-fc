@@ -86,3 +86,14 @@ Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGIST
 - de stad en de NPC's op dezelfde schaal opnieuw opbouwen.
 
 Dat besluit ligt bij de gebruiker.
+
+## 2026-12-16 — SNES-ontwerpregels en mock v2
+
+**Afspraak met de gebruiker:** begrijpen hoe New Horizons zijn ontwerp opbouwt, trouw blijven aan die regels en onze eigen insteek toepassen.
+
+**Werk:**
+- Benchmark-schermafbeelding opgemeten (alleen voor de metingen, niet opgeslagen in de repository).
+- Regels vastgelegd in `snes-art/SNES_DESIGN_RULES.md`.
+- `snes-art/mock2.py` maakt `mock2-town.png` en `mock2-town-x4.png` volgens die regels, met eigen gebouwen, borden, personages, palet, indeling en lettertype.
+
+**Status:** de mock wacht op het oordeel van de gebruiker. De game is niet gewijzigd.

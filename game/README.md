@@ -1,16 +1,19 @@
 # game/
 
-The new Front Office FC game. Empty on purpose: nothing is built until its design is approved.
+Source of the browser client that runs the engine. It is preserved as working technology. Its screens are the presentation of the last experiment (December 2026) and were rejected as a game experience; see [docs/3_WHAT_WE_LEARNED_ABOUT_PLAY.md](../docs/3_WHAT_WE_LEARNED_ABOUT_PLAY.md). A new design may replace them entirely.
 
-## First slice: the pre-season
+## What is here
+- `index.html`, `app.js`: a mobile page with club, desk, week, numbers, academy and development screens, a start screen with club search, and a resume/abandon flow.
+- `sim.js`: commands (`boot`, `clubs`, `start`, `resume`, `view`, `squad`, `market`, `decide`, `advance`, `rollover`, `abandon`) and the IndexedDB save. Runs in a worker or in the page.
+- `sim-worker.js`: worker shell (`importScripts` of engine, world and sim).
+- `build.cjs`: writes the page, the engine, the boundary and the English data subset to `game/dist/` (ignored) or `--out <dir>`, e.g. `play/`.
+- `standalone-preview.cjs`: inlines everything from `play/` into one HTML file in `preview-build/`.
+- `preview-smoke.cjs`: Playwright check of that file at 390×844.
 
-Designed in [PRESEASON_DESIGN.md](../docs/game-design/PRESEASON_DESIGN.md), approved by the owner:
+## Build
 
-- Six weeks before the first league match, driven entirely by the world, so every start is different.
-- The interim coach is a real candidate with his own ambition: he may accept the job, stay on resentfully or leave.
-- Bids, agents, friendlies, the terrace inspection, season-ticket pricing and the fixture list arrive because someone in the world wants something, not because the game needs a decision.
+```bash
+node game/build.cjs --out play
+```
 
-## Rules for code here
-- Football comes from `engine/` through `engine/world.cjs`. No second simulation.
-- Mobile-first. One playable page.
-- Every system has an actor, a trigger, an authority, a real consequence and visible feedback. See [AGENTS.md](../AGENTS.md).
+The build reads `data/world.json` (see [data/README.md](../data/README.md)). Keep the OpenFootballBase attribution on any published build.

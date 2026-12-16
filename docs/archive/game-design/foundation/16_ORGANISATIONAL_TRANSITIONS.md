@@ -1,0 +1,28 @@
+# 16 — Organisational transitions
+V0.6 | Research synthesis, not implementation. Official statements and independent interviews retrieved via public search extracts. No full accounts audit or causal performance evaluation.
+
+## Evidence
+- [Dorking, May 2023](https://dwfc.co.uk/2023/05/8468/): after promotion and survival, moved training from evenings to mornings while remaining part-time; some players could not adapt. [Niall McManus interview, May 2026](https://uk.sports.yahoo.com/news/time-leave-dorking-wanderers-part-153334454.html): after eight seasons, outside accounting career conflicted with three morning sessions. [Manager interview, 2025](https://uk.sports.yahoo.com/news/no-more-scrambled-eggs-sky-155118314.html): manager questioned performance benefits. No proof schedule caused results.
+- [Chippenham, June 2026](https://chippenhamtown.com/06/25/club-statement-introduction-of-hybrid-full-time-model-for-2026-27/): core daytime group plus evening whole-squad sessions; academy infrastructure and staff support first-team programme. Announced intent, not measured outcome.
+- [Cove Rangers, May 2023](https://coverangersfc.com/2023/05/18/club-statement-full-time-football/): after unsuccessful squad investment and relegation, announced transition toward full-time via hybrid structure. Professionalisation need not follow promotion.
+- [Dorking Next Chapter](https://dwfc.co.uk/nextchapter/): club reports unsuccessful EFL membership applications in 2022/23 and 2023/24. Sporting ambition and institutional eligibility differ. Private equity model not automatically available to Northport.
+- [Torquay, ITV February 2024](https://www.itv.com/news/westcountry/2024-02-22/torquay-united-football-club-enters-administration): owner unable to continue funding; administration announced, manager departed. [Club forum August 2026](https://torquayunited.com/fans-forum-board-sets-out-progress-investment-challenges-ahead/): new ownership since 2024, increased attendance and revenue, GBP1.68m football operation budget and projected GBP366k operating loss for 2026/27. Recovery is not synonymous with profitability; figures are budgets, not realised results.
+- [Gateshead May 2026](https://gateshead-fc.com/club-update-may-27-2026/): departing manager cites inability to retain all staff and players after securing safety, and continuing reliance on investor. Survival does not guarantee organisational continuity.
+
+## Proposed simulation contract
+Employment: individual contracted hours, session availability, outside work constraints, travel, compensation, willingness to renegotiate. Aggregate outside work as availability and opportunity cost; no unnecessary personal detail. Coach plans actual shared and specialist sessions. Estate and qualified staff supply slots. Extra sessions only benefit participants through existing training model; fatigue and opportunity costs apply. A club can operate mixed arrangements indefinitely. No mandatory full-time unlock or performance bonus.
+Transition: existing assignments and contracts -> staff feasibility plan -> individual negotiation and provider availability -> authorised commitments -> staged handover -> actual service and review. Players may refuse or leave at lawful expiry; existing contracts cannot be silently rewritten. President decides envelope and direction, not session timetable. Staff pursue alternatives autonomously.
+Promotion: separate sporting qualification, application, evidence, deadlines, remediation and final eligibility under fictional rules. Staff forecast wage/travel/service changes and cash before committing; do not import actual EFL rules wholesale. No automatic facilities upgrade.
+Contraction: lower receipts or funding withdrawal changes forecast, not signed contracts. Explore expiry, negotiated departure, role combination, outsourcing, reduced service and financing with actual consent. Retain institutional knowledge and record lost coverage. Formal insolvency and president removal require approved fictional rules; no arbitrary rescue or guaranteed recovery.
+Recovery: distinguish recurring receipts, operating costs, cash, debt, restricted funding and credible financing commitments. A new funder or improved gates may buy time without solving operating deficits. Member-controlled club cannot assume private owner capital.
+
+## Comparative paper tests
+1. Same squad and budget, evening-only vs hybrid daytime plus evening. Track individual acceptance, actual shared training, replacement needs, staff and pitch capacity, costs and results across seeds. Hybrid can fail.
+2. Same club, reuse academy staff vs hire senior specialists. Track displaced academy sessions, qualifications, shared workload and costs. No duplicated capacity.
+3. Relegation with rigid vs conditional contracts: actual obligations, departures, available candidates and service continuity. No automatic salary reset.
+4. Promotion contender with unresolved venue rights: timely feasibility and application vs delayed action; sporting outcomes independent of eligibility.
+5. Investor withdrawal or sponsor nonrenewal: cash trough, lawful responses, staff retention and actual financing. Compare recovery with continuing operating losses; no guaranteed rescue.
+6. Proactive transition after relegation vs retrenchment: evaluate both against identical world conditions, not a predetermined professionalisation path.
+
+## Remaining evidence gaps
+Actual wage and hours distributions, contract terms, independently reconciled multi-year accounts, longitudinal performance after hybrid transitions, member-club distress cases, fictional insolvency and licence rules. The cases support mechanisms and counterexamples, not numeric balance or causal estimates. No runtime or human tests.

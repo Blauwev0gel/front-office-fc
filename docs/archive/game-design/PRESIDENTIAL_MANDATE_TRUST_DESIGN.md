@@ -10,7 +10,7 @@
 **Verified game blob at time of writing:** `034add97285350126344d136725d461bd01b233b`  
 **Playable branch:** [HTML Preview](https://htmlpreview.github.io/?https://github.com/Blauwev0gel/front-office-fc/blob/claude/loving-goodall-uv00vn/terrace-96-president/index.html)
 
-Read alongside [README](README.md), [Lower League Climb Design](LOWER_LEAGUE_CLIMB_DESIGN.md), [Fresh Eyes Assessment](GAMEPLAY_ASSESSMENT_FRESH_EYES.md), [Weekly Flow Benchmark](WEEKLY_FLOW_BENCHMARK.md), [Visual Flow and Club Evolution](VISUAL_FLOW_AND_CLUB_EVOLUTION.md), [Post Integration Flow Audit](POST_INTEGRATION_FLOW_AUDIT.md), and the [original club leadership contract](../terrace-96-club-post/CLUB_LEADERSHIP_GAME_DESIGN.md). The scope is Club President only; do not alter other prototypes. The earlier fresh-eyes document points at the old main baseline; this document concerns the newer PR branch above.
+Read alongside [README](../README.md), [Lower League Climb Design](LOWER_LEAGUE_CLIMB_DESIGN.md), [Fresh Eyes Assessment](GAMEPLAY_ASSESSMENT_FRESH_EYES.md), [Weekly Flow Benchmark](WEEKLY_FLOW_BENCHMARK.md), [Visual Flow and Club Evolution](VISUAL_FLOW_AND_CLUB_EVOLUTION.md), [Post Integration Flow Audit](POST_INTEGRATION_FLOW_AUDIT.md), and the [original club leadership contract](../terrace-96-club-post/CLUB_LEADERSHIP_GAME_DESIGN.md). The scope is Club President only; do not alter other prototypes. The earlier fresh-eyes document points at the old main baseline; this document concerns the newer PR branch above.
 
 ## 1. Owner's design question and core thesis
 

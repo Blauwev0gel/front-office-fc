@@ -12,4 +12,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node tests/academy.test.cjs
+      - run: node tests/calendar.test.cjs
+      - run: node tests/career.test.cjs
+      - run: node tests/development.test.cjs
+      - run: node tests/finance.test.cjs
+      - run: node tests/monthly.test.cjs
+      - run: node tests/northwich-summer.test.cjs
+      - run: node tests/preseason.test.cjs
+      - run: node tests/president.test.cjs
+      - run: node tests/psv-recruitment.test.cjs
+      - run: node tests/strategic-agency.test.cjs
       - run: node tests/world.test.cjs

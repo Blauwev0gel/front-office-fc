@@ -1,3 +1,5 @@
+> **ARCHIEF — ARTISTIEK AFGEWEZEN.** Op 16 december 2026 heeft de gebruiker V0.9 expliciet afgewezen wegens visuele achteruitgang van sprites en graphics. Dit document beschrijft alleen het historische experiment; gebruik het niet als leidende art direction. Lees eerst het [verplichte Far Horizons-protocol](../AGENTS.md). De eerder goedgekeurde eigen sprite- en mock-upbestanden zijn de bron van waarheid.
+
 # Far Horizons V0.9 – native-pixel art direction
 ## Visual benchmark
 Uncharted Waters: New Horizons (SNES), original visual study only: 256×224 native screen, compact actors with stable feet, readable street surfaces, separate ship orientations, interaction-first scenery. Reference gallery: https://www.mobygames.com/game/10818/uncharted-waters-new-horizons/screenshots/snes/

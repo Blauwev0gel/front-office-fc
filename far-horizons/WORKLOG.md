@@ -123,3 +123,17 @@ De gebruiker wees `captain16.py` af ("geen SNES-stijl") en vroeg om onderzoek. D
 Daarna versmald (feedback: "gezicht veel breder"): de figuur is nu ±11 px breed en het gezicht 7 px, volgens FF6- en New Horizons-verhoudingen. Zie `captain_v3b_vs_ai.png`.
 
 Nog niet gedaan: de andere richtingen, de loopframes, terugbrengen naar 15 kleuren per palet en inbouwen in de game.
+
+## 2026-12-16 — Kapitein v4: AI-sjabloon plus SNES-regels
+
+**Feedback:** v3 miste scherpte en details en had geen neus. De oorzaak: ik tekende zelf in plaats van vanuit de AI-bron.
+
+**Aanpak:**
+1. Het AI-blad is op zijn eigen pixelraster bemonsterd (periode 3,25 px, vooraanzicht in stilstand). Dat sjabloon geeft de plaats van ogen, lokken, schouders, sjerp en laarzen.
+2. Daarna is de figuur per pixel strak overgetekend op 16 × 28 volgens de SNES-regels: gekleurde contouren, kleurverlopen per materiaal en licht van linksboven.
+   - Ogen 1 px breed en 3 px hoog met een lichtpuntje, haarlokken over het voorhoofd, neus en mond.
+   - Gouden schouders met knoop, sjerp, broek en laarzen.
+
+**Bestanden:** `snes-art/captain_v4.py`, `captain_v4_front.png` en `captain_v4_vs_ai.png`.
+
+**Nog open:** 25 kleuren. Voor de hardware is dat terug te brengen naar 15, of te verdelen over 2 paletten. Daarnaast ontbreken nog de andere richtingen, de loopframes en het inbouwen in de game.

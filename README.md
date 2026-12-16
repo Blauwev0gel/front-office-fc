@@ -1,10 +1,12 @@
-# Front Office FC
+# Front Office FC — fresh creative start
 
-One repository. One active engine. One game in development.
+The accumulated research and technical work are preserved. Game design starts again from a blank page. Begin at [docs/core/README.md](docs/core/README.md), then [the creative starting point](docs/core/08_CREATIVE_STARTING_POINT.md).
 
-Front Office FC is a football strategy game about running a club as its president. The world plays its own football, the club's staff run their own departments, and the president leads: chooses the people, sets the direction, keeps the promises and answers for the outcome.
+The existing implementation is the preserved technical and playtest baseline, not the design of the next game. No code or production deployment changed in this reset.
 
-This repository was reset on 13 December 2026 to start again **with the knowledge, without the code**. Nine Terrace prototypes, Northmarch, the chairman and commissioner experiments and roughly 150 branches taught us what the game should be; they are archived, not continued.
+## Repository layout and historical context
+
+The previous README is preserved verbatim at [the pinned baseline](https://github.com/Blauwev0gel/front-office-fc/blob/1e8b7f3c9fa628dd9b5b9b232c95ec3b233aad52/README.md). Its historical context follows (the prior design instructions are not binding on this branch).
 
 ## Layout
 
@@ -27,10 +29,7 @@ node tests/world.test.cjs
 
 The data test needs a generated `world.json`; see [data/README.md](data/README.md).
 
-## Before you change anything
 
-Read [AGENTS.md](AGENTS.md). It is short and it is binding.
+## Start here
 
-## History
-
-The full previous repository, including every historical branch, is preserved in a verified git bundle (`front-office-fc-backup-2026-12-13.bundle`) and in this repository's history before the reset commit. Moved documents keep their original text; links inside them may point to paths that only exist in that history.
+[AGENTS.md](AGENTS.md) now routes contributors to the core knowledge library rather than earlier gameplay designs.

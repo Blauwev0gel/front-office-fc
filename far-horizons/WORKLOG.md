@@ -68,3 +68,21 @@ Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGIST
   - eigen 5×7-lettertype
 
 **Status:** de mock wacht op het oordeel van de gebruiker. De game is ongewijzigd; die blijft op `157a4b2`.
+
+## 2026-12-16 — Kapitein getrouw uit het Retro RPG-blad
+
+**Bron:** `references/sprite-sheets/Retro RPG Sprite Reference Sheet.png`, het blok "Hero walk".
+- **Tabellijnen:** x = 128/254/380/507/633 en y = 111/222/332/442/553.
+- **Figuren:** ongeveer 52 × 89 posterpixels.
+- **Gemeten pixelraster:** periode ongeveer 2,9 tot 3,4 posterpixels; gebruikt is 3,25.
+
+**Resultaat:** `playable-art/captain/retro/captain-retro-16x29.png`, gemaakt met het script `retro_cut.py`.
+- 16 frames van 16 × 29: rijen omlaag, omhoog, rechts, links; kolommen stil, stap 1, passeer, stap 2.
+- Eén gedeeld palet van 16 kleuren (k-means over alle frames) en de donkere contour uit de bron.
+- Vergelijking met de bron: `source-vs-pixels.png`.
+
+**Schaalprobleem:** in de V0.7-stad is deze kapitein veel groter dan de NPC's en de deuren (`in-v07-town-scale-test.png`). De stad en de NPC's in V0.7 staan op ongeveer 60% van deze schaal. Deze kapitein is daarom nog niet in de game gezet. Er zijn twee mogelijkheden:
+- de kapitein verkleinen, waardoor hij minder scherp wordt;
+- de stad en de NPC's op dezelfde schaal opnieuw opbouwen.
+
+Dat besluit ligt bij de gebruiker.

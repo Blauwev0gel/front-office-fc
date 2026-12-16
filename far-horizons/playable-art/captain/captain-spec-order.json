@@ -1,0 +1,241 @@
+{
+ "src": "far-horizons/references/approved-mockups/extracted/03-animation-spec.png",
+ "factor": 4.0,
+ "mode": "majority",
+ "cell": [
+  12,
+  18
+ ],
+ "rows": [
+  "down",
+  "left",
+  "right",
+  "up"
+ ],
+ "frames": [
+  {
+   "row": 0,
+   "col": 0,
+   "src_box_in_cell": [
+    28,
+    5,
+    72,
+    77
+   ],
+   "src_origin": [
+    150.0,
+    190.0
+   ]
+  },
+  {
+   "row": 0,
+   "col": 1,
+   "src_box_in_cell": [
+    28,
+    5,
+    73,
+    77
+   ],
+   "src_origin": [
+    258.5,
+    190.0
+   ]
+  },
+  {
+   "row": 0,
+   "col": 2,
+   "src_box_in_cell": [
+    28,
+    5,
+    73,
+    76
+   ],
+   "src_origin": [
+    367.5,
+    189.0
+   ]
+  },
+  {
+   "row": 0,
+   "col": 3,
+   "src_box_in_cell": [
+    29,
+    5,
+    73,
+    77
+   ],
+   "src_origin": [
+    476.0,
+    190.0
+   ]
+  },
+  {
+   "row": 1,
+   "col": 0,
+   "src_box_in_cell": [
+    27,
+    6,
+    69,
+    76
+   ],
+   "src_origin": [
+    148.0,
+    280.0
+   ]
+  },
+  {
+   "row": 1,
+   "col": 1,
+   "src_box_in_cell": [
+    27,
+    6,
+    69,
+    76
+   ],
+   "src_origin": [
+    256.0,
+    280.0
+   ]
+  },
+  {
+   "row": 1,
+   "col": 2,
+   "src_box_in_cell": [
+    27,
+    6,
+    69,
+    75
+   ],
+   "src_origin": [
+    365.0,
+    279.0
+   ]
+  },
+  {
+   "row": 1,
+   "col": 3,
+   "src_box_in_cell": [
+    29,
+    6,
+    70,
+    75
+   ],
+   "src_origin": [
+    474.5,
+    279.0
+   ]
+  },
+  {
+   "row": 2,
+   "col": 0,
+   "src_box_in_cell": [
+    33,
+    7,
+    74,
+    76
+   ],
+   "src_origin": [
+    153.5,
+    371.0
+   ]
+  },
+  {
+   "row": 2,
+   "col": 1,
+   "src_box_in_cell": [
+    34,
+    7,
+    75,
+    76
+   ],
+   "src_origin": [
+    262.5,
+    371.0
+   ]
+  },
+  {
+   "row": 2,
+   "col": 2,
+   "src_box_in_cell": [
+    33,
+    7,
+    75,
+    76
+   ],
+   "src_origin": [
+    371.0,
+    371.0
+   ]
+  },
+  {
+   "row": 2,
+   "col": 3,
+   "src_box_in_cell": [
+    34,
+    7,
+    75,
+    76
+   ],
+   "src_origin": [
+    479.5,
+    371.0
+   ]
+  },
+  {
+   "row": 3,
+   "col": 0,
+   "src_box_in_cell": [
+    28,
+    9,
+    73,
+    80
+   ],
+   "src_origin": [
+    150.5,
+    467.0
+   ]
+  },
+  {
+   "row": 3,
+   "col": 1,
+   "src_box_in_cell": [
+    28,
+    9,
+    73,
+    80
+   ],
+   "src_origin": [
+    258.5,
+    467.0
+   ]
+  },
+  {
+   "row": 3,
+   "col": 2,
+   "src_box_in_cell": [
+    28,
+    7,
+    73,
+    78
+   ],
+   "src_origin": [
+    367.5,
+    465.0
+   ]
+  },
+  {
+   "row": 3,
+   "col": 3,
+   "src_box_in_cell": [
+    29,
+    9,
+    74,
+    80
+   ],
+   "src_origin": [
+    476.5,
+    467.0
+   ]
+  }
+ ]
+}

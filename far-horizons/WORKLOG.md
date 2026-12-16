@@ -115,3 +115,9 @@ Dat besluit ligt bij de gebruiker.
 - De kapitein (24 px) is hoger dan een deur van 16 px en dan de NPC's van 16 × 16 in de mock. De NPC's moeten op dezelfde 16 × 24 komen.
 - Het zijaanzicht heeft nog een hoekige neus.
 - De kapitein staat nog niet in de speelbare game.
+
+## 2026-12-16 — Onderzoek SNES-sprites, kapitein v3 (vooraanzicht)
+
+De gebruiker wees `captain16.py` af ("geen SNES-stijl") en vroeg om onderzoek. De bevindingen en bronnen staan in `snes-art/SNES_SPRITE_RESEARCH.md`. Ze zijn toegepast op één frame: `captain_v3.py` maakt `captain_v3_front.png` en een vergelijking met de AI-bron (`captain_v3_vs_ai.png`).
+
+Nog niet gedaan: de andere richtingen, de loopframes, terugbrengen naar 15 kleuren per palet en inbouwen in de game.

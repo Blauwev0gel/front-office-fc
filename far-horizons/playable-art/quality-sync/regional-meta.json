@@ -1,0 +1,225 @@
+{
+  "sourceHtmlGitBlob": "fa324c2c5fbddacaa4bb42de0b618c1d8c838e16",
+  "source": "Original Far Horizons sprite sheet and existing ART.coast / ART.port",
+  "frames": {
+    "meadow": {
+      "source": "Far Horizons SNES Sprite Reference Sheet.png",
+      "sourceCrop": [
+        37,
+        843,
+        101,
+        907
+      ],
+      "integerScale": 4,
+      "frame": [
+        64,
+        0,
+        16,
+        16
+      ]
+    },
+    "forestA": {
+      "source": "Far Horizons SNES Sprite Reference Sheet.png",
+      "sourceCrop": [
+        37,
+        926,
+        101,
+        990
+      ],
+      "integerScale": 4,
+      "frame": [
+        0,
+        16,
+        16,
+        16
+      ]
+    },
+    "forestB": {
+      "source": "Far Horizons SNES Sprite Reference Sheet.png",
+      "sourceCrop": [
+        114,
+        926,
+        178,
+        990
+      ],
+      "integerScale": 4,
+      "frame": [
+        16,
+        16,
+        16,
+        16
+      ]
+    },
+    "forestC": {
+      "source": "Far Horizons SNES Sprite Reference Sheet.png",
+      "sourceCrop": [
+        195,
+        847,
+        259,
+        911
+      ],
+      "integerScale": 4,
+      "frame": [
+        32,
+        16,
+        16,
+        16
+      ]
+    },
+    "ridgeA": {
+      "source": "Far Horizons SNES Sprite Reference Sheet.png",
+      "sourceCrop": [
+        407,
+        851,
+        495,
+        915
+      ],
+      "integerScale": 4,
+      "frame": [
+        48,
+        16,
+        22,
+        16
+      ]
+    },
+    "ridgeB": {
+      "source": "Far Horizons SNES Sprite Reference Sheet.png",
+      "sourceCrop": [
+        195,
+        925,
+        291,
+        993
+      ],
+      "integerScale": 4,
+      "frame": [
+        80,
+        16,
+        24,
+        17
+      ]
+    },
+    "sea": {
+      "source": "Far Horizons SNES Sprite Reference Sheet.png",
+      "sourceCrop": [
+        360,
+        325,
+        488,
+        453
+      ],
+      "nearestScale": 4,
+      "frame": [
+        80,
+        48,
+        32,
+        32
+      ]
+    },
+    "port": {
+      "source": "ART.port",
+      "frame": [
+        0,
+        64,
+        19,
+        19
+      ],
+      "anchor": [
+        9,
+        10
+      ]
+    },
+    "shoreS": {
+      "source": "ART.coast",
+      "sourceCrop": [
+        76,
+        113,
+        91,
+        119
+      ],
+      "rotationCW": 0,
+      "frame": [
+        0,
+        40,
+        16,
+        6
+      ]
+    },
+    "shoreW": {
+      "source": "ART.coast",
+      "sourceCrop": [
+        76,
+        113,
+        91,
+        119
+      ],
+      "rotationCW": 90,
+      "frame": [
+        20,
+        40,
+        6,
+        16
+      ]
+    },
+    "shoreN": {
+      "source": "ART.coast",
+      "sourceCrop": [
+        76,
+        113,
+        91,
+        119
+      ],
+      "rotationCW": 180,
+      "frame": [
+        32,
+        40,
+        16,
+        6
+      ]
+    },
+    "shoreE": {
+      "source": "ART.coast",
+      "sourceCrop": [
+        76,
+        113,
+        91,
+        119
+      ],
+      "rotationCW": 270,
+      "frame": [
+        52,
+        40,
+        6,
+        16
+      ]
+    },
+    "foam": {
+      "source": "ART.coast",
+      "sourceCrop": [
+        85,
+        121,
+        89,
+        122
+      ],
+      "frame": [
+        0,
+        85,
+        4,
+        1
+      ]
+    },
+    "rock": {
+      "source": "ART.coast",
+      "sourceCrop": [
+        77,
+        115,
+        81,
+        117
+      ],
+      "frame": [
+        8,
+        85,
+        4,
+        2
+      ]
+    }
+  }
+}

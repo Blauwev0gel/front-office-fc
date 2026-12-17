@@ -1,0 +1,512 @@
+{
+  "grass": {
+    "source": "Far Horizons SNES Sprite Reference Sheet.png",
+    "box": [
+      37,
+      843,
+      101,
+      907
+    ],
+    "nearestScale": 4,
+    "size": [
+      16,
+      16
+    ]
+  },
+  "stone": {
+    "source": "Far Horizons SNES Sprite Reference Sheet.png",
+    "box": [
+      553,
+      767,
+      617,
+      831
+    ],
+    "nearestScale": 2,
+    "size": [
+      32,
+      32
+    ]
+  },
+  "quay": {
+    "source": "Far Horizons SNES Sprite Reference Sheet.png",
+    "box": [
+      760,
+      395,
+      824,
+      433
+    ],
+    "nearestScale": 2,
+    "size": [
+      32,
+      19
+    ]
+  },
+  "house": {
+    "source": "Far Horizons SNES Sprite Reference Sheet.png",
+    "box": [
+      1204,
+      561,
+      1303,
+      679
+    ],
+    "nearestScale": 2,
+    "size": [
+      49,
+      59
+    ]
+  },
+  "palace": {
+    "source": "Far Horizons SNES Sprite Reference Sheet.png",
+    "box": [
+      1315,
+      548,
+      1414,
+      679
+    ],
+    "nearestScale": 2,
+    "size": [
+      49,
+      65
+    ]
+  },
+  "market": {
+    "source": "Far Horizons SNES Sprite Reference Sheet.png",
+    "box": [
+      1430,
+      560,
+      1523,
+      679
+    ],
+    "nearestScale": 2,
+    "size": [
+      46,
+      59
+    ]
+  },
+  "town trees": {
+    "source": "Far Horizons SNES Sprite Reference Sheet.png",
+    "box": [
+      678,
+      100,
+      746,
+      160
+    ],
+    "nearestScale": 2,
+    "size": [
+      34,
+      30
+    ]
+  },
+  "scales sign": {
+    "source": "Far Horizons SNES Sprite Reference Sheet.png",
+    "box": [
+      978,
+      929,
+      1023,
+      976
+    ],
+    "nearestScale": 3,
+    "size": [
+      15,
+      15
+    ]
+  },
+  "ship-0-0": {
+    "source": "03-animation-spec.png",
+    "box": [
+      1305,
+      189,
+      1400,
+      269
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      4,
+      1,
+      18,
+      19
+    ],
+    "atlasOffset": [
+      4,
+      5
+    ]
+  },
+  "ship-1-0": {
+    "source": "03-animation-spec.png",
+    "box": [
+      1408,
+      189,
+      1502,
+      269
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      5,
+      0,
+      19,
+      19
+    ],
+    "atlasOffset": [
+      26,
+      4
+    ]
+  },
+  "ship-2-0": {
+    "source": "03-animation-spec.png",
+    "box": [
+      690,
+      189,
+      784,
+      269
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      6,
+      0,
+      17,
+      20
+    ],
+    "atlasOffset": [
+      49,
+      3
+    ]
+  },
+  "ship-3-0": {
+    "source": "03-animation-spec.png",
+    "box": [
+      792,
+      189,
+      887,
+      269
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      4,
+      0,
+      23,
+      20
+    ],
+    "atlasOffset": [
+      67,
+      3
+    ]
+  },
+  "ship-4-0": {
+    "source": "03-animation-spec.png",
+    "box": [
+      895,
+      189,
+      989,
+      269
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      4,
+      1,
+      17,
+      19
+    ],
+    "atlasOffset": [
+      92,
+      5
+    ]
+  },
+  "ship-5-0": {
+    "source": "03-animation-spec.png",
+    "box": [
+      997,
+      189,
+      1092,
+      269
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      4,
+      0,
+      18,
+      19
+    ],
+    "atlasOffset": [
+      114,
+      4
+    ]
+  },
+  "ship-6-0": {
+    "source": "03-animation-spec.png",
+    "box": [
+      1100,
+      189,
+      1195,
+      269
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      5,
+      0,
+      23,
+      20
+    ],
+    "atlasOffset": [
+      134,
+      3
+    ]
+  },
+  "ship-7-0": {
+    "source": "03-animation-spec.png",
+    "box": [
+      1203,
+      189,
+      1297,
+      269
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      3,
+      0,
+      17,
+      19
+    ],
+    "atlasOffset": [
+      158,
+      4
+    ]
+  },
+  "ship-0-1": {
+    "source": "03-animation-spec.png",
+    "box": [
+      1305,
+      280,
+      1400,
+      360
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      4,
+      0,
+      18,
+      20
+    ],
+    "atlasOffset": [
+      4,
+      27
+    ]
+  },
+  "ship-1-1": {
+    "source": "03-animation-spec.png",
+    "box": [
+      1408,
+      280,
+      1502,
+      360
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      5,
+      0,
+      19,
+      20
+    ],
+    "atlasOffset": [
+      26,
+      27
+    ]
+  },
+  "ship-2-1": {
+    "source": "03-animation-spec.png",
+    "box": [
+      690,
+      280,
+      784,
+      360
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      5,
+      0,
+      17,
+      20
+    ],
+    "atlasOffset": [
+      49,
+      27
+    ]
+  },
+  "ship-3-1": {
+    "source": "03-animation-spec.png",
+    "box": [
+      792,
+      280,
+      887,
+      360
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      4,
+      0,
+      23,
+      20
+    ],
+    "atlasOffset": [
+      67,
+      27
+    ]
+  },
+  "ship-4-1": {
+    "source": "03-animation-spec.png",
+    "box": [
+      895,
+      280,
+      989,
+      360
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      4,
+      0,
+      17,
+      20
+    ],
+    "atlasOffset": [
+      92,
+      27
+    ]
+  },
+  "ship-5-1": {
+    "source": "03-animation-spec.png",
+    "box": [
+      997,
+      280,
+      1092,
+      360
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      4,
+      0,
+      18,
+      20
+    ],
+    "atlasOffset": [
+      114,
+      27
+    ]
+  },
+  "ship-6-1": {
+    "source": "03-animation-spec.png",
+    "box": [
+      1100,
+      280,
+      1195,
+      360
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      5,
+      0,
+      23,
+      20
+    ],
+    "atlasOffset": [
+      134,
+      27
+    ]
+  },
+  "ship-7-1": {
+    "source": "03-animation-spec.png",
+    "box": [
+      1203,
+      280,
+      1297,
+      360
+    ],
+    "nearestScale": 4,
+    "size": [
+      23,
+      20
+    ],
+    "alphaBounds": [
+      3,
+      0,
+      17,
+      19
+    ],
+    "atlasOffset": [
+      158,
+      28
+    ]
+  },
+  "ocean": {
+    "source": "Far Horizons SNES Sprite Reference Sheet.png",
+    "box": [
+      360,
+      325,
+      488,
+      453
+    ],
+    "nearestScale": 4,
+    "size": [
+      32,
+      32
+    ]
+  }
+}

@@ -117,3 +117,7 @@ De hierboven beschreven atlas is na expliciete implementatieopdracht in `playabl
 ## 10. Regionale overworld renderer (2026-12-16)
 
 [Overworld atlas](playable-art/overworld/overworld-atlas.png) en [metadata](playable-art/overworld/overworld-atlas.json) zijn uitsluitend afgeleid uit eigen bron-sheet en bestaande ART.coast/port. Exacte crops, nearest-neighbor 4:1 conversie van mock-tegels, native rotatie kust en alpha-isolatie berg vastgelegd; geen nieuwe beeldgeneratie. In echte index ingebed, [renderer en validatie](playable-art/overworld/README.md). Geen wijziging aan originele bronnen, ship atlas of character atlas. Eerste speelbare visuele iteratie, geen definitieve artistieke goedkeuring.
+
+
+## 11. Coastal/world quality pass (2026-12-17)
+[Quality-sync](playable-art/quality-sync/README.md) contains the finer geography, renderer, exact native crop metadata and original source-derived town, district, sea and ship PNGs; playable HTML is updated in place. Character atlas retained. No third-party benchmark pixels. Runtime regression screenshots are evidence, not user art approval.

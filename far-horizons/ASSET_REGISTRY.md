@@ -105,3 +105,7 @@ Open bij grafische opdrachten eerst [AGENTS.md](AGENTS.md), dan deze registry en
 ## 8. Nieuwe afzonderlijke character-atlas kandidaat (2026-12-16)
 
 De gebruiker vroeg expliciet een productieklare atlas van de nieuwe [nautische character-sheet](https://chatgpt.com/library?file_id=libfile_bda56b848af8819189c34cb91076163c&account_id=personal). Deze originele bron is niet de oudere canonieke kapitein v4. De runtime-assets staan afzonderlijk in [snes-art/atlases/nautical-v1/](snes-art/atlases/nautical-v1/README.md): PNG 192×96, 48 frames op 16×24, transparant, 15 opaak RGB555-afgeleide kleuren per personage, foot anchor (8,22), JSON met exacte frames en loops. Technisch gecontroleerd, artistieke goedkeuring en live integratie niet voltooid; geen bestaande asset vervangen.
+
+### Live integratie in V0.7 (2026-12-16)
+
+De hierboven beschreven atlas is na expliciete implementatieopdracht in `playable-art/index.html` ingebed (byte-identiek PNG, 16×24, anker 8,22). De kapitein en passend wandelend personeel zijn aangesloten op de bestaande bewegings-/routecode. Voor de bewakers, havenofficier, herbergier en vaste achtergrondpersonages zijn nog geen passende nieuwe frames; hun oorspronkelijke beelden blijven intact. De bestaande kaart, gebouwen, schepen, UI en gameplay zijn ongewijzigd. [Werklog](WORKLOG.md) en [regressietest](playable-art/tests/test-nautical.cjs) documenteren de validatie.

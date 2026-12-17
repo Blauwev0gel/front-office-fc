@@ -6,7 +6,7 @@ Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGIST
 
 **Opdracht:** minder blokkerige wereld en samenhang tussen zee, land, stad, schip en sprites. AGENTS.md en ASSET_REGISTRY.md rechtstreeks gelezen; twee gebruikersscreens als kwaliteitsvergelijking gebruikt zonder assets te kopiëren.
 
-**Implementatie:** [quality-sync](playable-art/quality-sync/README.md). Natural Earth 1:50m, 0.125° (16× rasterdichtheid), losse 16px terreinart, 4px kust, zee uit de eigen originele referentie, vernieuwde stads-/districtcompositie en acht originele scheepsrichtingen. Bestaande kapitein/NPC-atlas, kamers en diensten behouden. 109 havens, alle ankers op land. Werkelijke tests: 109 routes, vijf volledige reizen, keyboard/touch, wandelen, NPC, zes diensten en trade. Renderbewijs in quality-sync; geen claim dat de volledige wereldhistorie of alle regionale stadsstijlen af zijn.
+**Implementatie:** [quality-sync](playable-art/quality-sync/README.md). Natural Earth 1:50m, 0.125° (16× rasterdichtheid), losse 16px terreinart, 4px kust, zee uit de eigen originele referentie, vernieuwde stads-/districtcompositie en acht originele scheepsrichtingen. Bestaande kapitein/NPC-atlas, kamers en diensten behouden. 109 havens, alle ankers op land. Werkelijke tests: 109 routes, vijf volledige reizen, keyboard/touch, wandelen, NPC, zes diensten en trade. Live verificatie: pinned build ab63075 geopend via raw.githack.com; echte game geladen, CHART geopend en via A de nieuwe regionale kustkaart zichtbaar. Mobiele performance en artistieke goedkeuring nog niet vastgesteld. Renderbewijs in quality-sync; geen claim dat de volledige wereldhistorie of alle regionale stadsstijlen af zijn.
 
 ## 2026-12-16 — Terug naar V0.7, kapitein uit de animatiespec
 

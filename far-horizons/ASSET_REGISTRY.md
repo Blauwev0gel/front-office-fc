@@ -131,3 +131,7 @@ De hierboven beschreven atlas is na expliciete implementatieopdracht in `playabl
 Round 01 rejected. [Native design round 02](playable-art/native-design-v2/README.md): original individual tree, hill, port and ship studies, atlas, isolated assets, textures and proof composition. No borrowed benchmark art. No runtime replacement; pending visual approval.
 
 **Update:** round 02 rejected by user; not eligible for integration. See [revised research and acceptance gates](playable-art/design/SNES_VISUAL_RESEARCH.md).
+
+
+## 14. Native design round 03 — candidate options
+[Three side-by-side art directions](playable-art/design-round03/README.md), with original RGB555 pixel matrices, six native 256×224 proof renders, three small RGBA atlases, comparison and preview. Not approved or integrated. Prior runtime remains unchanged.

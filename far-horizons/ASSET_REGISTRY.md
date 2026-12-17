@@ -109,3 +109,7 @@ De gebruiker vroeg expliciet een productieklare atlas van de nieuwe [nautische c
 ### Live integratie in V0.7 (2026-12-16)
 
 De hierboven beschreven atlas is na expliciete implementatieopdracht in `playable-art/index.html` ingebed (byte-identiek PNG, 16×24, anker 8,22). De kapitein en passend wandelend personeel zijn aangesloten op de bestaande bewegings-/routecode. Voor de bewakers, havenofficier, herbergier en vaste achtergrondpersonages zijn nog geen passende nieuwe frames; hun oorspronkelijke beelden blijven intact. De bestaande kaart, gebouwen, schepen, UI en gameplay zijn ongewijzigd. [Werklog](WORKLOG.md) en [regressietest](playable-art/tests/test-nautical.cjs) documenteren de validatie.
+
+## 9. Wereldkaart en navigatiegegevens (1523)
+
+[Werelddata](playable-art/world/README.md) bevat de Natural Earth 1:110m landbron (public domain, fysieke kustlijn), het reproduceerbare raster en 109 eerste historische havenrecords. Bestaande sprite- en omgevingsart opnieuw gebruikt in de wereldrenderer; geen nieuwe personages, schepen of gebouwen. De speelbare HTML embedt de kaartdata. Politieke labels zijn een voorlopige historische inventaris, geen volledig grensbestand. De [wereldregressie](playable-art/tests/test-world.cjs) controleert bereikbaarheid en volledige reizen.

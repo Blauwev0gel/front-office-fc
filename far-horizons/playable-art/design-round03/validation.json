@@ -1,0 +1,344 @@
+{
+  "A": {
+    "sea": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 4
+    },
+    "grass": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 4
+    },
+    "tree": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 6
+    },
+    "hill": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 7
+    },
+    "ship": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 12
+    },
+    "port": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 6
+    },
+    "roof": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 4
+    },
+    "wall": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "pave": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "window": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "door": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "quay": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "awning": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "person": {
+      "size": [
+        12,
+        16
+      ],
+      "colors": 5
+    },
+    "barrel": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "crate": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    }
+  },
+  "B": {
+    "sea": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 4
+    },
+    "grass": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 4
+    },
+    "tree": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 6
+    },
+    "hill": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 6
+    },
+    "ship": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 11
+    },
+    "port": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 6
+    },
+    "roof": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 4
+    },
+    "wall": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "pave": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "window": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "door": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "quay": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "awning": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "person": {
+      "size": [
+        12,
+        16
+      ],
+      "colors": 5
+    },
+    "barrel": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "crate": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    }
+  },
+  "C": {
+    "sea": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 4
+    },
+    "grass": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 4
+    },
+    "tree": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 6
+    },
+    "hill": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 7
+    },
+    "ship": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 11
+    },
+    "port": {
+      "size": [
+        16,
+        16
+      ],
+      "colors": 6
+    },
+    "roof": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 4
+    },
+    "wall": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "pave": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "window": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "door": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "quay": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "awning": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "person": {
+      "size": [
+        12,
+        16
+      ],
+      "colors": 5
+    },
+    "barrel": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    },
+    "crate": {
+      "size": [
+        8,
+        8
+      ],
+      "colors": 3
+    }
+  }
+}

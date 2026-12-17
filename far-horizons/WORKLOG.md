@@ -2,6 +2,10 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-17 — Ontwerpronde 03: drie vergelijkbare art-richtingen
+
+Gebruiker vroeg drie opties voor boot, zee, landschap en stad op hetzelfde scherm. AGENTS, registry, SNES-research en log gelezen; eigen source-sheet, vorige Lisbon/town runtime-renders en ronde-02 proef bekeken. [Drie art-richtingen](playable-art/design-round03/README.md) in commit `8f6fd8276359871564640c3d6c4786b40385a21e`: A Atlantisch, B Mediterraan, C Tropisch, ieder eigen handgeschreven pixelmatrices en gedeelde RGB555-paletten, wereld- en stadsscène op dezelfde 256×224 schaal, 3×2 vergelijking, atlas en metadata. Visueel op 2× vergelijking bekeken, 4× vergrotingen lokaal gebouwd. Zes native scènes RGB555/opaque/256×224 gecontroleerd; per atlas-element <=15 zichtbare kleuren; alle uploads vergeleken met lokale Git-hashes. Geen benchmarkpixels gebruikt. Statische studies, niet goedgekeurd, nog geen autotilebank, animaties, geografische of functionele integratie. Geen gameplay gewijzigd.
+
 ## 2026-12-17 — Ronde 02 afgewezen; SNES-ontwerpregels aangescherpt
 
 Gebruiker vroeg technische en artistieke SNES-regels te onderzoeken. Actuele AGENTS, registry, onderzoek en werklog geraadpleegd; gebruikersscreenshot IMG_9031(3), vorige Lisbon-render en ronde-02 kustproef bekeken. SNESdev, Pixel Joint en SLYNYRD geraadpleegd. [Onderzoek](playable-art/design/SNES_VISUAL_RESEARCH.md) aangevuld met projectcriteria voor palette banks, pixelclusters, contouren, materiaaldetail, autotiles, compositie en native viewport. Geen exacte ROM- of bronpalette-meting; screenshot-afmetingen visueel geschat. Geen assets of gamecode gewijzigd. Ronde 02 is afgewezen.

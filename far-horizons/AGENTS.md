@@ -2,7 +2,10 @@
 
 **Dit is het leidende werkdocument voor Far Horizons.** Lees dit bestand bij aanvang van iedere nieuwe Far Horizons-opdracht, ook als het een kleine wijziging, vervolgopdracht, grafische fix of review betreft. Lees de actuele versie rechtstreeks uit GitHub; vertrouw niet op een herinnering, oude chat of samenvatting. Als het bestand niet kan worden gelezen, meld dat en begin niet aan een wijziging. Deze instructies gelden voor `far-horizons/` en alle onderliggende bestanden, niet voor andere projecten in de repository.
 
-## 1. De ontwerpfase is doorlopen
+
+> **Update 2026-12-17 — nieuwe art direction:** gebruiker heeft de vorige quality-sync én de daaropvolgende gegenereerde concepten afgewezen. Bij elke volgende grafische opdracht eerst [SNES_VISUAL_RESEARCH.md](playable-art/design/SNES_VISUAL_RESEARCH.md) lezen en de echte SNES-screenshots naast de huidige native 256×224-render beoordelen. Nieuwe pixelart is expliciet gevraagd, maar pas na screenshot-onderzoek; ontwerp originele native tiles/frames, geen verkleinde posters. Eerst een visueel toetsbaar proefscherm en atlas, pas na visuele goedkeuring in de speelbare build integreren. Geen game-assets of levels uit de benchmark overnemen. Deze update heeft voorrang op oudere artistieke aannames, niet op de overige context-, test- en publicatieregels.
+
+## 1. Historische ontwerpfase (niet meer artistiek goedgekeurd)
 
 Far Horizons is een origineel nautisch RPG-project. De gebruiker wil de eerder goedgekeurde eigen mock-ups, sprites en bewegingen in het daadwerkelijk speelbare spel terugzien. Uncharted Waters: New Horizons (SNES) dient als kwaliteitsbenchmark voor stijl, proporties, leesbaarheid, kleurgebruik en animatie, niet als bron om bestaande game-assets te kopiëren.
 

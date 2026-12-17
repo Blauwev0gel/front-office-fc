@@ -2,6 +2,10 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-17 — Ronde 02 afgewezen; SNES-ontwerpregels aangescherpt
+
+Gebruiker vroeg technische en artistieke SNES-regels te onderzoeken. Actuele AGENTS, registry, onderzoek en werklog geraadpleegd; gebruikersscreenshot IMG_9031(3), vorige Lisbon-render en ronde-02 kustproef bekeken. SNESdev, Pixel Joint en SLYNYRD geraadpleegd. [Onderzoek](playable-art/design/SNES_VISUAL_RESEARCH.md) aangevuld met projectcriteria voor palette banks, pixelclusters, contouren, materiaaldetail, autotiles, compositie en native viewport. Geen exacte ROM- of bronpalette-meting; screenshot-afmetingen visueel geschat. Geen assets of gamecode gewijzigd. Ronde 02 is afgewezen.
+
 ## 2026-12-17 — Ontwerpronde 02: vier individuele sprites
 
 Gebruiker verwierp ronde 01 en verduidelijkte: niet reproduceren, maar de algemene SNES-aanpak analyseren en eigen identiteit ontwerpen. AGENTS, registry, research en werklog gelezen; benchmark screenshot, eerdere native atlas en huidige gamebeelden bekeken. Vier nieuwe oorspronkelijke 16×16 sprites met 8–12 opaak kleuren, twee 32×32 texturen, native atlas, 6× nearest-neighbor studies en een illustratieve kustcompositie in [native-design-v2](playable-art/native-design-v2/README.md). Aangewezen contrast, vorm en detail; nog geen hardwarepaletbank, geografische kaart, animatie, stadsinterieur of productieatlas. Visueel gecontroleerd op native pixelclusters en vergroting; geen artistieke goedkeuring, geen gameplaywijzigingen.

@@ -113,3 +113,7 @@ De hierboven beschreven atlas is na expliciete implementatieopdracht in `playabl
 ## 9. Wereldkaart en navigatiegegevens (1523)
 
 [Werelddata](playable-art/world/README.md) bevat de Natural Earth 1:110m landbron (public domain, fysieke kustlijn), het reproduceerbare raster en 109 eerste historische havenrecords. Bestaande sprite- en omgevingsart opnieuw gebruikt in de wereldrenderer; geen nieuwe personages, schepen of gebouwen. De speelbare HTML embedt de kaartdata. Politieke labels zijn een voorlopige historische inventaris, geen volledig grensbestand. De [wereldregressie](playable-art/tests/test-world.cjs) controleert bereikbaarheid en volledige reizen.
+
+## 10. Regionale overworld renderer (2026-12-16)
+
+[Overworld atlas](playable-art/overworld/overworld-atlas.png) en [metadata](playable-art/overworld/overworld-atlas.json) zijn uitsluitend afgeleid uit eigen bron-sheet en bestaande ART.coast/port. Exacte crops, nearest-neighbor 4:1 conversie van mock-tegels, native rotatie kust en alpha-isolatie berg vastgelegd; geen nieuwe beeldgeneratie. In echte index ingebed, [renderer en validatie](playable-art/overworld/README.md). Geen wijziging aan originele bronnen, ship atlas of character atlas. Eerste speelbare visuele iteratie, geen definitieve artistieke goedkeuring.

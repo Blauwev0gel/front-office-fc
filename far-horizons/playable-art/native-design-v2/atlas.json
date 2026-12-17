@@ -1,0 +1,30 @@
+{
+  "tree": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16,
+    "opaque_colors": 9
+  },
+  "hill": {
+    "x": 16,
+    "y": 0,
+    "w": 16,
+    "h": 16,
+    "opaque_colors": 8
+  },
+  "port": {
+    "x": 32,
+    "y": 0,
+    "w": 16,
+    "h": 16,
+    "opaque_colors": 12
+  },
+  "ship": {
+    "x": 48,
+    "y": 0,
+    "w": 16,
+    "h": 16,
+    "opaque_colors": 10
+  }
+}

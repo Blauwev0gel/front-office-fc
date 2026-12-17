@@ -125,3 +125,7 @@ De hierboven beschreven atlas is na expliciete implementatieopdracht in `playabl
 
 ## 12. Native design round 01 (candidate only)
 [Native-design](playable-art/native-design/README.md): new original pixel glyphs, atlas, metadata, and three geographic proof renders. No runtime art replaced. Not artistically approved yet.
+
+
+## 13. Native design round 02 (candidate only)
+Round 01 rejected. [Native design round 02](playable-art/native-design-v2/README.md): original individual tree, hill, port and ship studies, atlas, isolated assets, textures and proof composition. No borrowed benchmark art. No runtime replacement; pending visual approval.

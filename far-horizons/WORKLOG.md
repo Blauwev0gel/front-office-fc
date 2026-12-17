@@ -2,6 +2,10 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-17 — Ontwerpronde 02: vier individuele sprites
+
+Gebruiker verwierp ronde 01 en verduidelijkte: niet reproduceren, maar de algemene SNES-aanpak analyseren en eigen identiteit ontwerpen. AGENTS, registry, research en werklog gelezen; benchmark screenshot, eerdere native atlas en huidige gamebeelden bekeken. Vier nieuwe oorspronkelijke 16×16 sprites met 8–12 opaak kleuren, twee 32×32 texturen, native atlas, 6× nearest-neighbor studies en een illustratieve kustcompositie in [native-design-v2](playable-art/native-design-v2/README.md). Aangewezen contrast, vorm en detail; nog geen hardwarepaletbank, geografische kaart, animatie, stadsinterieur of productieatlas. Visueel gecontroleerd op native pixelclusters en vergroting; geen artistieke goedkeuring, geen gameplaywijzigingen.
+
 ## 2026-12-17 — Ontwerpronde 01: native world art (nog geen integratie)
 
 Gebruiker vroeg expliciet de ontwerpronde te beginnen. Actuele AGENTS, registry, research en werklog gelezen; eigen SNES-bronplaat en vorige Lisbon/Jamaica/ship-render geopend. Nieuwe originele glyphmatrices (geen oude game-assets, geen verkleinde illustraties) in [native-design](playable-art/native-design/README.md). 23 atlasonderdelen met RGB555, max 16 kleurindexen per asset, 8 richtingen (geen bewegingsanimatie). 256×224 beeldproeven voor Lissabon, Gibraltar en Jamaica op bestaande geografische data. Tests: binaire alpha, palette per asset, echte native afmetingen, geen overlappende zichtbare havenmarkers in drie camera's; niet alle wereldcamera's getest. UI/gallery is statisch; assets nog niet geïntegreerd, biomepatroon voorlopig; artistieke goedkeuring nodig. 

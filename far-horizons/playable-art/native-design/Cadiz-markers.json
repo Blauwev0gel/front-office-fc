@@ -1,0 +1,86 @@
+[
+  {
+    "name": "Cadiz",
+    "actualCoast": [
+      162,
+      74
+    ],
+    "box": [
+      154,
+      66,
+      170,
+      82
+    ],
+    "compact": false
+  },
+  {
+    "name": "Lisbon",
+    "actualCoast": [
+      66,
+      6
+    ],
+    "box": [
+      58,
+      -2,
+      74,
+      14
+    ],
+    "compact": false
+  },
+  {
+    "name": "Tangier",
+    "actualCoast": [
+      174,
+      102
+    ],
+    "box": [
+      166,
+      94,
+      182,
+      110
+    ],
+    "compact": false
+  },
+  {
+    "name": "Seville",
+    "actualCoast": [
+      154,
+      58
+    ],
+    "box": [
+      146,
+      50,
+      162,
+      66
+    ],
+    "compact": false
+  },
+  {
+    "name": "Ceuta",
+    "actualCoast": [
+      190,
+      98
+    ],
+    "box": [
+      182,
+      90,
+      198,
+      106
+    ],
+    "compact": false
+  },
+  {
+    "name": "Safi",
+    "actualCoast": [
+      66,
+      210
+    ],
+    "box": [
+      58,
+      202,
+      74,
+      218
+    ],
+    "compact": false
+  }
+]

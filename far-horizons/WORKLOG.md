@@ -2,6 +2,10 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-17 — Ontwerpronde 01: native world art (nog geen integratie)
+
+Gebruiker vroeg expliciet de ontwerpronde te beginnen. Actuele AGENTS, registry, research en werklog gelezen; eigen SNES-bronplaat en vorige Lisbon/Jamaica/ship-render geopend. Nieuwe originele glyphmatrices (geen oude game-assets, geen verkleinde illustraties) in [native-design](playable-art/native-design/README.md). 23 atlasonderdelen met RGB555, max 16 kleurindexen per asset, 8 richtingen (geen bewegingsanimatie). 256×224 beeldproeven voor Lissabon, Gibraltar en Jamaica op bestaande geografische data. Tests: binaire alpha, palette per asset, echte native afmetingen, geen overlappende zichtbare havenmarkers in drie camera's; niet alle wereldcamera's getest. UI/gallery is statisch; assets nog niet geïntegreerd, biomepatroon voorlopig; artistieke goedkeuring nodig. 
+
 ## 2026-12-17 — Gebruiker verwerpt quality-sync-art; screenshotonderzoek eerst
 
 Nieuwe ontwerpbeelden zijn afgewezen voordat ze in de game zijn geïntegreerd. Onderzoek uitgevoerd met officiële Nintendo-referentie, MobyGames SNES-gallery-index, UVList, directe gebruikersscreens en SNESdev-arttechniek. [SNES_VISUAL_RESEARCH.md](playable-art/design/SNES_VISUAL_RESEARCH.md) legt visuele afwijkingen en gemeten kleurenaantallen vast: huidige watertegel 929 kleuren; huidige town-render 10.805; afgewezen nieuwe town-crop 38.949. AGENTS.md aangepast: eerst native, originele pixelartproef en visuele goedkeuring, daarna game-integratie. Geen gameplay of art gewijzigd; huidige game blijft dezelfde HTML als ab63075.

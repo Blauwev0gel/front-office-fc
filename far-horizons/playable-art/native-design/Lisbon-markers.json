@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Lisbon",
+    "actualCoast": [
+      162,
+      102
+    ],
+    "box": [
+      154,
+      94,
+      170,
+      110
+    ],
+    "compact": false
+  },
+  {
+    "name": "Porto",
+    "actualCoast": [
+      182,
+      22
+    ],
+    "box": [
+      174,
+      14,
+      190,
+      30
+    ],
+    "compact": false
+  },
+  {
+    "name": "Vigo",
+    "actualCoast": [
+      174,
+      -6
+    ],
+    "box": [
+      166,
+      -14,
+      182,
+      2
+    ],
+    "compact": false
+  },
+  {
+    "name": "Cadiz",
+    "actualCoast": [
+      258,
+      170
+    ],
+    "box": [
+      250,
+      162,
+      266,
+      178
+    ],
+    "compact": false
+  },
+  {
+    "name": "Seville",
+    "actualCoast": [
+      250,
+      154
+    ],
+    "box": [
+      242,
+      146,
+      258,
+      162
+    ],
+    "compact": false
+  }
+]

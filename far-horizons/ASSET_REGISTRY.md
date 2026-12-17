@@ -121,3 +121,7 @@ De hierboven beschreven atlas is na expliciete implementatieopdracht in `playabl
 
 ## 11. Coastal/world quality pass (2026-12-17)
 [Quality-sync](playable-art/quality-sync/README.md) contains the finer geography, renderer, exact native crop metadata and original source-derived town, district, sea and ship PNGs; playable HTML is updated in place. Character atlas retained. No third-party benchmark pixels. Runtime regression screenshots are evidence, not user art approval.
+
+
+## 12. Native design round 01 (candidate only)
+[Native-design](playable-art/native-design/README.md): new original pixel glyphs, atlas, metadata, and three geographic proof renders. No runtime art replaced. Not artistically approved yet.

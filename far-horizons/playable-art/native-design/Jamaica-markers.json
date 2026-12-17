@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Jamaica (Sevilla la Nueva)",
+    "actualCoast": [
+      130,
+      142
+    ],
+    "box": [
+      122,
+      134,
+      138,
+      150
+    ],
+    "compact": false
+  },
+  {
+    "name": "Santiago de Cuba",
+    "actualCoast": [
+      174,
+      90
+    ],
+    "box": [
+      166,
+      82,
+      182,
+      98
+    ],
+    "compact": false
+  }
+]

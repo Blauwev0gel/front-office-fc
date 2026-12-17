@@ -2,6 +2,10 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-17 — Gebruiker verwerpt quality-sync-art; screenshotonderzoek eerst
+
+Nieuwe ontwerpbeelden zijn afgewezen voordat ze in de game zijn geïntegreerd. Onderzoek uitgevoerd met officiële Nintendo-referentie, MobyGames SNES-gallery-index, UVList, directe gebruikersscreens en SNESdev-arttechniek. [SNES_VISUAL_RESEARCH.md](playable-art/design/SNES_VISUAL_RESEARCH.md) legt visuele afwijkingen en gemeten kleurenaantallen vast: huidige watertegel 929 kleuren; huidige town-render 10.805; afgewezen nieuwe town-crop 38.949. AGENTS.md aangepast: eerst native, originele pixelartproef en visuele goedkeuring, daarna game-integratie. Geen gameplay of art gewijzigd; huidige game blijft dezelfde HTML als ab63075.
+
 ## 2026-12-17 — Wereld en havenkwaliteit, eerste geïntegreerde pass
 
 **Opdracht:** minder blokkerige wereld en samenhang tussen zee, land, stad, schip en sprites. AGENTS.md en ASSET_REGISTRY.md rechtstreeks gelezen; twee gebruikersscreens als kwaliteitsvergelijking gebruikt zonder assets te kopiëren.

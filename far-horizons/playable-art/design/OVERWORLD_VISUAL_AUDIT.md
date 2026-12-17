@@ -1,0 +1,38 @@
+# Overworld visual audit — 2026-12-16
+Status: **visual baseline rejected; implementation brief, not a completed fix**.
+
+## Evidence / scope
+- Read current `far-horizons/AGENTS.md` (cec9c6ea9dce003e93d1f9b29f1e2ebf5eace074) and `ASSET_REGISTRY.md` (c3b642c56f7af32ba50a43062fc12d9f35317ed5) at branch head 4f1765f1561de984413e82eeadb415e8ee2e0e10.
+- Reviewed the actual current 256×224 regional game render, local exact HTML blob fa324c2c5fbddacaa4bb42de0b618c1d8c838e16; inspected makeRegional, drawOcean, regional port render; earlier worklog documents real browser route validation.
+- Opened the original project-owned [Far Horizons SNES Sprite Reference Sheet](https://chatgpt.com/library?file_id=libfile_95cb35eb21c08191a3d2ebf269b92cac&account_id=personal). Its first panel shows a much closer camera, coastline relief, tree/mountain clusters, and legible miniature port. Its labels (8×8 terrain, 16×16 ship) are design intents, not proof that the composite mock's extracted elements are native frames.
+- External visual benchmarks only: [Nintendo's official SNES page](https://www.nintendo.com/en-gb/Games/Super-Nintendo/Uncharted-Waters-New-Horizons-836923.html), [official navigation screenshot](https://www.nintendo.com/eu/media/images/06_screenshots/games_5/virtual_console_wii_u_3/wiiuvc_unchartedwatersnewhorizons/WiiUVC_UnchartedWatersNewHorizons_02.bmp), [MobyGames SNES screenshot gallery](https://www.mobygames.com/game/1904/new-horizons/screenshots/snes/) (native 256×224 confirmed on individual screenshot metadata), and user's newly supplied emulator sea/coast screenshot. Third-party art is reference only; do not extract, trace, recolor, duplicate, or ship it.
+
+## Findings
+| Aspect | Benchmark screen observations | Current actual game |
+|---|---|---|
+| View scale | User screen shows roughly 15 landscape units across and 14 vertically; apparent ~16 native px per unit, approximate from emulator crop/repeated spacing. | 64×56 navigation cells visible (4 px/cell on 256×224). The view looks like a geographic map. |
+| Surface | Flat-ish blue with small low-contrast repeating ripple texture; land similarly subtler. | 32 px ocean tile has bright cyan/white dense ripples, visually louder than foreground; bright grass repeats every 4 px. |
+| Coast | Thick readable cliff/shore segments and corner turns, clear boundary, narrow blue inlets. | Solid one-pixel tan per edge and no actual coastal autotiles. |
+| Vegetation/relief | Forest and mountains read as adjacent groups in the landscape, each coherent at same scale as the vessel. | Isolated 8×12 trees and 9×9 mountains spaced every 4 navigation cells; uniform grass dominates. |
+| Port | A compact architectural settlement approximately one foreground tile, recognizable on approach. | art.port drawn 8×8, regardless of natural source bounds; hard to read and easy to overlook. |
+| Ship | About one landscape unit; silhouette distinguishes heading. | Existing ship approximately 22×24 source/frame, visually several 4 px cells; keep original source proportions, rebalance surroundings. |
+
+This is primarily a **rendering and art-direction failure**, not a failure of port count or route connectivity. Do not try to solve this by adding countries, labels, UI panels, or enlarging the full world bitmap. World chart and actual sailing viewport are separate experiences.
+
+## Implementation contract for the next playable slice
+1. Keep current 720×314 half-degree logical collision mask, 109 provisional destinations, geography, wrap, routing and port interactions. Decouple camera projection/world coordinates from logical navigation. Prototype integer 2–4× local view scale until the observed landscape-unit relationship is achieved; target ~16 horizontal foreground units on 256×224. Do not claim exact original tile size; respect measured natural own assets. Render only viewport or cached local chunks, not a giant full-resolution world canvas. Ensure speed/time unchanged in logical units and nearest-neighbor/pixel-snapped output.
+2. Source inventory before coding: map each visible texture, forest/mountain grouping, shoreline edge, harbor and ship frame to the actual original Far Horizons assets in ASSET_REGISTRY. Record source crop, native dimensions, alpha bounds and anchor. Use existing assets only; if missing or mock-only, document exact gap and ask for original art work approval rather than inventing shapes in code. Keep own silhouettes/palette design distinct.
+3. Order: subtle ocean plane → land surface → shore/cliff edge transitions and corner resolution → coherent biome groups → settlement sprites anchored at the coast → ship heading/waterline → minimal readable existing HUD. Ocean/grass use a small coherent tonal range and short repeating texture; no obvious whole-plane shimmering. Animation phases remain restrained.
+4. Coast contract: cover cardinal boundaries, inner/outer corners, peninsula, narrow inlet and island combinations via adjacency masks; use compatible original art, not a stroke. Keep visual coastline consistent with the real collision mask. No visual land over navigable channel and no implied sea over blocked tiles.
+5. Terrain contract: deterministic contiguous forests, hills and mountain groups; open plains where appropriate; regional variation driven by terrain rather than periodic scattered decorative objects. Make visual foreground elements compatible in scale, roughly a 16-native-px landscape unit as a starting target, not a forced sprite-cell size. Preserve natural rendering sizes and waterline/foot anchors.
+6. Port contract: a recognizable compact architectural settlement at the existing berth/settlement anchor, approx one landscape unit; distinct port marker from ship and terrain. It must actually dock using the existing interaction and open town. Replace current 8×8 forced shrink only after original sprite crop measurement. Later add region-specific original markers (not 109 new assets now).
+7. Ship contract: retain original directional frames, motion and waterline. Test all headings; roughly same footprint as a foreground landscape unit; no stretching or forced downsample. A vessel must remain readable at 1× and phone scale.
+8. First slice: Atlantic Iberia near Lisbon/Porto in the *actual existing playable index*, then repeat the same renderer elsewhere. No new engine, no changes to town art, services, trade or quests for this task.
+
+## Release gate
+- Capture real game renders, at native 256×224 and integer normal-scale, from coast/port, open sea, dense mountains/forest, Gibraltar/narrow passage, and a non-European coast. Compare to prior real build and approved own project sheet. User's benchmark and Nintendo screenshots are comparative evidence only. The slice fails if there are tiny dot-like ports, sparse confetti-like trees, crude 1px shoreline or high-frequency bright water overwhelming the ship; also fails if the camera scale is changed but geography becomes misleading.
+- Test manual/touch movement in eight headings, blocked land, wrap, berth approaches, all 109 route-planner destinations, existing five end-to-end route cases, entry/exit and nautical regression tests. Open pinned candidate live and play Lisbon→Porto with visible rendering.
+- Do not mark art accepted merely because routes pass tests. Review real native and enlarged screenshots before publication.
+- Historical scope remains a different workstream: current world starts 1523, not 1600/17th century, and current ports are provisional; do not claim full historical coverage. Decide date before expanding historic polities/ports.
+
+No game code, assets, routes or other branches were changed in this audit.

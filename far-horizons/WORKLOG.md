@@ -2,6 +2,10 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-17 — Bindend SNES art & UI contract
+
+Gebruiker verwierp de drie regionale stijlen en gaf zeven technische screenshots. AGENTS, registry, research en worklog gelezen. [Contract](playable-art/design/snes-contract/SNES_ART_UI_CONTRACT.md) legt raster, metatiles, 16×16 NPC's, 16×16/16×24 schepen, 64×80 portretten, gedeelde RGB555-paletbanken, Mode-1 laagbudget, day/night palette, dithering en oorspronkelijke parchment UI regels bindend vast. Validator en manifestformat toegevoegd; vijf synthetische controles PASS. [Baseline audit](playable-art/design/snes-contract/BASELINE_AUDIT.md) toont incompatibele huidige artkleuren, eerdere 16×24 character atlas en afgewezen ronde 03. Geen nieuwe art of gameplaywijziging; visual approval vereist.
+
 ## 2026-12-17 — Ontwerpronde 03: drie vergelijkbare art-richtingen
 
 Gebruiker vroeg drie opties voor boot, zee, landschap en stad op hetzelfde scherm. AGENTS, registry, SNES-research en log gelezen; eigen source-sheet, vorige Lisbon/town runtime-renders en ronde-02 proef bekeken. [Drie art-richtingen](playable-art/design-round03/README.md) in commit `8f6fd8276359871564640c3d6c4786b40385a21e`: A Atlantisch, B Mediterraan, C Tropisch, ieder eigen handgeschreven pixelmatrices en gedeelde RGB555-paletten, wereld- en stadsscène op dezelfde 256×224 schaal, 3×2 vergelijking, atlas en metadata. Visueel op 2× vergelijking bekeken, 4× vergrotingen lokaal gebouwd. Zes native scènes RGB555/opaque/256×224 gecontroleerd; per atlas-element <=15 zichtbare kleuren; alle uploads vergeleken met lokale Git-hashes. Geen benchmarkpixels gebruikt. Statische studies, niet goedgekeurd, nog geen autotilebank, animaties, geografische of functionele integratie. Geen gameplay gewijzigd.

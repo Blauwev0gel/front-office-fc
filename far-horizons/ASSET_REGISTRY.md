@@ -135,3 +135,6 @@ Round 01 rejected. [Native design round 02](playable-art/native-design-v2/README
 
 ## 14. Native design round 03 — candidate options
 [Three side-by-side art directions](playable-art/design-round03/README.md), with original RGB555 pixel matrices, six native 256×224 proof renders, three small RGBA atlases, comparison and preview. Not approved or integrated. Prior runtime remains unchanged.
+
+
+**Ronde 03 afgewezen** door gebruiker; geen runtime-integratie. Nieuwe bindende [SNES art & UI contract](playable-art/design/snes-contract/SNES_ART_UI_CONTRACT.md), bronlinks van de zeven gebruikersscreenshots, technisch manifestformat, validator en baseline-audit. Bestaande assets blijven intact.

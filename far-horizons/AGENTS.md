@@ -7,6 +7,8 @@
 
 > **Update — ronde 02 afgewezen:** de technische tilegrootte en een beperkt palet zijn niet voldoende. Volg de nieuwe verplichte pixel-craft en full-viewport art gates in [SNES_VISUAL_RESEARCH.md](playable-art/design/SNES_VISUAL_RESEARCH.md#2026-12-17--round-02-rejected-native-pixel-craftsmanship-not-just-resolution). Geen eenvoudige polygon-/icoonfiguren, procedurele ruis of grote uniforme kleurvlakken als eindart. Ontwerp gedeelde RGB555-paletten, materiaalclusters, selectieve contouren en repeteerbare overgangstegels; toets op de volledige 256×224 gameviewport en 4× vergroting, niet alleen een uitgezoomde atlas. Ronde 02 blijft afgewezen; geen integratie zonder goedkeuring.
 
+> **Bindende gebruikersspecificatie 2026-12-17:** open en volg vóór ieder grafisch of UI-werk [SNES_ART_UI_CONTRACT.md](playable-art/design/snes-contract/SNES_ART_UI_CONTRACT.md). Dit contract heeft voorrang bij schaal, palette-banken, lagen, metatiles, sprites en UI-meetregels. Gebruik de bijbehorende validator voor nieuwe kandidaten. Ronde 03 is artistiek afgewezen; geen regionale stijlvarianten of simpele code-getekende iconen meer als antwoord op deze opdracht. Technische PASS is niet artistieke goedkeuring. Behoud bestaande gameplay en integreer pas na visuele goedkeuring.
+
 ## 1. Historische ontwerpfase (niet meer artistiek goedgekeurd)
 
 Far Horizons is een origineel nautisch RPG-project. De gebruiker wil de eerder goedgekeurde eigen mock-ups, sprites en bewegingen in het daadwerkelijk speelbare spel terugzien. Uncharted Waters: New Horizons (SNES) dient als kwaliteitsbenchmark voor stijl, proporties, leesbaarheid, kleurgebruik en animatie, niet als bron om bestaande game-assets te kopiëren.

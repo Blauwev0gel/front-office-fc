@@ -1,0 +1,5 @@
+# Landscape craft v1 — visual proof, not an approved runtime change
+
+Same actual 256×224 viewport, same original ship, harbor marker, map, collision, and UI. Native pixel patterns drawn using explicit indexed rows. Ocean and grass have 4 RGB555 colors each with 2 source variants; 3 animation phases for water. Trees are transparent native 16×16 art. Original mountain shapes retained, background-separation and palette reduction applied. Coast is the same geographical mask, adjusted only in color. Sand/cold textures were kept unchanged. The screenshot is rendered by the game's canvas through its existing VM harness, not a mockup. No benchmark artwork copied. Candidate only: requires visual approval before replacing runtime. Candidate proof source assumes the previous world-upgrade stage locally; in repository the base is `playable-art/world-geography-v2/` (and `playable-art/index.html`).
+
+Visual limitation: at this zoom the fine-map coastline still shows 4px geographical steps; trees still lie on the world metatile grid. Evaluate texture and style separately from geographical resolution.

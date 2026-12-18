@@ -39,3 +39,8 @@ Deze functies zijn connected aan één persistent world-/ship-/crew-/economy-/ti
 
 ## Implementatieonderzoek 2026-12-18
 Lees vóór de volgende navigatie-/expeditiewijziging [VOYAGE_EXPLORATION_RESEARCH.md](VOYAGE_EXPLORATION_RESEARCH.md). Hierin staan de geverifieerde benchmarkmechanismen (SNES-handleiding), gemeten actuele engine-baseline en originele Far Horizons-voorstellen voor één geïntegreerde speelbare expeditie. Dit concretiseert N/P/S zonder nieuwe art of wijziging van de geografische data; parameterwaarden zijn nog playtestkandidaten. De oude all-ports routetest blijft een technische connectivity-test, niet een player-facing routeplanner-eis.
+
+
+## Volledige gameplayarchitectuur — onderzoeksuitbreiding 2026-12-18
+
+De volledige SNES-handleiding is onderzocht. Zie [MANUAL_RESEARCH_INDEX.md](MANUAL_RESEARCH_INDEX.md) voor hoofdstukdekking, [GAMEPLAY_SYSTEMS_SPEC.md](GAMEPLAY_SYSTEMS_SPEC.md) voor FH-01–15 en gedeelde state, en [GAMEPLAY_INTEGRATION_ROADMAP.md](GAMEPLAY_INTEGRATION_ROADMAP.md) voor geïntegreerde gates G0–G6 en acceptatiecriteria. Voor navigatie is G1 de verplichte eerstvolgende verticale gameplayloop. De bestaande nautische randvoorwaarden blijven gelden; parameters worden als originele Far Horizons-voorstellen getest. Niet verwarren met geverifieerde originele SNES-formules. Research-only; geen runtime of art gewijzigd.

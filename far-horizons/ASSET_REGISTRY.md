@@ -182,3 +182,7 @@ User rejected the production atlas landmarks as insufficiently clear. [Native pi
 
 ## 2026-12-17 — User-supplied harbor illustration
 [Original supplied design](https://chatgpt.com/library?file_id=libfile_96350f812bcc8191bdb967f73e266c2f&account_id=personal) retained in Library; [size test](playable-art/design/user-harbor-test/README.md) 16/24/32 pixel proportional conversion. Not yet approved or integrated.
+
+## 2026-12-18 — Native harbor marker integrated
+
+Explicit user request to implement now in the live game. Used the user's [own harbor illustration](https://chatgpt.com/library?file_id=libfile_96350f812bcc8191bdb967f73e266c2f&account_id=personal) rather than benchmark game assets or downsampled concept art. Hand-placed native 16×16 pixels; 15 opaque RGB555-expanded colors + transparency. Red gabled customs house, blue banner/windows/door, slate-capped amber beacon, masonry quay and blue inlet. [PNG](playable-art/design/harbor-live/harbor-marker.png), [source](playable-art/design/harbor-live/build_harbor.py), [actual live-game render](playable-art/design/harbor-live/lisbon.png). ART.harborMarker embedded in standalone index.html, center anchored (-8,-8) on existing 109 locations; old atlas port frame retained for history. Local approach/town art, collision, movement, economy and routing untouched. No claim of artistic approval or actual SNES ROM compatibility.

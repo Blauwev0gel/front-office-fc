@@ -2,6 +2,10 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-18 — Native harbor marker in actual playable build
+
+Base 1c8a10e647adf8328539a22bde91d6c3b39a84da; original game HTML blob d78384ddd6d0c88a57c72082082cacb3b2d599c8. Current AGENTS, registry, SNES visual research, SNES art/UI and world art/navigation contracts inspected. User explicitly requested immediate game integration instead of another standalone design approval round. Original user art opened and prior 16/24/32 proofs and previous real world viewport compared. Native 16×16 manually designed marker replaces regional marker at all 109 anchors, preserving local harbor approach, town and all gameplay. [Runtime PNG](playable-art/design/harbor-live/harbor-marker.png), [before](playable-art/design/harbor-live/lisbon-before.png), [after](playable-art/design/harbor-live/lisbon.png). Compared native / nearest-neighbor enlarged renders; diff limited to port markers in the same Lisbon viewport. 16 indexed-equivalent colors including transparency, RGB555, binary alpha. Tests PASS: world navigation and collision; 109 reachable plotted routes; five completed voyages; keyboard/touch docking, NPCs, six room services, trade and Porto voyage. Remaining: no visual approval claimed; all ports share one marker, original in-town and other world artwork not changed. Existing game prototype is not a complete release.
+
 ## 2026-12-17 — User-supplied harbor sizing
 
 User supplied new artwork and asked whether usable. Original PNG opened, actual crop and 16/24/32 proportional nearest-neighbor RGB555 proof produced, compared in same world setting. [Proof](playable-art/design/user-harbor-test/README.md). 16 loses detail, 32 exceeds metatile, 24 intermediate. No runtime change, no final palette or visual approval.

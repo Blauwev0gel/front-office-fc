@@ -2,6 +2,10 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-17 — Overworld production atlas candidate
+
+Original source conversion and reusable coastline art from the existing 1523 geography, pinned base 0befb0fde9c3de813443b11de2d784c27673acca. Source, previous Lisbon render, contract and registry reviewed. 896 unique hardware tiles, 6144 lookups; pixel seam tests and existing contract validator PASS. [Preview](playable-art/design/overworld-production/preview.html). No runtime changes or artistic approval. Pending: narrow passages, regional port icons, palms, fog runtime and directional verification.
+
 ## 2026-12-17 — Bindend SNES art & UI contract
 
 Gebruiker verwierp de drie regionale stijlen en gaf zeven technische screenshots. AGENTS, registry, research en worklog gelezen. [Contract](playable-art/design/snes-contract/SNES_ART_UI_CONTRACT.md) legt raster, metatiles, 16×16 NPC's, 16×16/16×24 schepen, 64×80 portretten, gedeelde RGB555-paletbanken, Mode-1 laagbudget, day/night palette, dithering en oorspronkelijke parchment UI regels bindend vast. Validator en manifestformat toegevoegd; vijf synthetische controles PASS. [Baseline audit](playable-art/design/snes-contract/BASELINE_AUDIT.md) toont incompatibele huidige artkleuren, eerdere 16×24 character atlas en afgewezen ronde 03. Geen nieuwe art of gameplaywijziging; visual approval vereist.

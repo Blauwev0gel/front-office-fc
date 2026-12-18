@@ -157,3 +157,7 @@ Gebruiker verstrekte tien screenshots als ontwerpspecificaties, niet als eigen r
 - [IMG_9049.png](https://chatgpt.com/library?file_id=libfile_29bd9c1f680c8191ac67f4f1c37ad305&account_id=personal)
 - [IMG_9050.png](https://chatgpt.com/library?file_id=libfile_b6c5e6b744b48191b0431f9356dfc35c&account_id=personal)
 - [IMG_9051.png](https://chatgpt.com/library?file_id=libfile_ffd72fd04748819189b4e61aea3925e7&account_id=personal)
+
+
+## 2026-12-17 — Overworld production atlas candidate
+[Atlas and native previews](playable-art/design/overworld-production/README.md): shared RGB555 palette, reusable coast tiles, original source-derived landmarks and two ship sizes; validation PASS. Not yet visually approved or integrated. No original assets replaced.

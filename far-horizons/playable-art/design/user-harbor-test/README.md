@@ -1,0 +1,3 @@
+# User-supplied harbor illustration — size test
+Source: https://chatgpt.com/library?file_id=libfile_96350f812bcc8191bdb967f73e266c2f&account_id=personal (79FBDE92-254E-46D4-8A71-4A67B1D32C6D.png; original retained in Library).
+1254×1254 RGBA; alpha >=128 crop (293,261,963,1033), nearest-neighbor proportional scaling, fixed 15 visible RGB555 colors, binary transparency, original architecture retained. 16×16 remains standard metatile; 24×24 and 32×32 require a composite overlay over existing collision and anchors. The map comparison is a cropped static proof using the same existing Lisbon background, one port, same ship. No game code, geography, atlas or runtime changes. No size approved; palette and full scene validation not completed. 

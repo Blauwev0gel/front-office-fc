@@ -2,6 +2,10 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-17 — User-supplied harbor sizing
+
+User supplied new artwork and asked whether usable. Original PNG opened, actual crop and 16/24/32 proportional nearest-neighbor RGB555 proof produced, compared in same world setting. [Proof](playable-art/design/user-harbor-test/README.md). 16 loses detail, 32 exceeds metatile, 24 intermediate. No runtime change, no final palette or visual approval.
+
 ## 2026-12-17 — Square harbor correction
 
 User rejected harbor-craft and approved an original square two-building harbor approach. AGENTS, registry, research and contracts read; own harbor source and previous proofs used. [New study](playable-art/design/harbor-square/preview.html): square stone footprint, slate customs post, terracotta warehouse, left basin. Native and 4× viewport checked; pixel diff confined to harbor markers; validator PASS. No visual approval or runtime change.

@@ -178,3 +178,7 @@ User rejected the production atlas landmarks as insufficiently clear. [Native pi
 
 ## 2026-12-17 — Square harbor study
 [Square harbor](playable-art/design/harbor-square/README.md), original two-building composition, left basin on square stone footprint. Harbor-craft rejected; no benchmark assets copied. Validator PASS; approval pending; runtime unchanged.
+
+
+## 2026-12-17 — User-supplied harbor illustration
+[Original supplied design](https://chatgpt.com/library?file_id=libfile_96350f812bcc8191bdb967f73e266c2f&account_id=personal) retained in Library; [size test](playable-art/design/user-harbor-test/README.md) 16/24/32 pixel proportional conversion. Not yet approved or integrated.

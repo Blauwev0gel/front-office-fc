@@ -1,0 +1,12 @@
+Approved source: 9b6d1c1d60b92b1cd2555f45ce3461151403763c
+Runtime base: 46375b229682fd615ab5eb31da95887b23bb2e07
+All eight approved design files verified byte-for-byte against GitHub blob IDs. Three approved PNGs embedded byte-for-byte; world data identical; no other embedded images changed. Native 256x224 Lisbon, Gibraltar, Netherlands, Japan game renders exactly match approved proof pixels. Water and grass: four colors each; shore: five visible + transparent. All three PNGs use binary alpha in changed regions. Water has three frames; coastline geometry unchanged. Existing UI, houses, ship and NPC assets unchanged; no full SNES hardware/manifest certification.
+PASS: Netherlands historical water/land, Panama/Suez blocked, eight directions incl. idle, touch and dateline wrap, 109 coastal anchors, Amsterdam docking, rendered chart and seven regions.
+PASS: keyboard docking; direction/idle/walk phases; touch pointer release; all three atlas NPC roles; NPC movement and dialogue; six room services; trade; plotted Porto voyage.
+PASS 109 actual plotted routes from Lisbon; longest 4758 cells; five complete voyages: [
+  'Lisbon -> Porto (57 cells)',
+  'Lisbon -> Veracruz (1700 cells)',
+  'Goa -> Maynila (1196 cells)',
+  'Nombre de Dios -> Panama (3662 cells)',
+  'Hakata -> Panama (2868 cells)'
+]

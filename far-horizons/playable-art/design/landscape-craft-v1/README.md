@@ -1,0 +1,7 @@
+# Landscape craft v1 — approved and integrated landscape textures
+
+Same actual 256×224 viewport, same original ship, harbor marker, map, collision, and UI. Native pixel patterns drawn using explicit indexed rows. Ocean and grass have 4 RGB555 colors each with 2 source variants; 3 animation phases for water. Trees are transparent native 16×16 art. Original mountain shapes retained, background-separation and palette reduction applied. Coast is the same geographical mask, adjusted only in color. Sand/cold textures were kept unchanged. The screenshot is rendered by the game's canvas through its existing VM harness, not a mockup. No benchmark artwork copied. User approved this exact visual proof on 2026-12-18; the three PNGs and candidate renderer are now integrated into the playable HTML, with the original geography, port markers, ships, cities, and mechanics unchanged. Candidate proof source assumes the previous world-upgrade stage locally; in repository the base is `playable-art/world-geography-v2/` (and `playable-art/index.html`).
+
+Visual limitation: at this zoom the fine-map coastline still shows 4px geographical steps; trees still lie on the world metatile grid. Evaluate texture and style separately from geographical resolution.
+
+[Integration test results](test-results.txt). Original proof commit: 9b6d1c1d60b92b1cd2555f45ce3461151403763c. Runtime base: 46375b229682fd615ab5eb31da95887b23bb2e07.

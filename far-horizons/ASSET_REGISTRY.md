@@ -142,3 +142,18 @@ Round 01 rejected. [Native design round 02](playable-art/native-design-v2/README
 ## 2026-12-17 — Source-native candidate (not approved)
 
 [Original design conversion](playable-art/design/source-native/README.md) derives from the exact archived V3 own sources, with no benchmark pixels. [Preview](playable-art/design/source-native/preview.html), [manifest](playable-art/design/source-native/manifest.json), [tilemaps](playable-art/design/source-native/tilemaps.json), [frame metadata](playable-art/design/source-native/sprite-frames.json). Candidate only, not the live runtime or a replacement for canonical originals.
+
+## 2026-12-17 — Aanvullende wereld-, haven- en navigatieregels
+
+Gebruiker verstrekte tien screenshots als ontwerpspecificaties, niet als eigen runtime-assets. In chat rechtstreeks gelezen. [Wereld- en havenart](playable-art/design/WORLD_TOWN_ART_CONTRACT.md) en [Navigatie/gameplay](playable-art/design/WORLD_NAVIGATION_GAMEPLAY_CONTRACT.md) zijn bindend; bronclaims over het referentiespel zijn niet onafhankelijk geverifieerd. De Library-bronnen blijven ongewijzigd:
+
+- [IMG_9042.png](https://chatgpt.com/library?file_id=libfile_399248a2c5908191a9e5470bd3c1ba81&account_id=personal)
+- [IMG_9043.png](https://chatgpt.com/library?file_id=libfile_450e70bff9dc8191ab363ca8caa8283b&account_id=personal)
+- [IMG_9044.png](https://chatgpt.com/library?file_id=libfile_a6ba7b4293708191b8dc8a27bd8ab1d6&account_id=personal)
+- [IMG_9045.png](https://chatgpt.com/library?file_id=libfile_15c5fe99b8108191b4e1a2d39c0dd967&account_id=personal)
+- [IMG_9046.png](https://chatgpt.com/library?file_id=libfile_d5376b55c8448191aaba659f25ea3808&account_id=personal)
+- [IMG_9047.png](https://chatgpt.com/library?file_id=libfile_b61d3abc5aac81919b1be6bba5821af8&account_id=personal)
+- [IMG_9048.png](https://chatgpt.com/library?file_id=libfile_a39163d753bc819184cf121549639d96&account_id=personal)
+- [IMG_9049.png](https://chatgpt.com/library?file_id=libfile_29bd9c1f680c8191ac67f4f1c37ad305&account_id=personal)
+- [IMG_9050.png](https://chatgpt.com/library?file_id=libfile_b6c5e6b744b48191b0431f9356dfc35c&account_id=personal)
+- [IMG_9051.png](https://chatgpt.com/library?file_id=libfile_ffd72fd04748819189b4e61aea3925e7&account_id=personal)

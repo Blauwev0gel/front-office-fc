@@ -2,6 +2,10 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-17 — Harbor craft correction
+
+User rejected port-study and reaffirmed original SNES pixel craft discipline. Current AGENTS, registry, research and art/world contracts read; own archived sea crop and previous candidate compared. [New study](playable-art/design/harbor-craft/preview.html) uses a connected footprint, roof planes, shadows, tiny berth and own banner. Verified native and 4× proof; only port cells changed; RGB555 validator PASS. Visual gate and other W/T gates pending; no runtime changes.
+
 ## 2026-12-17 — Harbor marker correction
 
 User supplied enlarged harbor reference and rejected the previous icon. [Isolated 16×16 study](playable-art/design/port-study/preview.html) uses original Far Horizons tower, warehouse and quay design. Only port cells differ in map proof; RGB555 validator PASS. No runtime changes or visual approval.

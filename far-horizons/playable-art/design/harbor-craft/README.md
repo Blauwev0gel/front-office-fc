@@ -1,0 +1,5 @@
+# Harbor pixel craft study
+One original overworld port tile. Benchmark used for overall SNES visual discipline; no benchmark pixels or individual assets are replicated. Original Far Horizons archived-v3 sea.png crop (160,54,193,86) provides the central tower, terracotta wings, stone quay and blue-gold banner. Rejected port-study candidate is not the visual base.
+New native 16×16 pixel matrix: broad stepped tile footprint, interconnected roofs, recessed doorways, narrow shadow clusters and a small blue berth. 15-color RGB555 BG bank, transparent index zero; atlas cell 5 only changed. Lisbon/Gibraltar scene pixels verified unchanged outside harbor cells. Validator PASS. 
+Preview shows source, rejected candidate, actual new PNG and map at native and 4×. Unchanged city and UI studies are linked as context, not newly approved assets. No actual game integration or full W/T gate approval. Visual assessment still pending. 
+Rebuild with python design.py; validate with python ../snes-contract/validator.py manifest.json.

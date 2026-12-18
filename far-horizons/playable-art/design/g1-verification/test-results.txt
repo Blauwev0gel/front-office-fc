@@ -1,0 +1,15 @@
+== test-g1
+Lisbon->Cadiz  days 2.04 gold 1200->1200 food 6.00->3.96 water 6.00->3.96 hull 78->78 hold 13->8.912
+Cadiz->Lisbon  days 5.59 gold 1200->1194 food 3.96->0.00 water 3.96->0.40 hull 78->71 hold 8.912->1.403
+Journal: Departed Lisbon | Weather: Calm. | Sighted Seville. Added to your chart. | Weather: Fair. | Sighted Tangier. Added to your chart. | Arrived off Cadiz. A to approach. | First visit: Cadiz | Loaded 1 food for 6g | Loaded 1 water for 0g | Loaded 1 water for 0g | Departed Cadiz | Weather: Storm. STATUS: reef or alter course. | Weather: Fair. | Weather: Fog. | Weather: Fair. | Weather: Storm. STATUS: reef or alter course. | Weather: Fair. | Weather: Calm. | Weather: Fair. | Arrived off Lisbon. A to approach. | A sailor was lost after prolonged shortages.
+PASS G1: keyboard desk path; hidden harbours unroutable; Lisbon-Cadiz-Lisbon round trip with Cadiz harbour-office resupply and return planning; exact store conservation; deterministic replay; starvation failure after 3.05 days; survey 12 tiles (+21 charted) reported once; mid-voyage save/load exact; shared hold.
+== test-nautical
+PASS: keyboard docking; direction/idle/walk phases; touch pointer release; all three atlas NPC roles; NPC movement and dialogue; six room services; trade; plotted Porto voyage.
+== test-world
+PASS 109 anchors water-connected to Lisbon; player chart lists only known harbours, hidden harbours unroutable; longest QA route 3662 cells; five complete voyages on the shared clock: [
+  'Lisbon -> Porto [planner] (44 cells, 2.0 days)',
+  'Lisbon -> Veracruz [planner] (1412 cells, 47.1 days)',
+  'Goa -> Maynila [water path] (1196 cells, 107.8 days)',
+  'Nombre de Dios -> Panama [water path] (3662 cells, 206.3 days)',
+  'Hakata -> Panama [water path] (2868 cells, 124.6 days)'
+]

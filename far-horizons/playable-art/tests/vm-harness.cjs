@@ -7,7 +7,8 @@ async function loadGame(file) {
  elements.loading=elem();
  const window={addEventListener(k,f){listeners[k]=f}};let raf;
  class Img extends Image{set src(s){super.src=Buffer.from(s.split(',')[1],'base64')}get src(){return super.src}}
- const context={document,window,Image:Img,requestAnimationFrame:f=>raf=f,console};
+ const store=new Map(),localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
+ const context={document,window,Image:Img,requestAnimationFrame:f=>raf=f,console,localStorage,confirm:()=>true};
  vm.createContext(context);
  const html=fs.readFileSync(file,'utf8');
  const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];

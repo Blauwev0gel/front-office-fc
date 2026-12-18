@@ -5,8 +5,10 @@ const output=process.argv[3]||null;
 async function run(){
  const h=await loadGame(game),{F,advance,press,pointer,dialog,choose,snap,listeners,elements}=h;
  const shot=n=>{if(output){fs.mkdirSync(output,{recursive:true});snap(path.join(output,n+'.png'))}};
- // Same game start, actual keyboard event handlers, and docking dialogue.
- assert.equal(F.state.scene,'sea');
+ // G1 start: the captain begins in the harbour master's office. The legacy sea
+ // arrival is then entered explicitly to keep the keyboard docking regression.
+ assert.equal(F.state.scene,'harbour');
+ F.changeScene('sea',128,150);
  const start=F.state.x;press('ArrowRight',150);
  assert(F.state.dialog||F.state.x>start);
  if(!F.state.dialog){press('ArrowUp',30);if(!F.state.dialog)F.interact()}
@@ -77,8 +79,9 @@ async function run(){
  assert(!F.nearDoor());F.interact();assert.equal(F.state.dialog.who,p.name);dialog();
  // Trade and passage to Porto stay functional.
  F.changeScene('marketroom',128,90);F.interact();dialog();choose('Buy goods');const gold=F.state.gold,wine=F.state.wine;choose('Wine');assert(F.state.gold<gold);assert.equal(F.state.wine,wine+1);
- F.changeScene('sea',190,146);F.world();F.plot(1);assert(F.state.route.length>0);
- F.simulate(6000);assert.equal(F.state.route.length,0);F.interact();assert.equal(F.state.scene,'sea');assert.equal(F.state.port,1);
+ // G1: passages are planned through the passage menu and sailed on the shared clock.
+ F.changeScene('sea',190,146);F.world();F.plot(1);assert.equal(F.state.menu,'passage');choose('Set course');if(F.state.menu==='riskG1')choose('Accept');assert(F.state.route.length>0);
+ for(let i=0;i<120&&F.state.route.length;i++){F.simulate(100);if(F.state.menu)F.back()}assert.equal(F.state.route.length,0);F.interact();assert.equal(F.state.scene,'sea');assert.equal(F.state.port,1);
  shot('porto-sea');
  console.log('PASS: keyboard docking; direction/idle/walk phases; touch pointer release; all three atlas NPC roles; NPC movement and dialogue; six room services; trade; plotted Porto voyage.');
 }

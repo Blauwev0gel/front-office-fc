@@ -1,0 +1,106 @@
+// G1 acceptance — first meaningful voyage inside the existing playable game.
+// Scenarios from design/GAMEPLAY_INTEGRATION_ROADMAP.md: S1 (merchant passage),
+// S2 (survey passage), S5 (failure is playable), plus ledger/hold conservation,
+// hidden knowledge, save/load and deterministic repeatability.
+const assert=require('assert/strict'),path=require('path');
+const {loadGame}=require('./vm-harness.cjs');
+const game=process.argv[2]||path.join(__dirname,'../index.html');
+const DAY=1440;
+
+function helpers(h){
+ const {F,listeners,choose,dialog}=h,s=()=>F.state,P=F.ports,idx=n=>P.findIndex(p=>p.name===n);
+ const down=k=>listeners.keydown({key:k,preventDefault(){}}),up=k=>listeners.keyup({key:k});
+ const snap=()=>({minute:s().minute,gold:s().gold,food:s().foodUnits,water:s().waterUnits,hold:+F.usedHold().toFixed(3),hull:s().hull,crew:s().crew,port:s().port,scene:s().scene});
+ // Sail the plotted route on the shared clock; storms open a warning which the captain answers by reefing.
+ function sailPlotted(maxFrames=400000){let n=0;while(!(s().anchored&&!s().route.length)&&!s().failed&&n<maxFrames){F.simulate(30);n+=30;if(s().menu==='weather')choose('Reef');else if(s().menu&&!s().failed)F.back()}return n}
+ // Real keyboard path from the regional arrival into the town.
+ function dockByKeyboard(){F.interact();assert.equal(s().scene,'sea');h.press('ArrowRight',150);if(!s().dialog){h.press('ArrowUp',30);if(!s().dialog)F.interact()}assert(s().dialog,'docking dialogue');dialog();assert.equal(s().scene,'town')}
+ function planFromMenu(name){F.state.destPage=0;F.open('knownG1');let m=F.menu();while(!m.items.some(i=>i[0].startsWith(name))){choose('Next');m=F.menu()}choose(name);assert.equal(s().menu,'passage',s().notice);return F.menu().lines}
+ return {F,s,P,idx,down,up,snap,sailPlotted,dockByKeyboard,planFromMenu,choose,dialog};
+}
+
+async function roundTrip(){
+ const h=await loadGame(game),T=helpers(h),{F,s,P,idx,choose}=T,log=[];
+ // Start: harbour master's office in Lisbon, limited initial knowledge.
+ assert.equal(s().scene,'harbour');assert.equal(P[s().port].name,'Lisbon');
+ assert.equal(JSON.stringify(s().known.map(i=>P[i].name).sort()),'["Cadiz","Lisbon","Porto"]');
+ // Actual keyboard path: walk to the desk and talk to the harbour master.
+ h.press('ArrowUp',40);F.interact();T.dialog();assert.equal(s().menu,'dock');
+ // Hidden knowledge: unknown harbours cannot be selected or routed.
+ const vera=idx('Veracruz');assert(!s().known.includes(vera));
+ assert.equal(F.planRoute(vera),null);F.open('knownG1');assert.equal(F.menu().items.filter(i=>!['Back','Next','Previous'].includes(i[0])).length,3);
+ assert(!JSON.stringify(F.menu()).includes('Veracruz'));F.plot(vera);assert.notEqual(s().menu,'passage');
+ // Outbound passage Lisbon -> Cadiz with estimate, stores and real clock.
+ const cad=idx('Cadiz');const a=T.snap();
+ const plan=T.planFromMenu('Cadiz');assert.match(plan[0],/nm  ETA/);choose('Set course');assert.equal(s().scene,'regional');
+ const seaStart=s().minute,food0=s().foodUnits,water0=s().waterUnits;
+ T.sailPlotted();assert(!s().failed);assert.equal(s().destination,cad);
+ const seaMin=s().minute-seaStart;assert(seaMin>DAY,'outbound lasts more than a day: '+seaMin);
+ // Conservation: water consumption is exactly crew x minutes at sea (no free passage).
+ assert.equal(water0-s().waterUnits,s().crew*seaMin);assert.equal(food0-s().foodUnits,Math.ceil(s().crew*s().ration)*seaMin);
+ T.dockByKeyboard();assert.equal(s().port,cad);assert(s().visited.includes(cad));
+ const b=T.snap();log.push(['Lisbon->Cadiz',a,b]);
+ // Resupply and plan the return at the Cadiz harbour master's office (real door + desk).
+ const door=F.doors.town.find(d=>d.room==='harbour');F.changeScene('town',door.x,door.y);F.interact();assert.equal(s().scene,'harbour');
+ for(let i=0;i<20&&!F.nearCounter();i++)h.press('ArrowUp',10);assert(F.nearCounter(),'walked to desk');F.interact();T.dialog();assert.equal(s().menu,'dock','Cadiz harbour master');
+ choose('Load / unload');const g0=s().gold,h0=F.usedHold();choose('Food +1');assert.equal(s().gold,g0-6);assert.equal(+(F.usedHold()-h0).toFixed(6),1);
+ choose('Water +1');choose('Water +1');F.back();assert.equal(s().menu,'dock');
+ const back=T.planFromMenu('Lisbon');assert.match(back[0],/nm  ETA/);choose('Set course');if(s().menu==='riskG1')choose('Accept');
+ T.sailPlotted();assert(!s().failed);T.dockByKeyboard();assert.equal(P[s().port].name,'Lisbon');
+ const c=T.snap();log.push(['Cadiz->Lisbon',b,c]);
+ assert(c.minute-a.minute>2*DAY);assert(c.food<a.food&&c.water<a.water);
+ return {log,final:c,journal:s().journal.map(e=>e.msg)};
+}
+
+async function starvation(){
+ const h=await loadGame(game),T=helpers(h),{F,s,choose}=T;
+ // S5: under-provisioned manual departure is warned and enforced.
+ s().foodUnits=s().waterUnits=FH_slot(F)*0.5;
+ F.open('dock');choose('Set sail');choose('compass');assert.equal(s().menu,'riskManual','departure warning');choose('Accept');
+ assert.equal(s().scene,'regional');const t0=s().minute;
+ while(!s().failed&&s().minute-t0<20*DAY){T.down('ArrowLeft');F.simulate(120);if(s().menu&&!s().failed)F.back()}
+ assert(s().failed,'cannot sail indefinitely without stores');assert.equal(s().menu,'lost');
+ assert.equal(s().foodUnits,0);assert.equal(s().waterUnits,0);
+ // Failure is final until a save is reloaded or a new voyage starts; no free refill.
+ const m=s().minute;F.simulate(600);assert.equal(s().minute,m);assert(s().failed);
+ return (s().minute-t0)/DAY;
+}
+const FH_slot=F=>12*1440;
+
+async function surveyAndSave(){
+ const h=await loadGame(game),T=helpers(h),{F,s,P,choose}=T;
+ // S2: survey charter from the Lisbon guild, explore beyond the chart, report once.
+ F.open('guild');choose('Survey charter');choose('Accept');assert.equal(s().survey,'active');
+ F.open('dock');choose('Set sail');choose('compass');if(s().menu)choose('Accept');
+ const charted0=Object.keys(s().charted).length;
+ while(s().surveyTiles<6){T.down('ArrowLeft');F.simulate(60);if(s().menu)F.back()}
+ // Save mid-voyage, keep sailing, then reload: state must return exactly.
+ F.saveG1();const saved=JSON.stringify({m:s().minute,x:s().x,y:s().y,f:s().foodUnits,w:s().waterUnits,c:Object.keys(s().charted).length,t:s().surveyTiles});
+ T.down('ArrowLeft');F.simulate(600);T.up('ArrowLeft');assert.notEqual(s().minute,JSON.parse(saved).m);
+ assert(F.loadG1());assert.equal(JSON.stringify({m:s().minute,x:s().x,y:s().y,f:s().foodUnits,w:s().waterUnits,c:Object.keys(s().charted).length,t:s().surveyTiles}),saved);
+ while(s().surveyTiles<12){T.down('ArrowLeft');F.simulate(60);if(s().menu)F.back()}T.up('ArrowLeft');
+ assert(Object.keys(s().charted).length>charted0,'chart grew from observation');
+ F.plot(0);choose('Set course');if(s().menu==='riskG1')choose('Accept');T.sailPlotted();T.dockByKeyboard();
+ const gold=s().gold;F.open('guild');choose('Survey charter');choose('Report');assert.equal(s().gold,gold+90);assert.equal(s().survey,'done');
+ F.open('guild');choose('Survey charter');assert(!F.menu().items.some(i=>i[0].includes('Report')),'one-time reward');
+ return {tiles:s().surveyTiles,charted:Object.keys(s().charted).length-charted0};
+}
+
+async function sharedHold(){
+ const h=await loadGame(game),T=helpers(h),{F,s,choose}=T;
+ // Provisions and trade goods compete for the same hold.
+ F.open('dock');choose('Load / unload');while(F.usedHold()<=s().capacity-1)choose('Water +1');
+ const full=F.usedHold();F.changeScene('marketroom',128,90);F.interact();T.dialog();choose('Buy goods');choose('Wine');
+ assert.equal(s().wine,0,'no cargo beyond capacity');assert.equal(F.usedHold(),full);
+ F.close&&0;s().menu=null;s().dialog=null;
+ F.open('dock');choose('Load / unload');choose('Unload water');assert.equal(+(full-F.usedHold()).toFixed(6),1);
+}
+
+(async()=>{
+ const r1=await roundTrip(),r2=await roundTrip();
+ assert.deepEqual(r1.final,r2.final,'deterministic for identical inputs');
+ const days=await starvation();const sv=await surveyAndSave();await sharedHold();
+ for(const [leg,a,b] of r1.log)console.log(leg.padEnd(14),'days',((b.minute-a.minute)/DAY).toFixed(2),'gold',a.gold+'->'+b.gold,'food',(a.food/17280).toFixed(2)+'->'+(b.food/17280).toFixed(2),'water',(a.water/17280).toFixed(2)+'->'+(b.water/17280).toFixed(2),'hull',a.hull+'->'+b.hull,'hold',a.hold+'->'+b.hold);
+ console.log('Journal:',r1.journal.join(' | '));
+ console.log('PASS G1: keyboard desk path; hidden harbours unroutable; Lisbon-Cadiz-Lisbon round trip with Cadiz harbour-office resupply and return planning; exact store conservation; deterministic replay; starvation failure after',days.toFixed(2),'days; survey',sv.tiles,'tiles (+'+sv.charted+' charted) reported once; mid-voyage save/load exact; shared hold.');
+})().catch(e=>{console.error(e);process.exit(1)});

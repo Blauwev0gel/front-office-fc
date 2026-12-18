@@ -475,13 +475,16 @@ function planRoute(i,from=s.scene==='regional'?s:ports[s.port],omniscient=false)
  function pop(){let v=heap[0],z=heap.pop();if(heap.length){let j=0;heap[0]=z;while(2*j+1<heap.length){let k=2*j+1;if(k+1<heap.length&&heap[k+1][0]<heap[k][0])k++;if(heap[k][0]>=heap[j][0])break;[heap[k],heap[j]]=[heap[j],heap[k]];j=k}}return v}
  const can=(x,y)=>y>=1&&y<H-1&&!land(wrapCell(x),y)&&(omniscient||chartHas(x,y));
  const heuristic=(x,y)=>segmentNm(x+.5,y+.5,ex+.5,ey+.5)/9;
+ // Forecast speed depends only on sector column, row and heading during one plan: cache it (same cost model, no UI freeze).
+ const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]],speedCache=new Float32Array(72*H*8),cellSx=x=>Math.min(71,Math.floor(wrapX(x)/W*72));
+ const edgeHours=(x,y,d)=>{let k=(cellSx(x+.5)*H+y)*8+d,v=speedCache[k];if(!v){v=propulsion(DIRS[d][0],DIRS[d][1],x+.5,y+.5,s.minute,true).speed;speedCache[k]=v}return segmentNm(x+.5,y+.5,x+.5+DIRS[d][0],y+.5+DIRS[d][1])/v};
  push(st,heuristic(sx,sy));let count=0;
- while(heap.length&&count++<250000){
-  let [,n]=pop(),x=n%w,y=Math.floor(n/w);if(n===en){let r=[];while(n!==st){r.push({x:n%w+.5,y:Math.floor(n/w)+.5});n=prev.get(n);if(n===undefined)return null}return r.reverse()}
-  let old=cost.get(n);
-  for(let [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+ while(heap.length&&count++<4000000){
+  let [f,n]=pop(),x=n%w,y=Math.floor(n/w);let old=cost.get(n);if(f>old+heuristic(x,y)+1e-9)continue;
+  if(n===en){let r=[];while(n!==st){r.push({x:n%w+.5,y:Math.floor(n/w)+.5});n=prev.get(n);if(n===undefined)return null}return r.reverse()}
+  for(let d=0;d<8;d++){let [a,b]=DIRS[d];
    let xx=wrapCell(x+a),yy=y+b;if(!can(xx,yy)||a&&b&&(!can(xx,y)||!can(x,yy)))continue;
-   let nn=yy*w+xx,score=old+segmentNm(x+.5,y+.5,xx+.5,yy+.5)/propulsion(a,b,x+.5,y+.5,s.minute,true).speed;
+   let nn=yy*w+xx,score=old+edgeHours(x,y,d);
    if(score<(cost.get(nn)??Infinity)){cost.set(nn,score);prev.set(nn,n);push(nn,score+heuristic(xx,yy))}
   }
  }

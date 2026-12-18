@@ -2,6 +2,10 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-17 — Square harbor correction
+
+User rejected harbor-craft and approved an original square two-building harbor approach. AGENTS, registry, research and contracts read; own harbor source and previous proofs used. [New study](playable-art/design/harbor-square/preview.html): square stone footprint, slate customs post, terracotta warehouse, left basin. Native and 4× viewport checked; pixel diff confined to harbor markers; validator PASS. No visual approval or runtime change.
+
 ## 2026-12-17 — Harbor craft correction
 
 User rejected port-study and reaffirmed original SNES pixel craft discipline. Current AGENTS, registry, research and art/world contracts read; own archived sea crop and previous candidate compared. [New study](playable-art/design/harbor-craft/preview.html) uses a connected footprint, roof planes, shadows, tiny berth and own banner. Verified native and 4× proof; only port cells changed; RGB555 validator PASS. Visual gate and other W/T gates pending; no runtime changes.

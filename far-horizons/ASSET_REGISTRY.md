@@ -174,3 +174,7 @@ User rejected the production atlas landmarks as insufficiently clear. [Native pi
 
 ## 2026-12-17 — Harbor craft study
 [Study](playable-art/design/harbor-craft/README.md): original archived-v3 sea.png tower, linked wings, quay and banner redesigned at native 16×16 after rejection of port-study. Only cell 5 changed, validator PASS; visual approval pending. No runtime integration.
+
+
+## 2026-12-17 — Square harbor study
+[Square harbor](playable-art/design/harbor-square/README.md), original two-building composition, left basin on square stone footprint. Harbor-craft rejected; no benchmark assets copied. Validator PASS; approval pending; runtime unchanged.

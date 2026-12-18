@@ -1,0 +1,19 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Far Horizons — originele art / SNES proef</title><style>
+:root{color-scheme:dark}body{margin:16px;background:#14191e;color:#e9e3d6;font:15px system-ui,sans-serif}h1{font-size:21px}h2{font-size:17px;margin-top:24px}p{max-width:740px;line-height:1.5}section{display:flex;gap:12px;overflow:auto;align-items:flex-start;padding-bottom:8px}figure{margin:0;flex:none}figcaption{font-size:13px;margin:6px 0;color:#bfc4c6}img{image-rendering:pixelated;display:block;width:calc(var(--zoom,1)*var(--w,256px));height:auto;max-width:none}button{background:#26313a;color:#fff;border:1px solid #51626f;padding:8px 12px;margin-right:6px}button[aria-pressed=true]{background:#e6d6ad;color:#291808}
+</style>
+<h1>Far Horizons — originele art, SNES-budget</h1>
+<p>De eigen V3-scènes naast hun brongetrouwe RGB555-versie. Geen nieuw stadsontwerp. De derde kolom laat het afgewezen spelbeeld zien.</p>
+<button data-z=1 aria-pressed=true>1× native</button><button data-z=2 aria-pressed=false>2×</button><button data-z=4 aria-pressed=false>4× pixels</button>
+<h2>Wereld, zee en landschap</h2><section class="compare">
+<figure><figcaption>Origineel V3</figcaption><img src="../../../references/archived-v3/sea.png" alt="Originele wereld"></figure>
+<figure><figcaption>RGB555 met apart schip</figcaption><img src="world-with-ship.png" alt="Brongetrouwe wereldproef"></figure>
+<figure><figcaption>Vorige runtime — Lisbon</figcaption><img src="../../quality-sync/Lisbon-live.png" alt="Vorig spelbeeld"></figure></section>
+<h2>Havenstad</h2><section>
+<figure><figcaption>Origineel V3</figcaption><img src="../../../references/archived-v3/town.png" alt="Originele stad"></figure>
+<figure><figcaption>RGB555 — 8×8 tiles</figcaption><img src="town.png" alt="Brongetrouwe stadsproef"></figure>
+<figure><figcaption>Vorige runtime — stad</figcaption><img src="../../quality-sync/town-live.png" alt="Vorig spelbeeld"></figure></section>
+<h2>Eigen sprites, oorspronkelijke volgorde</h2><section><figure><figcaption>Originele schepen (22×24 cellen)</figcaption><img style="--w:176px" src="../../../references/archived-v3/boatDirections.png"></figure><figure><figcaption>16×24 composieten</figcaption><img style="--w:128px" src="ships.png"></figure></section>
+<section><figure><figcaption>Originele kapitein (16×22 cellen)</figcaption><img style="--w:64px" src="../../../references/archived-v3/heroWalk.png"></figure><figure><figcaption>16×16 kapitein</figcaption><img style="--w:64px" src="captain.png"></figure><figure><figcaption>16×16 NPC's</figcaption><img style="--w:160px" src="npc.png"></figure></section>
+<h2>UI — perkament, 8×8 randen en glyphs</h2><section><figure><img src="market.png" alt="Marktproef met drie perkamentpanelen"></figure><figure><figcaption>9-slice 24×24</figcaption><img style="--w:24px" src="ui-9slice.png"></figure></section>
+<p>Technische proef; nog geen vrijgegeven spelversie. De oorspronkelijke composities zijn statisch; de nieuwe spriteframes en tilemap zijn afzonderlijke assets. De afgebeelde markt is een demonstratie met voorbeeldprijzen.</p>
+<script>document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{document.documentElement.style.setProperty('--zoom',b.dataset.z);document.querySelectorAll('[data-z]').forEach(a=>a.setAttribute('aria-pressed',a===b))})</script></html>

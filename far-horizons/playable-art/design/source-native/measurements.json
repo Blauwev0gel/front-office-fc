@@ -1,0 +1,30 @@
+{
+  "world": {
+    "original_colors": 20899,
+    "candidate_colors": 50,
+    "tiles": 896,
+    "bank_counts": {
+      "1": 662,
+      "7": 32,
+      "3": 37,
+      "2": 160,
+      "6": 2,
+      "5": 1,
+      "4": 2
+    }
+  },
+  "town": {
+    "original_colors": 39466,
+    "candidate_colors": 53,
+    "tiles": 896,
+    "bank_counts": {
+      "2": 153,
+      "6": 418,
+      "4": 111,
+      "5": 42,
+      "7": 46,
+      "3": 4,
+      "1": 122
+    }
+  }
+}

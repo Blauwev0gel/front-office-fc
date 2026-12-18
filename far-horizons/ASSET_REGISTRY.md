@@ -138,3 +138,7 @@ Round 01 rejected. [Native design round 02](playable-art/native-design-v2/README
 
 
 **Ronde 03 afgewezen** door gebruiker; geen runtime-integratie. Nieuwe bindende [SNES art & UI contract](playable-art/design/snes-contract/SNES_ART_UI_CONTRACT.md), bronlinks van de zeven gebruikersscreenshots, technisch manifestformat, validator en baseline-audit. Bestaande assets blijven intact.
+
+## 2026-12-17 — Source-native candidate (not approved)
+
+[Original design conversion](playable-art/design/source-native/README.md) derives from the exact archived V3 own sources, with no benchmark pixels. [Preview](playable-art/design/source-native/preview.html), [manifest](playable-art/design/source-native/manifest.json), [tilemaps](playable-art/design/source-native/tilemaps.json), [frame metadata](playable-art/design/source-native/sprite-frames.json). Candidate only, not the live runtime or a replacement for canonical originals.

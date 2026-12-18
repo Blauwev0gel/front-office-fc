@@ -1,0 +1,10 @@
+PASS: Netherlands historical water/land, Panama/Suez blocked, eight directions incl. idle, touch and dateline wrap, 109 coastal anchors, Amsterdam docking, rendered chart and seven regions.
+PASS 109 actual plotted routes from Lisbon; longest 4758 cells; five complete voyages: [
+  'Lisbon -> Porto (57 cells)',
+  'Lisbon -> Veracruz (1700 cells)',
+  'Goa -> Maynila (1196 cells)',
+  'Nombre de Dios -> Panama (3662 cells)',
+  'Hakata -> Panama (2868 cells)'
+]
+PASS: keyboard docking; direction/idle/walk phases; touch pointer release; all three atlas NPC roles; NPC movement and dialogue; six room services; trade; plotted Porto voyage.
+PASS: existing overworld regression, eight headings, touch, seam, land collision, all coastal anchors, harbor entry.

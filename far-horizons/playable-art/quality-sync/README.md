@@ -15,3 +15,6 @@ For reproducibility in a scratch folder, copy this directory to quality/, extrac
  
 ## Checks
 All 109 routes from Lisbon, five completely simulated voyages including around the Panama land bridge, 109 coastline anchors, eight headings, keyboard and touch, wrap, collision, docking; walking/idle frames, NPC movement/dialogue, six room services and trade. PNGs ending -live are actual game canvas renders from the Node harness, not mockups. Browser/on-device visual approval is still outstanding.
+
+
+> **Superseded geography:** the current playable world mask and ship-direction fix are in [world-geography-v2](../world-geography-v2/README.md). This directory preserves the prior geographic data and artwork as historical sources; test-overworld.cjs has been aligned with the new current runtime dimensions.

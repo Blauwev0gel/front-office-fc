@@ -1,0 +1,14 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),{createCanvas}=require('@napi-rs/canvas');
+const src=fs.readFileSync(__dirname+'/renderer.js','utf8'),c=vm.createContext({});
+vm.runInContext(src.split('let fhFrameAtlas=null;')[0]+';this.font=FH_FONT;this.tiles=FH_TILES;this.colors=FH_COLORS;',c);
+const rgb=h=>h.slice(1).match(/../g).map(v=>parseInt(v,16));const c5=h=>rgb(h).map(v=>Math.round(v*31/255));
+for(const [k,h] of Object.entries(c.colors))assert.deepEqual(rgb(h),c5(h).map(v=>Math.round(v*255/31)),k);
+const keys=Object.keys(c.font),f=createCanvas(128,Math.ceil(keys.length/16)*8),g=f.getContext('2d');g.fillStyle=c.colors.I;
+keys.forEach((key,i)=>{assert(c.font[key].length<=8);c.font[key].forEach((row,j)=>{assert.equal(row.length,5);for(let k=0;k<5;k++)if(row[k]==='1')g.fillRect(i%16*8+k,Math.floor(i/16)*8+j,1,1)})});
+fs.writeFileSync(__dirname+'/font-atlas.png',f.toBuffer('image/png'));
+const a=createCanvas(32,32),q=a.getContext('2d'),names=['TL','T','TR','L','C','R','BL','B','BR','C2','C3','C4','T2','L2','R2','B2'];
+const banks={ink:[null,'I','P','L'],edge:[null,'D','S','P']};let assignments=[];
+c.tiles.forEach((tile,i)=>{assert.equal(tile.length,8);const used=new Set(tile.join(''));used.delete('.');const bank=[...used].every(v=>banks.ink.includes(v))?'ink':'edge';assert([...used].every(v=>banks[bank].includes(v)));assert(used.size<=3);assignments.push({name:names[i],bank,rect:[i%4*8,Math.floor(i/4)*8,8,8]});tile.forEach((row,j)=>{assert.equal(row.length,8);[...row].forEach((v,k)=>{if(v!=='.'){q.fillStyle=c.colors[v];q.fillRect(i%4*8+k,Math.floor(i/4)*8+j,1,1)}})})});
+fs.writeFileSync(__dirname+'/frame-atlas.png',a.toBuffer('image/png'));
+fs.writeFileSync(__dirname+'/atlas.json',JSON.stringify({glyphs:keys,tile:[8,8],advance:6,banks:Object.fromEntries(Object.entries(banks).map(([k,a])=>[k,a.map(v=>v?c5(c.colors[v]):null)])),frame:assignments},null,2));
+console.log('PASS: '+keys.length+' glyphs, 16 8x8 frame tiles, exact RGB555, max 3 visible colors per tile + transparent.');

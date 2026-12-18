@@ -200,4 +200,9 @@ User explicitly approved the before/after study at `9b6d1c1d60b92b1cd2555f45ce34
 
 ## 2026-12-18 — UI legibility v1 (candidate only)
 
-[Original font, nine-slice and actual playable candidate](playable-art/design/ui-legibility-v1/README.md), no benchmark pixels. New 8×8 glyph atlas, four-slot RGB555 frame palette, actual game screenshots. Not yet visually approved; live runtime unchanged.
+[Original font, nine-slice and actual playable candidate](playable-art/design/ui-legibility-v1/README.md), no benchmark pixels. New 8×8 glyph atlas, four-slot RGB555 frame palette, actual game screenshots. Rejected by user; superseded by UI craft v2 review candidate. Live runtime unchanged.
+
+
+## 2026-12-18 — UI craft v2 (playable candidate, visual approval required)
+
+User explicitly rejected UI legibility v1 (flat paper, stretched lettering, overly large separate portrait). Parent `c7f61d5b05345a5ce52b31e3db1e69eb650fa1e0` and untouched live blob `f38942680feda6bde10fc48c15e4ddc4fd203312`. Reopened AGENTS, registry, SNES_VISUAL_RESEARCH and SNES_ART_UI_CONTRACT; inspected reference screenshots and native game renders. [New original UI atlas, engine candidate and proofs](playable-art/design/ui-craft-v2/README.md): 8x8 repeatable textured parchment and worn edge tiles, native 5px letterforms/6px advance, 16px line spacing, inset original 40x48 portrait in 240x80 single dialogue panel, compact separate dock panels and selected row, actual engine menus. No benchmark art copied. Native atlas bank/size checks, six service dialogue text/callback preservation, existing nautical and 109-port world tests PASS. Geometry/advance deliberately differ from earlier contract for visual review; not a full scene hardware compliance claim. Main playable HTML, existing assets and gameplay unchanged; await user visual approval.

@@ -2,6 +2,10 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-17 — Harbor marker correction
+
+User supplied enlarged harbor reference and rejected the previous icon. [Isolated 16×16 study](playable-art/design/port-study/preview.html) uses original Far Horizons tower, warehouse and quay design. Only port cells differ in map proof; RGB555 validator PASS. No runtime changes or visual approval.
+
 ## 2026-12-17 — Sprite clarity correction
 
 User rejected the previous landmark sprites (IMG_9052.jpeg). Read current AGENTS, registry, research and contracts; inspected original poster, archived sea and previous Lisbon candidate. [New native 16×16 studies](playable-art/design/sprite-refinement/preview.html) redraw original motif silhouettes, palette clusters and contour. Existing coast, position and map preserved in Lisbon/Gibraltar proof. Technical validator PASS. One new boat heading only; no gameplay integration. Base ebd8941 is rejected as an art candidate.

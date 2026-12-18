@@ -166,3 +166,7 @@ Gebruiker verstrekte tien screenshots als ontwerpspecificaties, niet als eigen r
 ## 2026-12-17 — Overworld sprite refinement
 
 User rejected the production atlas landmarks as insufficiently clear. [Native pixel refinement](playable-art/design/sprite-refinement/README.md): six hand-redrawn landmark cells and one compact ship orientation, unchanged geographic proofs, validator PASS, awaiting visual approval. Previous candidate rejected, no runtime changes.
+
+
+## 2026-12-17 — Isolated harbor icon study
+[Port study](playable-art/design/port-study/README.md) replaces only the rejected port cell in the candidate atlas, preserving original Far Horizons motifs. User reference: [IMG_9054.jpeg](https://chatgpt.com/library?file_id=libfile_198f836a44d88191a2251b3864b0dd46&account_id=personal), legibility benchmark only, not asset source. Validator PASS; visual approval pending; no runtime change.

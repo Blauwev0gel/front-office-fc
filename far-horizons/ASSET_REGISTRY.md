@@ -196,3 +196,8 @@ Explicit user request to implement now in the live game. Used the user's [own ha
 ## 2026-12-18 — Landscape craft v1 approved and integrated
 
 User explicitly approved the before/after study at `9b6d1c1d60b92b1cd2555f45ce3461151403763c`. [Original native patterns, atlas, screenshots and tests](playable-art/design/landscape-craft-v1/README.md). Three exact approved PNGs embedded in `playable-art/index.html`: worldSurface, worldShore and regionalAtlas. Four-color sea and grass; two variants, three sea phases; transparent tree art and retained original rocky silhouettes. No other embedded images or world data changed. Existing city, vessel, and location art preserved. Fine map coastline steps and gridded trees remain limitations; no complete SNES hardware certification.
+
+
+## 2026-12-18 — UI legibility v1 (candidate only)
+
+[Original font, nine-slice and actual playable candidate](playable-art/design/ui-legibility-v1/README.md), no benchmark pixels. New 8×8 glyph atlas, four-slot RGB555 frame palette, actual game screenshots. Not yet visually approved; live runtime unchanged.

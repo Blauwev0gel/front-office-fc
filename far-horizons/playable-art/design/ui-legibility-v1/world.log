@@ -1,0 +1,7 @@
+PASS 109 actual plotted routes from Lisbon; longest 4758 cells; five complete voyages: [
+  'Lisbon -> Porto (57 cells)',
+  'Lisbon -> Veracruz (1700 cells)',
+  'Goa -> Maynila (1196 cells)',
+  'Nombre de Dios -> Panama (3662 cells)',
+  'Hakata -> Panama (2868 cells)'
+]

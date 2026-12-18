@@ -161,3 +161,8 @@ Gebruiker verstrekte tien screenshots als ontwerpspecificaties, niet als eigen r
 
 ## 2026-12-17 — Overworld production atlas candidate
 [Atlas and native previews](playable-art/design/overworld-production/README.md): shared RGB555 palette, reusable coast tiles, original source-derived landmarks and two ship sizes; validation PASS. Not yet visually approved or integrated. No original assets replaced.
+
+
+## 2026-12-17 — Overworld sprite refinement
+
+User rejected the production atlas landmarks as insufficiently clear. [Native pixel refinement](playable-art/design/sprite-refinement/README.md): six hand-redrawn landmark cells and one compact ship orientation, unchanged geographic proofs, validator PASS, awaiting visual approval. Previous candidate rejected, no runtime changes.

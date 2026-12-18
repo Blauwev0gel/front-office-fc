@@ -2,6 +2,10 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-17 — Sprite clarity correction
+
+User rejected the previous landmark sprites (IMG_9052.jpeg). Read current AGENTS, registry, research and contracts; inspected original poster, archived sea and previous Lisbon candidate. [New native 16×16 studies](playable-art/design/sprite-refinement/preview.html) redraw original motif silhouettes, palette clusters and contour. Existing coast, position and map preserved in Lisbon/Gibraltar proof. Technical validator PASS. One new boat heading only; no gameplay integration. Base ebd8941 is rejected as an art candidate.
+
 ## 2026-12-17 — Overworld production atlas candidate
 
 Original source conversion and reusable coastline art from the existing 1523 geography, pinned base 0befb0fde9c3de813443b11de2d784c27673acca. Source, previous Lisbon render, contract and registry reviewed. 896 unique hardware tiles, 6144 lookups; pixel seam tests and existing contract validator PASS. [Preview](playable-art/design/overworld-production/preview.html). No runtime changes or artistic approval. Pending: narrow passages, regional port icons, palms, fog runtime and directional verification.

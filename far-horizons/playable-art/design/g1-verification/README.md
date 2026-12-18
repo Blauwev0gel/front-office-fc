@@ -27,3 +27,17 @@
 - Water is gratis (alleen ruimte); prijzen hangen nog aan haven-index (`port%12`) — G2-onderwerp.
 - `tests/test-overworld.cjs` faalde al vóór G1 (ouder wereldformaat), ongewijzigd.
 - Menselijke playtest door de gebruiker (roadmap §7 "Human loop") is nog niet gedaan.
+
+## Update — vaartempo en stuurgedrag (na feedback "de boot beweegt als een slak")
+
+Gemeten probleem: sinds G1 liep er 1 speelminuut per frame. Het schip haalde 3–8 px/s op het scherm (vóór G1: ~168 px/s); een speldag duurde 24 echte seconden.
+
+Wijzigingen (alleen tempo en besturing; art, kaart, voorraadregels en kostenmodel van de planner zijn gelijk gebleven):
+- **Tempo:** `FH_G1.minutesPerFrame = 12`. Per frame worden 12 losse speelminuten doorgerekend, zodat botsing, voorraad en weerwachten exact per minuut blijven. Een speldag duurt ~2 s; het schip haalt 44–100 px/s, afhankelijk van de wind.
+- **Geplande koers:** de resterende afstand loopt binnen een minuut door over de waypoints, dus geen snelheidsverlies per cel.
+- **Koers houden:** één tik of toetsaanslag zet de koers; het schip blijft varen tot de kust, **B** ("Sails lowered") of een nieuwe richting. Werkt ook bij een tik korter dan één frame. Stilliggen op zee laat de klok niet lopen.
+- **Kust:** komt het schip minder dan 30% van de bedoelde afstand vooruit, dan gaan de zeilen omlaag in plaats van eindeloos langs de kust te schuiven.
+- **Balans:** kruisen tegen de wind ×0,70 (was 0,53), windstilte ×0,30 (was 0,15), minimum 0,8 kn. Stormwaarschuwing alleen als de zeilen niet gereefd zijn.
+- **Havenaanloop** (lokale zee-scène): 25 → 45 px/s.
+
+Resultaat: Lissabon→Cadiz blijft ~2 speldagen (voorraad en balans intact), maar kost nu ~5 s varen (browser-run inclusief menu's: 52 → 10 s). Een tik op iPhone 13 zet de koers (50 px/s tegen de wind in) en B stopt het schip. `test-g1` bevat nieuwe asserties voor tempo, koers houden, B-stop, kuststop en routesnelheid. [Vaar-frames](sailing-pace-strip.png).

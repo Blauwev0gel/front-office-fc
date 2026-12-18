@@ -96,9 +96,30 @@ async function sharedHold(){
  F.open('dock');choose('Load / unload');choose('Unload water');assert.equal(+(full-F.usedHold()).toFixed(6),1);
 }
 
+async function helmAndPace(){
+ const h=await loadGame(game),T=helpers(h),{F,s,choose}=T,out={};
+ F.open('dock');choose('Set sail');choose('compass');assert.equal(s().scene,'regional');
+ // One tap sets the helm: the ship keeps sailing after release (no holding the D-pad for minutes).
+ s().weather='Fair';s().weatherUntil=s().minute+5*DAY;
+ h.press('ArrowLeft',1);const x0=s().x,m0=s().minute;F.simulate(60);assert(!s().menu);
+ const px=Math.abs(s().x-x0)*4;out.westPxPerSec=+px.toFixed(1);out.minutesPerSec=s().minute-m0;
+ assert(px>=35,'ship moves at a readable pace, got '+px+' px/s');assert(out.minutesPerSec>=600&&out.minutesPerSec<=900,'a day passes in ~2-3 s');
+ // B lowers sails: ship stops and the clock no longer runs while idle at sea.
+ F.back();const x1=s().x,m1=s().minute;F.simulate(60);assert.equal(s().x,x1);assert.equal(s().minute,m1);
+ // Holding into the coast stops the helm instead of grinding on.
+ h.press('ArrowRight',1);let n=0;while(s().helm&&n++<400)F.simulate(30);assert(!s().helm,'coast stops the ship');assert(s().anchored);
+ assert(F.regionalWater(s().x,s().y));
+ // Plotted course: no distance lost at waypoints (route speed ~= forecast speed).
+ F.changeScene('regional',F.ports[0].x,F.ports[0].y);s().known.push(1);F.plot(1);choose('Set course');if(s().menu==='riskG1')choose('Accept');
+ const nm0=s().travelNm,t0=s().minute;F.simulate(30);const kn=(s().travelNm-nm0)/((s().minute-t0)/60);
+ out.routeKnots=+kn.toFixed(2);assert(kn>2,'route speed '+kn);
+ return out;
+}
+
 (async()=>{
  const r1=await roundTrip(),r2=await roundTrip();
  assert.deepEqual(r1.final,r2.final,'deterministic for identical inputs');
+ const pace=await helmAndPace();console.log('Pace:',JSON.stringify(pace));
  const days=await starvation();const sv=await surveyAndSave();await sharedHold();
  for(const [leg,a,b] of r1.log)console.log(leg.padEnd(14),'days',((b.minute-a.minute)/DAY).toFixed(2),'gold',a.gold+'->'+b.gold,'food',(a.food/17280).toFixed(2)+'->'+(b.food/17280).toFixed(2),'water',(a.water/17280).toFixed(2)+'->'+(b.water/17280).toFixed(2),'hull',a.hull+'->'+b.hull,'hold',a.hold+'->'+b.hold);
  console.log('Journal:',r1.journal.join(' | '));

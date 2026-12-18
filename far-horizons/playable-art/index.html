@@ -179,7 +179,7 @@ s.move=travel>.001;
 if(sea){s.heading=(Math.round(Math.atan2(s.move?my:dy,s.move?mx:dx)/(Math.PI/4))+8)%8;}else{const hx=dx,hy=dy;let next=s.facing;if(Math.abs(hx)>Math.abs(hy))next=hx<0?'left':'right';else if(Math.abs(hy)>0)next=hy<0?'up':'down';if(next!==s.facing){s.facing=next;s.gait=0;}}
 if(s.move){s.gait=(s.gait||0)+travel;s.walk++;s.steps+=travel*(s.scene==='regional'?.5:1);if(s.steps>140)s.steps-=140;}else s.gait=0;
 if(!auto&&s.scene==='regional'){s.route=[];s.destination=null}if(s.scene==='shop'&&s.y>=190&&s.x>86&&s.x<126&&dy>0)changeScene('town',previousTown.x,previousTown.y)}
-function update(){tick++;let dx=0,dy=0;for(let k of keys){let d=DIR[k];if(d){dx+=d[0];dy+=d[1]}}if(touch){dx+=touch[0];dy+=touch[1]}s.move=false;if(s.menu){if(menuRepeat>0)menuRepeat--;if(dy&&menuRepeat===0){let n=menu().items.length;s.sel=(s.sel+Math.sign(dy)+n)%n;menuRepeat=21}}else if(dx||dy)move(Math.sign(dx),Math.sign(dy),false,(['sea','regional'].includes(s.scene)?1/3:1));else if(s.scene==='regional'&&s.route.length){let t=s.route[0],dx=worldDX(t.x,s.x),d=Math.hypot(dx,t.y-s.y);if(d<.8){if(d>.001)s.heading=(Math.round(Math.atan2(t.y-s.y,dx)/(Math.PI/4))+8)%8;s.x=t.x;s.y=t.y;s.route.shift();if(!s.route.length)s.notice='Arrived. Press A to approach the harbour.'}else move(dx,t.y-s.y,true,1/3)}else s.gait=0;}
+function update(){tick++;let dx=0,dy=0;for(let k of keys){let d=DIR[k];if(d){dx+=d[0];dy+=d[1]}}if(touch){dx+=touch[0];dy+=touch[1]}s.move=false;if(s.menu){if(menuRepeat>0)menuRepeat--;if(dy&&menuRepeat===0){let n=menu().items.length;s.sel=(s.sel+Math.sign(dy)+n)%n;menuRepeat=21}}else if(dx||dy)move(Math.sign(dx),Math.sign(dy),false,(['sea','regional'].includes(s.scene)?.6:1));else if(s.scene==='regional'&&s.route.length){let t=s.route[0],dx=worldDX(t.x,s.x),d=Math.hypot(dx,t.y-s.y);if(d<.8){if(d>.001)s.heading=(Math.round(Math.atan2(t.y-s.y,dx)/(Math.PI/4))+8)%8;s.x=t.x;s.y=t.y;s.route.shift();if(!s.route.length)s.notice='Arrived. Press A to approach the harbour.'}else move(dx,t.y-s.y,true,1/3)}else s.gait=0;}
 function fill(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
 function text(t,x,y,align='left',size=8){g.font='bold '+size+'px monospace';g.textBaseline='top';g.textAlign=align;g.fillStyle='#19182b';g.fillText(t,Math.round(x)+1,Math.round(y)+1);g.fillStyle='#fff4d8';g.fillText(t,Math.round(x),Math.round(y))}
 function sprite(im,x,y,flip=false,bob=0){let X=Math.round(x-im.width/2),Y=Math.round(y-im.height+3+bob);if(flip){g.save();g.translate(X+im.width,Y);g.scale(-1,1);g.drawImage(im,0,0);g.restore()}else g.drawImage(im,X,Y)}
@@ -378,7 +378,7 @@ const edgeMove=move;move=function(dx,dy,auto=false,dt=1){edgeMove(dx,dy,auto,dt)
 
 
 // G1 — original Far Horizons passage simulation. Existing geography/art remain authoritative.
-const FH_G1={version:1,minutesPerTick:1,slot:12*1440,watch:240,saveKey:'far-horizons-g1-v1'};
+const FH_G1={version:1,minutesPerTick:1,minutesPerFrame:12,slot:12*1440,watch:240,saveKey:'far-horizons-g1-v1'};
 const G1_EPOCH=Date.UTC(1523,8,19),g1OriginalInitial=initial;
 const g1Sea=()=>s.scene==='regional'||s.scene==='sea';
 const tileKey=(x,y)=>Math.floor(y/4)*1440+Math.floor(wrapX(x)/4);
@@ -419,12 +419,12 @@ function propulsion(dx,dy,x=s.x,y=s.y,minute=s.minute,forecast=false){
  let [u,v]=nmPerCell(y),ex=dx*u,ey=dy*v,l=Math.hypot(ex,ey)||1;ex/=l;ey/=l;
  let f=marineField(x,y,minute),wind=Math.hypot(f.windX,f.windY),cos=(ex*f.windX+ey*f.windY)/wind;
  // Lateen starter: reduced effective progress when beating; no copied polar table.
- let sail=5.6*(cos<-.55?.53:cos<.15?.93:1.12)*Math.min(1.22,wind/15);
+ let sail=5.6*(cos<-.55?.7:cos<.15?.95:1.12)*Math.min(1.22,wind/15);
  let weather=forecast?'Fair':s.weather;
- if(weather==='Calm')sail*=.15;if(weather==='Storm')sail*=s.reef?.65:.83;if(weather==='Fog')sail*=.8;
+ if(weather==='Calm')sail*=.3;if(weather==='Storm')sail*=s.reef?.65:.83;if(weather==='Fog')sail*=.8;
  if(s.reef&&weather!=='Storm')sail*=.78;
  sail*=Math.min(1.1,s.crew/12)*(.55+.45*s.hull/100)*(.40+.60*s.health/100)*(1-s.fatigue/250);
- return {speed:Math.max(.25,sail+ex*f.currentX+ey*f.currentY),ex,ey,sail,...f}
+ return {speed:Math.max(.8,sail+ex*f.currentX+ey*f.currentY),ex,ey,sail,...f}
 }
 function weatherWatch(){
  s.watchCount++;
@@ -437,7 +437,7 @@ function weatherWatch(){
  }
  if(s.weather==='Storm'){let damage=s.reef?1:3+Math.floor(r*9);s.hull=Math.max(0,s.hull-damage);s.fatigue=Math.min(100,s.fatigue+(s.reef?2:6));}
  else s.fatigue=Math.max(0,s.fatigue-1);
- if(before!==s.weather){notifyG1('Weather: '+s.weather+(s.weather==='Storm'?'. STATUS: reef or alter course.':'.'));if(s.weather==='Storm')open('weather')}
+ if(before!==s.weather){notifyG1('Weather: '+s.weather+(s.weather==='Storm'?'. STATUS: reef or alter course.':'.'));if(s.weather==='Storm'&&!s.reef)open('weather')}
  if(s.deficit>=720){s.crew=Math.max(0,s.crew-1);s.deficit-=720;notifyG1('A sailor was lost after prolonged shortages.')}
 }
 function advanceMinutes(n,atSea=g1Sea()){
@@ -500,7 +500,7 @@ function requestPlan(i){if(!['regional','sea','harbour'].includes(s.scene)){s.no
 function seaworthy(){return !s.failed&&s.crew>=3&&s.hull>=15&&s.health>10&&s.foodUnits>0&&s.waterUnits>0}
 function embark(route=null,i=null){if(!seaworthy()){s.notice='Cannot depart: check hull, crew and stores.';return false}
  if(s.scene!=='regional'){let p=ports[s.port];changeScene('regional',p.x,p.y);advanceMinutes(30,true);logEntry('Departed '+p.name)}
- s.route=route||[];s.destination=i;s.anchored=i!==null&&!s.route.length;close();reveal();s.notice=i===null?'Manual sailing. Hold a heading.':'Course set for '+ports[i].name;return true
+ s.route=route||[];s.destination=i;s.anchored=i!==null&&!s.route.length;close();reveal();s.helm=null;s.notice=i===null?'Tap a direction to set sail. B lowers sails.':'Course set for '+ports[i].name;return true
 }
 world=function(){if(s.scene==='regional')return;open('departG1')};
 plot=function(i){requestPlan(i)};
@@ -512,21 +512,44 @@ function repair(){if(s.hull>=100){s.notice='Hull already sound.';return}if(s.woo
 function saveG1(){if(s.dialog){s.notice='Finish the conversation first.';return false}try{let safe={...s,menu:null,dialog:null,move:false};localStorage.setItem(FH_G1.saveKey,JSON.stringify({version:FH_G1.version,state:safe}));s.notice='Voyage saved.';return true}catch(e){s.notice='Save unavailable in this browser.';return false}}
 function loadG1(){try{let a=JSON.parse(localStorage.getItem(FH_G1.saveKey)||'null');if(!a||a.version!==FH_G1.version)return false;let c=a.state;if(!Number.isFinite(c.minute)||!c.charted||!Array.isArray(c.known)||!ports[c.port]||c.crew<0)return false;s=c;s.menu=null;s.dialog=null;clockSync();keys.clear();touch=null;arrivalArmed=true;s.notice='Voyage resumed.';return true}catch(e){return false}}
 const g1Move=move;
-move=function(dx,dy,auto=false,dt=1){if(s.failed||s.menu||s.dialog)return;if(s.scene==='regional'){if(!dx&&!dy)return;if(!auto){s.route=[];s.destination=null;s.anchored=false}return sailStep(dx,dy,auto)}let sc=s.scene,x=s.x,y=s.y;g1Move(dx,dy,auto,dt);if(sc===s.scene&&Math.hypot(s.x-x,s.y-y)>.001&&++s.localTicks%12===0)advanceMinutes(1,sc==='sea')}
+move=function(dx,dy,auto=false,dt=1){if(s.failed||s.menu||s.dialog)return;if(s.scene==='regional'){if(!dx&&!dy)return;if(!auto){s.route=[];s.destination=null;s.anchored=false;s.helm=[dx,dy]}return sailFrame(dx,dy,auto)}let sc=s.scene,x=s.x,y=s.y;g1Move(dx,dy,auto,dt);if(sc===s.scene&&Math.hypot(s.x-x,s.y-y)>.001&&++s.localTicks%12===0)advanceMinutes(1,sc==='sea')}
+// One simulated minute of sailing. Manual: steer by heading; auto: follow the plotted route,
+// carrying the remaining distance across waypoints so a course never loses speed.
 function sailStep(dx,dy,auto){
- let f=propulsion(dx,dy),[u,v]=nmPerCell(s.y),d=Math.hypot(dx*u,dy*v),distance=f.speed/60*FH_G1.minutesPerTick;
- let ax,ay;
- if(auto){let k=Math.min(1,distance/(d||1));ax=dx*k;ay=dy*k}
- else {ax=(f.ex*f.sail+f.currentX)/60/u;ay=(f.ey*f.sail+f.currentY)/60/v}
- let ox=s.x,oy=s.y,xx=wrapX(ox+ax),yy=oy+ay;
- // Small fractional steps and diagonal corner checks: no snapping across land.
- if(regionalWater(xx,yy)&&regionalWater(xx,oy)&&regionalWater(ox,yy)){s.x=xx;s.y=yy}
- else if(!auto){if(regionalWater(xx,oy))s.x=xx;else if(regionalWater(ox,yy))s.y=yy}
- else {s.route=[];s.destination=null;notifyG1('Course blocked by coast. Replot or steer.')}
- let mx=worldDX(s.x,ox),my=s.y-oy,travel=segmentNm(ox,oy,s.x,s.y);s.travelNm+=travel;s.move=travel>.0001;s.lastSpeed=travel*60;s.heading=(Math.round(Math.atan2(s.move?my:dy,s.move?mx:dx)/(Math.PI/4))+8)%8;
- if(auto&&s.route.length&&Math.abs(worldDX(s.route[0].x,s.x))<1e-5&&Math.abs(s.route[0].y-s.y)<1e-5){s.route.shift();if(!s.route.length){s.anchored=true;s.lastSpeed=0;notifyG1('Arrived off '+ports[s.destination].name+'. A to approach.');}}
- advanceMinutes(FH_G1.minutesPerTick,true);if(tick%12===0||s.anchored)reveal();
+ let ox=s.x,oy=s.y,f=propulsion(dx,dy),[u,v]=nmPerCell(s.y);
+ if(auto){
+  let left=f.speed/60;
+  while(left>1e-9&&s.route.length){
+   let t=s.route[0],seg=segmentNm(s.x,s.y,t.x,t.y);
+   if(seg<=left){s.x=wrapX(t.x);s.y=t.y;left-=seg;s.route.shift();continue}
+   let k=left/seg,xx=wrapX(s.x+worldDX(t.x,s.x)*k),yy=s.y+(t.y-s.y)*k;
+   if(!regionalWater(xx,yy)){s.route=[];s.destination=null;notifyG1('Course blocked by coast. Replot or steer.');break}
+   s.x=xx;s.y=yy;left=0
+  }
+  if(!s.route.length&&s.destination!==null){s.anchored=true;s.helm=null;notifyG1('Arrived off '+ports[s.destination].name+'. A to approach.')}
+ } else {
+  let ax=(f.ex*f.sail+f.currentX)/60/u,ay=(f.ey*f.sail+f.currentY)/60/v,xx=wrapX(ox+ax),yy=oy+ay;
+  // Small fractional steps and diagonal corner checks: no snapping across land; slide along a coast.
+  if(regionalWater(xx,yy)&&regionalWater(xx,oy)&&regionalWater(ox,yy)){s.x=xx;s.y=yy}
+  else if(regionalWater(xx,oy))s.x=xx;else if(regionalWater(ox,yy))s.y=yy;
+  else {s.x=ox;s.y=oy}
+  // Blocked by the coast (or only creeping along it): lower sails instead of grinding on.
+  if(segmentNm(ox,oy,s.x,s.y)<.3*Math.hypot(ax*u,ay*v)){s.helm=null;s.anchored=true;notifyG1('Coast ahead. Sails lowered.')}
+ }
+ let mx=worldDX(s.x,ox),my=s.y-oy,travel=segmentNm(ox,oy,s.x,s.y);s.travelNm+=travel;s.move=travel>.0001;s.lastSpeed=travel*60;
+ if(s.move)s.heading=(Math.round(Math.atan2(my,mx)/(Math.PI/4))+8)%8;
+ advanceMinutes(1,true);
  if(Math.min(reserve('food'),reserve('water'))<1&&s.minute%120===0&&!s.failed)s.notice='Low stores! Divert or seek provisions.';
+}
+// Real-time pacing only: several simulated minutes per frame (FH_G1.minutesPerFrame). Stores,
+// weather watches and collision are still evaluated minute by minute on the shared clock.
+function setHelm(dx,dy){s.route=[];s.destination=null;s.anchored=false;s.helm=[Math.sign(dx),Math.sign(dy)]}
+function sailFrame(dx,dy,auto){
+ for(let i=0;i<FH_G1.minutesPerFrame&&!s.failed&&!s.menu&&!s.dialog;i++){
+  if(auto){if(!s.route.length)break;let t=s.route[0];sailStep(worldDX(t.x,s.x),t.y-s.y,true)}
+  else {if(!s.helm)break;sailStep(dx,dy,false)}
+ }
+ if(tick%3===0||s.anchored)reveal();
 }
 const g1Update=update;
 update=function(){
@@ -535,9 +558,11 @@ update=function(){
  let dx=0,dy=0;for(let k of keys){let d=DIR[k];if(d){dx+=d[0];dy+=d[1]}}if(touch){dx+=touch[0];dy+=touch[1]}
  if(s.menu){if(menuRepeat>0)menuRepeat--;if(dy&&menuRepeat===0){let n=menu().items.length;s.sel=(s.sel+Math.sign(dy)+n)%n;menuRepeat=21}return}
  if(s.failed)return;
+ // A direction sets the helm; the ship keeps that heading until the coast, B, or a new direction.
  if(dx||dy){move(Math.sign(dx),Math.sign(dy),false);return}
- if(s.route.length){let t=s.route[0];let a=worldDX(t.x,s.x),b=t.y-s.y;if(Math.hypot(a,b)<1e-6){s.route.shift();if(!s.route.length){s.anchored=true;notifyG1('Arrived. A to approach.')}return}sailStep(a,b,true);return}
- if(!s.anchored){let f=marineField(s.x,s.y),[u,v]=nmPerCell(s.y),xx=wrapX(s.x+f.currentX/60/u),yy=s.y+f.currentY/60/v;if(regionalWater(xx,yy)&&regionalWater(xx,s.y)&&regionalWater(s.x,yy)){s.travelNm+=segmentNm(s.x,s.y,xx,yy);s.x=xx;s.y=yy}s.lastSpeed=Math.hypot(f.currentX,f.currentY);advanceMinutes(1,true);if(tick%12===0)reveal()}
+ if(s.route.length){sailFrame(0,0,true);return}
+ if(s.helm){sailFrame(s.helm[0],s.helm[1],false);return}
+ s.lastSpeed=0;
 }
 const g1ChangeScene=changeScene;
 changeScene=function(scene,x,y){let from=s.scene;g1ChangeScene(scene,x,y);if(scene==='town'&&from==='sea')newHarbour(s.port)};
@@ -560,7 +585,7 @@ menu=function(){
  case 'passage':{if(!planned)return pageList();let e=planned.estimate,margin=Math.min(reserve('food'),reserve('water'))-e.high;return m('Course: '+ports[planned.i].name,[Math.round(e.nm)+' nm  ETA '+fmt(e.days)+'-'+fmt(e.high)+'d',storesLine(),'Reserve est. '+fmt(margin)+'d',margin<1?'Low reserve - risky passage':'Weather may delay arrival'],[['Set course',startPlan],['Back to stores',()=>s.scene==='harbour'?open('suppliesG1'):open('status')]],()=>open('knownG1'))}
  case 'riskG1':case 'riskManual':return m('Departure warning',['Stores may not last.','Divert or load more supplies.'],[['Accept risk & sail',()=>s.menu==='riskG1'?embark(planned.route,planned.i):embark()],['Reconsider',()=>open(s.menu==='riskG1'?'passage':'departG1')]]);
  case 'status':return m('Voyage status',ship,['regional','sea'].includes(s.scene)?[['Navigation & orders',()=>open('atSea')],['Chart',()=>open('chart')],['Journal',()=>open('journalG1')],['Save voyage',saveG1]]:[['Journal',()=>open('journalG1')],['Save voyage',saveG1]]);
- case 'atSea':{let f=marineField(s.scene==='regional'?s.x:p.x,s.scene==='regional'?s.y:p.y),dir=(x,y)=>['E','SE','S','SW','W','NW','N','NE'][(Math.round(Math.atan2(y,x)/(Math.PI/4))+8)%8];return m('Navigation',[s.weather+'  '+fmt(s.lastSpeed)+' kn','Wind '+dir(f.windX,f.windY)+' '+Math.round(Math.hypot(f.windX,f.windY))+'  Flow '+dir(f.currentX,f.currentY)+' '+fmt(Math.hypot(f.currentX,f.currentY)),storesLine(),'Crew '+s.crew+'  Hull '+s.hull+'  '+(s.reef?'Reefed':'Full sail')],[['Chart',()=>open('chart')],[s.reef?'Set full sail':'Reef sails',()=>{s.reef=!s.reef;close()}],[s.ration===1?'Half food rations':'Full food rations',()=>{s.ration=s.ration===1?.5:1;s.fatigue=Math.min(100,s.fatigue+(s.ration===.5?4:0));close()}],['Heave to 4h',()=>{if(s.scene==='regional'){s.route=[];s.destination=null;s.anchored=false;advanceMinutes(240,true);if(!s.failed)close()}}],['Continue sailing',close]])}
+ case 'atSea':{let f=marineField(s.scene==='regional'?s.x:p.x,s.scene==='regional'?s.y:p.y),dir=(x,y)=>['E','SE','S','SW','W','NW','N','NE'][(Math.round(Math.atan2(y,x)/(Math.PI/4))+8)%8];return m('Navigation',[s.weather+'  '+fmt(s.lastSpeed)+' kn','Wind '+dir(f.windX,f.windY)+' '+Math.round(Math.hypot(f.windX,f.windY))+'  Flow '+dir(f.currentX,f.currentY)+' '+fmt(Math.hypot(f.currentX,f.currentY)),storesLine(),'Crew '+s.crew+'  Hull '+s.hull+'  '+(s.reef?'Reefed':'Full sail')],[['Chart',()=>open('chart')],[s.reef?'Set full sail':'Reef sails',()=>{s.reef=!s.reef;close()}],[s.ration===1?'Half food rations':'Full food rations',()=>{s.ration=s.ration===1?.5:1;s.fatigue=Math.min(100,s.fatigue+(s.ration===.5?4:0));close()}],['Heave to 4h',()=>{if(s.scene==='regional'){s.route=[];s.destination=null;s.anchored=false;s.helm=null;advanceMinutes(240,true);if(!s.failed)close()}}],['Continue sailing',close]])}
  case 'weather':return m('Storm warning',['Hull '+s.hull+'  Crew '+s.crew,storesLine(), 'Reef to reduce storm damage.'],[['Reef & continue',()=>{s.reef=true;close()}],['Keep full sail',()=>{s.reef=false;close()}],['Plot diversion',()=>{s.destPage=0;open('knownG1')}]]);
  case 'journalG1':return m('Logbook',['Visited '+s.visited.length+' / Known '+s.known.length,'Survey '+s.survey+'  Fame '+s.adventure,...s.journal.slice(-4).map(e=>e.msg.slice(0,37))],[['Chart',()=>open('chart')]]);
  case 'lost':return {title:'Expedition lost',lines:['The ship can no longer sail.','Reload an earlier save or restart.'],items:[['Load saved voyage',()=>{if(!loadG1())s.notice='No valid save found.'}],['Start new voyage',()=>{if(confirm('Start a new voyage?')){s=initial();clockSync();}}]]};
@@ -571,7 +596,7 @@ menu=function(){
  }
 }
 const g1Back=back;
-back=function(){if(s.failed){open('lost');return}if(s.menu==='suppliesG1'){open('dock');return}if(['knownG1','passage','riskG1','departG1'].includes(s.menu)){open(s.scene==='harbour'?'dock':'chart');return}g1Back()}
+back=function(){if(s.failed){open('lost');return}if(s.scene==='regional'&&!s.menu&&!s.dialog&&(s.helm||s.route.length)){s.helm=null;s.route=[];s.destination=null;s.anchored=true;s.lastSpeed=0;notifyG1('Sails lowered.');return}if(s.menu==='suppliesG1'){open('dock');return}if(['knownG1','passage','riskG1','departG1'].includes(s.menu)){open(s.scene==='harbour'?'dock':'chart');return}g1Back()}
 function fogRegional(v){
  const x0=Math.floor(v.ox/16),y0=Math.floor(v.oy/16),x1=Math.floor((v.ox+255)/16),y1=Math.floor((v.oy+223)/16);
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(!chartHas(x*4,y*4))fill(x*16-v.ox,y*16-v.oy,16,16,'#cdbd95');
@@ -606,9 +631,9 @@ function drawVoyageHud(){if(s.scene!=='regional'||s.menu||s.dialog)return;
  if(s.survey==='active'&&s.surveyTiles>=12)text('Survey ready',6,43);
 }
 
-const pad=$('pad');for(let [i,dir] of [[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1]].entries()){let b=document.createElement('button');b.textContent=['↖','↑','↗','←','•','→','↙','↓','↘'][i];b.dataset.dir=dir.join(',');b.setAttribute('aria-label','Direction '+b.textContent);pad.append(b);b.onpointerdown=e=>{e.preventDefault();touch=dir;menuRepeat=0;if(s.menu&&!s.dialog&&dir[1]){let n=menu().items.length;s.sel=(s.sel+Math.sign(dir[1])+n)%n;menuRepeat=21}b.classList.add('held');try{b.setPointerCapture(e.pointerId)}catch{} };b.onpointermove=e=>{if(!touch||!b.hasPointerCapture(e.pointerId))return;let q=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-dir]');if(q&&pad.contains(q)){touch=q.dataset.dir.split(',').map(Number);pad.querySelectorAll('.held').forEach(k=>k.classList.remove('held'));q.classList.add('held')}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{touch=null;menuRepeat=0;pad.querySelectorAll('.held').forEach(k=>k.classList.remove('held'))}}
+const pad=$('pad');for(let [i,dir] of [[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1]].entries()){let b=document.createElement('button');b.textContent=['↖','↑','↗','←','•','→','↙','↓','↘'][i];b.dataset.dir=dir.join(',');b.setAttribute('aria-label','Direction '+b.textContent);pad.append(b);b.onpointerdown=e=>{e.preventDefault();touch=dir;menuRepeat=0;if(s.menu&&!s.dialog&&dir[1]){let n=menu().items.length;s.sel=(s.sel+Math.sign(dir[1])+n)%n;menuRepeat=21}else if(s.scene==='regional'&&!s.menu&&!s.dialog&&!s.failed&&typeof setHelm==='function')setHelm(dir[0],dir[1]);b.classList.add('held');try{b.setPointerCapture(e.pointerId)}catch{} };b.onpointermove=e=>{if(!touch||!b.hasPointerCapture(e.pointerId))return;let q=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-dir]');if(q&&pad.contains(q)){touch=q.dataset.dir.split(',').map(Number);pad.querySelectorAll('.held').forEach(k=>k.classList.remove('held'));q.classList.add('held')}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{touch=null;menuRepeat=0;pad.querySelectorAll('.held').forEach(k=>k.classList.remove('held'))}}
 $('a').onclick=interact;$('b').onclick=back;$('chart').onclick=()=>{if(s.dialog||s.failed)return;open('chart')};$('status').onclick=()=>{if(!s.dialog&&!s.failed)open('status')};$('reset').onclick=()=>{if(!confirm('Start a new voyage? Your saved voyage is retained until you save again.'))return;s=initial();clockSync();npcClock=0;arrivalArmed=true;keys.clear();touch=null};
-window.addEventListener('keydown',e=>{if(DIR[e.key]){e.preventDefault();if(!keys.has(e.key)&&s.menu&&!s.dialog&&DIR[e.key][1]){let n=menu().items.length;s.sel=(s.sel+Math.sign(DIR[e.key][1])+n)%n;menuRepeat=21}keys.add(e.key)}else if(!e.repeat){if(e.key==='Enter'||e.key==='z')interact();else if(e.key==='Escape'||e.key==='x')back();else if(e.key==='m')$('chart').click()}});window.addEventListener('keyup',e=>keys.delete(e.key));window.addEventListener('blur',()=>{keys.clear();touch=null});document.addEventListener('visibilitychange',()=>{keys.clear();touch=null});
+window.addEventListener('keydown',e=>{if(DIR[e.key]){e.preventDefault();if(!e.repeat&&s.scene==='regional'&&!s.menu&&!s.dialog&&!s.failed&&typeof setHelm==='function')setHelm(DIR[e.key][0],DIR[e.key][1]);if(!keys.has(e.key)&&s.menu&&!s.dialog&&DIR[e.key][1]){let n=menu().items.length;s.sel=(s.sel+Math.sign(DIR[e.key][1])+n)%n;menuRepeat=21}keys.add(e.key)}else if(!e.repeat){if(e.key==='Enter'||e.key==='z')interact();else if(e.key==='Escape'||e.key==='x')back();else if(e.key==='m')$('chart').click()}});window.addEventListener('keyup',e=>keys.delete(e.key));window.addEventListener('blur',()=>{keys.clear();touch=null});document.addEventListener('visibilitychange',()=>{keys.clear();touch=null});
 window.addEventListener('error',e=>{$('loading').hidden=false;$('loading').textContent='Game error: '+e.message});
 // Debug interface used by automated browser tests; no state changes outside game functions.
 window.FH={planRoute,estimate,marineField,propulsion,advanceMinutes,saveG1,loadG1,usedHold,reserve,reveal,update,sector,regionalView:()=>regionalView(),regionalPorts:()=>regionalPortAnchors(),worldData:WORLD,regionalWater,closestPort,regions,npcPositions,nearestPerson,nearDoor,nearCounter,menu,talk,enterDoor,roomWalk,districtWalk,get state(){return s},ports,geoRows,move,interact,open,back,plot,world,draw,changeScene,localWater,townWalk,shopWalk,heroFrame,npcAtlasFrame,waterPhase:()=>Math.floor(tick/10)%4,shipFrame:()=>({dir:s.heading||0,frame:s.move?Math.floor(tick/14)%2:0})};

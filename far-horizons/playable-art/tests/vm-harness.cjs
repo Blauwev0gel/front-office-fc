@@ -2,7 +2,7 @@ const {createCanvas,Image}=require('@napi-rs/canvas');
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 async function loadGame(file) {
  const canvas=createCanvas(256,224),elements={game:canvas},listeners={};
- function elem(){return {hidden:false,textContent:'',dataset:{},children:[],classList:{add(){},remove(){}},append(b){this.children.push(b)},setAttribute(){},addEventListener(){},querySelectorAll(){return []},setPointerCapture(){},hasPointerCapture(){return true},contains(e){return this.children.includes(e)}}}
+ function elem(){return {hidden:false,textContent:'',dataset:{},children:[],classList:{add(){},remove(){}},append(b){this.children.push(b)},setAttribute(){},click(){if(this.onclick)this.onclick()},addEventListener(){},querySelectorAll(){return []},setPointerCapture(){},hasPointerCapture(){return true},contains(e){return this.children.includes(e)}}}
  const document={getElementById(id){return elements[id]??=elem()},createElement(tag){return tag==='canvas'?createCanvas(256,224):elem()},addEventListener(k,f){listeners[k]=f}};
  elements.loading=elem();
  const window={addEventListener(k,f){listeners[k]=f}};let raf;

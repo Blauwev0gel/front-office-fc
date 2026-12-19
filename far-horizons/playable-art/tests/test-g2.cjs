@@ -15,8 +15,8 @@ async function run(){
  enter('guildroom');choose('Accept commission');choose('Sign commission');assert.equal(S().tradeJob.to,'Porto');
  enter('marketroom');assert.equal(S().menu,'market');assert.deepEqual(Object.keys(S().quotes),['Lisbon']);
  const stock=S().markets.Lisbon.stock[0],quote=S().quotes.Lisbon.rates[0][0],gold=S().gold;
- choose('Buy goods');choose('Wine');pointer('1,0',1);assert.equal(S().tradeOrder.n,2);F.back();assert.equal(S().gold,gold);assert.equal(S().wine,0);
- choose('Wine');for(let i=0;i<3;i++)press('ArrowRight',1);assert.equal(S().tradeOrder.n,4);h.snap('/tmp/fh-g2-order.png');choose('Confirm order');
+ choose('Buy goods');choose('Wine');pointer('0,-1',1);assert.equal(S().tradeOrder.n,2);F.back();assert.equal(S().gold,gold);assert.equal(S().wine,0);
+ choose('Wine');for(let i=0;i<3;i++)press('ArrowUp',1);assert.equal(S().tradeOrder.n,4);h.snap('/tmp/fh-g2-order.png');choose('Confirm order');
  assert.equal(S().wine,4);assert.equal(S().markets.Lisbon.stock[0],stock-4);assert(S().quotes.Lisbon.rates[0][0]>quote);
  const cost=gold-S().gold;assert(cost>4*quote-1);assert.equal(S().accounts.net.Trade,-cost);assert.equal(F.usedHold(),17);
  F.open('market');h.snap('/tmp/fh-g2-market.png');enter('harbour');const before=S().minute;F.plot(p('Porto'));assert.match(F.menu().lines[0],/ETA/);sail('Porto');

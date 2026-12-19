@@ -1,8 +1,8 @@
-# club/ — playable club-building prototype (pillar 1)
+# club/ — playable chairman prototype
 
-You are the elected chairman of 1874 Northwich (English tier 8, fan-owned). Time runs on by itself, a day at a time, and pauses when someone addresses you. You build the ground, set policies, hire people, raise money and answer questions. You lose one way: the members vote you out (the AGM every summer, or an extraordinary meeting when trust reaches 0).
+You are the elected chairman of 1874 Northwich (English tier 8, fan-owned). Time runs on by itself, a day at a time, and pauses when a matter needs you. Twelve departments run the club; their heads report to your inbox. You staff them up, build what they need, sign the players they find, set policies, raise money and answer questions. You lose one way: the members vote you out (the AGM every summer, or an extraordinary meeting when trust reaches 0).
 
-Design: [docs/proposals/CLUB_BUILDING.md](../docs/proposals/CLUB_BUILDING.md).
+Design: [docs/proposals/CLUB_V3_DEPARTMENTS.md](../docs/proposals/CLUB_V3_DEPARTMENTS.md) (v3, current) and [docs/proposals/CLUB_BUILDING.md](../docs/proposals/CLUB_BUILDING.md) (building).
 
 ## Run
 
@@ -28,6 +28,18 @@ The first version read like a data sheet and hid what you could do. v2 is built 
 - **People who address you** (volunteer coordinator, county FA, a businessman, supporters) come as cards; every answer shows its consequences.
 - **Members tab**: the re-election gauge (50% needed), why trust moved (with the real reasons), what the club is becoming.
 
+## v3: departments and inbox first (owner decisions 19 Dec)
+
+The owner found v2 too thin (only the ground could be built, departments did not exist) and the UX inefficient. v3:
+
+- **Inbox (home).** Matters that need the chairman: the engine's own desk (signings the technical director proposes, contract renewals, loans, sponsor offers, ticket and infrastructure proposals, finance proposals, stakeholder questions, the board's season target, the AGM direction) and the club layer's own questions (volunteers, the county FA grant, the backer). Every option is one tap; engine answers go through `world.apply`. Below: what the staff noticed (one-tap fixes) and reports (match reports, a monthly digest from the heads of department, the engine's department reports).
+- **Club.** The growth loop (results → crowd → money → people → facilities → players), each link measured from the world, with the weakest one named. Then twelve departments: technical, first team, scouting, youth, medical, women and girls; commercial, media, ground and matchday, members and town, volunteers and people, finance.
+- **A department page**: its head (the engine's own person for eight of them), what it is doing, facts, what needs attention, decisions (who decides, the squad need by line, recruitment direction, youth curriculum, replace the head from the engine's market, hire a head coach, ticket prices, policies, share issue, campaigns, teams), its buildings (the v2 ground plan and build sheets now live under Ground and matchday, Commercial, First team, Medical, Youth, Members), and a staffing ladder: volunteers → part-time → full-time → head and staff, each with wages and a preview.
+- **What staffing does.** First team, technical, scouting and medical staff raise the engine's own `c.staff` qualities (training, scouting, injuries and recovery), added as a difference and removed exactly when cut back. Youth part-time is the engine's academy specialist; more raises the youth coach. The other departments change the club layer's sums: commercial (bar manager, bookings, shop, evening bar), ground (wear, overhaul cost, build time), volunteers (recruiting, morale, a paid matchday crew), members (member growth, trust), media (reach → members, shop, share issues; softens bad news in the members' month), women and girls (how many teams can run), finance (the bank's lending line, grant bids, share issues). A hire starts ten days after the advert; recruitment costs two weeks' wages.
+- **Women and girls** (new state): girls' teams and a women's first team need pitch hours; what the club's pitch cannot give is hired from the council at €35 an hour. Players pay subs. Teams bring members and volunteers and help grant bids. No women's matches are simulated: there is one football engine.
+- **Media** (new state): reach, grown by staff, wins, crowds and campaigns.
+- The technical director now **asks** before signings (the owner's decision: the chairman sets the need and signs the deals). The engine's season squad conference (board mandate) is not shown yet.
+
 ## How it is built
 
 - **One engine.** Matches, attendance, gate, ticket prices, stands, facilities (training, medical, academy, community …), the board objective, confidence and the engine's own AGM all stay in `engine/engine.js`, reached through `engine/world.cjs`.
@@ -46,6 +58,8 @@ The first version read like a data sheet and hid what you could do. v2 is built 
 
 v2 checks (19 Dec): `tests/club.test.cjs` passes, now including previews (they leave the world unchanged, show the bar's matchday gain) and advice. Browser at 390 px and 1280 px: start, tap the bar, build, every tab, 110 days at top speed with match replays and questions answered; no page errors, no sideways scroll.
 
+v3 checks (19 Dec): `tests/club.test.cjs` passes with a new block: twelve departments with heads, the TD asks first, a staffing preview leaves the world unchanged, a part-time physio starts after ten days and raises the engine's medical quality by exactly 5 and cutting back removes it, a girls' team needs two pitch hours and a volunteer organiser cannot run a third team, v2's bar manager is commercial staffing, the board's target arrives in the inbox and the answer is recorded as an engine decision, the growth loop and the monthly digest exist. Browser (Playwright) at 390 px and 1280 px: inbox, club, five department pages, a hire, a build sheet from a department, 120 days at top speed answering the inbox; no page errors, no sideways scroll. With the engine's questions no longer wrapped by the club layer, the dictator bot (who never answers them) now ends season 2 with trust 0 instead of 54.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.
@@ -54,4 +68,7 @@ v2 checks (19 Dec): `tests/club.test.cjs` passes, now including previews (they l
 - Figures for bar spend, volunteers per job, costs and grant size are plausible estimates, not sourced club accounts. Money is in euros because the engine keeps euros.
 - Not played by a person for more than a few minutes. No sound. The matchday is a replay of engine events on a scoreboard, not a pitch animation.
 - UI text is English (the game world is English); not translated to Dutch.
+- v3 not played by a person. Department wages and effects are first-pass numbers; whether staffing up pays off over a season is not yet balanced or measured by bots.
+- The inbox shows every engine report; it can get long. Grouping and digests per week are not done.
+- Scouting and youth are shown and steerable (need, direction, curriculum) but not deepened yet (step 2): no shortlist to browse, no following individual players from the page.
 - 1874 Northwich really ground-shares; the ground plan here is a game ground.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Northwich chairman</title>
-<meta name="claude:search" content="A playable football club management game: you are the elected chairman of a small English non-league club and build it up while time runs on day by day. Tap buildings on an illustrated ground to upgrade the bar, kiosk, turnstiles, stands, floodlights and pitch, see the effect of every choice before you make it, watch matchdays play out, and keep the members' trust or be voted out. A tycoon-style chairman game.">
+<meta name="claude:search" content="A playable football chairman game: you are the elected chairman of 1874 Northwich, a small fan-owned English non-league club. Twelve departments (first team, technical director, scouting, youth, medical, women and girls, commercial, media, ground and matchday, members, volunteers, finance) report to your inbox; staff them up, build what they need, sign the players they find, and keep the members' vote. Matches come from a real football simulation engine.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -104,11 +104,38 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,t
 .start .in{max-width:560px;margin:0 auto;padding:48px max(16px,5vw)}
 .start h1{font-size:46px;line-height:1.02;margin:10px 0 12px}
 .start p{font-size:17px;opacity:.92}
-.toast{position:fixed;left:50%;top:150px;bottom:auto;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;z-index:60;max-width:92vw;font-size:15px}
+.toast{position:fixed;left:50%;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;z-index:60;max-width:92vw;font-size:15px}
 .row{display:flex;gap:10px;align-items:center}
 .stat{background:var(--chip);border-radius:12px;padding:8px 10px}.stat b{font:800 24px "Barlow Condensed",sans-serif;display:block}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media (max-width:420px){.meter{padding:5px 7px;gap:5px}.meter b{font-size:18px}.meter svg{width:22px;height:22px}.who b{font-size:17px}.clock button{width:36px}}
+.av{display:inline-grid;place-items:center;border-radius:12px;color:#fff;flex:none;font-size:20px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.msg{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--dc);border-radius:14px;padding:12px;margin-bottom:10px}
+.msg .mh{display:flex;gap:10px;align-items:center}.msg .mf{display:flex;flex-direction:column;line-height:1.2;flex:1}.msg .mf b{font-size:15px}.msg .mf span{font-size:12.5px;color:var(--soft)}
+.msg h3{margin:8px 0 2px;font-size:18px}.msg p{margin:4px 0}.msg.need{box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.msg.tip{border-left-style:dashed}.msg.feedm{padding:10px}.msg.feedm .mf b{font-weight:600}.msg.unread .mf b::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bad);margin-left:6px;vertical-align:middle}
+.due{color:var(--warn);font-weight:700}
+.choices{display:flex;flex-direction:column;gap:4px;margin-top:6px}.choice{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.choice .chips{width:100%;margin:2px 0 6px}
+.digest{display:grid;gap:4px;margin-top:6px}.digest button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;text-align:left;border:0;background:var(--chip);border-radius:10px;padding:6px 10px;font-size:13px}.digest button span{grid-column:2;color:var(--soft)}
+.today{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:4px 0 6px}.today>*{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;text-align:left;gap:2px}.today b{font:700 19px "Barlow Condensed",sans-serif}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-bottom:12px}
+.dept{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;position:relative}
+.dept:hover{border-color:var(--dc)}.dept .dt{display:flex;flex-direction:column;gap:2px;flex:1}.dept .dt b{font-size:16px}
+.dept .dd{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
+.dept .st{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}.st.warn{background:var(--warn)}.st.bad{background:var(--bad)}
+.dept.bad{border-color:color-mix(in srgb,var(--bad) 50%,var(--line))}
+.loop{width:100%;max-width:420px;display:block;margin:0 auto}.loop .ln{font:700 13px "Barlow Condensed",sans-serif;fill:var(--ink)}.loop .lv{font:600 11.5px Barlow,sans-serif;fill:var(--soft)}.loop .lc{font:800 18px "Barlow Condensed",sans-serif;fill:var(--club)}.loop .lc2{font:600 12px Barlow;fill:var(--soft)}
+.lgrid{display:none;}@media (min-width:900px){.lgrid{display:grid}}.lgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}.lgrid div{background:var(--chip);border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;font-size:12.5px;border-left:4px solid var(--good)}.lgrid div.warn{border-left-color:var(--warn)}.lgrid div.bad{border-left-color:var(--bad)}.lgrid b{font-size:14px}
+.head{background:var(--chip);border-radius:14px;padding:10px 12px;margin:12px 0 8px;display:flex;flex-direction:column}.head p{margin:6px 0 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.facts div{border:1px solid var(--line);border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;font-size:13px}.facts b{font-size:14.5px}
+.sh{margin:16px 0 4px;font:800 19px "Barlow Condensed",sans-serif;letter-spacing:.02em;text-transform:uppercase;color:var(--soft)}
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:3px;margin:6px 0;gap:3px}.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 40%}.seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px 10px;font-weight:600;font-size:14px;min-height:40px}.seg button.on{background:var(--club);color:#fff}
+.cand{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}.mini{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px}
+.sq{margin:6px 0}.sq .btn.sm{margin:0;min-height:32px;padding:4px 10px}
+.backb{border:0;background:none;color:var(--club);font-weight:700;padding:4px 0 10px;font-size:15px}
+nav .cnt{position:absolute;top:4px;right:calc(50% - 26px);min-width:18px;height:18px;border-radius:9px;background:var(--soft);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}nav .cnt.hot{background:var(--bad)}
+details summary{cursor:pointer;margin:4px 0}
 </style>
 </head>
 <body>
@@ -116,7 +143,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,t
   <svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 8v12c0 9-7 15-16 18C11 35 4 29 4 20V8z" fill="#fff"/><path d="M20 6 32 10v10c0 7-5 12-12 14C13 32 8 27 8 20V10z" fill="#1d5c38"/><text x="20" y="24" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="10" fill="#fff">1874</text></svg>
   <h1>You are the chairman.</h1>
   <p>The members of 1874 Northwich elected you: a thousand members, a few dozen volunteers, a small ground and a team in the eighth tier of English football.</p>
-  <p><b>Build the club.</b> Tap a building on your ground to see what it does, and what an upgrade brings in euros, fans and trust, before you spend anything. Nothing is limited; everything has consequences.</p>
+  <p><b>Lead the club.</b> Twelve departments run it: first team, scouting, youth, medical, women and girls, commercial, media, the ground, members, volunteers, finance and a technical director. Their heads report to your inbox and ask you when it matters. Staff them up, build what they need, sign the players they find. Nothing is limited; everything has consequences.</p>
   <p><b>Win the vote.</b> Every summer the members vote on you. Below 50% and you are out.</p>
   <p id="startStatus" style="opacity:.8">Loading the football world…</p>
   <button class="btn gold" id="newBtn" disabled>Start as chairman</button>

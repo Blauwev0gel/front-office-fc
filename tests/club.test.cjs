@@ -89,6 +89,43 @@ const club=g=>g.world.clubs[g.world.owner.club];
   const adv=C.advice(g);assert(adv.some(a=>a.key==="bar"&&a.act?.asset==="bar"),"advice names the bar as the bottleneck");
   const n=C.view(g).next;assert(n&&n.opponent&&n.days>=0,"the next match is known");
 }
+// v3: twelve departments, staffing that reaches the engine, women and girls, the inbox.
+{
+  const g=fresh(),s=g.world,c=s.clubs[s.owner.club];
+  const deps=C.departments(g);
+  assert.equal(deps.length,12,"twelve departments");
+  assert.deepEqual(deps.map(d=>d.key).sort(),Object.keys(C.DEPTS).sort());
+  assert(deps.every(d=>d.head.name&&d.level===0),"every department has a head and starts with volunteers");
+  assert.equal(s.owner.departments.technical.authority,"ask","the technical director asks before signings");
+  // A preview of staffing changes nothing.
+  const before=JSON.stringify(s.ops),med0=c.staff.medical;
+  const pv=C.preview(g,{type:"staffing",dept:"medical",level:1});
+  assert.equal(JSON.stringify(s.ops),before,"a staffing preview leaves the world unchanged");
+  assert(pv.chips.some(x=>/Medical quality/.test(x.text)),"the preview shows the engine's medical quality");
+  // Hiring: an advert now, the person starts ten days later and the engine's staff quality rises.
+  s.clubs[s.owner.club].finance.cash=100000;
+  C.act(g,{type:"staffing",dept:"medical",level:1});
+  assert.equal(c.staff.medical,med0,"nothing changes before the start date");
+  for(let i=0;i<10;i++)C.tick(g);
+  assert.equal(s.ops.depts.medical.level,1);assert.equal(c.staff.medical,med0+5,"a part-time physio raises medical quality by 5");
+  C.act(g,{type:"staffing",dept:"medical",level:0});assert.equal(c.staff.medical,med0,"cutting back removes exactly what was added");
+  // Women and girls: a team needs pitch hours; what the pitch cannot give is hired.
+  const w0=C.womenWeek(g);C.act(g,{type:"team",team:"girls"});const w1=C.womenWeek(g);
+  assert.equal(w1.teams,w0.teams+1);assert.equal(w1.demand,w0.demand+2,"a girls' team needs two pitch hours");
+  assert.throws(()=>{C.act(g,{type:"team",team:"girls"});},/teams/,"a volunteer organiser runs two teams; more staff first");
+  // v2's bar manager is commercial staffing now.
+  C.act(g,{type:"hire",role:"barManager"});for(let i=0;i<10;i++)C.tick(g);assert.equal(s.ops.depts.commercial.level,1);
+  // The inbox carries the engine's own desk; an answer goes through world.apply.
+  const g2=fresh(),ib=C.inbox(g2),amb=ib.needs.find(x=>x.id==="desk:ambition");
+  assert(amb&&amb.options.length>=2,"the board's season target arrives in the inbox");
+  const seq=g2.sequence;C.respond(g2,amb.options[0].run);assert(g2.sequence>seq,"the answer is recorded as an engine decision");
+  assert(!C.inbox(g2).needs.some(x=>x.id==="desk:ambition"),"an answered matter leaves the inbox");
+  const lp=C.growthLoop(g2);assert.equal(lp.nodes.length,6);assert(lp.tip);
+  for(let i=0;i<30;i++)C.tick(g2);
+  assert(C.inbox(g2).feed.some(f=>f.kind==="digest"),"heads of department send a monthly report");
+  for(const k of ["technical","firstteam","youth","scouting","commercial","members","finance"])assert(C.deptDetail(g2,k),"detail for "+k);
+}
+
 // Three chairmen over two seasons: the absent one is voted out, the steward is clearly ahead.
 function play(bot){
   const g=fresh(),s=g.world;const tryA=a=>{try{a.type==="facility"?C.startFacility(g,a.key):C.act(g,a);}catch(e){}};

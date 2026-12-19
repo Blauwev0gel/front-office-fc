@@ -14,7 +14,7 @@ function helpers(h){
  // Sail the plotted route on the shared clock; storms open a warning which the captain answers by reefing.
  function sailPlotted(maxFrames=400000){let n=0;while(!(s().anchored&&!s().route.length)&&!s().failed&&n<maxFrames){F.simulate(30);n+=30;if(s().menu==='weather')choose('Reef');else if(s().menu&&!s().failed)F.back()}return n}
  // Real keyboard path from the regional arrival into the town.
- function dockByKeyboard(){F.interact();assert.equal(s().scene,'sea');h.press('ArrowRight',150);if(!s().dialog){h.press('ArrowUp',30);if(!s().dialog)F.interact()}assert(s().dialog,'docking dialogue');dialog();assert.equal(s().scene,'town')}
+ function dockByKeyboard(){assert.equal(s().scene,'regional');assert(F.closestPort(),'reachable harbour');h.press('Enter',1);assert.equal(s().scene,'town');assert.equal(s().dialog,null);assert.equal(s().route.length,0);assert.equal(s().destination,null)}
  function planFromMenu(name){F.state.destPage=0;F.open('knownG1');let m=F.menu();while(!m.items.some(i=>i[0].startsWith(name))){choose('Next');m=F.menu()}choose(name);assert.equal(s().menu,'passage',s().notice);return F.menu().lines}
  return {F,s,P,idx,down,up,snap,sailPlotted,dockByKeyboard,planFromMenu,choose,dialog};
 }
@@ -44,8 +44,8 @@ async function roundTrip(){
  const door=F.doors.town.find(d=>d.room==='harbour');F.changeScene('town',door.x,door.y);F.interact();assert.equal(s().scene,'harbour');
  for(let i=0;i<20&&!F.nearCounter();i++)h.press('ArrowUp',10);assert(F.nearCounter(),'walked to desk');F.interact();T.dialog();assert.equal(s().menu,'dock','Cadiz harbour master');
  choose('Supply');assert.equal(s().menu,'supplyG1');choose('Caravel');assert.equal(s().menu,'supplyShipG1');const g0=s().gold,h0=F.usedHold();
- choose('Food');T.down('ArrowRight');T.up('ArrowRight');choose('OK');assert.equal(s().gold,g0-6);assert.equal(F.usedHold()-h0,1);
- choose('Water');for(let i=0;i<2;i++){T.down('ArrowRight');T.up('ArrowRight')}assert.equal(s().qty.n,2);choose('OK');assert.equal(s().gold,g0-6,'water is free');assert.equal(s().menu,'supplyShipG1');F.back();assert.equal(s().menu,'supplyG1');F.back();assert.equal(s().menu,'dock');
+ choose('Food');T.down('ArrowUp');T.up('ArrowUp');choose('OK');assert.equal(s().gold,g0-6);assert.equal(F.usedHold()-h0,1);
+ choose('Water');for(let i=0;i<2;i++){T.down('ArrowUp');T.up('ArrowUp')}assert.equal(s().qty.n,2);choose('OK');assert.equal(s().gold,g0-6,'water is free');assert.equal(s().menu,'supplyShipG1');F.back();assert.equal(s().menu,'supplyG1');F.back();assert.equal(s().menu,'dock');
  const back=T.planFromMenu('Lisbon');assert.match(back[0],/nm  ETA/);choose('Set course');if(s().menu==='riskG1')choose('Accept');
  T.sailPlotted();assert(!s().failed);T.dockByKeyboard();assert.equal(P[s().port].name,'Lisbon');
  const c=T.snap();log.push(['Cadiz->Lisbon',b,c]);
@@ -90,11 +90,11 @@ async function surveyAndSave(){
 async function sharedHold(){
  const h=await loadGame(game),T=helpers(h),{F,s,choose}=T;
  // Provisions and trade goods compete for the same hold.
- F.open('dock');choose('Supply');choose('Caravel');choose('Water');T.down('ArrowUp');T.up('ArrowUp');choose('OK');assert.equal(F.usedHold(),s().capacity);
+ F.open('dock');choose('Supply');choose('Caravel');choose('Water');T.down('ArrowLeft');T.up('ArrowLeft');choose('OK');assert.equal(F.usedHold(),s().capacity);
  const full=F.usedHold();F.changeScene('marketroom',128,90);F.interact();T.dialog();choose('Buy goods');choose('Wine');
  assert.equal(s().wine,0,'no cargo beyond capacity');assert.equal(F.usedHold(),full);
  F.close&&0;s().menu=null;s().dialog=null;
- F.open('dock');choose('Supply');choose('Caravel');choose('Load');assert.equal(s().supplyUnload,true);choose('Water');T.down('ArrowRight');T.up('ArrowRight');choose('OK');assert.equal(full-F.usedHold(),1);
+ F.open('dock');choose('Supply');choose('Caravel');choose('Load');assert.equal(s().supplyUnload,true);choose('Water');T.down('ArrowUp');T.up('ArrowUp');choose('OK');assert.equal(full-F.usedHold(),1);
 }
 
 async function provisioning(){
@@ -117,19 +117,19 @@ async function provisioning(){
  // Hold with one free slot: no pair fits, a message instead of an empty confirmation.
  choose('Supply all');assert.equal(s().menu,'supplyG1');assert.match(F.menu().prompt,/hold is full/);
  s().foodUnits=s().waterUnits=6*17280;s().gold=1200;
- // Per ship: columns walk with LEFT/RIGHT, number entry with LEFT/RIGHT +-1 and UP/DOWN +-10.
+ // Per ship: columns walk with LEFT/RIGHT, number entry with positional digits (manual sheet 6).
  choose('Caravel');assert.equal(s().menu,'supplyShipG1');assert.equal(s().sel,0);key('ArrowRight');assert.equal(s().sel,1);key('ArrowRight');key('ArrowRight');assert.equal(s().sel,0);
  choose('Food');assert.equal(s().menu,'qtyG1');assert.equal(s().qty.n,0);assert.match(F.menu().prompt,/Food is 4 gold a barrel/);assert.equal(F.menu().range,"0 to 7, hold limit");
- key('ArrowUp');assert.equal(s().qty.n,7,'clamped to the free hold');key('ArrowLeft');assert.equal(s().qty.n,6);key('ArrowDown');assert.equal(s().qty.n,0);
- for(let i=0;i<5;i++)key('ArrowRight');assert.equal(s().qty.n,5);assert.equal(F.menu().preview.gold,-20);
+ key('ArrowLeft');assert.equal(s().qty.n,7,'clamped to the free hold');key('ArrowDown');assert.equal(s().qty.n,6);key('ArrowRight');assert.equal(s().qty.n,0);
+ for(let i=0;i<5;i++)key('ArrowUp');assert.equal(s().qty.n,5);assert.equal(F.menu().preview.gold,-20);
  const g=s().gold,m=s().minute;choose('OK');assert.equal(s().gold,g-20);assert.equal(s().foodUnits/17280,11);assert.equal(s().minute-m,15);
  assert.equal(s().menu,'supplyShipG1');assert.match(F.menu().prompt,/Loaded 5 food for 20g/);
- // D-pad touch: up +10 clamps at the maximum, left -1. Water is free at the harbour.
- choose('Water');assert.match(F.menu().prompt,/Water is free here/);h.pointer('0,-1',1);assert.equal(s().qty.n,2);h.pointer('1,0',1);assert.equal(s().qty.n,2);h.pointer('-1,0',1);assert.equal(s().qty.n,1);F.back();assert.equal(s().menu,'supplyShipG1');
+ // D-pad touch: left at highest digit sets maximum; down decreases. Water is free at the harbour.
+ choose('Water');assert.match(F.menu().prompt,/Water is free here/);h.pointer('-1,0',1);assert.equal(s().qty.n,2);h.pointer('0,-1',1);assert.equal(s().qty.n,2);h.pointer('0,1',1);assert.equal(s().qty.n,1);F.back();assert.equal(s().menu,'supplyShipG1');
  // Gold limit.
  const keep=s().gold;s().gold=9;choose('Lumber');key('ArrowUp');assert.equal(s().qty.n,1);assert.match(F.menu().range,/0 to 1, gold limit/);F.back();s().gold=keep;
  // Unload: toggle Load -> Unload, half refund (food 4g -> 2g each), hold freed.
- choose('Load');assert.equal(s().supplyUnload,true);choose('Food');key('ArrowRight');key('ArrowRight');const g2=s().gold,h2=F.usedHold();choose('OK');assert.equal(s().gold,g2+4);assert.equal(h2-F.usedHold(),2);
+ choose('Load');assert.equal(s().supplyUnload,true);choose('Food');key('ArrowUp');key('ArrowUp');const g2=s().gold,h2=F.usedHold();choose('OK');assert.equal(s().gold,g2+4);assert.equal(h2-F.usedHold(),2);
  // Auto on the ship screen asks the same yes/no and returns to the ship.
  choose('Auto');assert.equal(s().menu,'supplyAllG1');choose('No');assert.equal(s().menu,'supplyShipG1');F.back();assert.equal(s().menu,'supplyG1');F.back();assert.equal(s().menu,'dock');
  // Stock for a planned trip from the passage estimate: one action, then no reserve warning.

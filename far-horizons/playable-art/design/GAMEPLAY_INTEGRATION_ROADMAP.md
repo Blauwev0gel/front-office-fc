@@ -1,9 +1,11 @@
 # FAR HORIZONS — Gameplay integration and delivery roadmap
 
-**Status:** design/research, not implemented. 2026-12-18.
+**Status:** G1 implemented and regression-tested; G2 connected merchant and coastal survey slice integrated and regression-tested; full G2 gate not yet complete. 2026-12-19 (US Eastern). See [primary manual register](MANUAL_SOURCE_REGISTER.md) and [worklog](../../WORKLOG.md) for actual evidence.
 **Branch:** `far-horizons-playable-art`, baseline `0a4259c9abb50ecb51396e63f95f81888992af28`. Preserve the existing playable entrypoint and approved original art. Never copy benchmark assets, story, maps or characters.
 
 Read [MANUAL_RESEARCH_INDEX.md](MANUAL_RESEARCH_INDEX.md), [GAMEPLAY_SYSTEMS_SPEC.md](GAMEPLAY_SYSTEMS_SPEC.md), [VOYAGE_EXPLORATION_RESEARCH.md](VOYAGE_EXPLORATION_RESEARCH.md) and [WORLD_NAVIGATION_GAMEPLAY_CONTRACT.md](WORLD_NAVIGATION_GAMEPLAY_CONTRACT.md) together. The complete original SNES manual informed the research; the FH rules, numbers, scenarios and interfaces below are our own design proposals, not reconstructed benchmark formulas.
+
+> **F0 gate (user priority 2026-12-19):** defer G3 and further systems expansion. Read [FOUNDATION_REDESIGN.md](FOUNDATION_REDESIGN.md) first; a separate playable F0 candidate demonstrates original captain, contacts, opening story/choice and actual evidence-linked progress. Existing G2 entrypoint remains authoritative until visual and integrated experience approval. F0 is not complete.
 
 ## 1. Product contract: one game, not fifteen features
 
@@ -53,7 +55,7 @@ Suggested interfaces (module names are design, not existing code):
 | G5 — conflict and interpersonal challenges | FH-13/14/15. Encounter avoidance, negotiations, escorts, tactical naval conflict, surrender/retreat, optional duels/skill challenges with original content. | Contact has information and exit paths, not forced combat. Combat damage, cargo loss, crew, time and reputation carry back to the same campaign. Tactical actions tested and exploit-resistant. |
 | G6 — world/content progression | Scale regional content, geography, cultures, discoveries, port functions, rival careers, larger fleets and multiple personal objectives. | Long-term campaign in at least three regions; save/load, deaths/failure/recovery, progression, economy sustainability, chart integrity, long-seed gameplay; native mobile readability and assets approved under visual contract. |
 
-G1 is the next implementation request. G2 work can be specified in advance but must not be used to dodge G1. G3–6 are design backlog, not promises of current functionality. Check G1–2 balancing before committing numerical economies globally.
+G1 is implemented. G2 merchant slice is live at `7e8a47db`: dated local quotes, finite stocks and funds, responsive prices, quantity confirmation, timed freight and cashflow accounts. G2 connected increment adds repeatable demand-derived contracts, three additional goods, dated tavern leads, commissioned coastal fieldwork requiring time/stores at two distinct shore stations, physical reporting and a one-save merchant+survey+supply-stop comparison in tests/test-expansion.cjs. Full G2 gate remains open pending independent normal-speed human/mobile runs, broader seeds, collector/village and deeper regional economy calibration. See worklog for measured outcomes. G3–6 are design backlog, not promises of current functionality. Check G1–2 balancing before committing numerical economies globally.
 
 ## 5. Playable scenarios (original, test fixtures)
 
@@ -106,3 +108,6 @@ Record each playthrough: build SHA, seed, route, start/end world time, real elap
 Before writing implementation, read current AGENTS and all linked design documents, re-open current source, make a task-scoped change plan and report which gate is being worked on. Update worklog with specific evidence after each increment. Do not change art while resolving a domain-system issue; coordinate a separate approval for new artwork. Keep in-progress work away from unrelated branches. Publish a tested playable version only when the relevant conditions hold, not because a manual or design doc is complete.
 
 No runtime changes in this research iteration. G1 is approved as a *direction of design* only to the extent the user's request describes it; concrete formula values, difficulty, real-time pacing and content density are open for calibration and review. Specs have been derived from full manual topic coverage; benchmark implementation internals and ROM behavior have not been independently measured. Preserve original FH content and identity.
+
+## Binding UX gate (2026-12-18)
+Each subsequent gameplay gate also requires the source-to-runtime interaction acceptance in [MANUAL_UX_CONTRACT.md](MANUAL_UX_CONTRACT.md). The current UX pass integrates a consistent controller and parent navigation, original paper-based menus, digit input, chart/Captain/System split. It does not upgrade G2 to complete nor certify unimplemented manual systems. Run the UX suite alongside the G1/G2/nautical regressions and document all open deviations.

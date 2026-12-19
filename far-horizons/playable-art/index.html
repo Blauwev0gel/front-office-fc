@@ -2,7 +2,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:#080910;color:#c9c6d5;font:12px system-ui;overscroll-behavior:none}main{max-width:600px;margin:auto;padding:8px}header{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:1px;padding:6px 3px;color:#d6c7a3}canvas{width:100%;display:block;aspect-ratio:8/7;background:black;image-rendering:pixelated;touch-action:none}.controller{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:16px 8px 6px}.pad{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(3,43px);gap:2px}.pad button{background:#2e303a;color:#efedf5;border:1px solid #454955;font-size:20px;border-radius:5px}.pad button[data-dir="0,0"]{background:#21232c}.buttons{display:grid;grid-template-columns:repeat(2,63px);gap:8px}.buttons button{border:1px solid #777080;border-radius:32px;color:white;min-height:53px;font-size:16px;font-weight:bold;background:#3b557d}.buttons #a{background:#b1323d}.buttons #b{background:#af852b}.buttons #chart{font-size:11px;background:#355e47}.buttons #status{font-size:11px}button{touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}button:active,.held{filter:brightness(1.5)}footer{color:#9a98a8;line-height:1.5;text-align:center;padding:3px 8px 12px}#loading{color:#e4bf82;padding:10px}#tip{min-height:28px;color:#e8d9ad}#reset{border:0;color:#b8b1c6;background:#20222c;padding:5px 9px;border-radius:3px}@media(min-width:700px){main{max-width:550px}}@media(max-width:345px){.pad{grid-template-columns:repeat(3,35px);grid-template-rows:repeat(3,39px)}.buttons{grid-template-columns:repeat(2,53px)}}
 
 canvas{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}main{padding:4px 8px;max-width:528px}header{font-size:10px;letter-spacing:.7px}.controller{padding:20px 12px 12px}.pad{gap:0;grid-template-columns:repeat(3,45px);grid-template-rows:repeat(3,45px);touch-action:none}.pad button{border:0;border-radius:0;background:#30343e;box-shadow:inset 0 0 0 1px #454b55}.pad button[data-dir="0,0"]{background:#30343e;color:#30343e}.pad button[data-dir="-1,-1"],.pad button[data-dir="1,-1"],.pad button[data-dir="-1,1"],.pad button[data-dir="1,1"]{opacity:0.15;background:#161a23}.buttons button{min-height:53px}footer{font-size:11px}
-</style></head><body><main><header><span>FAR HORIZONS · VOYAGE G1</span><button id="reset">Restart</button></header><canvas id="game" width="256" height="224" aria-label="Far Horizons game"></canvas><div id="loading">Loading artwork…</div><div class="controller"><div class="pad" id="pad"></div><div class="buttons"><button id="a">A</button><button id="b">B</button><button id="chart">CHART</button><button id="status">STATUS</button></div></div><footer><div id="tip">A: interact · B: back · D-pad: move</div>Keyboard: arrows, Z/Enter, X/Escape · Touch: hold a direction</footer></main><script>
+</style></head><body><main><header><span>FAR HORIZONS · WORLD VOYAGES</span><button id="reset">SYSTEM</button></header><canvas id="game" width="256" height="224" aria-label="Far Horizons game"></canvas><div id="loading">Loading artwork…</div><div class="controller"><div class="pad" id="pad"></div><div class="buttons"><button id="a">A</button><button id="b">B</button><button id="chart">CHART</button><button id="status">CAPTAIN</button></div></div><footer><div id="tip">A: interact · B: back · D-pad: move</div>Arrows · Z/Enter: A · X/Esc: B · C: Captain · M: Chart · V: System</footer></main><script>
 const ART={"worldShore":"iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAYAAADS1n9/AAADSUlEQVR4nO2cPXbiMBSFrzlZAF6CS0/pkhK6lLRTQpfpaFPSUk4HW6CcDsqUng5KlgA70BSaB/JD5icEi6B7q3xBD+dYQpK/g5JApTtamOWklwiPV1tTfmz2rxedDC7Ph8W+bX9amt16C6nvT0uj2/t4OSv3NePV1mi+tF6up/lU/d/5z/3PgyzFbLM94s2ftf1b3jrGx03Wv//+OPTNF9S/QMXtfABYzsrq6+st6uIOBuHdaGFO1VffHZXOEd45NSVwxJXrT0uj+VQ9gP0Nmr3mxscS9+a6fEu9tJX2J/kO9UcDQEcPiGtzrn682hp3UBSdDD6uzBAe/mx9pjoptpwdAPeO7xPfJAN2ELjTZ5MsAzAU7z+d3dHCtPMUsoYLn1tDZdr/bL2s2QAg7TXfs/6aPUCmpng9e5yrlxrN11y/rvbS6+tUBgBwmLK7au2ui25/bb0MmlC8Wf8620H35NBpudDOU2heTnqJdKqPb60vOlmlfdMce7gHQNg9gCQUH01F9AD0APQA9ACH0AM8d1p95xMD2Gm7SX6UPcD4rWNCcPaam5BMD0APYEMPYEMPoJge4Lnz0p+WRj/KNcmPsgegB/gfegB6AHqAmDzApZu1utxaL8/p8j51rNt/VX3saclGqDso0M5TNM3yiQ/FoaMf5ZpmegB6ABt6AJvoPEB3tDDSWe08hWY3Pr61nh4gbCp7AOBwU5pid00OwW5CrMfu70Jwaz4skuWkl7z/SJP5sEhkDRcuOlll86TZrQcAt97X3scA4F5P86X1dXyq3r0xgyz1sqSOm6x3l4+vqKcHAD0APUDEoQeIPPQA9AA29AA29AD0AFGFHsBJaC8fgukBENYDSFtp7+N71tMDIHIPgDPhuYDnTqVzQnw/EDgsGyFYHgMf5Tt6TTM9AD2ADT2ATXQewAXfczrPBTx3+P8BwHMBlfBcQP0aynMBoAfwMT3ADfX0AGGTuM/m8pzcNNMDPMAegB6AHoAeAPQA0EwP8Nzh/wcAPUAl9AD0APQAMXkAnguIOzwXEDihvxdID0APYEMPYBOdB+C5gLjDcwGB8zB7AAk9AD0APQA9wOWhB/jeoQeIPPQA9AA29AA29AD0AFGFHiDy/ANbkfZKdST2yQAAAABJRU5ErkJggg==","worldSurface":"iVBORw0KGgoAAAANSUhEUgAAAKAAAAAQCAYAAACRBXRYAAAE80lEQVR4nNWaLXvjOBSF3z5PQcpSZrMVdNksq1gDAyewcGEG9meUFi4sNJzAlLlshtVQyxSWsAnrAue6sizZTtppMofUsaSTWDk590M9+/L18ZUdthsrl4zGKS7+nnzBlJa1XdGFU+EAuEwTgMZc4fZ5j8YxfazvpekF1v5qrU/TC4DgWAg+T4wX4PtkCsDT8pmXcstVNgIgU2MSlfG0fOZmcs3T8rm+D1CaDQDFOkNrvft8b9+bMQZrLHqiMcbU95VSGGNQSlEsC85EgKFNctElCsExOPrmQ79oj8qh74FKJOqvMea/TUssroBCYvLHfZ4uAd9xWV+L6ABWpiRfrJjPb3haPtfCg0p8tRBHM4qiQClVjxfLgtntbPeelmJZoCe6/iuC1Fq/CVAwZCP7cAyOyzRBZSk/lj8P5j6Ew+fZl2Ot7urXrpA2ZstYjVprfDHFBBdzPJ93Wl4wn9/w8PDEbJrU4hKHE1cUF8zUmHyxYjZNSFTGt/uyISpxtlRVBuO7oDW2HlNKcZZN7l9jbhQKNbFwcgoc7lx/fggfwSE8h3Kks4egWDZmCxAV4ZAQGxKxz3vHZW+4hbeQKwIUZ7TjKoSHwqxcy7h7X8bOssn9K4Q3qe/X7G7yoRw+z6EcMZy6o6ezB4DBIbYLvoNCJbSu9X4IzhcrrrJR69oNu/mieoarbESxzhqup7XGWosxBq01RVEAldjSNK3DtQixFYJ97JtwH4Pjj84DdzkgxPPAIUVIbE5fbnlrR7yUlVhFbACJyliZkkRldXh2IY7pO6CIyy1MXPdzQ7A1tinAIRs4xK324Qjx7MMRCsu2/Bn9fH34dA5HgNDvdrHcsAsxVwW4taOGs/W5n8wDmM9v+HZfVo+xy/PE9URofnGiJ5UwRYxBBzz1sPUe7NPG+RQOdRcUVVdeB+HcsGtdDJIDujmeXMtrqHLAl3LbKFQAlmu9e99mePXbLSJGNwcEOA99yaGN7RLDsTli4Tk0V/JIv4o9FseGbesZJWxCOzcMFRVyL7TO5YwJ0xWf4GZyzcqUjXlS+UL5tm5cuVmaVs/sik/yQajCreuGMnY2tBEt+FP6hYfO/XQOLwQL+np7At8RY+E2tn5aXnCVjWp3g7jbCaQNU5oN+Y9x3fNzCw54C7lpmpI/5tXjOiEY4NwlDv1y/epTNi8mks/mcOf494XfdrR4TonDFY8rlNA9me8j1Ef017tjs2lS53RNJ6yuqwJl0+j/uWv0RLeEJy4oEPFJ8SFQSg0/CRmCU+B4T8vmKBzOSQiERRKCOz/kerFcMdYHFNdzj+LcXBCoe4TijvliRfkrqQsQt+nsCrD6vE0XjBYhp9Lg/agmcR/fPvgtHJEQPLSP1xVe3Tl9fUC/2HCFKAgVKsU6a/D5hYbfC3SP47TW3SchIex7ivG7OQTvObL7iGO/gzm2tx8usNBriJ8Fi+BC573SjoGmSGsRZv+0Gs9uMxrawhNYY+MnIbJBXe2GIf28Pg6f51COLgEMbYQfgyOdPfSe5Q45I3bnQn/TWsb/3YVKcT6BFCYiPrdIEVG+lFsur7/WLRgX0oiW1kyxrMblnxIkHzyPbejarnp/zX1fxhCOPp6hHF1zhjrrMTj8AqGrsBB0ibDvjNjnd8XkVsOJyshUWc+Rs1+g/ucEeCZ3juDyx5xUpVhjKWgKEtpFiDWW/wHydmxgwMG8pAAAAABJRU5ErkJggg==",
 "harborMarker":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABg0lEQVR4nI2TLXTbQBCEP+cFuExlubCDKlNYDgoa1syBDTNMmAxTZjPDBMosZRKLmAXPzGURi6HEUrYFss4n13nNkNXs3cz+SIITMFqJ0UpOnf0XRiuR2srrevkpk8GxeBkGlFWD0W1c/YGy2g0+Mjg7FoexwujAXZgM27PjQj0Dv/LT028AyqpxgigInMhoJckyc/zMaCWTYefcVo7StNeFXzlZZgCE1xOMVuJGKKuGKE0ZPSYABMn05My3i4Ki0div3/vOUluR2oqK5yLPcRv3OamtdK9Wait3ae1y57775bjg7TkGYt7iA6+2JQAv05B8dkMM5KW3xA4X4bUz8rmP0UPKKFaO9wzswxf3fDV773GH4p682DnqRqi2JZtNxWKxAn3Xy/nwxQDnRitZ24xqWxJFmrXNOJhCFGnHhz/mhPt9bDYV5Kt2hF9p6i5djguuZu/c5wdh10XXkd/VAPqfZjIKmPFIbL4xH47Jix0/8+bfXfDBP2K0kmwaih9Pqvf4C6Q4zX/PInd6AAAAAElFTkSuQmCC",
 "regionalAtlas":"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",
@@ -143,7 +143,7 @@ function atMarket(){return dist(s.x,s.y,83,123)<20}
 function atGuild(){return dist(s.x,s.y,184,101)<18}
 function atCounter(){return s.y<145&&s.x>65&&s.x<175}
 function closestPort(){if(s.destination!==null&&!s.route.length){let p=ports[s.destination],d=Math.hypot(worldDX(p.x,s.x),p.y-s.y);if(d<4.5)return {...p,i:s.destination,d}}let a=ports.map((p,i)=>({...p,i,d:Math.hypot(worldDX(p.x,s.x),p.y-s.y)})).sort((a,b)=>a.d-b.d)[0];return a.d<=4.5?a:null}
-function interact(){if(!started)return;if(s.menu){let m=menu();m.items[s.sel]?.[1]();return}switch(s.scene){case 'sea':if(dist(s.x,s.y,localPort.x,localPort.y)<22){changeScene('town',45,147);s.notice='Walk up to the blue-roofed shop and press A.'}else open('status');break;case 'regional':{let p=closestPort();if(p){s.port=p.i;changeScene('sea',128,150);s.notice='Approaching '+p.name+'. Sail to the harbour.'}else open('status');break}case 'town':if(atMarket()){previousTown={x:s.x,y:s.y};changeScene('shop',104,178);s.notice='Walk to the counter and press A.'}else if(atGuild())open('guild');else if(atDock())open('dock');else open('town');break;case 'shop':if(atCounter())open('market');else if(s.y>=183)changeScene('town',previousTown.x,previousTown.y);else open('shop');break}}
+function interact(){if(!started)return;if(s.menu){let m=menu();m.items[s.sel]?.[1]();return}switch(s.scene){case 'sea':if(dist(s.x,s.y,localPort.x,localPort.y)<22){changeScene('town',45,147);s.notice='Walk up to the blue-roofed shop and press A.'}else open('atSea');break;case 'regional':{let p=closestPort();if(p){s.port=p.i;changeScene('sea',128,150);s.notice='Approaching '+p.name+'. Sail to the harbour.'}else open('status');break}case 'town':if(atMarket()){previousTown={x:s.x,y:s.y};changeScene('shop',104,178);s.notice='Walk to the counter and press A.'}else if(atGuild())open('guild');else if(atDock())open('dock');else open('town');break;case 'shop':if(atCounter())open('market');else if(s.y>=183)changeScene('town',previousTown.x,previousTown.y);else open('shop');break}}
 function depart(){changeScene('sea',190,146);s.notice='Sail away or choose Chart for the World passage.'}
 function world(){const p=ports[s.port];changeScene('regional',p.x,p.y);s.notice='Explore the world or use Chart to plot a course.'}
 function goTown(){changeScene('town',45,147)}
@@ -179,7 +179,7 @@ s.move=travel>.001;
 if(sea){s.heading=(Math.round(Math.atan2(s.move?my:dy,s.move?mx:dx)/(Math.PI/4))+8)%8;}else{const hx=dx,hy=dy;let next=s.facing;if(Math.abs(hx)>Math.abs(hy))next=hx<0?'left':'right';else if(Math.abs(hy)>0)next=hy<0?'up':'down';if(next!==s.facing){s.facing=next;s.gait=0;}}
 if(s.move){s.gait=(s.gait||0)+travel;s.walk++;s.steps+=travel*(s.scene==='regional'?.5:1);if(s.steps>140)s.steps-=140;}else s.gait=0;
 if(!auto&&s.scene==='regional'){s.route=[];s.destination=null}if(s.scene==='shop'&&s.y>=190&&s.x>86&&s.x<126&&dy>0)changeScene('town',previousTown.x,previousTown.y)}
-function update(){tick++;let dx=0,dy=0;for(let k of keys){let d=DIR[k];if(d){dx+=d[0];dy+=d[1]}}if(touch){dx+=touch[0];dy+=touch[1]}s.move=false;if(s.menu){if(menuRepeat>0)menuRepeat--;if(dy&&menuRepeat===0){let n=menu().items.length;s.sel=(s.sel+Math.sign(dy)+n)%n;menuRepeat=21}}else if(dx||dy)move(Math.sign(dx),Math.sign(dy),false,(['sea','regional'].includes(s.scene)?.6:1));else if(s.scene==='regional'&&s.route.length){let t=s.route[0],dx=worldDX(t.x,s.x),d=Math.hypot(dx,t.y-s.y);if(d<.8){if(d>.001)s.heading=(Math.round(Math.atan2(t.y-s.y,dx)/(Math.PI/4))+8)%8;s.x=t.x;s.y=t.y;s.route.shift();if(!s.route.length)s.notice='Arrived. Press A to approach the harbour.'}else move(dx,t.y-s.y,true,1/3)}else s.gait=0;}
+function update(){tick++;let dx=0,dy=0;for(let k of keys){let d=DIR[k];if(d){dx+=d[0];dy+=d[1]}}if(touch){dx+=touch[0];dy+=touch[1]}s.move=false;if(s.menu){if(menuRepeat>0)menuRepeat--;if(dy&&menuRepeat===0){let n=menu().items.length;if(!numMode())s.sel=(s.sel+Math.sign(dy)+n)%n;menuRepeat=21}}else if(dx||dy)move(Math.sign(dx),Math.sign(dy),false,(['sea','regional'].includes(s.scene)?.6:1));else if(s.scene==='regional'&&s.route.length){let t=s.route[0],dx=worldDX(t.x,s.x),d=Math.hypot(dx,t.y-s.y);if(d<.8){if(d>.001)s.heading=(Math.round(Math.atan2(t.y-s.y,dx)/(Math.PI/4))+8)%8;s.x=t.x;s.y=t.y;s.route.shift();if(!s.route.length)s.notice='Arrived. Press A to approach the harbour.'}else move(dx,t.y-s.y,true,1/3)}else s.gait=0;}
 function fill(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
 function text(t,x,y,align='left',size=8){g.font='bold '+size+'px monospace';g.textBaseline='top';g.textAlign=align;g.fillStyle='#19182b';g.fillText(t,Math.round(x)+1,Math.round(y)+1);g.fillStyle='#fff4d8';g.fillText(t,Math.round(x),Math.round(y))}
 function sprite(im,x,y,flip=false,bob=0){let X=Math.round(x-im.width/2),Y=Math.round(y-im.height+3+bob);if(flip){g.save();g.translate(X+im.width,Y);g.scale(-1,1);g.drawImage(im,0,0);g.restore()}else g.drawImage(im,X,Y)}
@@ -311,10 +311,10 @@ function nearestPerson(){return npcPositions().map(p=>({...p,d:dist(s.x,s.y,p.x,
 function drawShip(x,y){const head=s.heading||0,a=head*Math.PI/4;if(s.move){for(let j=0;j<5;j++){const d=9+j*3+(Math.floor(tick/5)%3);fill(x-Math.cos(a)*d,y+3-Math.sin(a)*d,2,1,j%2?'#a8d7e8':'#5cb6e2')}}g.drawImage(art.boatDirections,head*22,(s.move?Math.floor(tick/14)%2:0)*24,22,24,Math.round(x)-11,Math.round(y)-21,22,24);}
 function draw(){g.imageSmoothingEnabled=false;fill(0,0,256,224,'black');if(s.scene==='regional'){drawRegional()}else{if(s.scene==='sea'){drawOcean(0,0);g.drawImage(art.coast,0,0);drawCoastalFoam();drawShip(s.x,s.y)}else{g.drawImage(art[s.scene],0,0);if(s.scene==='town'){g.save();g.beginPath();g.rect(0,203,256,21);g.clip();drawOcean(0,0);g.restore();}drawGroundActors();if(s.scene==='district'){for(let d of DOORS.district.slice(0,3)){fill(d.x-25,101,50,11,'#19233b');text(d.label==='Shipyard'?'Yard':d.label,d.x,102,'center')}}}}
 // Clock replaces baked-in mock-up date, pixel-sized canvas overlay.
-text(String(g1Date().getUTCFullYear()),248,5,'right',9);if(s.scene!=='regional'&&!s.menu)text(ports[s.port].name.slice(0,26),6,5);text(dateLabel(),248,16,'right',9);text(timeLabel(),248,210,'right',9);drawVoyageHud();
-let near=s.scene==='sea'?'':s.scene==='regional'&&closestPort()?'A  '+closestPort().name:'';if(near&&!s.menu){let label=near.length>36?near.slice(0,33)+'...':near;windowBox(4,193,Math.min(248,label.length*6+16),17);text(label,10,198)}
-if(s.menu){let m=menu();if(s.menu==='chart'){windowBox(5,5,246,214);drawWorldChart()}else{drawG1Menu(m)}}
-$('tip').textContent=s.notice|| (s.scene==='town'?'Walk to a door and press A.':s.scene==='shop'?'A at counter · B to exit.':s.scene==='regional'?'Hold direction to sail · Chart to plot course.':'Hold a direction to sail · A near the harbour.');}
+if(!s.menu&&!s.dialog){text(String(g1Date().getUTCFullYear()),248,5,'right',9);if(s.scene!=='regional')text(ports[s.port].name.slice(0,26),6,5);text(dateLabel(),248,16,'right',9);text(timeLabel(),248,210,'right',9);drawVoyageHud()}
+let near=s.scene==='sea'?'':s.scene==='regional'&&closestPort()?'A  Enter '+closestPort().name:'';if(near&&!s.menu){let label=near.length>36?near.slice(0,33)+'...':near;windowBox(4,193,Math.min(248,label.length*6+16),17);text(label,10,198)}
+if(s.menu){let m=menu();if(s.menu==='chart'){paperPanel(8,8,240,208);drawWorldChart()}else{drawG1Menu(m)}}
+$('tip').textContent=s.menu?(numMode()?'Left/right: select digit · Up/down: adjust · A: confirm · B: cancel':(s.notice?s.notice+' · B: back':'A: select · B: back · Direction: choose')):s.notice|| (s.scene==='town'?'Walk to a door and press A.':s.scene==='shop'?'A at counter · B to exit.':s.scene==='regional'?'Hold direction to sail · Chart to plot course.':'Hold a direction to sail · A near the harbour.');}
 const DIR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]};
 function loop(now){if(!last)last=now;acc+=Math.min(100,now-last);last=now;while(acc>=1000/60){update();acc-=1000/60}draw();requestAnimationFrame(loop)}
 
@@ -336,7 +336,7 @@ function advanceDialogue(){let d=s.dialog;if(!d)return;if(++d.index>=d.pages.len
 function talk(){let room=ROOMS[s.scene],p=ports[s.port];if(!room)return;const lines={harbour:['Ahoy, captain! Your ship is ready for inspection.','What can I do for your voyage?'],marketroom:['Welcome to my trading house.','Take a look at today’s prices.'],tavern:[s.rumor?'The Porto merchants are still waiting for wine.':'Word on the docks: a Porto merchant needs wine from Lisbon.','The guild has a commission. Ask the master for details.'],guildroom:[s.quest==='active'?(s.port===1?'Have you brought the wine?':'The delivery is bound for Porto.') :s.quest==='done'?'Your name is becoming known among merchants.':'A trusted captain can earn a fine reward.'],yard:['That caravel has seen rough seas.','I can repair her hull or fit a larger hold.'],palace:[s.fame>=10?'Word of your successful voyage has reached the palace.':'Serve Portugal well, and your name will be known across the seas.']};if(s.scene==='tavern')s.rumor=true;speak(room.npc,lines[s.scene],()=>open(room.service))}
 const oldInteract=interact;interact=function(){if(!started)return;if(s.dialog){advanceDialogue();return}if(s.menu){menu().items[s.sel]?.[1]();return}if(s.scene==='town'||s.scene==='district'){let d=nearDoor();if(d)enterDoor(d);else {let p=nearestPerson();if(p)speak(p.name,p.lines);else s.notice='Approach a person or building.';}return}if(ROOMS[s.scene]){if(nearCounter())talk();else if(s.y>185&&Math.abs(s.x-128)<25)leaveRoom();else {let p=nearestPerson();if(p)speak(p.name,p.lines);else s.notice='Approach the counter or the exit.';}return}if(s.scene==='sea'&&dist(s.x,s.y,localPort.x,localPort.y)<22){changeScene('town',76,150);s.notice='Harbour, market and palace at the waterfront. Town centre to the northwest.';return}oldInteract()};
 const oldBack=back;back=function(){if(s.dialog){s.dialog=null;return}if(s.menu){close();return}if(ROOMS[s.scene]){leaveRoom();return}oldBack()};
-const oldMenu=menu;const goods=[['wine','Wine',0],['oil','Olive oil',22],['cloth','Cloth',41]];const qty=k=>k==='wine'?s.wine:s.cargo[k];function add(k,n){if(k==='wine')s.wine+=n;else s.cargo[k]+=n}const goodsHold=()=>s.wine+s.cargo.oil+s.cargo.cloth;function price(k){let p=ports[s.port];return Math.max(4,k==='wine'?p.price:k==='oil'?22+(s.port%12)*3:41-(s.port%12)*2)}
+const oldMenu=menu;const goods=[['wine','Wine',0],['oil','Olive oil',22],['cloth','Cloth',41],['salt','Salt',10],['grain','Grain',14],['wool','Wool',25]];const qty=k=>k==='wine'?s.wine:(s.cargo[k]||0);function add(k,n){if(k==='wine')s.wine+=n;else s.cargo[k]=(s.cargo[k]||0)+n}const goodsHold=()=>goods.reduce((n,[k])=>n+qty(k),0);function price(k){let p=ports[s.port];return Math.max(4,k==='wine'?p.price:k==='oil'?22+(s.port%12)*3:41-(s.port%12)*2)}
 function transaction(k,dir){let v=price(k)-(dir<0?3:0);if(dir>0){if(s.gold<v||hold()+1>s.capacity+1e-8){speak('Merchant',['Not enough gold or cargo space.'],()=>open('market'));return}s.gold-=v;add(k,1)}else{if(!qty(k)){speak('Merchant',['You do not carry that good.'],()=>open('market'));return}add(k,-1);s.gold+=v}advanceMinutes(10,false);s.notice=(dir>0?'Purchased ':'Sold ')+k+' for '+v+' gold.'}
 menu=function(){let p=ports[s.port],done=['Close',close],m=(title,lines,items)=>({title,lines,items:[...items,done]});switch(s.menu){case 'dock':return m('Harbour master',['Food '+s.food+'/24  Crew '+s.crew,'Hull '+s.hull+'/100'],[['Set sail',depart],['World passage',world],['Buy 5 food (20g)',()=>{if(s.gold>=20&&s.food<24){s.gold-=20;s.food=Math.min(24,s.food+5)}}],['Hire sailor (15g)',()=>{if(s.gold>=15&&s.crew<18){s.gold-=15;s.crew++}}]]);case 'market':return m('Merchant',['Gold '+s.gold+'   Hold '+hold()+'/'+s.capacity,...goods.map(([k,label])=>label+' '+price(k)+'g ('+qty(k)+')')],[['Buy goods',()=>open('buy')],['Sell goods',()=>open('sell')],['Price information',()=>speak('Merchant',['Wine is cheaper in Lisbon than Porto.'],()=>open('market'))]]);case 'buy':case 'sell':{let dir=s.menu==='buy'?1:-1;return m(dir>0?'Buy goods':'Sell goods',['Gold '+s.gold+'   Hold '+hold()+'/'+s.capacity],goods.map(([k,label])=>[label+' '+(price(k)-(dir<0?3:0))+'g',()=>transaction(k,dir)]))}case 'tavern':return m('Tavern',['Talk of the port'],[['Ask about trade',()=>{s.rumor=true;speak('Bartender',['Porto pays well for Lisbon wine.','Ask the guild master about a commission.'],()=>open('tavern'))}],['Recruit sailor (15g)',()=>{if(s.gold>=15&&s.crew<18){s.gold-=15;s.crew++}}]]);case 'guild':return m('Merchants guild',[s.quest==='active'?'Deliver 4 wine to Porto.':s.quest==='done'?'Commission completed.':'Deliver 4 wine to Porto.','Reward: 120 gold / 10 fame'],s.quest==='none'&&s.port===0?[['Accept commission',()=>{s.quest='active';speak('Guild Master',['Deliver four units of wine to our Porto office.','We will pay 120 gold on delivery.'])}]]:s.quest==='active'?[['Deliver wine',()=>{if(s.port!==1||s.wine<4){speak('Guild Master',['Bring four wine to Porto first.'],()=>open('guild'));return}s.wine-=4;s.gold+=120;s.fame+=10;s.quest='done';speak('Guild Master',['Excellent work, captain!','120 gold and 10 fame earned.'])}]]:[]);case 'yard':return m('Shipyard',['Caravel  Hull '+s.hull+'/100','Hold '+s.capacity+'  Crew '+s.crew+'/18'],[['Repair hull (40g)',()=>{if(s.gold>=40&&s.hull<100){s.gold-=40;s.hull=100}}],['Expand hold (150g)',()=>{if(s.gold>=150&&s.capacity<30){s.gold-=150;s.capacity=30}}]]);case 'palace':return m('Governor',['Trade fame '+s.fame],[[s.fame>=10?'Request recognition':'Ask about Portugal',()=>speak('Governor',[s.fame>=10?'You have served our merchants well.':'Earn fame through trade and commissions.'],()=>open('palace'))]]);case 'status':return m('Voyage status',[p.name+'  Gold '+s.gold,p.realm.slice(0,37),'Hold '+hold()+'/'+s.capacity+'  Food '+s.food,'Hull '+s.hull+'  Crew '+s.crew,'Fame '+s.fame+'  Quest '+s.quest],(s.scene==='sea'||s.scene==='regional')?[['World chart',()=>open('chart')]]:[]);case 'town':return m(p.name,['Explore the streets.','Find the building signs.'],[]);default:return oldMenu()}};
 // Prevent dialogue from being bypassed with shortcuts, freeze motion and keep fixed anchors.
@@ -588,7 +588,7 @@ function sailStep(dx,dy,auto){
    if(!regionalWater(xx,yy)){s.route=[];s.destination=null;notifyG1('Course blocked by coast. Replot or steer.');break}
    s.x=xx;s.y=yy;left=0
   }
-  if(!s.route.length&&s.destination!==null){s.anchored=true;s.helm=null;notifyG1('Arrived off '+ports[s.destination].name+'. A to approach.')}
+  if(!s.route.length&&s.destination!==null){s.anchored=true;s.helm=null;notifyG1('Arrived off '+ports[s.destination].name+'. A to enter town.')}
  } else {
   let ax=(f.ex*f.sail+f.currentX)/60/u,ay=(f.ey*f.sail+f.currentY)/60/v,xx=wrapX(ox+ax),yy=oy+ay;
   // Small fractional steps and diagonal corner checks: no snapping across land; slide along a coast.
@@ -618,7 +618,7 @@ update=function(){
  if(s.scene!=='regional'){if(!s.failed||s.menu)g1Update();else tick++;return}
  tick++;s.move=false;if(s.dialog||s.failed&&!s.menu)return;
  let dx=0,dy=0;for(let k of keys){let d=DIR[k];if(d){dx+=d[0];dy+=d[1]}}if(touch){dx+=touch[0];dy+=touch[1]}
- if(s.menu){if(menuRepeat>0)menuRepeat--;if(dy&&menuRepeat===0){let n=menu().items.length;s.sel=(s.sel+Math.sign(dy)+n)%n;menuRepeat=21}return}
+ if(s.menu){if(menuRepeat>0)menuRepeat--;if(dy&&menuRepeat===0){let n=menu().items.length;if(!numMode())s.sel=(s.sel+Math.sign(dy)+n)%n;menuRepeat=21}return}
  if(s.failed)return;
  // A direction sets the helm; the ship keeps that heading until the coast, B, or a new direction.
  if(dx||dy){move(Math.sign(dx),Math.sign(dy),false);return}
@@ -627,26 +627,28 @@ update=function(){
  s.lastSpeed=0;
 }
 const g1ChangeScene=changeScene;
-changeScene=function(scene,x,y){let from=s.scene;g1ChangeScene(scene,x,y);if(scene==='town'&&from==='sea')newHarbour(s.port)};
+changeScene=function(scene,x,y){let from=s.scene;g1ChangeScene(scene,x,y);if(scene==='town'&&(from==='sea'||from==='regional'))newHarbour(s.port)};
+// One A at a reachable port completes mooring and enters the walkable town.
+// Keep the existing 45-minute harbour manoeuvre on the shared clock; no extra sailing screen.
+function enterTownFromSea(i){s.port=i;s.anchored=true;s.helm=null;s.lastSpeed=0;s.returnSpot=null;changeScene('town',76,150);s.notice='Arrived in '+ports[i].name+'.';}
 const g1Interact=interact;
-interact=function(){if(!started)return;if(!s.menu&&!s.dialog&&s.scene==='regional'){let p=closestPort();if(p&&!s.failed){s.port=p.i;s.anchored=true;s.lastSpeed=0;advanceMinutes(45,true);if(s.failed)return;changeScene('sea',128,150);s.notice='Approaching '+p.name+'. Sail to the quay.';return}if(!s.failed){open('atSea');return}}g1Interact()};
+interact=function(){if(!started)return;if(!s.menu&&!s.dialog&&s.failed&&g1Sea())return;if(!s.menu&&!s.dialog&&s.scene==='regional'){let p=closestPort();if(p&&!s.failed){s.anchored=true;s.helm=null;s.lastSpeed=0;advanceMinutes(45,true);if(s.failed)return;enterTownFromSea(p.i);return}if(!s.failed){open('atSea');return}}if(!s.menu&&!s.dialog&&s.scene==='sea'&&!s.failed){enterTownFromSea(s.port);return}g1Interact()};
 const g1Depart=depart;
 depart=function(){if(!seaworthy()){s.notice='Cannot sail: check hull, crew and stores.';return}g1Depart();s.anchored=false;advanceMinutes(15,true)};
 const g1Menu=menu;
 const g1Menus=(title,lines,items,backAction=close)=>({title,lines,items:[...items,['Back',backAction]]});
 function knownList(){return s.known.map(i=>({i,...ports[i]})).sort((a,b)=>a.name.localeCompare(b.name))}
-function pageList(){let list=knownList(),page=clamp(s.destPage||0,0,Math.max(0,Math.ceil(list.length/6)-1));return g1Menus('Known harbours',['Select destination','Page '+(page+1)+'/'+Math.ceil(list.length/6)],[...list.slice(page*6,page*6+6).map(p=>[p.name+(s.visited.includes(p.i)?' *':''),()=>requestPlan(p.i)]),...(page>0?[['Previous',()=>{s.destPage=page-1;open('knownG1')}]]:[]),...(page+1<Math.ceil(list.length/6)?[['Next',()=>{s.destPage=page+1;open('knownG1')}]]:[])],()=>open('chart'))}
+function pageList(){let list=knownList(),page=clamp(s.destPage||0,0,Math.max(0,Math.ceil(list.length/6)-1));return g1Menus('Known harbours',['Select destination','Page '+(page+1)+'/'+Math.ceil(list.length/6)],[...list.slice(page*6,page*6+6).map(p=>[p.name+(s.visited.includes(p.i)?' *':''),()=>{if(s.scene==='regional'||s.scene==='sea'||s.scene==='harbour'&&nearCounter())requestPlan(p.i);else {s.inspectPort=p.i;open('portUX')}}]),...(page>0?[['Previous',()=>{s.destPage=page-1;open('knownG1')}]]:[]),...(page+1<Math.ceil(list.length/6)?[['Next',()=>{s.destPage=page+1;open('knownG1')}]]:[])],()=>open('chart'))}
 menu=function(){
  const m=g1Menus,p=ports[s.port],ship=[(s.ship||FH_SHIP).type+'  Gold '+s.gold+'  Hold '+usedHold()+'/'+s.capacity,storesLine(),'Hull '+s.hull+'  Crew '+s.crew+'  Fit '+Math.round(s.health)+'%'];
  switch(s.menu){
  case 'dock':return {title:'Harbour',lines:[],items:[['Sail',()=>open('departG1')],['Supply',openSupply],...(isCapital()?[['Moor',()=>{s.moorMsg='';open('moorG1')}]]:[])],draw:drawCompactMenu};
  case 'moorG1':return {title:'Moor',lines:[],items:[['Store',moorStore],['Commission',moorCommission],['Exchange',moorExchange]],draw:drawCompactMenu,note:s.moorMsg};
- case 'tavern':{let base=g1Menu();base.items=base.items.filter(x=>x[0]!=='Close');base.items.push(['Rest 8h (12g)',restCrew],['Close',close]);return base}
  case 'supplyG1':return {title:'Supply',lines:[],items:[['Supply all',()=>openAuto('supplyG1')],[shipName(),()=>{s.supplyMsg='';open('supplyShipG1')}]],draw:drawSupply,prompt:s.supplyMsg||'Supply which ship?'};
  case 'supplyAllG1':{let a=autoPlan();return {title:'Supply',lines:[],items:[['Yes',()=>{autoSupply();open(s.autoRet||'supplyG1')}],['No',()=>open(s.autoRet||'supplyG1')]],draw:drawSupply,preview:{water:a.n,food:a.n,gold:-a.cost},prompt:a.n+' barrels of water and '+a.n+' of food come to '+a.cost+' gold. Shall we load them?'}}
  case 'supplyShipG1':{let u=s.supplyUnload;return {title:'Supply',lines:[],items:[...SUPPLY_KEYS.map(k=>[SUPPLY[k].label,()=>openQty(k,u?'unload':'load',0,'supplyShipG1')]),[u?'Unload':'Load',()=>{s.supplyUnload=!s.supplyUnload;s.supplyMsg=''}],['Auto',()=>openAuto('supplyShipG1')]],draw:drawSupply,prompt:s.supplyMsg||(u?'Unload which item? Food and lumber refund half.':'Load which item?')}}
  case 'qtyG1':{let q=s.qty;if(!q)return m('Supply',[],[],()=>open('supplyG1'));let mx=qtyMax();
-  if(q.mode==='days'){let c=stockCost(q.n);return {title:'Stock for days',lines:['Days  < '+q.n+' >   Cost '+c.cost+'g','Adds '+c.food+' food + '+c.water+' water','Hold after '+(usedHold()+c.space)+'/'+s.capacity,'Max '+mx+' days ('+(stockCost(mx+1).cost>s.gold?'gold':'hold')+')','Left/Right 1  Up/Down 10'],items:[['OK',qtyConfirm]]}}
+  if(q.mode==='days'){let c=stockCost(q.n);return {title:'Stock for days',lines:['Days '+q.n+'  Cost '+c.cost+'g','Adds '+c.food+' food + '+c.water+' water','Hold after '+(usedHold()+c.space)+'/'+s.capacity,'Max '+mx+' days ('+(stockCost(mx+1).cost>s.gold?'gold':'hold')+')','Left/Right digit; Up/Down value'],items:[['OK',qtyConfirm]]}}
   let L=SUPPLY[q.k].label,pr=q.mode==='load'?SUPPLY[q.k].price():refund(q.k),sign=q.mode==='load'?1:-1,ml=q.mode==='load'?maxLoad(q.k):null;
   return {title:'Supply',lines:[],items:[['OK',qtyConfirm]],draw:drawSupply,qty:q,preview:{[q.k]:sign*q.n,gold:-sign*q.n*pr},
    range:'0 to '+mx+(ml&&mx?', '+ml.by+' limit':''),
@@ -676,7 +678,7 @@ function fogRegional(v){
 }
 let chartCache=null;
 drawWorldChart=function(){
- let cx=12,cy=36,cw=232,ch=104,focus=s.scene==='regional'?s:ports[s.port],cell=1;
+ let cx=16,cy=40,cw=224,ch=96,focus=s.scene==='regional'?s:ports[s.port],cell=1;
  let ox=Math.floor(focus.x-cw/2),oy=Math.floor(focus.y-ch/2);
  if(!chartCache||chartCache.ref!==s.charted||chartCache.rev!==s.chartRevision||chartCache.x!==ox||chartCache.y!==oy){
    let canvas=document.createElement('canvas');canvas.width=cw;canvas.height=ch;let cg=canvas.getContext('2d');
@@ -689,8 +691,8 @@ drawWorldChart=function(){
  for(let i of s.known){let p=ports[i],[x,y]=project(p);if(x>=cx&&x<cx+cw&&y>=cy&&y<cy+ch){fill(x-1,y-1,3,3,s.visited.includes(i)?'#fff2b5':'#db9144')}}
  if(s.survey==='active'){for(let y=cy+2;y<cy+ch;y+=5){let x=cx+worldDX(2700,ox);if(x>cx&&x<cx+cw)fill(x,y,1,3,'#493927')}}
  fill(cx+cw/2-1,cy+ch/2-1,3,3,'#ffffff');
- text('COASTAL CHART',14,12);text('Known '+s.known.length+'  Visited '+s.visited.length,14,23);text('Blank: uncharted  White: ship',14,144);
- menu().items.forEach((a,i)=>text((s.sel===i?'> ':'  ')+a[0],14,160+i*16));
+ darkText('COASTAL CHART',16,16);darkText('Known '+s.known.length+'  Visited '+s.visited.length,16,26);darkText('Blank: uncharted  White: ship',16,144);
+ menu().items.forEach((a,i)=>{if(s.sel===i)pick(16,160+i*16,216);darkText((s.sel===i?'> ':'  ')+a[0],16,160+i*16)});
 };
 // Harbour helpers. Capital ports (seat of a realm's crown or council around 1500, provisional list)
 // offer Moor: keep spare ships in the dock at no cost, up to five per capital.
@@ -736,24 +738,333 @@ function drawSupply(m){
  fill(12,148,43,51,'#805027');g.drawImage(art.merchantPortrait,13,149,40,48);
  let lines=wrapText(m.prompt||'',30);if(m.qty){lines=lines.slice(0,4);lines.push('('+m.range+')')}
  lines.slice(0,5).forEach((l,i)=>darkText(l,61,150+i*10));
- if(m.qty){let yy=150+Math.min(4,lines.length-1)*10,x=61+lines[lines.length-1].length*6+8,t=String(m.qty.n).padStart(String(qtyMax()).length,'0');pick(x,yy,t.length*6);darkText(t,x,yy)}
+ if(m.qty){let t=numberValue(),x=192;darkText('A OK B Cancel',16,204);darkText('Qty',160,204);darkText(t,x,204);pick(x+numPos()*6,204,6);darkText(t[numPos()],x+numPos()*6,204)}else darkText('A Select  B Back',16,208);
 }
 function drawG1Menu(m){
- if(m.draw){m.draw(m);return}
- let lines=m.lines.map(l=>String(l).slice(0,37)),maxItems=Math.max(2,Math.floor((192-24-lines.length*12)/14)),start=Math.max(0,Math.min(s.sel-Math.floor(maxItems/2),m.items.length-maxItems));let shown=m.items.slice(start,start+maxItems),h=24+lines.length*12+shown.length*14+(shown.length<m.items.length?12:0),y=Math.max(8,216-h);
- windowBox(8,y,240,h);text(m.title.toUpperCase().slice(0,36),16,y+8);let Y=y+24;
- for(let line of lines){text(line,16,Y);Y+=12}
- shown.forEach((a,i)=>{if(start+i===s.sel)fill(13,Y-1,229,12,'#354d73');text((start+i===s.sel?'> ':'  ')+a[0].slice(0,35),16,Y);Y+=14})
- if(shown.length<m.items.length)text((s.sel+1)+' / '+m.items.length,232,Y,'right')
+ if(m.draw&&m.draw!==g2Paper){m.draw(m);return}
+ let ledger=!!m.draw||['fleetUX','cargoUX','journalG1','yard','dock','knownG1','passage'].includes(s.menu),lines=m.lines.flatMap(l=>String(l).length<=37?[String(l)]:wrapText(String(l),37)),top=!ledger&&s.menu==='status',h=Math.min(208,40+16*(lines.length+m.items.length)),y=ledger||top?8:216-h,end=top?8+h-16:200;
+ paperPanel(8,y,240,ledger?24:h);darkText(m.title.toUpperCase().slice(0,36),16,y+8);
+ if(ledger){paperPanel(8,40,240,176);y=48}else y+=24;
+ let cap=Math.floor((end-16-y)/16)+1,lmax=Math.min(lines.length,Math.max(0,cap-(m.digits?2:1))),show=lines.slice(0,lmax);
+ show.forEach(l=>{darkText(l,16,y);y+=16});
+ if(m.digits){let t=numberValue(),x=160;darkText('Amount',16,y);darkText(t,x,y);pick(x+numPos()*6,y,6);darkText(t[numPos()],x+numPos()*6,y);y+=16}
+ let n=Math.max(1,Math.floor((end-16-y)/16)+1),first=clamp(s.sel-Math.floor(n/2),0,Math.max(0,m.items.length-n));
+ m.items.slice(first,first+n).forEach((a,i)=>{if(s.sel===i+first)pick(16,y,216);darkText((s.sel===i+first?'> ':'  ')+a[0].slice(0,35),16,y);y+=16});
+ darkText(m.digits?'A OK  B Cancel':m.items.length>n?(s.sel+1)+'/'+m.items.length+'  A Select B Back':'A Select  B Back',16,end)
 }
 function drawVoyageHud(){if(s.scene!=='regional'||s.menu||s.dialog)return;
  windowBox(4,4,156,34);text(s.weather+'  '+fmt(s.lastSpeed)+' kn  Day '+Math.floor(daysAtSea()),10,9);text(storesLine(),10,21);
  if(s.survey==='active'&&s.surveyTiles>=12)text('Survey ready',6,43);
 }
 
+// G2: original Far Horizons economy, dated intelligence and commissioned freight.
+// Primary evidence: MANUAL_SOURCE_REGISTER.md, sheets 16-20, 23, 32-34.
+const FH_G2={duty:.20,day:1440,profiles:{
+ Lisbon:[[15,18,34],[22,16,9]],Porto:[[33,25,27],[7,10,18]],Cadiz:[[25,16,49],[12,20,5]],
+ Tangier:[[42,21,18],[5,14,20]],Seville:[[20,12,43],[15,24,6]]}};
+const tradeKeys=goods.map(g=>g[0]),goodLabel=k=>goods.find(g=>g[0]===k)[1];
+function g2Init(n){n.markets??={};n.quotes??={};n.accounts??={entries:[],net:{}};n.jobHistory??=[];n.tradeJob??=null;
+ // Older G1 save: retain its commission and give it a reasonable new deadline.
+ if(n.quest==='active'&&!n.tradeJob&&!n.jobHistory.some(j=>j.id==='porto-wine'))n.tradeJob={id:'porto-wine',from:'Lisbon',to:'Porto',k:'wine',n:4,reward:120,fame:10,deadline:n.minute+8*1440};
+ return n}
+const initBeforeG2=initial;initial=()=>g2Init(initBeforeG2());g2Init(s);
+const loadBeforeG2=loadG1;loadG1=function(){let ok=loadBeforeG2();if(ok){g2Init(s);if(s.scene==='sea'&&!s.failed)enterTownFromSea(s.port)}return ok};
+function legacyMarketProfile(p){let a=FH_G2.profiles[p.name];if(a)return a;
+ const r=p.region||'',wine=Math.max(12,Math.min(48,p.price||28));
+ if(/Africa|Indian|Asia|Americ|Pacific/i.test(r))return [[Math.max(32,wine),26,24],[8,13,18]];
+ if(/Mediterranean/i.test(r))return [[wine,16,36],[15,20,10]];
+ return [[wine,29,31],[12,10,15]]}
+function marketProfile(p){let [base,target]=legacyMarketProfile(p),extra=({Lisbon:[[10,17,28],[24,14,8]],Porto:[[20,12,21],[8,23,18]],Cadiz:[[9,14,34],[27,18,6]],Tangier:[[15,25,18],[15,6,23]],Seville:[[14,10,30],[18,28,10]]})[p.name]||(/North & Baltic|Atlantic Europe/.test(p.region)?[[22,13,19],[7,21,23]]:/Mediterranean/.test(p.region)?[[12,19,30],[22,11,9]]:[[18,23,29],[12,10,11]]);return [[...base,...extra[0]],[...target,...extra[1]]]}
+function marketAt(i=s.port){let p=ports[i],key=p.name,[base,target]=marketProfile(p),day=Math.floor(s.minute/1440);
+ let m=s.markets[key];if(!m)m=s.markets[key]={stock:target.slice(),cash:650,day};
+ if(m.stock.length<target.length)m.stock.push(...target.slice(m.stock.length));
+ let days=Math.max(0,day-m.day);if(days){m.stock=m.stock.map((n,j)=>n+Math.sign(target[j]-n)*Math.min(Math.abs(target[j]-n),days*(target[j]>=16?3:1)));m.cash=Math.min(900,m.cash+days*75);m.day=day}
+ return {m,base,target}}
+function marketMid(a,j,stock){return Math.max(5,Math.round(a.base[j]*(1+Math.max(-.40,Math.min(.90,(a.target[j]-stock)/Math.max(5,a.target[j])*.85)))))}
+function marketRate(a,j,dir,stock=a.m.stock[j]){let v=marketMid(a,j,stock);return dir>0?Math.ceil((v+1)*(1+FH_G2.duty)):Math.max(1,Math.floor(v*.91)-1)}
+function tradePreview(k,dir,n=0){let a=marketAt(),j=tradeKeys.indexOf(k),stock=a.m.stock[j],total=0,count=0;
+ let cap=dir>0?Math.min(freeSlots(),stock):Math.min(qty(k),Math.max(0,40-stock));
+ while(count<cap){let v=marketRate(a,j,dir,stock-count*dir);if(total+v>(dir>0?s.gold:a.m.cash))break;total+=v;count++;if(n&&count===n)break}
+ return {n:count,total,rate:marketRate(a,j,dir),stock}}
+function rememberMarket(){let a=marketAt();s.quotes[ports[s.port].name]={minute:s.minute,rates:tradeKeys.map((k,j)=>[marketRate(a,j,1),marketRate(a,j,-1)])}}
+function tradeConfirm(){let t=s.tradeOrder;if(!t)return;let v=tradePreview(t.k,t.dir,t.n);
+ if(t.n<=0||v.n!==t.n){t.n=0;s.tradeMsg='Order changed. Choose an amount.';return}
+ let a=marketAt(),j=tradeKeys.indexOf(t.k);a.m.stock[j]-=t.dir*t.n;
+ // Duty leaves the local merchant's purse; gross price leaves the player's purse.
+ if(t.dir>0){let proceeds=0;for(let q=0;q<t.n;q++)proceeds+=marketMid(a,j,a.m.stock[j]+t.n-q)+1;a.m.cash=Math.min(1600,a.m.cash+proceeds)}
+ else a.m.cash-=v.total;
+ add(t.k,t.dir*t.n);s.gold-=t.dir*v.total;advanceMinutes(30,false);rememberMarket();
+ notifyG1((t.dir>0?'Bought ':'Sold ')+t.n+' '+t.k+' for '+v.total+'g.');
+ s.tradeMsg=s.notice;open(t.dir>0?'buy':'sell')}
+function tradeStart(k,dir){let p=tradePreview(k,dir);if(!p.n){s.tradeMsg=dir>0?'No stock, room or gold.':'No cargo or buyer funds.';return} s.tradeOrder={k,dir,n:1};s.tradeMsg='';open('tradeQtyG2')}
+function tradeStep(d){let t=s.tradeOrder;if(t)t.n=clamp(t.n+d,0,tradePreview(t.k,t.dir).n)}
+const g2Hor=supplyHorizontal,g2Vert=supplyVertical;supplyHorizontal=function(dx){if(s.menu==='tradeQtyG2'&&!s.dialog&&dx){tradeStep(dx);return true}return g2Hor(dx)};
+supplyVertical=function(dy){if(s.menu==='tradeQtyG2'&&!s.dialog&&dy){tradeStep(-dy*10);return true}return g2Vert(dy)};
+const g2Open=open;open=function(m){g2Open(m);if(m==='market'){s.tradeMsg='';rememberMarket()}};
+function starterJobs(){let p=ports[s.port].name;return [
+ {id:'porto-wine',from:'Lisbon',to:'Porto',k:'wine',n:4,reward:120,fame:10,days:8},
+ {id:'cadiz-cloth',from:'Porto',to:'Cadiz',k:'cloth',n:3,reward:145,fame:12,days:10},
+ {id:'lisbon-oil',from:'Cadiz',to:'Lisbon',k:'oil',n:4,reward:125,fame:10,days:8}
+ ].filter(j=>j.from===p&&s.known.some(i=>ports[i].name===j.to)&&!s.jobHistory.some(h=>h.id===j.id)&&!(j.id==='porto-wine'&&s.quest==='done'))}
+function acceptJob(j){if(s.tradeJob)return;s.tradeJob={...j,deadline:s.minute+j.days*1440};if(j.id==='porto-wine')s.quest='active';notifyG1('Commission: '+j.to+' by '+jobDate(s.tradeJob.deadline));open('guild')}
+function jobDate(m){let d=new Date(G1_EPOCH+m*60000);return monthNames[d.getUTCMonth()]+'.'+d.getUTCDate()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')}
+function endJob(ok){let j=s.tradeJob;if(!j)return;
+ if(ok&&(ports[s.port].name!==j.to||qty(j.k)<j.n)){s.jobMsg='Deliver cargo at '+j.to+'.';return}
+ if(ok&&s.minute>j.deadline)ok=false;
+ if(ok&&j.dynamic){let a=marketAt(s.port),z=tradeKeys.indexOf(j.k);if(a.m.cash<j.reward||a.m.stock[z]+j.n>40){s.jobMsg='Buyer cannot accept shipment yet.';return}a.m.cash-=j.reward;a.m.stock[z]+=j.n;rememberMarket()}
+ if(ok){add(j.k,-j.n);s.gold+=j.reward;s.fame+=j.fame;if(j.id==='porto-wine')s.quest='done'}
+ else {s.fame=Math.max(0,s.fame-3);if(j.id==='porto-wine')s.quest='failed'}
+ s.jobHistory.push({id:j.id,ok,minute:s.minute});s.tradeJob=null;
+ notifyG1(ok?'Freight delivered: +'+j.reward+'g, +'+j.fame+' fame.':'Commission failed: reward lost, -3 fame.');s.jobMsg=s.notice}
+const advanceBeforeG2=advanceMinutes;advanceMinutes=function(n,sea=g1Sea()){advanceBeforeG2(n,sea);if(s.tradeJob&&s.minute>s.tradeJob.deadline)endJob(false)};
+const interactBeforeG2=interact;interact=function(){let gold=s.gold,kind=s.menu;
+ interactBeforeG2();let delta=s.gold-gold;if(!delta||!kind)return;
+ let type=kind==='tradeQtyG2'?'Trade':kind==='guild'?'Freight':['surveyG1','fieldOfferG2','fieldReportG2'].includes(kind)?'Survey':/supply|qtyG1/i.test(kind)?'Stores':kind==='yard'?'Shipyard':kind==='tavern'||kind==='dock'?'Crew/port':'Other';
+ let l=s.accounts;l.net[type]=(l.net[type]||0)+delta;l.entries.push({minute:s.minute,port:ports[s.port].name,type,delta});if(l.entries.length>80)l.entries.shift();
+}
+function accountTotal(){return Object.values(s.accounts.net).reduce((a,b)=>a+b,0)}
+const talkBeforeG2=talk;talk=function(){if(s.scene==='tavern'){speak('Bartender',['Ask the merchants and sailors about regional goods.','Old prices are only a guide.'],()=>open('tavern'));return}
+ if(s.scene==='guildroom'){speak('Guild Master',[s.tradeJob?'Your commission is in the freight register.':'The guild pays for work delivered on time.'],()=>open('guild'));return}talkBeforeG2()};
+function g2Paper(m){drawG1Menu({...m,draw:g2Paper})}
+const menuBeforeG2=menu;menu=function(){let p=ports[s.port],m=(title,lines,items,ret=close)=>({...g1Menus(title,lines,items,ret),draw:g2Paper});
+ const g2BackToMarket=()=>open('market');
+ switch(s.menu){
+ case 'market':{let a=marketAt();return m(p.name+' market',['Gold '+s.gold+'  Free hold '+freeSlots(),'Goods        Buy  Sell  Stock',...goods.map(([k,l],j)=>l.padEnd(13)+String(marketRate(a,j,1)).padStart(3)+'  '+String(marketRate(a,j,-1)).padStart(3)+'  '+String(a.m.stock[j]).padStart(3))],[['Buy goods',()=>open('buy')],['Sell goods',()=>open('sell')],['Price information',()=>{s.quoteReturn='market';s.quotePage=0;open('quotesG2')}],['Accounts',()=>open('accountsG2')]])}
+ case 'buy':case 'sell':{let dir=s.menu==='buy'?1:-1;let a=marketAt();return m(dir>0?'Buy cargo':'Sell cargo',['Gold '+s.gold+'  Free hold '+freeSlots(),dir>0?'Prices include 20% duty.':'Local buyer funds '+a.m.cash+'g.',s.tradeMsg||'Choose a good and amount.'],goods.map(([k,l],j)=>[l+' '+marketRate(a,j,dir)+'g  '+(dir>0?'stock '+a.m.stock[j]:'aboard '+qty(k)),()=>tradeStart(k,dir)]),g2BackToMarket)}
+ case 'tradeQtyG2':{let t=s.tradeOrder;if(!t)return m('Cargo',[],[],g2BackToMarket);let v=t.n?tradePreview(t.k,t.dir,t.n):{total:0};return m((t.dir>0?'Buy ':'Sell ')+goodLabel(t.k),['Maximum '+tradePreview(t.k,t.dir).n,'Total '+v.total+'g  Gold after '+(s.gold-t.dir*v.total),'Free hold after '+(freeSlots()-t.dir*t.n),'Left/Right digit; Up/Down value',s.tradeMsg||'Prices change as stock moves.'],[['Confirm order',tradeConfirm]],()=>open(t.dir>0?'buy':'sell'))}
+ case 'quotesG2':{let q=Object.entries(s.quotes).sort((a,b)=>b[1].minute-a[1].minute),page=clamp(s.quotePage||0,0,Math.max(0,q.length-1));let ent=q[page];return m('Recorded prices',ent?[ent[0]+'  '+jobDate(ent[1].minute),'Age '+fmt((s.minute-ent[1].minute)/1440)+'d - not live',...goods.map(([k,l],j)=>l+'  Buy '+ent[1].rates[j][0]+' Sell '+ent[1].rates[j][1])]:['No prices recorded.'],[...(page>0?[['Newer',()=>{s.quotePage=page-1}]]:[]),...(page+1<q.length?[['Older',()=>{s.quotePage=page+1}]]:[])],()=>open(s.quoteReturn||'accountsG2'))}
+ case 'accountsG2':return m('Captain accounts',['Gold '+s.gold+'  Net '+accountTotal()+'g',...Object.entries(s.accounts.net).slice(0,7).map(([k,v])=>k+'  '+(v>=0?'+':'')+v+'g')],[['Recorded prices',()=>{s.quotePage=0;s.quoteReturn='accountsG2';open('quotesG2')}],['Recent entries',()=>open('entriesG2')]],()=>open('status'));
+ case 'entriesG2':return m('Recent transactions',s.accounts.entries.slice(-8).reverse().map(e=>e.port.slice(0,14)+' '+e.type+' '+(e.delta>0?'+':'')+e.delta+'g'),[],()=>open('accountsG2'));
+ case 'commissionG2':{let j=s.tradeJob;return m('Freight register',j?['To '+j.to+': '+j.n+' '+goodLabel(j.k),'Due '+jobDate(j.deadline),'Time left '+fmt(Math.max(0,(j.deadline-s.minute)/1440))+'d','Aboard '+qty(j.k)+' of '+j.n,'Reward '+j.reward+'g']:['No active freight commission.'],[],()=>open('status'))}
+ case 'guild':{let j=s.tradeJob,js=availableJobs();return m('Merchants guild',j?['To '+j.to+': '+j.n+' '+goodLabel(j.k),'Reward '+j.reward+'g  Fame '+j.fame,'Due '+jobDate(j.deadline),'Aboard '+qty(j.k)+' of '+j.n,s.jobMsg||'Deliver before the deadline.']:['Trade fame '+s.fame,s.jobMsg||(!js.length?'No local commission available.':'Freight contracts available.')],[
+ ...(j?[[j.k==='wine'?'Deliver wine':'Deliver cargo',()=>endJob(true)],['Abandon commission',()=>open('abandonG2')]]:js.map(x=>['Accept commission: '+x.to,()=>{s.offer=x;open('offerG2')}])),['Survey charter',()=>open('surveyG1')]])}
+ case 'offerG2':{let j=s.offer;if(!j)return m('Freight',[],[],()=>open('guild'));return m('Freight to '+j.to,[j.n+' '+goodLabel(j.k)+'  Reward '+j.reward+'g','Deadline '+j.days+' days after signing','Penalty for failure: 3 fame','Cargo must fit beside your stores.'],[['Sign commission',()=>{s.jobMsg='';acceptJob(j)}]],()=>open('guild'))}
+ case 'abandonG2':return m('Cancel commission',['Reward lost; trade fame -3.'],[['Confirm abandonment',()=>{endJob(false);open('guild')}]],()=>open('guild'));
+ case 'tavern':return m('Tavern',['Ask before sailing.'],[['Ask about trade',()=>{advanceMinutes(30,false);let hints=p.name==='Lisbon'?['Porto buyers seek wine. Cadiz often pays well for cloth.']:p.name==='Porto'?['Cadiz imports cloth. Ask its guild about return freight.']:['Merchants in Lisbon buy olive oil. Prices vary with stock.'];speak('Bartender',hints,()=>open('tavern'))}],['Recruit sailor (15g)',()=>{if(s.gold>=15&&s.crew<18){s.gold-=15;s.crew++;advanceMinutes(15,false)}}],['Rest 8h (12g)',restCrew]]);
+ default:{let z=menuBeforeG2();if(s.menu==='status'||s.menu==='journalG1'){z.items.splice(z.items.length-1,0,['Accounts',()=>open('accountsG2')]);if(s.tradeJob)z.items.splice(z.items.length-1,0,['Active commission',()=>open('commissionG2')])}return z}
+ }};
+// UX gate: single navigation history, shared controller roles and positional numeric input.
+let trail=[],digit=0;
+const uxOpen=open,uxClose=close,uxChange=changeScene,uxBack=back,uxMenu=menu;
+open=function(m){let old=s.menu,sel=s.sel;if(!old){trail=[];sel=0}else if(old!==m){let i=trail.findIndex(e=>e.m===m);if(i>=0){sel=trail[i].sel;trail=trail.slice(0,i)}else {trail.push({m:old,sel});sel=0}}uxOpen(m);if(old!==m)s.sel=clamp(sel,0,Math.max(0,menu().items.length-1));digit=0};
+close=function(){trail=[];uxClose()};
+changeScene=function(...a){trail=[];uxChange(...a)};
+back=function(){if(s.dialog||s.failed)return uxBack();if(!s.menu){if(s.scene==='town'||s.scene==='district'||s.scene==='sea')return;if(s.scene==='regional'&&!s.helm&&!s.route.length)return;return uxBack()}if(trail.length){let p=trail.pop();uxOpen(p.m);s.sel=clamp(p.sel,0,menu().items.length-1);return}close()};
+const numMode=()=>s.menu==='qtyG1'&&s.qty||s.menu==='tradeQtyG2'&&s.tradeOrder;
+function numMax(){return s.menu==='qtyG1'?qtyMax():tradePreview(s.tradeOrder.k,s.tradeOrder.dir).n}
+function numberValue(){return String(numMode().n).padStart(String(numMax()).length,'0')}
+function numPos(){return numberValue().length-1-Math.min(digit,numberValue().length-1)}
+function numMove(dx,dy){let q=numMode();if(!q)return false;let max=numMax(),min=s.menu==='qtyG1'?qtyMin():0,n=String(max).length;
+ if(dx<0){if(digit<n-1)digit++;else q.n=max}else if(dx>0){if(digit>0)digit--;else q.n=min}else q.n=clamp(q.n-dy*10**digit,min,max);return true}
+const uxH=supplyHorizontal,uxV=supplyVertical;
+supplyHorizontal=function(dx){return !!dx&&(numMove(dx,0)||uxH(dx))};
+supplyVertical=function(dy){return !!dy&&(numMove(0,dy)||uxV(dy))};
+menu=function(){let m,make=(title,lines,items)=>g1Menus(title,lines,items,back);
+ switch(s.menu){
+ case 'status':m=make('Captain commands',[],[['Fleet & crew',()=>open('fleetUX')],['Cargo & prices',()=>open('cargoUX')],['Logbook',()=>open('journalG1')],...(s.scene==='regional'||s.scene==='sea'?[['Navigation & orders',()=>open('atSea')]]:[])]);break;
+ case 'fleetUX':m=make('Fleet & crew',[shipName()+'  Hull '+s.hull+'/100','Crew '+s.crew+'  Health '+Math.round(s.health)+'%',storesLine(),'Fatigue '+Math.round(s.fatigue)+'%'],[['Rations: '+Math.round(s.ration*100)+'%',()=>{s.ration=s.ration===1?.5:1}]]);break;
+ case 'portUX':{let p=ports[s.inspectPort];m=make(p.name,[s.visited.includes(s.inspectPort)?'Visited harbour':'Known from reports','Plan departure at harbour desk.'],[]);break}
+ case 'cargoUX':m=make('Cargo & prices',['Gold '+s.gold+'  Free hold '+freeSlots(),...goods.map(([k,l])=>l+'  Aboard '+qty(k))],[['Accounts',()=>open('accountsG2')],['Recorded prices',()=>{s.quotePage=0;open('quotesG2')}]]);break;
+ case 'systemUX':m=make('Voyage system',[],[['Save voyage',()=>{saveG1();close()}],['Load voyage',()=>open('loadUX')],['Start new voyage',()=>open('restartUX')]]);break;
+ case 'loadUX':m=make('Resume saved voyage',['Replace current progress?'],[['Load saved voyage',()=>{if(!loadG1()){s.notice='No valid save found.';back()}else trail=[]}]]);break;
+ case 'restartUX':m=make('Start new voyage',['Current progress will be lost.','Your saved voyage is retained.'],[['Start new voyage',()=>{s=initial();trail=[];clockSync();npcClock=0;arrivalArmed=true;keys.clear();touch=null}]]);break;
+ default:m=uxMenu();
+ }
+ if(numMode()){m.items=m.items.slice(0,1);m.digits=true}
+ else m.items=m.items.map(i=>i[0]==='Back'||i[0]==='Close'?[i[0],back]:i);
+ if(s.menu==='chart')m.items=m.items.filter(i=>i[0]!=='Journal');
+ if(s.menu==='atSea'&&s.scene!=='regional')m.items=m.items.filter(i=>i[0]!=='Heave to 4h'&&i[0]!=='Go ashore');
+ if(s.menu==='journalG1')m.items=m.items.filter(i=>i[0]!=='Accounts');
+ if(s.menu==='dock')m.items=m.items.filter(i=>i[0]!=='Save voyage');
+ return m
+};
+// G2 continuation: persistent local demand, dated leads, original coastal fieldwork.
+// Existing ship, movement, art and clock remain authoritative. Numbers are FH balance choices.
+const FIELD_FEE=8, FIELD_HOURS=240, FIELD_PERIOD=4*1440;
+function expandedInit(n){
+ for(const [k] of goods)if(k!=='wine')n.cargo[k]??=0;
+ n.leads??={};n.field??=null;n.fieldNotes??={};n.fieldHistory??=[];n.reportedSites??={};
+ n.marketGoodsPage=0;n.quoteGoodsPage=0;return n
+}
+const expansionInitial=initial;initial=()=>expandedInit(expansionInitial());expandedInit(s);
+const expansionLoad=loadG1;loadG1=function(){let ok=expansionLoad();if(ok)expandedInit(s);return ok};
+const leadEpoch=()=>Math.floor(s.minute/FIELD_PERIOD);
+let offerCache=null;
+function contractCandidates(){
+ let key=[s.port,leadEpoch(),s.minute/1440|0,s.known.join(','),s.chartRevision||0,s.jobHistory.length,s.capacity,JSON.stringify(s.markets[ports[s.port].name]||{})].join('|');
+ if(offerCache?.state===s&&offerCache.key===key)return offerCache.jobs;
+ let from=ports[s.port],origin=marketAt(),out=[];
+ for(let i of s.known){
+  if(i===s.port)continue;
+  let p=ports[i],nm=segmentNm(from.x,from.y,p.x,p.y);if(nm>550||nm<15)continue;
+  let dest=marketAt(i),choices=[];
+  for(let j=0;j<tradeKeys.length;j++){
+   let stock=origin.m.stock[j],room=40-dest.m.stock[j],need=Math.max(0,Math.ceil(dest.target[j]*.75)-dest.m.stock[j]);
+   // Low structural supply OR depleted stock gives a real order; use finite buyer purse.
+   let shortage=Math.max(need,Math.floor((origin.target[j]-dest.target[j])/3));
+   let n=Math.min(5,stock,room,shortage,Math.max(0,s.capacity-7));
+   if(n<2)continue;
+   // Check actual marginal cost, then destination willingness with delivery premium.
+   let cost=0;for(let a=0;a<n;a++)cost+=marketRate(origin,j,1,stock-a);
+   let reward=Math.floor(n*(dest.base[j]+5)+Math.min(22,nm/10));
+   if(reward<cost+12||reward>dest.m.cash)continue;
+   let id=['freight',s.port,i,j,leadEpoch()].join('-');
+   if(s.jobHistory.some(h=>h.id===id))continue;
+   choices.push({id,from:from.name,to:p.name,k:tradeKeys[j],n,reward,fame:4+Math.floor(n/2),days:Math.max(5,Math.ceil(nm/70)+3),dynamic:true,epoch:leadEpoch(),margin:reward-cost,cost});
+  }
+  choices.sort((a,b)=>b.margin-a.margin||a.id.localeCompare(b.id));
+  if(choices.length){
+   // An actual charted path is required. A rumour doesn't reveal a route.
+   let route=planRoute(i,from);if(!route)continue;
+   let eta=estimate(route,from);
+   for(let j of choices.slice(0,2)){j.days=Math.max(j.days,Math.ceil(eta.high+2));out.push(j)}
+  }
+ }
+ out.sort((a,b)=>b.margin-a.margin||a.id.localeCompare(b.id));
+ offerCache={state:s,key,jobs:out.slice(0,4)};return offerCache.jobs
+}
+function availableJobs(){return [...starterJobs(),...contractCandidates()]}
+const acceptStarter=acceptJob;
+acceptJob=function(j){
+ if(s.field||s.survey==='active'){s.jobMsg='Finish the survey first.';return}
+ if(j.dynamic&&!contractCandidates().some(o=>o.id===j.id&&o.n===j.n&&o.reward===j.reward)){s.jobMsg='This offer has expired.';return}
+ acceptStarter(j)
+};
+let zoneCache=null;
+function surveyZone(i=s.port){
+ // Choose a viable coarse coastal strip, never publish exact candidate stations.
+ let p=ports[i],key=i+':'+Object.keys(s.reportedSites).length+':'+Object.keys(s.fieldNotes).length;
+ if(zoneCache?.state===s&&zoneCache.key===key)return zoneCache.zone;
+ let zone=null;
+ for(let side of p.lat>=0?['N','S']:['S','N']){
+  let z={i,side,min:7,max:23,radius:28},ids=new Set();
+  for(let dy=z.min;dy<=z.max&&ids.size<2;dy++)for(let dx=-z.radius;dx<=z.radius&&ids.size<2;dx++){
+   let x=wrapCell(Math.floor(p.x)+dx),y=Math.floor(p.y)+(side==='N'?-dy:dy),id=tileKey(x,y);
+   if(y<1||y>=H-1||!inZone({x,y},z)||!land(x,y)||s.reportedSites[id]||s.fieldNotes[id])continue;
+   if(ports.some(q=>Math.hypot(worldDX(q.x,x),q.y-y)<3))continue;
+   if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>!land(wrapCell(x+a),y+b)))ids.add(id);
+  }
+  if(ids.size>=2){zone=z;break}
+ }
+ zoneCache={state:s,key,zone};return zone
+}
+function zoneText(z){return z?(z.side==='N'?'North of ':'South of ')+ports[z.i].name:'No new coastal stations'}
+function inZone(sh,z){if(!z)return false;let p=ports[z.i],dy=(sh.y-p.y)*(z.side==='N'?-1:1);return dy>=z.min&&dy<=z.max&&Math.abs(worldDX(sh.x,p.x))<=z.radius}
+function siteId(sh){return tileKey(sh.x,sh.y)}
+function fieldEligible(sh=nearShore()){
+ if(!sh||closestPort()||s.failed||s.survey==='active'||(!s.field&&s.tradeJob))return false;
+ if(s.field&&(!inZone(sh,s.field.zone)||s.minute>s.field.deadline))return false;
+ let id=siteId(sh);return !s.reportedSites[id]&&!s.fieldNotes[id]
+}
+function localLead(kind){
+ let p=ports[s.port],z=surveyZone(),entry={kind,port:s.port,minute:s.minute,source:'Harbour sailors'};
+ if(kind==='trade'){
+  let j=availableJobs()[0];entry.offer=j?{to:j.to,k:j.k,n:j.n,reward:j.reward}:null;
+  entry.text=j?'Guild letters: '+j.to+' needs '+goodLabel(j.k).toLowerCase()+'.':'No fresh freight letters.';
+ }else {entry.zone=z;entry.text=z?zoneText(z)+': reports of uncharted shallows.':'No fresh coastal reports.'}
+ return entry
+}
+function hearLead(kind){
+ let key=s.port+':'+kind,old=s.leads[key];
+ if(old&&leadEpoch()===Math.floor(old.minute/FIELD_PERIOD)){open(kind==='trade'?'tradeLeadG2':'surveyLeadG2');return}
+ advanceMinutes(30,false);let e=localLead(kind);s.leads[key]=e;logEntry(e.text);open(kind==='trade'?'tradeLeadG2':'surveyLeadG2')
+}
+function makeFieldOffer(){
+ let z=surveyZone(),id='coast-'+s.port+'-'+leadEpoch();
+ if(!z||!s.leads[s.port+':survey']?.zone||Math.floor(s.leads[s.port+':survey'].minute/FIELD_PERIOD)!==leadEpoch()||s.fieldHistory.some(h=>h.id===id)||s.field||s.tradeJob||s.survey==='active')return null;
+ return {id,origin:s.port,zone:s.leads[s.port+':survey'].zone,days:9,reward:110,fee:FIELD_FEE}
+}
+function fieldStart(){
+ let offer=makeFieldOffer();if(!offer||s.gold<offer.fee){s.notice='Charter unavailable or short of gold.';return}
+ s.gold-=offer.fee;s.field={...offer,deadline:s.minute+offer.days*1440,sites:[]};advanceMinutes(30,false);notifyG1('Survey charter signed: '+zoneText(offer.zone));open('fieldDeskG2')
+}
+function fieldWork(){
+ let sh=nearShore();if(!fieldEligible(sh)||s.weather==='Storm'||s.hull<15||Math.min(reserve('food'),reserve('water'))<FIELD_HOURS/1440){s.notice='Unsafe or no new eligible site.';return}
+ let id=siteId(sh),start=s.minute,weather=s.weather;
+ // Distinct shore cell, not arbitrary click or chart tile observation. Weather and time matter.
+ s.route=[];s.destination=null;s.helm=null;s.anchored=true;s.move=false;
+ advanceMinutes(FIELD_HOURS,true);if(s.failed)return;
+ let quality=weather==='Fair'?2:1;
+ let e={id,minute:s.minute,from:start,coast:sh.biome,quality,origin:s.port,contract:s.field?.id||null,x:sh.x,y:sh.y};
+ s.fieldNotes[id]=e;if(s.field&&s.minute<=s.field.deadline)s.field.sites.push(id);
+ notifyG1('Soundings recorded. '+(quality===2?'Clear':'Limited')+' evidence.');
+ open('ashore')
+}
+function fieldSummary(){
+ let f=s.field,notes=f?f.sites.map(i=>s.fieldNotes[i]).filter(Boolean):Object.values(s.fieldNotes).filter(n=>!n.contract);
+ let quality=notes.reduce((n,e)=>n+e.quality,0);
+ let pay=f?(s.minute<=f.deadline?notes.length>=2?Math.min(f.reward,50+quality*15):notes.length?20+quality*10:0:0):Math.min(72,quality*12);
+ return {notes,quality,pay}
+}
+function settleField(){
+ let f=s.field,{notes,quality,pay}=fieldSummary();
+ if(f&&s.port!==f.origin||!pay||!notes.length){s.notice='Report to the commissioning guild.';return}
+ for(let n of notes){s.reportedSites[n.id]={minute:s.minute,quality:n.quality};delete s.fieldNotes[n.id]}
+ let fame=f?(notes.length>=2?6:2):Math.max(1,Math.floor(quality/2));
+ s.gold+=pay;s.adventure+=fame;
+ if(f){s.fieldHistory.push({id:f.id,ok:notes.length>=2,pay,sites:notes.length,minute:s.minute});s.field=null}
+ notifyG1('Report filed: '+pay+'g, +'+fame+' adventure fame.');open('fieldDeskG2')
+}
+function abandonField(reason){
+ let f=s.field;if(!f)return;
+ for(let id of f.sites)if(s.fieldNotes[id])s.fieldNotes[id].contract=null;
+ s.fieldHistory.push({id:f.id,ok:false,pay:0,minute:s.minute,reason});s.field=null;s.adventure=Math.max(0,s.adventure-2);notifyG1('Survey '+reason+'. Notes retained.')
+}
+const fieldAdvance=advanceMinutes;
+advanceMinutes=function(n,sea=g1Sea()){fieldAdvance(n,sea);if(s.field&&s.minute>s.field.deadline)abandonField('expired')};
+const fieldOpen=open;open=function(m){if(m==='market'&&s.menu!=='market')s.marketGoodsPage=0;if(m==='quotesG2'&&s.menu!=='quotesG2')s.quoteGoodsPage=0;fieldOpen(m)};
+const fieldMenu=menu;
+menu=function(){
+ let p=ports[s.port],m=(title,lines,items)=>({...g1Menus(title,lines,items,back),draw:g2Paper}),f=s.field,z=surveyZone(),old=()=>fieldMenu();
+ switch(s.menu){
+ case 'market': {
+  let a=marketAt(),page=s.marketGoodsPage||0,rows=goods.slice(page*3,page*3+3);
+  return m(p.name+' market',['Gold '+s.gold+'  Free hold '+freeSlots(),'Goods        Buy  Sell  Stock',...rows.map(([k,l],j)=>{j+=page*3;return l.padEnd(13)+String(marketRate(a,j,1)).padStart(3)+'  '+String(marketRate(a,j,-1)).padStart(3)+'  '+String(a.m.stock[j]).padStart(3)})],[['Buy goods',()=>open('buy')],['Sell goods',()=>open('sell')],[page?'Prev goods':'More goods',()=>{s.marketGoodsPage=1-page}],['Price information',()=>{s.quotePage=0;open('quotesG2')}],['Accounts',()=>open('accountsG2')]])
+ }
+ case 'quotesG2': {
+  let q=Object.entries(s.quotes).sort((a,b)=>b[1].minute-a[1].minute),page=clamp(s.quotePage||0,0,Math.max(0,q.length-1)),ent=q[page],gp=s.quoteGoodsPage||0;
+  return m('Recorded prices',ent?[ent[0]+' '+jobDate(ent[1].minute),'Age '+fmt((s.minute-ent[1].minute)/1440)+'d - not live',...goods.slice(gp*3,gp*3+3).map(([k,l],j)=>{let r=ent[1].rates[gp*3+j];return l+(r?' Buy '+r[0]+' Sell '+r[1]:' - no quote')})]:['No prices recorded.'],[...(ent?[[gp?'Prev goods':'More goods',()=>{s.quoteGoodsPage=1-gp}]]:[]),...(page>0?[['Newer',()=>{s.quotePage=page-1;s.quoteGoodsPage=0}]]:[]),...(page+1<q.length?[['Older',()=>{s.quotePage=page+1;s.quoteGoodsPage=0}]]:[])])
+ }
+ case 'guild': {
+  let a=old(),js=availableJobs();
+  if(!s.tradeJob){let index=0;a.items=a.items.map(x=>{if(!x[0].startsWith('Accept commission'))return x;let j=js[index++];return [j.dynamic?'Freight: '+j.to+' / '+goodLabel(j.k):x[0],()=>{s.offer=j;open('offerG2')}]})}if(!s.tradeJob&&f)a.items=a.items.filter(x=>!x[0].startsWith('Accept commission')&&!x[0].startsWith('Freight:'));
+  a.items.splice(a.items.length-1,0,['Cartography desk',()=>open('fieldDeskG2')]);
+  return a
+ }
+ case 'offerG2':{
+  let j=s.offer;if(!j?.dynamic)return old();
+  return m('Freight to '+j.to,[j.n+' '+goodLabel(j.k)+'  Reward '+j.reward+'g','Local cost est. '+j.cost+'g','Due '+j.days+'d after signing','Buyer demand may change.','Profit excludes voyage costs.'],[['Sign commission',()=>{s.jobMsg='';acceptJob(j)}]])
+ }
+ case 'tavern':return m('Tavern',['News from harbour sailors.'],[['Ask about trade',()=>hearLead('trade')],['Ask about coast',()=>hearLead('survey')],['Recruit sailor (15g)',()=>{if(s.gold>=15&&s.crew<18){s.gold-=15;s.crew++;advanceMinutes(15,false)}}]])
+ case 'tradeLeadG2':case 'surveyLeadG2':{
+  let kind=s.menu==='tradeLeadG2'?'trade':'survey',e=s.leads[s.port+':'+kind];return m('Sailors report',e?[...wrapText(e.text,35),'Heard '+jobDate(e.minute),kind==='trade'?'Visit the guild for terms.':e.zone?'Coast 25-85 nm from town.':'Try another port.',kind==='survey'?'Ask guild cartography desk.':'Not a confirmed foreign price.']:['No report heard.'],[])
+ }
+ case 'fieldDeskG2':{
+  let a=fieldSummary(),offer=makeFieldOffer();return m('Cartography desk',f?[zoneText(f.zone),'Due '+jobDate(f.deadline),'Sites '+a.notes.length+'/2  Quality '+a.quality,'Return to '+ports[f.origin].name,(a.notes.length>=2?'Ready to report.':'Two distinct stations required.')]:['Adventure fame '+s.adventure,'Unfiled notes '+a.notes.length,'Hear coastal news at tavern.'],[
+   ...(offer?[['Survey commission',()=>open('fieldOfferG2')]]:[]),
+   ...(a.pay&&(!f||s.port===f.origin)?[['Review report',()=>open('fieldReportG2')]]:[]),
+   ...(f?[['Abandon survey',()=>open('fieldAbandonG2')]]:[]),
+   ['Field records',()=>open('fieldRecordsG2')]])
+ }
+ case 'fieldOfferG2':{let a=makeFieldOffer();return m('Coastal commission',a?[zoneText(a.zone),'Coast 25-85 nm from town.','Two distinct shore stations.','Field kit '+a.fee+'g  Due '+a.days+' days','Up to '+a.reward+'g on return.']:['No charter available.'],a?[['Sign survey charter',fieldStart]]:[])}
+ case 'fieldWorkG2':{let sh=nearShore();return m('Record soundings',sh?['Coast '+COAST[sh.biome],storesLine(),'Four hours at shore.','Food and water consumed.','New station only.']:['No shore here.'],fieldEligible(sh)&&s.weather!=='Storm'?[['Begin fieldwork',fieldWork]]:[])}
+ case 'fieldReportG2':{let a=fieldSummary();return m('File coastal report',['Stations '+a.notes.length+'  Quality '+a.quality,'Payment '+a.pay+'g',f&&a.notes.length<2?'Partial report ends charter.':'Payments are final.'],a.pay?[['Submit report',settleField]]:[])}
+ case 'fieldAbandonG2':return m('Cancel survey',['Fee lost; -2 adventure fame.','Unfiled notes retained.'],[['Confirm abandonment',()=>{abandonField('abandoned');open('fieldDeskG2')} ]])
+ case 'fieldRecordsG2':{let a=fieldSummary();return m('Field records',[...f?[zoneText(f.zone),'Due '+jobDate(f.deadline)]:[], 'Unfiled stations '+a.notes.length,'Quality '+a.quality,'Filed stations '+Object.keys(s.reportedSites).length,'Surveys closed '+s.fieldHistory.length],[])}
+ case 'ashore':{let a=old();if(fieldEligible())a.items.splice(0,0,['Record soundings',()=>open('fieldWorkG2')]);return a}
+ case 'journalG1':{let a=old();a.items.splice(a.items.length-1,0,['Field records',()=>open('fieldRecordsG2')]);return a}
+ default:return old()
+ }
+};
+// Legacy map charter remains; forbid stacking it with a new field commission.
+const finalFieldMenu=menu;
+menu=function(){let a=finalFieldMenu();if(s.menu==='surveyG1'&&(s.tradeJob||s.field))a.items=a.items.filter(x=>!x[0].startsWith('Accept charter'));return a};
+
+function shortcut(m){if(s.dialog||s.failed||!started||numMode()||['riskG1','riskManual','weather','supplyAllG1','offerG2','abandonG2','fieldOfferG2','fieldReportG2','fieldWorkG2','fieldAbandonG2','loadUX','restartUX'].includes(s.menu))return;if(s.menu===m)back();else open(m)}
+
 const pad=$('pad');for(let [i,dir] of [[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1]].entries()){let b=document.createElement('button');b.textContent=['↖','↑','↗','←','•','→','↙','↓','↘'][i];b.dataset.dir=dir.join(',');b.setAttribute('aria-label','Direction '+b.textContent);pad.append(b);b.onpointerdown=e=>{e.preventDefault();touch=dir;menuRepeat=0;if(s.menu&&typeof supplyHorizontal==='function'&&((!dir[1]&&supplyHorizontal(dir[0]))||(!dir[0]&&supplyVertical(dir[1])))){b.classList.add('held');try{b.setPointerCapture(e.pointerId)}catch{}return}if(s.menu&&!s.dialog&&dir[1]){let n=menu().items.length;s.sel=(s.sel+Math.sign(dir[1])+n)%n;menuRepeat=21}else if(s.scene==='regional'&&!s.menu&&!s.dialog&&!s.failed&&typeof setHelm==='function')setHelm(dir[0],dir[1]);b.classList.add('held');try{b.setPointerCapture(e.pointerId)}catch{} };b.onpointermove=e=>{if(!touch||!b.hasPointerCapture(e.pointerId))return;let q=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-dir]');if(q&&pad.contains(q)){touch=q.dataset.dir.split(',').map(Number);pad.querySelectorAll('.held').forEach(k=>k.classList.remove('held'));q.classList.add('held')}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{touch=null;menuRepeat=0;pad.querySelectorAll('.held').forEach(k=>k.classList.remove('held'))}}
-$('a').onclick=interact;$('b').onclick=back;$('chart').onclick=()=>{if(s.dialog||s.failed)return;open('chart')};$('status').onclick=()=>{if(!s.dialog&&!s.failed)open('status')};$('reset').onclick=()=>{if(!confirm('Start a new voyage? Your saved voyage is retained until you save again.'))return;s=initial();clockSync();npcClock=0;arrivalArmed=true;keys.clear();touch=null};
-window.addEventListener('keydown',e=>{if(DIR[e.key]){e.preventDefault();if(typeof supplyHorizontal==='function'&&s.menu&&!DIR[e.key][1]&&supplyHorizontal(DIR[e.key][0])){keys.add(e.key);return}if(typeof supplyVertical==='function'&&s.menu&&!DIR[e.key][0]&&supplyVertical(DIR[e.key][1])){keys.add(e.key);return}if(!e.repeat&&s.scene==='regional'&&!s.menu&&!s.dialog&&!s.failed&&typeof setHelm==='function')setHelm(DIR[e.key][0],DIR[e.key][1]);if(!keys.has(e.key)&&s.menu&&!s.dialog&&DIR[e.key][1]){let n=menu().items.length;s.sel=(s.sel+Math.sign(DIR[e.key][1])+n)%n;menuRepeat=21}keys.add(e.key)}else if(!e.repeat){if(e.key==='Enter'||e.key==='z')interact();else if(e.key==='Escape'||e.key==='x')back();else if(e.key==='m')$('chart').click()}});window.addEventListener('keyup',e=>keys.delete(e.key));window.addEventListener('blur',()=>{keys.clear();touch=null});document.addEventListener('visibilitychange',()=>{keys.clear();touch=null});
+$('a').onclick=interact;$('b').onclick=back;$('chart').onclick=()=>shortcut('chart');$('status').onclick=()=>shortcut('status');$('reset').onclick=()=>shortcut('systemUX');
+window.addEventListener('keydown',e=>{if(DIR[e.key]){e.preventDefault();if(typeof supplyHorizontal==='function'&&s.menu&&!DIR[e.key][1]&&supplyHorizontal(DIR[e.key][0])){keys.add(e.key);return}if(typeof supplyVertical==='function'&&s.menu&&!DIR[e.key][0]&&supplyVertical(DIR[e.key][1])){keys.add(e.key);return}if(!e.repeat&&s.scene==='regional'&&!s.menu&&!s.dialog&&!s.failed&&typeof setHelm==='function')setHelm(DIR[e.key][0],DIR[e.key][1]);if(!keys.has(e.key)&&s.menu&&!s.dialog&&DIR[e.key][1]){let n=menu().items.length;s.sel=(s.sel+Math.sign(DIR[e.key][1])+n)%n;menuRepeat=21}keys.add(e.key)}else if(!e.repeat){if(e.key==='Enter'||e.key==='z')interact();else if(e.key==='Escape'||e.key==='x')back();else if(e.key==='m')$('chart').click();else if(e.key==='c')$('status').click();else if(e.key==='v')$('reset').click()}});window.addEventListener('keyup',e=>keys.delete(e.key));window.addEventListener('blur',()=>{keys.clear();touch=null});document.addEventListener('visibilitychange',()=>{keys.clear();touch=null});
 window.addEventListener('error',e=>{$('loading').hidden=false;$('loading').textContent='Game error: '+e.message});
 // Debug interface used by automated browser tests; no state changes outside game functions.
 window.FH={planRoute,estimate,nearShore,daysAtSea,marineField,propulsion,advanceMinutes,saveG1,loadG1,usedHold,reserve,reveal,update,sector,regionalView:()=>regionalView(),regionalPorts:()=>regionalPortAnchors(),worldData:WORLD,regionalWater,closestPort,regions,npcPositions,nearestPerson,nearDoor,nearCounter,menu,talk,enterDoor,roomWalk,districtWalk,get state(){return s},ports,geoRows,move,interact,open,back,plot,world,draw,changeScene,localWater,townWalk,shopWalk,heroFrame,npcAtlasFrame,waterPhase:()=>Math.floor(tick/10)%4,shipFrame:()=>({dir:s.heading||0,frame:s.move?Math.floor(tick/14)%2:0})};

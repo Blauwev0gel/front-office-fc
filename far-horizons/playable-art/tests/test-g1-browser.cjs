@@ -17,10 +17,10 @@ await key('z');const t0=Date.now(),m0=(await st()).min;console.log('sailing',awa
 await p.waitForTimeout(6000);await shot('4-at-sea-hud');
 await p.keyboard.press('Enter');await p.waitForTimeout(150);// atSea? only when no port near
 console.log('atSea menu',await st());await shot('5-navigation');await key('Escape');
-// save mid-voyage through STATUS button
-await p.click('#status');await p.waitForTimeout(120);items=await p.evaluate(()=>FH.menu().items.map(i=>i[0]));await key('ArrowDown',items.indexOf('Save voyage'));await key('z');
+// save mid-voyage through System button
+await p.click('#reset');await p.waitForTimeout(120);items=await p.evaluate(()=>FH.menu().items.map(i=>i[0]));await key('ArrowDown',items.indexOf('Save voyage'));await key('z');
 const saved=await p.evaluate(()=>({m:FH.state.minute,x:FH.state.x,y:FH.state.y,f:FH.state.foodUnits}));console.log('saved',saved,(await st()).notice);
-await key('Escape');await p.waitForTimeout(3000);
+await p.waitForTimeout(3000);
 await p.reload();if(await p.locator('text=Open the page').count())await p.click('text=Open the page');await p.waitForFunction(()=>window.FH&&document.getElementById('loading').hidden);
 const re=await p.evaluate(()=>({m:FH.state.minute,x:FH.state.x,y:FH.state.y,f:FH.state.foodUnits,scene:FH.state.scene,dest:FH.state.destination,route:FH.state.route.length,notice:FH.state.notice}));
 console.log('reloaded',re,'match',re.m>=saved.m&&re.m-saved.m<120&&Math.abs(re.x-saved.x)<1);

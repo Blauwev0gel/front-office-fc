@@ -5,16 +5,25 @@ const output=process.argv[3]||null;
 async function run(){
  const h=await loadGame(game),{F,advance,press,pointer,dialog,choose,snap,listeners,elements}=h;
  const shot=n=>{if(output){fs.mkdirSync(output,{recursive:true});snap(path.join(output,n+'.png'))}};
- // G1 start: the captain begins in the harbour master's office. The legacy sea
- // arrival is then entered explicitly to keep the keyboard docking regression.
+ // Direct arrival from nearby world-map water; A performs the single mooring action.
  assert.equal(F.state.scene,'harbour');
- F.changeScene('sea',128,150);
- const start=F.state.x;press('ArrowRight',150);
- assert(F.state.dialog||F.state.x>start);
- if(!F.state.dialog){press('ArrowUp',30);if(!F.state.dialog)F.interact()}
- assert(F.state.dialog,'actual keyboard path reaches docking confirmation');
- dialog();assert.equal(F.state.scene,'town');shot('town-arrival');
- // All four directions, real input handlers, idle frame and stable release.
+ const cad=F.ports.findIndex(p=>p.name==='Cadiz'),port=F.ports[cad];
+ F.changeScene('regional',port.x,port.y);assert.equal(F.closestPort().i,cad);
+ const time=F.state.minute,food=F.state.foodUnits,water=F.state.waterUnits,arrivalGold=F.state.gold;
+ elements.a.onclick();assert.equal(F.state.scene,'town');assert.equal(F.state.port,cad);
+ assert.equal(F.state.dialog,null);assert.equal(F.state.menu,null);assert.equal(F.state.minute-time,45);
+ assert.equal(food-F.state.foodUnits,45*F.state.crew);assert.equal(water-F.state.waterUnits,45*F.state.crew);
+ assert.equal(F.state.gold,arrivalGold);assert(F.state.visited.includes(cad));assert.equal(F.state.portMinute,F.state.minute);
+ assert(F.townWalk(F.state.x,F.state.y));assert.equal(F.state.route.length,0);assert.equal(F.state.destination,null);assert.equal(F.state.helm,null);
+ shot('town-arrival');
+ // An A press away from harbour remains navigation; no teleport to port.
+ F.changeScene('regional',port.x-16,port.y);assert(F.regionalWater(F.state.x,F.state.y));assert.equal(F.closestPort(),null);
+ press('Enter',1);assert.equal(F.state.scene,'regional');assert.equal(F.state.menu,'atSea');F.back();
+ // A legacy mid-approach save already paid its harbour minutes. Load directly into town once.
+ F.state.port=cad;F.changeScene('sea',128,150);const legacyMinute=F.state.minute,legacyWater=F.state.waterUnits;
+ assert(F.saveG1());assert(F.loadG1());assert.equal(F.state.scene,'town');assert.equal(F.state.port,cad);assert.equal(F.state.minute,legacyMinute);assert.equal(F.state.waterUnits,legacyWater);
+ assert(F.saveG1());assert(F.loadG1());assert.equal(F.state.scene,'town');assert.equal(F.state.minute,legacyMinute);
+  // All four directions, real input handlers, idle frame and stable release.
  const dirs=[['ArrowDown','south',0],['ArrowLeft','west',1],['ArrowRight','east',2],['ArrowUp','north',3]];
  for(const [key,direction,row] of dirs){
   F.changeScene('town',76,149);
@@ -78,11 +87,11 @@ async function run(){
  let p=F.npcPositions().find(p=>p.name==='Market customer');F.state.x=p.x;F.state.y=p.y;
  assert(!F.nearDoor());F.interact();assert.equal(F.state.dialog.who,p.name);dialog();
  // Trade and passage to Porto stay functional.
- F.changeScene('marketroom',128,90);F.interact();dialog();choose('Buy goods');const gold=F.state.gold,wine=F.state.wine;choose('Wine');assert(F.state.gold<gold);assert.equal(F.state.wine,wine+1);
+ F.changeScene('marketroom',128,90);F.interact();dialog();choose('Buy goods');const gold=F.state.gold,wine=F.state.wine;choose('Wine');choose('Confirm order');assert(F.state.gold<gold);assert.equal(F.state.wine,wine+1);
  // G1: passages are planned through the passage menu and sailed on the shared clock.
- F.changeScene('sea',190,146);F.world();F.plot(1);assert.equal(F.state.menu,'passage');choose('Set course');if(F.state.menu==='riskG1')choose('Accept');assert(F.state.route.length>0);
- for(let i=0;i<120&&F.state.route.length;i++){F.simulate(100);if(F.state.menu)F.back()}assert.equal(F.state.route.length,0);F.interact();assert.equal(F.state.scene,'sea');assert.equal(F.state.port,1);
- shot('porto-sea');
- console.log('PASS: keyboard docking; direction/idle/walk phases; touch pointer release; all three atlas NPC roles; NPC movement and dialogue; six room services; trade; plotted Porto voyage.');
+ F.changeScene('harbour',126,96);F.plot(1);assert.equal(F.state.menu,'passage');choose('Set course');if(F.state.menu==='riskG1')choose('Accept');assert(F.state.route.length>0);
+ for(let i=0;i<120&&F.state.route.length;i++){F.simulate(100);if(F.state.menu)F.back()}assert.equal(F.state.route.length,0);press('Enter',1);assert.equal(F.state.scene,'town');assert.equal(F.state.port,1);
+ shot('porto-town');
+ console.log('PASS: direct one-A town arrival (keyboard/touch), legacy-save migration, no remote docking; direction/idle/walk phases; touch pointer release; all three atlas NPC roles; NPC movement and dialogue; six room services; trade; plotted Porto voyage.');
 }
 run().catch(e=>{console.error(e);process.exit(1)});

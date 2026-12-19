@@ -1,0 +1,2 @@
+# F0 preview
+Standalone build of existing Far Horizons with an original story, fixed contacts, and an 8x8 dialogue/choice proof. Read ../FOUNDATION_REDESIGN.md first. It uses an isolated save key. The existing published G2 game is unchanged. The candidate is intended for visual/user approval before integration. Test harness referenced in test-foundation.cjs is the existing playable-art/tests VM harness. Run node design/foundation-preview/test-foundation.cjs from playable-art. Open index.html and press A at the harbour desk.

@@ -9,6 +9,6 @@ await shot('0-harbour-menu');await key('ArrowDown',2);await key('z');await shot(
 await key('z');log.push(await st());await shot('2-supply-all-confirm');await key('z');log.push(await st());await shot('3-supply-all-done');
 await p.evaluate(()=>{FH.state.foodUnits=FH.state.waterUnits=6*17280});
 await key('ArrowDown');await key('z');await key('ArrowRight');log.push(await st());await shot('4-ship-food-column');
-await key('z');await key('ArrowRight',5);log.push(await st());await shot('5-load-food-5');await key('z');log.push(await st());await shot('6-loaded');
+await key('z');await key('ArrowUp',5);log.push(await st());await shot('5-load-food-5');await key('z');log.push(await st());await shot('6-loaded');
 await key('ArrowDown',2);await key('z');await key('ArrowUp',3);await key('z');log.push(await st());await shot('7-unload-mode');
 console.log(JSON.stringify(log,null,1),'errors',errs);await b.close()})();

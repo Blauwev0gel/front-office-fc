@@ -1,5 +1,5 @@
 <title>Spelconcept De Levende Club</title>
-<meta name="claude:search" content="Een visueel spelconcept voor een voetbalclub-managementspel waarin je als eigenaar de club laat groeien, de club leidt en een politiek spel speelt. Met een geïllustreerd stadion, drie pijlers, hoe ze op elkaar ingrijpen, de basisconcepten die eerst vast moeten en open vragen. Lijkt op een ontwerpposter of spelpitch.">
+<meta name="claude:search" content="Een visueel spelconcept voor een voetbalclub-managementspel waarin je als gekozen voorzitter de club laat groeien, de club leidt en gekozen moet blijven. Met een geïllustreerd stadion, drie pijlers, het vastgelegde fundament, hoe je verliest bij een ledenstemming en hoe identiteit ontstaat. Lijkt op een ontwerpposter of spelpitch.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -66,7 +66,7 @@ p{margin:0 0 10px;max-width:68ch}
   <div>
    <span class="tag">Spelconcept · voorstel</span>
    <h1>Eén club, drie petten: groeien, leiden en de macht houden</h1>
-   <p class="lead" style="margin-top:14px">Je bent de eigenaar. Je kiest geen opstelling. Je bouwt de club op, je kiest de mensen die haar runnen, en je houdt de leden, de raad en de stad aan je kant. De wereld loopt door, ook als jij niets doet.</p>
+   <p class="lead" style="margin-top:14px">Je bent de gekozen voorzitter en CEO. Je kiest geen opstelling. Je bouwt de club op, je kiest de mensen die haar runnen, en je houdt de leden aan je kant. Want stemmen zij je weg, dan is het spel voorbij. De wereld loopt door, ook als jij niets doet.</p>
   </div>
   <svg viewBox="0 0 800 440" role="img" aria-label="Stadion met drie zones: groeien bij de tribune in aanbouw, leiden in de bestuurskamer en politiek bij het stadhuis en de supporters">
    <defs>
@@ -162,15 +162,35 @@ p{margin:0 0 10px;max-width:68ch}
 
 <section class="band base">
  <div class="in">
-  <h2>Mis je iets? Ja: eerst het fundament</h2>
-  <p class="lead">De drie pijlers zijn wat je dóét. Daaronder liggen basisconcepten die eerst vast moeten, omdat alles erop rust. Drie staan al. Vier ontbreken nog of zijn open.</p>
+  <h2>Het fundament staat</h2>
+  <p class="lead">De drie pijlers zijn wat je dóét. Hieronder staat waar alles op rust. De rode kaarten heb je op 19 december zelf vastgelegd.</p>
   <div class="grid5" id="base"></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in loopwrap">
+  <div>
+   <h2>Je verliest op één manier: de leden stemmen je weg</h2>
+   <p>Alles komt samen in het vertrouwen van de leden: resultaten, geld, gebroken beloftes, schandalen en een club die haar karakter verliest. Er is geen game-over door een getal. Een faillissement of een degradatie is pas het einde als de leden er een stemming van maken.</p>
+   <p>De stemming komt op twee manieren. De jaarlijkse ALV hoort gewoon bij de wereld. Een buitengewone ALV ontstaat als de druk oploopt: een ledenblok verzamelt handtekeningen, de raad grijpt in, of de pers zet het op scherp. Wie het ziet aankomen, kan nog bijsturen.</p>
+  </div>
+  <div id="vote"></div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--panel)">
+ <div class="in">
+  <h2>Identiteit kies je niet, die ontstaat uit wat je doet</h2>
+  <p class="lead">Er is geen startmenu met "jeugdclub" of "aanvallend". Het spel kijkt naar wat je werkelijk doet. Na een paar seizoenen gaan de wereld, de pers en je leden je club zo noemen. Daarna verwachten ze het ook van je.</p>
+  <div class="grid5" id="ident"></div>
+  <p class="small" style="margin-top:14px">Een identiteit is kapitaal. Leden vergeven je een slecht seizoen als je trouw blijft aan wie de club is geworden. Breek je ermee, bijvoorbeeld door het grootste talent te verkopen bij "de club van de eigen jeugd", dan kost dat extra vertrouwen. Je kunt een identiteit ook bewust ombouwen, maar dat gaat langzaam en kost steun.</p>
  </div>
 </section>
 
 <section class="band ask">
  <div class="in">
-  <h2>Vier keuzes die jij eerst moet maken</h2>
+  <h2>Nog twee keuzes open</h2>
   <ol id="asks"></ol>
   <p class="small" style="color:#cfe3d3">Achtergrond: docs/proposals/DE_LEVENDE_CLUB.md en PSV_NAAR_SPEL.md, plus doc 3 (playtest-lessen). Voorbeelden uit openbare pers over PSV en Ajax. Het seizoensverloop hierboven is verzonnen.</p>
  </div>
@@ -179,7 +199,7 @@ p{margin:0 0 10px;max-width:68ch}
 <script>
 {
 const pillars=[
- {h:"1 · Groeien",sub:"als eigenaar",q:"Hoe wordt mijn club groter en sterker?",
+ {h:"1 · Groeien",sub:"de club opbouwen",q:"Hoe wordt mijn club groter en sterker?",
   verbs:["Investeren in het stadion, het trainingscomplex en de academie","Sponsors en commerciële partners binnenhalen","De stad en de leden binden: basisgroei","Kiezen hoe je groeit: eigen jeugd, slim handelen of geld erin"],
   extra:'<div class="lab">De ladder die je beklimt</div><div class="ladder"><div style="width:100%">Topclub · Europa</div><div style="width:84%">Profclub · eigen data, scouting en academie</div><div style="width:68%">League · een echte TD erbij</div><div style="width:52%">Non-league · manager plus één scout</div></div>',
   real:"Brands: \"We moeten altijd een grote uitgaande transfer doen\". Groei bij PSV draait op slim verkopen.",
@@ -189,9 +209,9 @@ const pillars=[
   extra:'<div class="lab">Wat je ziet</div><p style="font-size:15px">Het netwerk: de mensen en de lijnen van vertrouwen tussen hen. Dik bij PSV, gebroken bij Ajax.</p>',
   real:"Stewart schrijft een grondwet met profielen per positie: \"We moeten allemaal dezelfde richting uit.\"",
   fail:"De Kroes-route: advies negeren, waarna Blind en de hoofdscout vertrekken en de selectie een \"brevet van onvermogen\" wordt."},
- {h:"3 · Politiek",sub:"de macht houden",q:"Wie kan mij wegsturen, en hoe houd ik ze aan boord?",
-  verbs:["Steun bouwen bij leden, raad, investeerders en gemeente","Beloftes doen en nakomen, of breken, en ze onthouden het","Allianties smeden en tegenstanders isoleren","De pers en de ledenvergadering gebruiken, of erdoor geraakt worden"],
-  extra:'<div class="lab">De machtsladder</div><div class="power"><div>Leden / vereniging / investeerders</div><div>Raad van commissarissen of bestuur</div><div class="you">Jij · eigenaar en directie</div><div>TD → trainer → spelers</div></div><p style="font-size:14px;color:var(--soft);margin-top:6px">Buiten de club: gemeente, bond, pers, zaakwaarnemers, rivalen.</p>',
+ {h:"3 · Politiek",sub:"gekozen blijven",q:"Wie kan mij wegstemmen, en hoe houd ik ze aan boord?",
+  verbs:["Steun bouwen bij de ledenblokken, de raad, sponsors en de gemeente","Beloftes doen en nakomen, of breken, en ze onthouden het","Allianties smeden en tegenstanders isoleren","De pers en de ledenvergadering gebruiken, of erdoor geraakt worden"],
+  extra:'<div class="lab">De machtsladder</div><div class="power"><div>Leden (ALV) · kiezen jou en kunnen je wegstemmen</div><div>Raad van toezicht · controleert, kan je schorsen</div><div class="you">Jij · gekozen voorzitter en CEO</div><div>TD → trainer → spelers</div></div><p style="font-size:14px;color:var(--soft);margin-top:6px">Buiten de club: gemeente, bond, pers, zaakwaarnemers, rivalen.</p>',
   real:"Ajax 2024: de vereniging (73% van de aandelen) zet de RvC onder druk. Kroes blijft, maar zakt van algemeen directeur naar TD.",
   fail:"Een les uit eigen playtests: politiek mag geen route om het voetbal heen worden. Goedkope beloftes kochten stemmen zonder dat de club beter werd. Steun moet daarom uit resultaten en identiteit komen."}
 ];
@@ -218,18 +238,27 @@ const base=[
  {c:"ok",k:"Staat",h:"Een wereld die doorloopt",t:"De klok loopt per dag. Actoren met een eigen agenda en druk die oploopt. Je grijpt in wanneer jij wilt."},
  {c:"ok",k:"Staat",h:"Echte voetbalwereld",t:"De engine met 1.088 Engelse clubs, contracten, transfers, scouting en een academie. Uitslagen worden gesimuleerd."},
  {c:"ok",k:"Staat",h:"Niet de trainer zijn",t:"Je kiest geen opstelling. Je werkt via mensen, kaders en macht."},
- {c:"miss",k:"Open · eerst kiezen",h:"Wie ben je precies?",t:"Ben je eigenaar met aandelen (het Engelse model) of gekozen voorzitter of directeur van een vereniging (het Nederlandse model)? Dat bepaalt wie jou kan wegsturen, en dus hoe de politiek werkt."},
- {c:"miss",k:"Ontbreekt",h:"Identiteit: wat voor club ben je?",t:"Het DNA dat de drie pijlers bindt: eigen jeugd, aanvallend voetbal, de stad. Bij PSV is dat de grondwet, bij Ajax de legends. Leden beoordelen je hieraan, niet alleen aan de stand."},
- {c:"miss",k:"Ontbreekt",h:"Het voetbal moet je voelen",t:"De wedstrijddag is de hartslag waar alles samenkomt. In eerdere versies deed het voetbal er te weinig toe. Zonder voelbare wedstrijden wordt het een kantoorspel."},
- {c:"miss",k:"Ontbreekt",h:"Inzet: hoe win en verlies je?",t:"Verliezen kan door ontslag, faillissement, uitgestemd worden of degradatie. Winnen gaat over meer dan prijzen: de club die je achterlaat. Zonder inzet is er geen spanning."}
+ {c:"miss",k:"Vastgelegd",h:"Je bent de gekozen voorzitter en CEO",t:"De leden kiezen je. Je leidt de club en de directie. Een raad houdt toezicht. Je mandaat is geleend, niet gekocht."},
+ {c:"miss",k:"Vastgelegd",h:"Identiteit maak je zelf",t:"Er is geen keuzemenu. Wat je doet, wordt na een paar seizoenen wie de club is. Daarna verwachten de leden het van je."},
+ {c:"miss",k:"Vastgelegd",h:"Het voetbal moet je voelen",t:"De wedstrijddag is de hartslag. Je beleeft hem op de bestuurstribune: de uitslag, het publiek en de sfeer werken direct door in de pijlers."},
+ {c:"miss",k:"Vastgelegd",h:"Uitgestemd = verloren",t:"Er is één manier om te verliezen. Alle druk komt samen bij de leden, en de leden beslissen."}
 ];
+
+const vote=[["Resultaten tegen de verwachting",78],["Geld: tekorten, schulden, verkopen onder druk",62],["Gebroken beloftes aan ledenblokken",54],["Breuk met de identiteit",46],["Schandaal of conflict in de pers",38]];
+document.getElementById('vote').innerHTML='<div style="display:grid;gap:8px">'+vote.map(v=>`<div><div style="font-size:14px;font-weight:600;margin-bottom:3px">${v[0]}</div><div style="background:var(--panel);border-radius:6px;height:12px"><div style="width:${v[1]}%;height:12px;border-radius:6px;background:var(--red)"></div></div></div>`).join('')+'<div style="text-align:center;font:700 22px \'Barlow Condensed\',sans-serif;margin-top:6px">↓</div><div style="background:var(--red);color:#fff;border-radius:12px;padding:16px;text-align:center"><div style="font:700 26px \'Barlow Condensed\',sans-serif">Vertrouwen van de leden</div><div style="font-size:14px">jaarlijkse ALV · buitengewone ALV · motie van wantrouwen</div></div><div class="small">De balkjes tonen een voorbeeld van hoe de druk op één moment kan staan.</div></div>';
+
+const ident=[
+ {h:"De club van de eigen jeugd",t:"Je geeft veel speelminuten aan eigen jeugd, investeert in de academie en verkoopt pas als ze doorbreken."},
+ {h:"De slimme handelaar",t:"Je koopt laag en verkoopt hoog, en er ligt altijd een vervanger klaar. Het PSV-model."},
+ {h:"De club van de stad",t:"Je houdt de kaartprijzen laag, organiseert clinics in de wijk en haalt spelers uit de regio."},
+ {h:"Het geldproject",t:"Je trekt grote sponsors aan, doet dure aankopen en wilt snel groeien. Dat werkt tot het misgaat."}
+];
+document.getElementById('ident').innerHTML=ident.map(i=>`<div class="b ok"><div class="k">Kan ontstaan als…</div><h3>${i.h}</h3><p style="font-size:15px;margin:0">${i.t}</p></div>`).join('');
 document.getElementById('base').innerHTML=base.map(b=>`<div class="b ${b.c}"><div class="k">${b.k}</div><h3>${b.h}</h3><p style="font-size:15px;margin:0">${b.t}</p></div>`).join('');
 
 const asks=[
- "<b>Je rol.</b> Ben je eigenaar met aandelen, of gekozen voorzitter of directeur? Dat bepaalt de hele politieke laag.",
- "<b>Waar begin je?</b> Klein, zoals Northwich in de non-league, zodat de club met je meegroeit? Of bij een grote club, met PSV en Ajax als directe spiegel?",
- "<b>Hoe zwaar weegt de politiek?</b> Is het een laag die meeloopt, of het hart van het spel, met verkiezingen, allianties en coups?",
- "<b>Hoe zichtbaar is het voetbal?</b> Zie je alleen uitslagen en verslagen, of kijk je wedstrijden live mee vanaf de bestuurstribune?"
+ "<b>Waar begin je?</b> Klein, zoals Northwich in de non-league, zodat de club met je meegroeit? Of bij een grote club, met PSV en Ajax als directe spiegel? Mijn voorstel is klein beginnen: dan heeft groei betekenis en ontstaat identiteit vanaf nul.",
+ "<b>Engelse of Nederlandse wereld?</b> De engine heeft nu Engelse data, en Engelse clubs zijn meestal geen vereniging. Spelen we een Engelse club met een ledenstructuur (zoals een supporters' trust), of bouwen we een Nederlandse piramide?"
 ];
 document.getElementById('asks').innerHTML=asks.map(a=>`<li>${a}</li>`).join('');
 }

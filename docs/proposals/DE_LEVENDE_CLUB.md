@@ -4,6 +4,17 @@
 
 De eigenaar wil een spel dat doorloopt, zonder vaste momenten, in een dynamische wereld. Dit stuk legt uit hoe.
 
+## Vastgelegd door de eigenaar (19-12-2026)
+
+| Basisconcept | Besluit | Wat het betekent |
+|---|---|---|
+| Rol | **Gekozen voorzitter en CEO** | De leden (ALV) kiezen je. Je leidt de club en de directie, en een raad houdt toezicht en kan je schorsen. Je mandaat is geleend, niet gekocht |
+| Identiteit | **De speler maakt haar zelf** | Er is geen keuzemenu. Het spel kijkt naar wat je werkelijk doet (jeugdminuten, verkoopbeleid, kaartprijzen, regionale spelers, uitgaven). Na een paar seizoenen noemen de pers en de leden de club zo, en dan verwachten ze het ook. Een breuk met de identiteit kost vertrouwen |
+| Voetbal | **Je moet het voelen** | De wedstrijddag is de hartslag, beleefd vanaf de bestuurstribune. Uitslag, publiek en sfeer werken direct door |
+| Verliezen | **Uitgestemd = verloren** | Er is één manier om te verliezen. Alle druk (resultaten, geld, beloftes, identiteit, schandaal) komt samen in het vertrouwen van de leden. De jaarlijkse ALV hoort bij de wereld. Een buitengewone ALV of motie van wantrouwen ontstaat uit druk |
+
+Nog open: de startclub (voorstel: klein beginnen), en een Engelse wereld met een ledenstructuur of een Nederlandse piramide. Visueel concept: [spelconcept.html](spelconcept.html).
+
 ---
 
 ## Deel 1 — Ajax 2022–2026: hoe een club ontspoort

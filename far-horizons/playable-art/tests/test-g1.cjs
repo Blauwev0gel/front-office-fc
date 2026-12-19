@@ -96,6 +96,38 @@ async function sharedHold(){
  F.open('dock');choose('Load / unload');choose('Unload water');assert.equal(+(full-F.usedHold()).toFixed(6),1);
 }
 
+async function sailingV2(){
+ const h=await loadGame(game),T=helpers(h),{F,s,choose}=T,out={};
+ F.changeScene('regional',2700.5,693.5);
+ // Cargo load and crew size change speed (shared hold matters at sea too).
+ const fu=s().foodUnits,wu=s().waterUnits,wd=s().wood;s().foodUnits=s().waterUnits=0;s().wood=0;const empty=F.propulsion(1,0).speed;
+ s().foodUnits=fu;s().waterUnits=wu;s().wood=wd;s().wine=Math.floor(s().capacity-F.usedHold());const full=F.propulsion(1,0).speed;s().wine=0;
+ assert(empty>full*1.15,'laden ship slower: '+empty+' vs '+full);
+ const normal=F.propulsion(1,0).speed;s().crew=6;const short=F.propulsion(1,0).speed;s().crew=12;assert(short<normal*.8,'below minimum crew is slow');
+ out.kn={empty:+empty.toFixed(2),start:+normal.toFixed(2),full:+full.toFixed(2),crew6:+short.toFixed(2)};
+ // Days at sea and scurvy after 50 days without a harbour.
+ s().portMinute=s().minute-51*DAY;s().anchored=true;const hp=s().health;F.advanceMinutes(240,true);
+ assert(s().scurvy,'scurvy after 50 days');assert(s().health<hp);
+ // Go ashore on a coast away from harbours.
+ const P=F.ports;let spot=null;
+ for(let r=3;r<60&&!spot;r++)for(let dx=-r;dx<=r&&!spot;dx++)for(const dy of [-r,r]){const x=2731.5+dx,y=693.5+dy;if(!F.regionalWater(x,y))continue;s().x=x;s().y=y;
+   if(F.nearShore()&&!s().known.some(i=>Math.hypot(P[i].x-x,P[i].y-y)<6)){spot={x,y};break}}
+ assert(spot,'coastal spot found');F.open('atSea');assert(F.menu().items.some(i=>i[0]==='Go ashore'),'Go ashore offered on a coast');
+ choose('Go ashore');assert.equal(s().menu,'ashore');
+ // Water search costs 6 h and fills free hold space when a spring is found.
+ s().waterUnits=12*1440;let found=0,tries=0,biome=F.nearShore().biome;
+ while(!found&&tries++<6){const t0=s().minute,w0=s().waterUnits;choose('Search for water');assert.equal(s().minute-t0,360);if(s().waterUnits>w0)found=1}
+ assert(found,'spring found on a '+biome+' coast within 6 searches');assert(F.usedHold()>s().capacity-1);
+ // Shore repair uses lumber.
+ s().hull=60;s().wood=1;F.open('ashore');choose('Repair hull');assert.equal(s().hull,70);assert.equal(s().wood,0);
+ // Sheltering ashore: no storm damage.
+ s().weather='Storm';s().weatherUntil=s().minute+3*DAY;s().reef=false;const hull=s().hull;F.open('ashore');choose('Wait in shelter');assert.equal(s().hull,hull,'no damage in shelter');
+ out.shore={biome,searches:tries};
+ // Harbour visit resets the days-at-sea counter and scurvy.
+ F.changeScene('sea',128,150);F.changeScene('town',76,150);assert(!s().scurvy);
+ return out;
+}
+
 async function helmAndPace(){
  const h=await loadGame(game),T=helpers(h),{F,s,choose}=T,out={};
  F.open('dock');choose('Set sail');choose('compass');assert.equal(s().scene,'regional');
@@ -119,6 +151,7 @@ async function helmAndPace(){
 (async()=>{
  const r1=await roundTrip(),r2=await roundTrip();
  assert.deepEqual(r1.final,r2.final,'deterministic for identical inputs');
+ const v2=await sailingV2();console.log('Sailing v2:',JSON.stringify(v2));
  const pace=await helmAndPace();console.log('Pace:',JSON.stringify(pace));
  const days=await starvation();const sv=await surveyAndSave();await sharedHold();
  for(const [leg,a,b] of r1.log)console.log(leg.padEnd(14),'days',((b.minute-a.minute)/DAY).toFixed(2),'gold',a.gold+'->'+b.gold,'food',(a.food/17280).toFixed(2)+'->'+(b.food/17280).toFixed(2),'water',(a.water/17280).toFixed(2)+'->'+(b.water/17280).toFixed(2),'hull',a.hull+'->'+b.hull,'hold',a.hold+'->'+b.hold);

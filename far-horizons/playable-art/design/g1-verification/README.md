@@ -41,3 +41,14 @@ Wijzigingen (alleen tempo en besturing; art, kaart, voorraadregels en kostenmode
 - **Havenaanloop** (lokale zee-scène): 25 → 45 px/s.
 
 Resultaat: Lissabon→Cadiz blijft ~2 speldagen (voorraad en balans intact), maar kost nu ~5 s varen (browser-run inclusief menu's: 52 → 10 s). Een tik op iPhone 13 zet de koers (50 px/s tegen de wind in) en B stopt het schip. `test-g1` bevat nieuwe asserties voor tempo, koers houden, B-stop, kuststop en routesnelheid. [Vaar-frames](sailing-pace-strip.png).
+
+## Update 2026-12-19 — zeilen v2 op basis van het manual
+
+De gebruiker uploadde het manual; de zeilhoofdstukken zijn gelezen (zie [VOYAGE_EXPLORATION_RESEARCH.md](../VOYAGE_EXPLORATION_RESEARCH.md#update-2026-12-19--manual-opnieuw-gelezen-gebruikersupload-en-zeilen-v2)). Toegevoegd, met eigen getallen en zonder nieuwe art:
+- **Scheepsprofiel** Caravel (power 62, tacking 72, min. bemanning 8). De startsnelheid blijft gelijk: 5,6 kn.
+- **Lading:** leeg 6,4 kn, start 5,6, vol 5,1.
+- **Bemanning:** onder het minimum (6 van 8) vaart het schip 4,1 kn.
+- **Dagen op zee** in de HUD. Scheurbuik na 50 dagen; onder 20% gezondheid sterft bemanning. Een havenbezoek reset de teller en geeft +10 gezondheid.
+- **Go ashore** aan elke kust buiten havens: water zoeken (6 u, de kans hangt af van het landschap), reparatie met hout (4 u, +10) en schuilen (8 u, geen stormschade). De stormwaarschuwing biedt "Shelter ashore" aan.
+
+Tests: `sailingV2` in `test-g1` (lading, bemanning, scheurbuik, water zoeken, reparatie, schuilen, reset bij havenbezoek) plus `tests/test-shore-browser.cjs`. [Schermen](sailing-v2-shore.png).

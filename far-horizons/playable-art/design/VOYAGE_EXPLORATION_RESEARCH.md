@@ -72,3 +72,11 @@ E. Integrated guild/tavern/patron + expedition, ledger and cash/reputation progr
 F. Only then extend crew jobs, ship classes, supply-port classification/inventories, inland expeditions, maritime traffic, competing traders and politics. No need for new combat engine before core voyage loop. Maintain existing 109 port records; 130 target is not a reason to import a benchmark port list or remove history.
 
 **Status:** research and actual baseline test completed. Parameters/route choices are proposals; weather/clock/knowledge/supplies/patron not implemented at research gate. Build remains unchanged. 
+
+## Update 2026-12-19 — manual opnieuw gelezen (gebruikersupload) en zeilen v2
+
+Bron: door de gebruiker geüploade scan van dezelfde KOEI-handleiding (34 PDF-spreads; niet in de repository opgenomen wegens auteursrecht). Gelezen: Time (p. 12), Ship Data (pp. 18–19), Mate Data/Skills (pp. 20–21), Shipyard (pp. 39–41), Sailing the Blue Frontiers (pp. 48–49), Sea Commands (pp. 50–52), Game Tips (pp. 62–66). Bevindingen in eigen woorden: snelheid hangt af van wind- en stroomrichting, de kracht en het kruisvermogen van het schip, het aantal navigatiebemanning (een minimum per schip) en de lading (zwaar = trager); kapiteinsvaardigheden versnellen. Op zee is er een teller van dagen sinds de laatste haven, scheurbuik dreigt na ~50 dagen, en bij lage gezondheid sterft bemanning. Aan elke kust kan men aan land gaan: water zoeken bij een bron, met hout repareren, storm uitzitten. Advies: meer voedsel dan water meenemen.
+
+Vertaald naar Far Horizons (eigen getallen, geen formules uit de handleiding): `FH_SHIP` Caravel power 62 / tacking 72 / min. bemanning 8; laadfactor tot −22%; bemanningsfactor; dagen-op-zee in HUD; scheurbuik na 50 dagen; crewverlies onder 20% gezondheid; "Go ashore": water zoeken 6 u (kans per landschap: bebost 0,8 … dor 0,1), noodreparatie 4 u met 1 hout (+10), schuilen 8 u zonder stormschade. Niet overgenomen: auto-sail-vergrendeling via navigator-vaardigheid, galjoenbouw, figureheads, items (G3).
+
+**Correctie tempo:** het eerdere voorstel hierboven (20 s per speldag) gaf in de praktijk een schip van 3–8 px/s; de gebruiker wees dat af ("slak"). Huidig tempo: 12 speelminuten per frame, ~2 s per speldag, 40–100 px/s.

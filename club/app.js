@@ -231,6 +231,86 @@ function clubTab(){
     <p class="small soft">Every department exists from day one, run by volunteers. Staff them up when you want them to do more: each step costs wages and changes what the club can do.</p></div></div>`;
 }
 
+// ---------------------------------------------------------------- the technical director's room
+const POSC={GK:"#d98b1c",DF:"#3a6fb0",MF:"#1f8a4c",FW:"#c8402f"};
+const rCol=r=>r>=60?"#1f8a4c":r>=48?"#5f9e3a":r>=40?"#c9a227":"#c8402f";
+const initials=n=>String(n||"?").split(" ").map(x=>x[0]).slice(0,2).join("");
+function techRoom(tabKey){
+  const T=C.technicalRoom(game,P().pres),tabs=[["squad","⚽","Squad"],["hunt","🔎","Transfers"],["contracts","📝","Contracts"],["office","🏢","Office"]],t=tabKey||"squad";
+  const run=(r,text,cls="",dis=false)=>`<button class="btn sm ${cls}" data-run="${enc(r)}" ${dis?"disabled":""}>${esc(text)}</button>`;
+  const bar=(v,max=100,col="var(--good)")=>`<div class="mbar"><i style="width:${Math.max(2,Math.min(100,v/max*100))}%;background:${col}"></i></div>`;
+  const hero=`<div class="hero"><div class="hbadge">${initials(T.td.name)}</div><div class="hinfo"><span class="kick">Technical director</span><b>${esc(T.td.name)}</b>
+      <span class="small">${esc(T.td.employment)} · ${esc(T.td.quality)} · ${esc(T.td.philosophy)}</span>
+      <div class="hskills">${Object.entries(T.td.skills).map(([k,v])=>`<div><span>${esc(k)}</span>${bar(v,100,"#e8b931")}<b>${v}</b></div>`).join("")}</div></div>
+    <button class="x" data-close aria-label="Close" style="background:rgba(255,255,255,.15);color:#fff">✕</button></div>
+    <div class="rtabs">${tabs.map(([k,i,l])=>`<button class="${t===k?"on":""}" data-rtab="${k}">${i} ${l}</button>`).join("")}</div>`;
+  let body="";
+  if(t==="squad"){
+    const xi=T.lines.flatMap(l=>l.starters.map(p=>({...p})));const rows={GK:[], DF:[], MF:[], FW:[]};for(const p of xi)rows[p.pos].push(p);
+    const Y={GK:372,DF:292,MF:190,FW:88};
+    const tok=(p,x,y)=>`<g class="tok" data-player="${enc(p.id)}" transform="translate(${x},${y})"><circle r="19" fill="${p.injured?"#777":"#1d5c38"}" stroke="${p.expiring?"#ff8a78":"#fff"}" stroke-width="${p.expiring?3.5:2}"/>
+      <text y="5" text-anchor="middle" class="tn">${p.number||initials(p.name)}</text><circle cx="15" cy="-14" r="10" fill="${rCol(p.rating)}" stroke="#fff" stroke-width="1.5"/><text x="15" y="-10" text-anchor="middle" class="tr">${p.rating}</text>
+      ${p.injured?`<text x="-16" y="-10" class="tr" style="font-size:13px">✚</text>`:""}<text y="34" text-anchor="middle" class="tl">${esc(p.short)}</text></g>`;
+    let toks="";for(const pos of ["GK","DF","MF","FW"]){const r=rows[pos],n=r.length;r.forEach((p,i)=>{toks+=tok(p,Math.round(160+(i-(n-1)/2)*(n>2?68:96)),Y[pos]);});}
+    const pitch=`<svg viewBox="0 0 320 420" class="tpitch" role="img" aria-label="Starting eleven"><rect width="320" height="420" rx="14" fill="#3f8f4a"/>${Array.from({length:7},(_,i)=>`<rect y="${i*60}" width="320" height="30" fill="#469a50"/>`).join("")}
+      <rect x="14" y="14" width="292" height="392" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2"/><line x1="14" y1="210" x2="306" y2="210" stroke="rgba(255,255,255,.7)" stroke-width="2"/><circle cx="160" cy="210" r="38" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2"/>
+      <rect x="90" y="346" width="140" height="60" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2"/><rect x="90" y="14" width="140" height="60" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2"/>${toks}</svg>`;
+    const lineCard=l=>{const diff=Math.round((l.avg-l.median)*10)/10,state=l.rank<=Math.ceil(l.clubs/3)?"ok":l.rank<=Math.ceil(l.clubs*2/3)?"warn":"bad";
+      return `<div class="line ${state}${l.priority?" pri":""}" style="--pc:${POSC[l.pos]}"><div class="row"><b style="flex:1">${esc(l.name)}</b>${l.priority?`<span class="badge">TD's priority</span>`:""}<span class="lrank">${ordn(l.rank)}<small>/${l.clubs}</small></span></div>
+        <div class="vs"><span>Ours <b>${l.avg}</b></span>${bar(l.avg,70,POSC[l.pos])}<span class="soft">league middle ${l.median} (${diff>=0?"+":""}${diff})</span></div>
+        ${l.roles.map(r=>`<div class="role"><span>${esc(r.role)}</span>${bar(r.pct,100,r.concern?"var(--bad)":"var(--good)")}<b>${r.pct}</b><small class="soft">aim ${r.target}</small></div>`).join("")}
+        <div class="bench">${l.bench.map(p=>`<button data-player="${enc(p.id)}" class="${p.expiring?"exp":""}"><i style="background:${rCol(p.rating)}">${p.rating}</i>${esc(p.short)} <small>${p.age}</small></button>`).join("")||`<span class="small soft">No cover</span>`}</div>
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap"><span class="small soft">${l.depth} players · ${l.target} wanted${l.succession?" · "+l.succession+" to replace soon":""}${l.concern?" · coach: "+esc(l.concern.toLowerCase()):""}</span>${run({engine:{type:"sporting-review",pos:l.pos}},"Strengthen "+l.name.toLowerCase(),"ghost")}</div></div>`;};
+    body=`<div class="tgrid"><div><div class="card" style="padding:8px">${pitch}<p class="small soft" style="margin:6px 4px">Team strength ${T.strength} · the head coach (${esc(T.coach.name)}, ${esc(T.coach.style)}) picks the eleven. Red ring: contract ends within a year. Tap a player.</p></div></div>
+      <div><h3 class="sh" style="margin-top:0">The four lines against the league</h3>${T.review?`<div class="adv ${T.review.accepted?"tip":"bad"}"><div class="txt"><b>${T.review.accepted?"The technical director takes it on":"The technical director pushes back"}</b><div class="small">${esc(T.review.reason||"")}</div></div></div>`:""}${T.lines.map(lineCard).join("")}</div></div>`;
+  }
+  if(t==="hunt"){
+    const steps=[["need","Need"],["scouting","Scouting"],["ready","Proposal"],["approved","Deal"],["signed","Signed"]],b=T.brief,cur=b?Math.max(0,steps.findIndex(x=>x[0]===b.status)):0;
+    const stepper=`<div class="stepper">${steps.map(([k,l],i)=>`<div class="${b&&i<cur?"done":""} ${b&&i===cur?"now":""}"><i>${i+1}</i><span>${l}</span></div>`).join("")}</div>`;
+    const cand=x=>{const ready=b.status==="ready",chosen=b.approved===x.id,rec=b.recommendation===x.id;
+      return `<div class="pcard ${chosen?"chosen":""}"><div class="pc-top" style="background:${POSC[b.pos]||"#1d5c38"}"><span class="pc-r">${x.rating??"?"}</span><span class="pc-pos">${esc(b.pos)}</span>${rec?`<span class="pc-rec">TD's pick</span>`:""}</div>
+        <div class="pc-b"><b>${esc(x.name)}</b><span class="small soft">${x.age} · ${esc(x.club)}</span>
+        <div class="pc-gain">replaces ${esc(x.replace||"—")} <b style="color:var(--good)">+${x.gain}</b></div>
+        <div class="pc-st"><div><small>Fee</small><b>${x.fee?eur(x.fee):"free"}</b></div><div><small>Wage</small><b>€${x.wage}/wk</b></div><div><small>A year</small><b>${eur(x.annual)}</b></div></div>
+        <div class="pc-scout">${x.scout?.watching?`👁️ A scout is watching (${x.scout.observations} seen)`:x.scout?`🔭 ${esc(x.scout.outlook)}${bar(x.scout.confidence,100,"#6a4fb0")}<small>${x.scout.confidence}% sure · ${esc(x.scout.scout||"")}</small>`:`<span class="soft">Not scouted yet</span>`}</div>
+        ${ready?run({engine:{type:"recruitment",decision:"approve",id:x.id}},"Sign "+x.name.split(" ")[0],"gold"):chosen?`<span class="badge">Chosen: the TD negotiates</span>`:""}</div></div>`;};
+    const dirs={balanced:"⚖️",youth:"🌱",promotion:"🏆",experience:"🎖️",trading:"💹"};
+    body=`<h3 class="sh" style="margin-top:0">Club direction</h3><div class="dirs">${T.policies.map(p=>`<button class="dir ${T.policy===p.key?"on":""}" data-run="${enc({engine:{type:"direction",policy:p.key}})}"><span style="font-size:26px">${dirs[p.key]||"•"}</span><b>${esc(p.name)}</b><small>${esc(p.text)}</small></button>`).join("")}</div>
+      <h3 class="sh">The hunt</h3>${stepper}
+      ${b?`<div class="card"><div class="row" style="flex-wrap:wrap"><b style="flex:1;font:800 22px 'Barlow Condensed'">${esc(b.name||b.pos)}: ${esc(b.reason)}</b>${b.blocker?`<span class="chip b">${esc(b.blocker)}</span>`:""}</div>
+        <p class="small soft">${{scouting:"The scouts are watching the shortlist. When the reports are in, the technical director brings you a proposal.",ready:"Your decision: sign one of them, or none.",approved:"You chose. The technical director negotiates when the transfer window allows.",signed:"Done.",blocked:"Stuck. Free wage room, change direction or pick another line.",rejected:"You said no. He looks again in a few weeks.",expired:"He is looking again."}[b.status]||""}</p>
+        <div class="pcards">${b.targets.map(cand).join("")}</div>${b.status==="ready"?run({engine:{type:"recruitment",decision:"reject"}},"None of them","ghost"):""}</div>`
+        :`<div class="card small soft">No hunt running. Pick a line to strengthen on the Squad tab, and the technical director starts scouting.</div>`}
+      <p class="small soft">Wage bill €${T.wages.bill} a week · room for €${T.wages.room} more · transfer window ${T.window?"open":"closed (free agents can still sign)"}.</p>`;
+  }
+  if(t==="contracts"){
+    const tot=T.wages.bill+T.wages.room;
+    body=`<div class="card"><div class="row"><b style="flex:1">Wage bill</b><span>€${T.wages.bill} of €${tot} a week</span></div>${bar(T.wages.bill,tot,T.wages.room<50?"var(--bad)":"var(--club)")}<p class="small soft">Room for €${T.wages.room} a week more. Signings and renewals have to fit.</p></div>
+      ${T.pending.length?`<h3 class="sh">Waiting for your answer</h3>${T.pending.map(x=>`<div class="opt"><div class="row"><b style="flex:1">${esc(x.name)}</b><span class="small soft">${esc(x.pos)} · ${x.age}</span></div><p class="small">${esc(x.reason)}. Asks €${x.requested}/wk (now €${x.wage}).</p>${x.budget?"":run({engine:{type:"renew",id:x.id}},"Renew")} ${run({engine:{type:"decline",id:x.id}},"Let him go","ghost")}</div>`).join("")}`:""}
+      <h3 class="sh">When contracts end</h3><div class="tline">${T.timeline.map(y=>`<div class="ty ${y.year<=T.year+1?"soon":""}"><b>${y.year}</b><small>${y.players.length} player${y.players.length===1?"":"s"}</small>${y.players.map(p=>`<button data-player="${enc(p.id)}"><i style="background:${POSC[p.pos]}">${p.pos}</i>${esc(p.short)}<span style="color:${rCol(p.rating)}">${p.rating}</span></button>`).join("")}</div>`).join("")}</div>
+      <p class="small soft">Most non-league players are out of contract every summer. The technical director renews routine contracts himself; important ones come to you.</p>`;
+  }
+  if(t==="office"){
+    const d=P().depts.find(x=>x.key==="technical"),x=C.deptDetail(game,"technical",P().pres);
+    body=`<div class="card"><h3>Who decides</h3><div class="seg">${[["ask","Asks me first"],["delegate","Decides alone"]].map(([k,l])=>`<button class="${T.authority===k?"on":""}" data-run="${enc({engine:{type:"authority",role:"technical",authority:k}})}">${l}</button>`).join("")}</div>
+      <p class="small soft">Asks first: every signing, important renewal and loan comes to you. Decides alone: he acts within the budget and tells you afterwards.</p></div>
+      <div class="card"><h3>Technical director and head coach</h3><p class="small">${esc(T.td.name)} (${esc(T.td.philosophy.toLowerCase())}) works with ${esc(T.coach.name)} (${esc(T.coach.style)} style, ${esc(T.coach.quality)}). ${T.td.philosophy==="Results"&&T.coach.style==="youth"||T.td.philosophy==="Development"&&T.coach.style==="results"?"They pull in different directions: expect disagreements.":"Their ideas fit well enough."}</p></div>
+      <h3 class="sh">Replace the technical director</h3><div class="pcards">${(x.candidates||[]).map(cn=>`<div class="pcard"><div class="pc-top" style="background:#3a6fb0"><span class="pc-r">${cn.q}</span><span class="pc-pos">TD</span></div><div class="pc-b"><b>${esc(cn.name)}</b><span class="small soft">${esc(cn.employment)} · ${esc(cn.philosophy)} · was ${esc(cn.previous)}</span>
+        <div class="pc-st"><div><small>Wage</small><b>${cn.wage?"€"+cn.wage+"/wk":"unpaid"}</b></div><div><small>To appoint</small><b>${cn.fee?"€"+cn.fee:"—"}</b></div></div>${cn.willing?run({engine:{type:"appoint",role:"technical",id:cn.id}},"Appoint","ghost",!cn.affordable):`<span class="small soft">Not interested</span>`}</div></div>`).join("")}</div>
+      <h3 class="sh">Staffing</h3>${d.levels.map(L=>{const cur=L.level===d.level,p=cur?null:C.preview(game,{type:"staffing",dept:"technical",level:L.level});return `<div class="opt ${cur?"cur":""}"><div class="row"><b style="flex:1">${esc(L.label)}</b><span class="small soft">${L.wage?"€"+L.wage+" a week":"no wages"}</span></div>${cur?`<span class="small" style="color:var(--club);font-weight:700">Now</span>`:chips(p?.chips)+doBtn({type:"staffing",dept:"technical",level:L.level},L.level>d.level?"Hire":"Cut back")}</div>`;}).join("")}`;
+  }
+  return hero+`<div class="rbody">${body}</div>`;
+}
+function playerCard(id){
+  const T=C.technicalRoom(game,P().pres),p=T.lines.flatMap(l=>[...l.starters,...l.bench]).find(x=>x.id===id);if(!p)return `<p>Player has left.</p>`;
+  const SK=["pace","finishing","passing","dribbling","defending","physical","goalkeeping","stamina"];
+  return `<div class="pchero" style="background:linear-gradient(160deg,${POSC[p.pos]},#0f3a22)"><div class="pc-big">${p.rating}<small>now</small></div><div><b>${esc(p.name)}</b><span>${esc(p.pos)} · ${p.age} years${p.academy?" · our academy":""}</span><span>potential about ${p.potential}</span></div><button class="x" data-close style="background:rgba(255,255,255,.2);color:#fff">✕</button></div><div class="rbody">
+    <div class="facts"><div><span class="soft">Contract until</span><b>${p.end}${p.expiring?" ⚠️":""}</b></div><div><span class="soft">Wage</span><b>€${p.wage}/wk</b></div><div><span class="soft">Value</span><b>${eur(p.value)}</b></div><div><span class="soft">This season</span><b>${p.apps} apps · ${p.goals} goals</b></div><div><span class="soft">Role</span><b>${p.starter?"Starter":"Squad"}${p.injured?" · injured "+p.injured+"w":""}</b></div></div>
+    <h3 class="sh">Skills</h3>${SK.filter(k=>p.skills[k]!=null).map(k=>`<div class="role"><span>${k}</span><div class="mbar"><i style="width:${p.skills[k]}%;background:${rCol(p.skills[k])}"></i></div><b>${p.skills[k]}</b></div>`).join("")}
+    ${p.contract?`<div class="opt"><b>${esc(p.contract.reason)}</b><p class="small">Asks €${p.contract.requested}/wk.</p></div>`:""}
+    <div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="btn sm ghost" data-run="${enc({engine:{type:"sporting-review",pos:p.pos}})}">Strengthen this line</button><button class="btn sm ghost" data-run="${enc({engine:{type:"follow-player",id:p.id}})}">Follow / unfollow</button></div></div>`;
+}
+
 // ---------------------------------------------------------------- one department
 function deptSheet(k){
   const {depts,pres}=P(),d=depts.find(x=>x.key===k),x=C.deptDetail(game,k,pres),def=C.DEPTS[k];
@@ -298,7 +378,9 @@ function renderSheet(){
   if(replay)return;
   if(!sheet){$("layer").innerHTML="";return;}
   let body="";
-  if(sheet.kind==="dept"){body=deptSheet(sheet.key);}
+  if(sheet.kind==="dept"&&sheet.key==="technical"){body=techRoom(sheet.tab);}
+  else if(sheet.kind==="player"){body=playerCard(sheet.id);}
+  else if(sheet.kind==="dept"){body=deptSheet(sheet.key);}
   else if(sheet.kind==="asset"){
     const a=v.assets.find(x=>x.key===sheet.key);
     const opts=a.project?"":a.options.map(o=>{const p=C.preview(game,{type:"build",asset:a.key,level:o.level}),bank=C.bankDecision(game,o.cost);
@@ -328,7 +410,7 @@ function renderSheet(){
   }
   const back=sheet.back?`<button class="backb" data-close>← ${esc(C.DEPTS[sheet.back.key]?.name||"Back")}</button>`:"";
   const keepScroll=$("layer").querySelector(".sheet")?.dataset.k===JSON.stringify(sheet)?$("layer").querySelector(".sheet").scrollTop:0;
-  $("layer").innerHTML=`<div class="veil" data-veil><div class="sheet" role="dialog" aria-modal="true" data-k='${esc(JSON.stringify(sheet))}'>${back}${body}</div></div>`;
+  $("layer").innerHTML=`<div class="veil" data-veil><div class="sheet${sheet.kind==="dept"&&sheet.key==="technical"||sheet.kind==="player"?" room":""}" role="dialog" aria-modal="true" data-k='${esc(JSON.stringify(sheet))}'>${back}${body}</div></div>`;
   if(keepScroll)$("layer").querySelector(".sheet").scrollTop=keepScroll;
 }
 function renderEnd(){
@@ -340,7 +422,7 @@ function renderEnd(){
 
 // ---------------------------------------------------------------- input
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-speed],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
+  const b=e.target.closest("[data-speed],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-rtab],[data-player],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
   if(b.id==="watchBox"){watch=b.checked;try{localStorage.setItem("nc-watch",watch?"1":"0");}catch(x){}return;}
   if(b.dataset.veil!=null&&e.target!==b)return;
   if(b.dataset.speed!=null)return setSpeed(+b.dataset.speed);
@@ -350,6 +432,8 @@ document.addEventListener("click",e=>{
   if(b.dataset.open){sheet=JSON.parse(decodeURIComponent(b.dataset.open));return render();}
   if(b.dataset.close!=null||b.dataset.veil!=null){sheet=b.dataset.veil!=null?null:(sheet?.back||null);return render();}
   if(b.dataset.act){const a=JSON.parse(decodeURIComponent(b.dataset.act));act(a);if(a.type==="answer"||a.type==="build"||a.type==="stand"||a.type==="facility"||(sheet?.kind==="action"&&a.type!=="policy"))sheet=sheet?.back||null;if(a.type==="answer"&&!v.pending.some(p=>p.pause)&&resumeSpeed&&!speed)setSpeed(resumeSpeed);return render();}
+  if(b.dataset.rtab){sheet={...sheet,tab:b.dataset.rtab};const el=$("layer").querySelector(".sheet");render();const n=$("layer").querySelector(".sheet");if(n)n.scrollTop=0;return;}
+  if(b.dataset.player){sheet={kind:"player",id:JSON.parse(decodeURIComponent(b.dataset.player)),back:sheet?.kind==="dept"?{...sheet}:sheet?.back||{kind:"dept",key:"technical"}};return render();}
   if(b.dataset.more!=null){moreFeed=true;return render();}
   if(b.dataset.skip!=null){if(replay)replay.minute=89;return;}
   if(b.dataset.endmatch!=null)return endReplay();

@@ -60,6 +60,18 @@ v2 checks (19 Dec): `tests/club.test.cjs` passes, now including previews (they l
 
 v3 checks (19 Dec): `tests/club.test.cjs` passes with a new block: twelve departments with heads, the TD asks first, a staffing preview leaves the world unchanged, a part-time physio starts after ten days and raises the engine's medical quality by exactly 5 and cutting back removes it, a girls' team needs two pitch hours and a volunteer organiser cannot run a third team, v2's bar manager is commercial staffing, the board's target arrives in the inbox and the answer is recorded as an engine decision, the growth loop and the monthly digest exist. Browser (Playwright) at 390 px and 1280 px: inbox, club, five department pages, a hire, a build sheet from a department, 120 days at top speed answering the inbox; no page errors, no sideways scroll. With the engine's questions no longer wrapped by the club layer, the dictator bot (who never answers them) now ends season 2 with trust 0 instead of 54.
 
+## Technical director's room (19 Dec, owner: "per department, more visual and playable; start with technical")
+
+Club → Technical opens a room instead of a list page. Everything comes from `club.technicalRoom()`, a read of the engine state (lineup, squad plan, recruitment desk, contract plan, scouting); answers go through `world.apply` as before.
+
+- **Hero**: the director as a badge with planning / negotiation / development bars, employment and philosophy.
+- **Squad**: a pitch with the coach's eleven (shirt number, rating badge, red ring when the contract ends within a year, injury cross). Each line (goalkeeper, defence, midfield, attack) is a card: our starters against the league middle, rank of 22, the engine's role percentiles against the target, the bench, the director's priority, and "Strengthen" (a sporting review the director may push back on). Tap a player for a player card (skills, contract, season, follow).
+- **Transfer hunt**: the five club directions as cards, a five-step track (need, scouting, proposal, deal, signed) and the candidates as player cards with rating, fee, wage, cost per year, gain over the player they replace and what the scouts have seen. "Sign" appears when the director has a proposal.
+- **Contracts**: wage bill against room, renewals waiting, and a column per year of who runs out.
+- **Office**: who decides (ask me / delegate), director-coach fit, other directors to appoint, staffing ladder.
+
+Checks: `tests/club.test.cjs` adds a room block (eleven starters across four lines, each line ranked, every player once on the contract timeline, five directions). Browser (Playwright) at 390 px and 1280 px after 55 days: every room tab, a player card, Strengthen; no page errors, no sideways scroll; screenshots reviewed. Not tested: played by a person; a full signing from proposal to arrival through the room in the browser (the engine path is the one the tests already cover).
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

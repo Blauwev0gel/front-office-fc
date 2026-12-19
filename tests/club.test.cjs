@@ -124,6 +124,14 @@ const club=g=>g.world.clubs[g.world.owner.club];
   for(let i=0;i<30;i++)C.tick(g2);
   assert(C.inbox(g2).feed.some(f=>f.kind==="digest"),"heads of department send a monthly report");
   for(const k of ["technical","firstteam","youth","scouting","commercial","members","finance"])assert(C.deptDetail(g2,k),"detail for "+k);
+  // The technical room reads the engine squad: an XI of eleven, four lines, contracts by year.
+  const T=C.technicalRoom(g2);
+  assert.equal(T.lines.reduce((n,l)=>n+l.starters.length,0),11,"the room shows the eleven the coach picks");
+  assert.deepEqual(T.lines.map(l=>l.pos),["GK","DF","MF","FW"]);
+  for(const l of T.lines)assert(l.rank>=1&&l.avg>0,"each line is ranked against the league");
+  const squadIds=new Set(T.lines.flatMap(l=>l.starters.concat(l.bench).map(p=>p.id)));
+  assert.equal(T.timeline.reduce((n,y)=>n+y.players.length,0),squadIds.size,"every player appears once on the contract timeline");
+  assert(T.td.name&&T.policies.length>=5,"the director and the five club directions are shown");
 }
 
 // Three chairmen over two seasons: the absent one is voted out, the steward is clearly ahead.

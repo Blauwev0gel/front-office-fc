@@ -879,6 +879,41 @@ function deptDetail(game,key,pres=engineView(game)){
   return out;
 }
 
+// The technical director's room: the squad on a pitch, the transfer hunt, contracts.
+// Every figure is the engine's: ratings, skills, lineup, squad plan, recruitment brief,
+// scout reports and contract quotes.
+const LINES=[["GK","Goalkeeper"],["DF","Defence"],["MF","Midfield"],["FW","Attack"]];
+function technicalRoom(game,pres=engineView(game)){
+  const s=game.world,c=own(s),xi=E.lineup(c),xiIds=new Set(xi.map(p=>p.id)),plan=E.squadPlan(s),desk=E.recruitmentDesk(s),td=E.departmentStatus(s).technical.person;
+  const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  const league=Object.values(s.clubs).filter(x=>x.league===c.league);
+  const lineAvg=(club,pos)=>mean(E.lineup(club).filter(p=>p.pos===pos).map(p=>p.rating));
+  const entries=new Map(E.contractPlan(s).entries.map(x=>[x.id,x]));
+  const card=p=>{const st=p.clubSeason?.[c.id]||{},e=entries.get(p.id);return {id:p.id,name:p.name,short:p.name.split(" ").slice(-1)[0],number:p.number,pos:p.pos,age:p.age,rating:p.rating,potential:p.potential||p.rating,
+    skills:p.skills||{},value:round(p.value||0),wage:p.wage,end:p.contractEnd,injured:p.injury||0,starter:xiIds.has(p.id),apps:st.apps||0,goals:st.goals||0,minutes:st.observedMinutes||0,
+    expiring:p.contractEnd<=s.year+1,contract:e?{reason:e.reason,requested:e.requested,decision:e.decision,core:e.core}:null,academy:p.academyClub===c.id};};
+  const lines=LINES.map(([pos,name])=>{
+    const all=c.players.filter(p=>p.pos===pos).sort((a,b)=>b.rating-a.rating),starters=xi.filter(p=>p.pos===pos);
+    const avg=mean(starters.map(p=>p.rating)),others=league.map(x=>lineAvg(x,pos)).sort((a,b)=>a-b),med=others[Math.floor(others.length/2)]||avg,rank=others.filter(v=>v>avg).length+1;
+    const pl=plan.positions.find(x=>x.pos===pos)||{},sp=(pres.sporting?.positions||[]).find(x=>x.pos===pos)||{};
+    return {pos,name,starters:starters.map(card),bench:all.filter(p=>!xiIds.has(p.id)).map(card),avg:Math.round(avg*10)/10,median:Math.round(med*10)/10,rank,clubs:league.length,
+      depth:pl.depth,target:pl.target,succession:pl.succession||0,concern:sp.concern||pl.coachConcern||"",roles:(pl.quality?.roles||[]).map(r=>({role:r.role,pct:r.percentile,target:r.targetPercentile,concern:r.concern})),
+      priority:plan.priority===pos};
+  });
+  const b=desk.brief,scoutOf=id=>{const r=s.owner.scouting?.[id];const rep=r?.reports?.at(-1);return rep?{confidence:rep.confidence,outlook:rep.outlook,observations:rep.observations,scout:rep.scout}:r?.due!=null?{watching:true,observations:r.observations||0}:null;};
+  const brief=b?{pos:b.pos,name:(LINES.find(l=>l[0]===b.pos)||[])[1],status:b.status,reason:b.reason,blocker:b.blocker||null,recommendation:b.recommendation||null,approved:b.approved||null,
+    targets:(b.targets||[]).map(t=>({id:t.id,name:t.name,club:t.club,age:t.age,fee:t.fee,wage:t.wage,annual:t.annualCost,gain:t.gain,replace:t.replace,free:!!t.free,reason:t.ageReason,
+      rating:(()=>{const f=(s.freeAgents||[]).find(p=>p.id===t.id)||E.allPlayers(s).find(x=>x.p.id===t.id)?.p;return f?f.rating:null;})(),scout:scoutOf(t.id)}))}:null;
+  const years={};for(const p of c.players){const y=p.contractEnd||s.year;(years[y]=years[y]||[]).push(card(p));}
+  const timeline=Object.keys(years).map(Number).sort((a,b)=>a-b).map(y=>({year:y,players:years[y].sort((a,b)=>b.rating-a.rating)}));
+  const pending=E.contractPlan(s).pending.map(x=>({id:x.id,name:x.name,pos:x.pos,age:x.age,wage:x.wage,requested:x.requested,end:x.end,reason:x.reason,core:x.core,budget:x.decision==="budget"}));
+  return {td:{name:td.name,philosophy:td.philosophy,quality:QWORD(td.quality),q:td.quality,skills:td.skills||{},employment:td.employment,wage:td.wage||0,age:td.age,end:td.contractEnd||null},
+    coach:{name:c.coach?.name,style:c.coach?.style||"balanced",quality:QWORD(c.coach?.quality),q:c.coach?.quality},
+    authority:s.owner.delegate?"delegate":"ask",policy:s.owner.recruitmentPolicy||"balanced",policies:Object.entries(E.RECRUITMENT_POLICIES).map(([k,x])=>({key:k,name:x.name,text:x.description})),
+    lines,brief,review:desk.review&&desk.review.year===s.year?{pos:desk.review.pos,accepted:desk.review.accepted,reason:desk.review.reason}:null,
+    timeline,pending,wages:{bill:round(E.payroll(c)),room:round(plan.wageRoom||0)},year:s.year,window:E.windowOpen(s),squad:c.players.length,strength:Math.round(E.strength(c)*10)/10};
+}
+
 // ---------------------------------------------------------------- the inbox
 // Two kinds of message: matters that need the chairman (the engine's desk: signings,
 // sponsors, proposals, stakeholder questions; and the club layer's own questions) and
@@ -957,5 +992,5 @@ function grading(s){
   const c=own(s),est=E.estateSummary(c),o=s.ops;
   return [{label:"Covered accommodation (at least one roofed stand)",ok:est.stands.some(x=>x.roof)},{label:"At least three turnstiles",ok:level(s,"turnstiles").gates>=3},{label:"Floodlights of 180 lux or more",ok:level(s,"floodlights").lux>=180},{label:"Capacity of 1,300 or more",ok:est.capacity>=1300}];
 }
-return {DEPTS,LEVEL_NAMES,departments,deptDetail,growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

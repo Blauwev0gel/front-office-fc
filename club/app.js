@@ -180,7 +180,7 @@ let moreFeed=false;
 const ordn=n=>n+(n%100>=11&&n%100<=13?"th":["th","st","nd","rd"][n%10]||"th");
 let pcache={key:null,pres:null,depts:null,inbox:null,loop:null};
 function stateKey(){const o=game.world.ops;return o.day+":"+game.sequence+":"+o.nextId+":"+game.history.length;}
-function P(){const k=stateKey();if(pcache.key!==k){const pres=C.engineView(game);pcache={key:k,pres,depts:C.departments(game,pres),inbox:C.inbox(game,pres),loop:C.growthLoop(game)};}return pcache;}
+function P(){const k=stateKey();if(pcache.key!==k){const pres=C.engineView(game);pcache={key:k,pres,depts:C.departments(game,pres),inbox:C.inbox(game,pres),loop:C.growthLoop(game),boards:Object.fromEntries(Object.keys(C.DEPTS).map(d=>[d,C.workBoard(game,d,pres)]))};}return pcache;}
 const DI={plan:"📋",whistle:"📣",eye:"🔭",sprout:"🌱",cross:"🩺",star:"⭐",coin:"💷",mega:"📰",stadium:"🏟️",people:"🏘️",hand:"🙋",bank:"🏦",club:"🛡️"};
 const DCOL={technical:"#3a6fb0",firstteam:"#1d5c38",scouting:"#6a4fb0",youth:"#4c9a2a",medical:"#c8402f",women:"#c0508a",commercial:"#d98b1c",media:"#2f8fa0",ground:"#6b6f68",members:"#8a5a2b",volunteers:"#b07a1f",finance:"#2e4a3a",club:"#1d5c38"};
 const dIcon=k=>{const d=C.DEPTS[k];return DI[d?.icon]||DI.club;};
@@ -190,7 +190,7 @@ const lvlPips=(n)=>`<span class="pips">${[0,1,2].map(i=>`<i class="${i<n?"on":""
 // ---------------------------------------------------------------- inbox
 function inbox(){
   const {inbox:ib,loop:lp}=P(),n=v.next;
-  const need=ib.needs.map(x=>`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}">
+  const need=ib.needs.map(x=>x.meeting?`<button class="meetc" data-open="${enc({kind:"meeting"})}"><span class="mci">🗓️</span><div><b>Monthly meeting</b><span>Twelve heads of department report. Then you decide what is on the table.</span></div><span class="btn sm gold">Open</span></button>`:`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}">
     <div class="mh">${avatar(x.dept)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}${x.days!=null?` · <span class="due">${x.days<=0?"today":x.days+" days to answer"}</span>`:""}</span></div></div>
     <h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
     <div class="choices">${x.options.map(o=>`<div class="choice"><button class="btn sm" data-run="${enc(o.run)}">${esc(o.label)}</button>${o.detail?`<span class="small soft">${esc(o.detail)}</span>`:""}${o.impact?.length?chips(o.impact):""}</div>`).join("")}</div></div>`).join("");
@@ -223,7 +223,7 @@ function loopSvg(lp){
 function clubTab(){
   const {depts,loop:lp}=P();
   const tile=d=>`<button class="dept ${d.status}" data-dept="${d.key}" style="--dc:${DCOL[d.key]}">${avatar(d.key,44)}<div class="dt"><b>${esc(d.name)}</b><span class="small soft">${esc(d.head.name)} · ${esc(C.LEVEL_NAMES[d.level])}</span>${lvlPips(d.level)}
-    <span class="small dd">${esc(d.hiring?"Hiring: starts in "+d.hiring.starts+" days":d.doing)}</span></div>${d.status!=="ok"?`<span class="st ${d.status}">!</span>`:""}</button>`;
+    <span class="small dd">${esc(d.hiring?"Hiring: starts in "+d.hiring.starts+" days":(P().boards[d.key]?.[0]?"🛠️ "+P().boards[d.key][0].title:d.doing))}</span></div>${d.status!=="ok"?`<span class="st ${d.status}">!</span>`:""}</button>`;
   return `<div class="cols"><div><div class="card"><h2 style="margin-top:0">How your club grows</h2>${loopSvg(lp)}<p class="small"><b>Where it sticks:</b> ${esc(lp.tip)}</p>
       <div class="lgrid">${lp.nodes.map(n=>`<div class="${n.state}"><b>${esc(n.label)}</b><span>${esc(n.value)}</span><span class="soft">${esc(n.note)}</span></div>`).join("")}</div></div></div>
     <div><h2>Football</h2><div class="dgrid">${depts.filter(d=>d.group==="football").map(tile).join("")}</div>
@@ -236,7 +236,7 @@ const POSC={GK:"#d98b1c",DF:"#3a6fb0",MF:"#1f8a4c",FW:"#c8402f"};
 const rCol=r=>r>=60?"#1f8a4c":r>=48?"#5f9e3a":r>=40?"#c9a227":"#c8402f";
 const initials=n=>String(n||"?").split(" ").map(x=>x[0]).slice(0,2).join("");
 function techRoom(tabKey){
-  const T=C.technicalRoom(game,P().pres),tabs=[["squad","⚽","Squad"],["hunt","🔎","Transfers"],["contracts","📝","Contracts"],["office","🏢","Office"]],t=tabKey||"squad";
+  const T=C.technicalRoom(game,P().pres),tabs=[["work","🛠️","At work"],["squad","⚽","Squad"],["hunt","🔎","Hunt"],["moves","🔁","In & out"],["contracts","📝","Contracts"],["office","🏢","Office"]],t=tabKey||"work";
   const run=(r,text,cls="",dis=false)=>`<button class="btn sm ${cls}" data-run="${enc(r)}" ${dis?"disabled":""}>${esc(text)}</button>`;
   const bar=(v,max=100,col="var(--good)")=>`<div class="mbar"><i style="width:${Math.max(2,Math.min(100,v/max*100))}%;background:${col}"></i></div>`;
   const hero=`<div class="hero"><div class="hbadge">${initials(T.td.name)}</div><div class="hinfo"><span class="kick">Technical director</span><b>${esc(T.td.name)}</b>
@@ -245,6 +245,8 @@ function techRoom(tabKey){
     <button class="x" data-close aria-label="Close" style="background:rgba(255,255,255,.15);color:#fff">✕</button></div>
     <div class="rtabs">${tabs.map(([k,i,l])=>`<button class="${t===k?"on":""}" data-rtab="${k}">${i} ${l}</button>`).join("")}</div>`;
   let body="";
+  if(t==="work")body=workTab("technical",C.workBoard(game,"technical",P().pres));
+  if(t==="moves")body=movesTab();
   if(t==="squad"){
     const xi=T.lines.flatMap(l=>l.starters.map(p=>({...p})));const rows={GK:[], DF:[], MF:[], FW:[]};for(const p of xi)rows[p.pos].push(p);
     const Y={GK:372,DF:292,MF:190,FW:88};
@@ -427,12 +429,41 @@ function roomBody(k,t,R,d){
   return "";
 }
 function deptRoomUI(k,tabKey){
-  const {depts,pres}=P(),d=depts.find(x=>x.key===k),R=C.deptRoom(game,k,pres),tabs=[...(ROOM_TABS[k]||[]),["office","🏢","Office"]],t=tabKey&&tabs.some(x=>x[0]===tabKey)?tabKey:tabs[0][0];
+  const {depts,pres}=P(),d=depts.find(x=>x.key===k),R=C.deptRoom(game,k,pres),tabs=[["work","🛠️","At work"],...(ROOM_TABS[k]||[]),["office","🏢","Office"]],t=tabKey&&tabs.some(x=>x[0]===tabKey)?tabKey:tabs[0][0];
   const adv=d.advice.length?`<div class="rbody" style="padding-bottom:0">${d.advice.map(a=>`<div class="adv bad"><div class="txt"><b>${esc(a.title)}</b><div class="small soft">${esc(a.text)}</div>${a.act?doBtn(a.act,a.label):""}</div></div>`).join("")}</div>`:"";
-  const body=t==="office"?`<p class="small" style="margin-top:0">${esc(d.doing)}</p>${deptSheet(k,{bare:true,skip:OFFICE_SKIP[k]||[]})}`:roomBody(k,t,R,d);
+  const body=t==="work"?workTab(k,R.board):t==="office"?`<p class="small" style="margin-top:0">${esc(d.doing)}</p>${deptSheet(k,{bare:true,skip:OFFICE_SKIP[k]||[]})}`:roomBody(k,t,R,d);
   return roomHero(k,R,d)+`<div class="rtabs">${tabs.map(([tk,i,l])=>`<button class="${t===tk?"on":""}" data-rtab="${tk}">${i} ${l}</button>`).join("")}</div>`+(t==="office"?"":adv)+`<div class="rbody">${body}</div>`;
 }
 
+// ---------------------------------------------------------------- at work, transfers, the monthly meeting
+function workTab(k,board){
+  const log=P().inbox.feed.filter(f=>f.dept===k).slice(0,12);
+  const col={busy:DCOL[k]||"var(--club)",stuck:"var(--bad)",you:"var(--gold)"};
+  return `<h3 class="sh" style="margin-top:0">Working on now</h3>${board.length?`<div class="wboard">${board.map(b=>`<div class="wcard ${b.state}" style="--wc:${col[b.state]||col.busy}"><div class="row"><b style="flex:1">${esc(b.title)}</b><span class="wst">${b.state==="stuck"?"stuck":b.state==="you"?"needs you":"busy"}</span></div><span class="small soft">${esc(b.detail)}</span>${b.progress!=null?mbar(b.progress*100,100,col[b.state]||col.busy):""}</div>`).join("")}</div>`:`<div class="card small soft">Nothing running. Staff up or give them a task to do more.</div>`}
+    <h3 class="sh">Logbook</h3>${log.length?`<div class="logb">${log.map(f=>`<div><time>${fmt(f.date)}</time><b>${esc(f.title)}</b>${f.text?`<span class="small soft">${esc(f.text)}</span>`:""}</div>`).join("")}</div>`:`<p class="small soft">Nothing logged yet. Every report this department sends lands here, dated.</p>`}`;
+}
+function movesTab(){
+  const T=C.transfers(game);
+  const card=(t,into)=>`<div class="mv ${into?"in":"out"}"><span class="mva">${into?"⬅":"➡"}</span><div><b>${esc(t.player)}</b><span class="small soft">${into?"from "+esc(t.from):"to "+esc(t.to)} · ${t.age??""} yrs · rated ${t.rating}</span></div><b class="mvf">${t.fee?eur(t.fee):"free"}</b></div>`;
+  return `${kpis([["Spent this season",eur(T.spent),""],["Received",eur(T.received),""],["Window",T.window==null?"—":T.window?"open":"closed",T.window?"clubs can buy and sell":"free agents can still sign"]])}
+    <div class="duo"><div><h3 class="sh" style="margin-top:0">In</h3>${T.ins.map(t=>card(t,true)).join("")||`<p class="small soft">Nobody signed yet.</p>`}</div>
+      <div><h3 class="sh" style="margin-top:0">Out</h3>${T.outs.map(t=>card(t,false)).join("")}${T.left.map(p=>`<div class="mv out"><span class="mva">👋</span><div><b>${esc(p.player)}</b><span class="small soft">contract ended ${p.since||""} · ${p.pos} · rated ${p.rating}</span></div><b class="mvf">free agent</b></div>`).join("")||(T.outs.length?"":`<p class="small soft">Nobody left.</p>`)}</div></div>
+    <h3 class="sh">Around the league</h3>${T.ticker.length?T.ticker.map(t=>`<div class="lrow"><span>${esc(t.player)} <small>${t.age??""} · ${t.rating}</small></span><small>${esc(t.from)} → ${esc(t.to)}</small><b>${t.fee?eur(t.fee):"free"}</b></div>`).join(""):`<p class="small soft">No moves in this league yet.</p>`}`;
+}
+function meetingSheet(){
+  const M=C.meetingView(game,P().pres);if(!M)return `<p>No meeting.</p>`;
+  const n=M.reports.length,seat=(r,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,x=170+Math.cos(a)*128,y=118+Math.sin(a)*86;
+    return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="19" fill="${DCOL[r.dept]}" stroke="${r.status==="bad"?"#c8402f":r.status==="warn"?"#e8b931":"#fff"}" stroke-width="3"/><text y="6" text-anchor="middle" font-size="17">${dIcon(r.dept)}</text></g>`;};
+  const table=`<svg viewBox="0 0 340 236" class="mtable" role="img" aria-label="The meeting table"><ellipse cx="170" cy="118" rx="96" ry="56" fill="#8a5a2b"/><ellipse cx="170" cy="114" rx="90" ry="50" fill="#a87442"/><text x="170" y="112" text-anchor="middle" class="mt1">Monthly meeting</text><text x="170" y="130" text-anchor="middle" class="mt2">${esc(M.month)}</text>${M.reports.map(seat).join("")}</svg>`;
+  const reports=M.reports.map(r=>`<button class="spk" data-dept="${r.dept}">${avatar(r.dept,36)}<div><b>${esc(r.head)}</b><span class="small soft">${esc(r.name)}</span><p>${esc(r.line)}</p></div></button>`).join("");
+  const agenda=M.agenda.map(x=>`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[x.dept]?x.dept:"club",34)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}</span></div></div><h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views?.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
+    <div class="choices">${x.options.map(o=>`<div class="choice"><button class="btn sm" data-run="${enc(o.run)}">${esc(o.label)}</button>${o.impact?.length?chips(o.impact):""}</div>`).join("")}</div></div>`).join("");
+  return `<div class="top"><div><span class="small soft">${fmt(M.date)}</span><h2 style="margin:2px 0 0">Monthly meeting</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
+    <div class="card" style="padding:6px">${table}</div>
+    <h3 class="sh">Round the table</h3><div class="spks">${reports}</div>
+    <h3 class="sh">On the table</h3>${agenda||`<p class="small soft">Nothing to decide this month.</p>`}
+    <button class="btn gold" data-run="${enc({club:{type:"meeting-close"}})}" data-endmeet style="margin-top:12px;width:100%">Close the meeting</button>`;
+}
 // ---------------------------------------------------------------- one department
 function deptSheet(k,opt={}){
   const {depts,pres}=P(),d=depts.find(x=>x.key===k),x=C.deptDetail(game,k,pres),def=C.DEPTS[k];
@@ -505,6 +536,7 @@ function renderSheet(){
   let body="";
   if(sheet.kind==="dept"&&sheet.key==="technical"){body=techRoom(sheet.tab);}
   else if(sheet.kind==="player"){body=playerCard(sheet.id);}
+  else if(sheet.kind==="meeting"){body=meetingSheet();}
   else if(sheet.kind==="dept"){body=deptRoomUI(sheet.key,sheet.tab);}
   else if(sheet.kind==="asset"){
     const a=v.assets.find(x=>x.key===sheet.key);
@@ -553,7 +585,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.speed!=null)return setSpeed(+b.dataset.speed);
   if(b.dataset.tab){if(tab==="inbox"&&b.dataset.tab!=="inbox")C.markRead(game);tab=b.dataset.tab;sheet=null;window.scrollTo(0,0);return render();}
   if(b.dataset.dept){sheet={kind:"dept",key:b.dataset.dept};return render();}
-  if(b.dataset.run){respond(JSON.parse(decodeURIComponent(b.dataset.run)));return render();}
+  if(b.dataset.run){respond(JSON.parse(decodeURIComponent(b.dataset.run)));if(b.dataset.endmeet!=null)sheet=null;return render();}
   if(b.dataset.open){sheet=JSON.parse(decodeURIComponent(b.dataset.open));return render();}
   if(b.dataset.close!=null||b.dataset.veil!=null){sheet=b.dataset.veil!=null?null:(sheet?.back||null);return render();}
   if(b.dataset.act){const a=JSON.parse(decodeURIComponent(b.dataset.act));act(a);if(a.type==="answer"||a.type==="build"||a.type==="stand"||a.type==="facility"||(sheet?.kind==="action"&&a.type!=="policy"))sheet=sheet?.back||null;if(a.type==="answer"&&!v.pending.some(p=>p.pause)&&resumeSpeed&&!speed)setSpeed(resumeSpeed);return render();}

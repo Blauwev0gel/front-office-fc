@@ -92,6 +92,12 @@ Every department now opens as a room like the technical director's: the head in 
 
 Checks: on the owner's instruction no test suite and no screenshot review was run. One short browser check at 390 px after 75 days opened every room and every tab: no page errors, no sideways scroll. `deptRoom` was called once for each department without errors. Not tested: `tests/club.test.cjs` and the full suite after this change (the owner runs them); how the rooms look (not reviewed); played by a person.
 
+## At work, transfers and the monthly meeting (19 Dec)
+
+Every room opens on **At work** (current jobs with progress, then a dated logbook). The technical room has **In & out** (transfers from the engine's log, players released, league moves) and each move touching the club becomes news. A **monthly meeting** opens in the inbox every month: heads round a table, one line each, then the agenda (open desk matters and staffing requests). See step 3 in `docs/proposals/CLUB_V3_DEPARTMENTS.md`.
+
+Checks: on the owner's instruction no test suite and no screenshot review. One short browser check at 390 px after 75 days: every room and tab including technical opened, the meeting opened with four agenda items and closed; no page errors, no sideways scroll. Not tested: the test suite; a transfer window with signings (only sales from the engine's opening moves were seen); how it looks; played by a person.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

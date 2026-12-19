@@ -199,6 +199,21 @@ details summary{cursor:pointer;margin:4px 0}
 .track{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 10px}.track div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;font-size:11px;color:var(--soft)}
 .track i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--chip);font-style:normal;font-weight:800;color:var(--soft)}.track .on i{background:var(--club);color:#fff}.track .now i{box-shadow:0 0 0 4px #e8b93166}.track .now span{color:var(--ink);font-weight:700}
 @media(max-width:520px){.bed{grid-template-columns:32px 1fr 80px}.wf{grid-template-columns:minmax(0,1.2fr) .8fr 64px}.rota{grid-template-columns:96px 1fr 34px}.track span{font-size:10px}}
+
+/* at work, transfers, meeting */
+.wboard{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.wcard{border:1px solid var(--line);border-left:5px solid var(--wc);background:var(--card);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+.wst{font-size:11px;font-weight:800;text-transform:uppercase;color:var(--wc)}
+.logb{border-left:2px solid var(--line);margin-left:6px;padding-left:14px}.logb>div{position:relative;padding:6px 0;display:flex;flex-direction:column}.logb>div::before{content:"";position:absolute;left:-20px;top:11px;width:10px;height:10px;border-radius:50%;background:var(--club)}
+.logb time{font-size:11px;color:var(--soft)}.logb b{font-size:14px}
+.mv{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 10px;margin-bottom:6px}
+.mv .mva{font-size:18px;text-align:center}.mv.in{border-left:5px solid var(--good)}.mv.out{border-left:5px solid var(--bad)}.mv b{display:block}.mvf{font:800 18px "Barlow Condensed";white-space:nowrap}
+.mtable{width:100%;max-width:520px;display:block;margin:0 auto}.mt1{font:800 17px "Barlow Condensed";fill:#fff}.mt2{font-size:11px;fill:#f3e3cc}
+.spks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.spk{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px;color:var(--ink)}.spk b{display:block}.spk p{margin:4px 0 0;font-size:13px;background:var(--chip);border-radius:0 10px 10px 10px;padding:6px 8px}
+.meetc{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-radius:16px;padding:14px;margin-bottom:10px;background:linear-gradient(135deg,#5a3a1b,#a87442);color:#fff}
+.meetc .mci{font-size:30px}.meetc div{flex:1;display:flex;flex-direction:column}.meetc b{font:800 22px "Barlow Condensed"}.meetc span{font-size:13px;opacity:.9}
+@media(max-width:520px){.rtabs button{flex:0 0 auto;font-size:12px;padding:8px 9px}}
 </style>
 </head>
 <body>

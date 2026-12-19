@@ -323,3 +323,15 @@ PASS: test-g1 (incl. nieuwe `provisioning`), test-nautical, test-world; de brows
   - test-g1 (nieuw scenario: Supply all ja/nee, vol ruim, kolomnavigatie, getalinvoer via toetsenbord en D-pad, goud- en ruimlimiet, gratis water, uitladen met terugbetaling, Auto), test-nautical en test-world slagen.
   - Browser-doorloop `tests/test-supply-browser.cjs` zonder fouten; screenshots in `design/g1-verification/supply-screen-manual.png`.
 - Beperking: geen vloot (nog één schip) en geen kruit/munitie (nog geen gevecht). Er is nog geen speltest-goedkeuring door de gebruiker.
+
+## 2026-12-19 — Supply-scherm: opbouw volgens handleiding (correctie)
+- Feedback van de gebruiker: de vorige versie (b01e79f, blauw systeemvenster met extra regels) week te ver af van het scherm op p. 32 van de handleiding.
+- Opbouw nu als in de handleiding:
+  - Eén perkamentvenster met "Supply all" in de hoek linksboven en de itemkolommen (Water/Food/Lumber/Left) erlangs.
+  - Eén rij per schip; groene prijzen boven de kolommen zodra je een schip kiest.
+  - Load/Auto onder het schip, met het ruim (gebruikt/capaciteit) rechts.
+  - Goud linksonder.
+  - Onderin de Harbour Helper met portret, die de vraag stelt. Het aantal staat gemarkeerd in die regel, met het bereik ernaast.
+  - Yes/No als twee knoppen.
+- Alleen bestaande assets: het perkamentkader en de papiertextuur van de dialogen, en `merchantPortrait` (Harbour Helper). Er zijn geen iconen of art uit de benchmark en geen nieuwe sprites; kolomkoppen blijven tekst, omdat er geen goedgekeurde itemiconen bestaan.
+- Status: visuele kandidaat; de gebruiker moet de UI nog goedkeuren. test-g1 en test-nautical slagen; de browser-doorloop geeft geen fouten.

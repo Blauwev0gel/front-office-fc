@@ -641,13 +641,14 @@ menu=function(){
  switch(s.menu){
  case 'dock':return m('Harbour master',ship,[['Plan a passage',()=>{s.destPage=0;open('knownG1')}],['Supply',openSupply],['Set sail (manual)',()=>open('departG1')],['Rest 8h (12g)',()=>{if(s.gold>=12){s.gold-=12;advanceMinutes(480,false);s.fatigue=Math.max(0,s.fatigue-30);s.health=Math.min(100,s.health+15);s.notice='Crew rested.'}}],['Hire sailor (15g)',()=>{if(s.gold>=15&&s.crew<18){s.gold-=15;s.crew++;advanceMinutes(15,false)}}],['Save voyage',saveG1]]);
  case 'supplyG1':return {title:'Supply',lines:[],items:[['Supply all',()=>openAuto('supplyG1')],[shipName(),()=>{s.supplyMsg='';open('supplyShipG1')}]],draw:drawSupply,prompt:s.supplyMsg||'Supply which ship?'};
- case 'supplyAllG1':{let a=autoPlan();return {title:'Supply',lines:[],items:[['Yes',()=>{autoSupply();open(s.autoRet||'supplyG1')}],['No',()=>open(s.autoRet||'supplyG1')]],draw:drawSupply,preview:{water:a.n,food:a.n,gold:-a.cost},prompt:'Load '+a.n+' barrels each of water and food for '+a.cost+' gold? That fills the '+(a.by==='gold'?'purse':'hold')+'.'}}
+ case 'supplyAllG1':{let a=autoPlan();return {title:'Supply',lines:[],items:[['Yes',()=>{autoSupply();open(s.autoRet||'supplyG1')}],['No',()=>open(s.autoRet||'supplyG1')]],draw:drawSupply,preview:{water:a.n,food:a.n,gold:-a.cost},prompt:a.n+' barrels of water and '+a.n+' of food come to '+a.cost+' gold. Shall we load them?'}}
  case 'supplyShipG1':{let u=s.supplyUnload;return {title:'Supply',lines:[],items:[...SUPPLY_KEYS.map(k=>[SUPPLY[k].label,()=>openQty(k,u?'unload':'load',0,'supplyShipG1')]),[u?'Unload':'Load',()=>{s.supplyUnload=!s.supplyUnload;s.supplyMsg=''}],['Auto',()=>openAuto('supplyShipG1')]],draw:drawSupply,prompt:s.supplyMsg||(u?'Unload which item? Food and lumber refund half.':'Load which item?')}}
  case 'qtyG1':{let q=s.qty;if(!q)return m('Supply',[],[],()=>open('supplyG1'));let mx=qtyMax();
   if(q.mode==='days'){let c=stockCost(q.n);return {title:'Stock for days',lines:['Days  < '+q.n+' >   Cost '+c.cost+'g','Adds '+c.food+' food + '+c.water+' water','Hold after '+(usedHold()+c.space)+'/'+s.capacity,'Max '+mx+' days ('+(stockCost(mx+1).cost>s.gold?'gold':'hold')+')','Left/Right 1  Up/Down 10'],items:[['OK',qtyConfirm]]}}
   let L=SUPPLY[q.k].label,pr=q.mode==='load'?SUPPLY[q.k].price():refund(q.k),sign=q.mode==='load'?1:-1,ml=q.mode==='load'?maxLoad(q.k):null;
   return {title:'Supply',lines:[],items:[['OK',qtyConfirm]],draw:drawSupply,qty:q,preview:{[q.k]:sign*q.n,gold:-sign*q.n*pr},
-   prompt:q.mode==='load'?(pr?L+' costs '+pr+' gold a barrel.':L+' is free here.')+' How many barrels? (0 to '+mx+(ml&&mx?', '+ml.by+' limit':'')+')':'Unload how many barrels of '+L.toLowerCase()+'? (0 to '+mx+')'+(pr?' Refund '+pr+'g each.':'')}}
+   range:'0 to '+mx+(ml&&mx?', '+ml.by+' limit':''),
+   prompt:q.mode==='load'?(pr?L+' is '+pr+' gold a barrel.':L+' is free here.')+' How many barrels do we load?':'How many barrels of '+L.toLowerCase()+' do we put ashore?'+(pr?' We get '+pr+' gold each back.':'')}}
  case 'chart':return {title:'Chart',lines:[],items:[['Known harbours',()=>{s.destPage=0;open('knownG1')}],['Journal',()=>open('journalG1')],['Close',close]]};
  case 'destination':case 'destlist':case 'knownG1':return pageList();
  case 'departG1':return m('Departure',ship,[['Plan a passage',()=>{s.destPage=0;open('knownG1')}],['Sail by compass',tryDepart]],()=>s.scene==='harbour'?open('dock'):close());
@@ -691,32 +692,34 @@ drawWorldChart=function(){
 };
 function shipName(){let sh=s.ship||FH_SHIP;return (sh.name||sh.type).slice(0,10)}
 let fontGreen=null;
-function greenText(t,x,y,align='left'){if(!fontGreen)fontGreen=tintFont('#8fe07a');let w=String(t).length*6;if(align==='right')x-=w;for(let i=0;i<String(t).length;i++){let n=glyphChars.indexOf(String(t)[i]);if(n<0)n=glyphChars.indexOf('?');g.drawImage(fontShadow||art.bitmap,n%16*6,Math.floor(n/16)*9,6,9,Math.round(x)+i*6+1,Math.round(y)+1,6,9);g.drawImage(fontGreen,n%16*6,Math.floor(n/16)*9,6,9,Math.round(x)+i*6,Math.round(y),6,9)}}
+function greenText(t,x,y,align='left'){if(!fontGreen)fontGreen=tintFont('#2e7d32');t=String(t);let w=t.length*6;if(align==='right')x-=w;for(let i=0;i<t.length;i++){let n=glyphChars.indexOf(t[i]);if(n<0)n=glyphChars.indexOf('?');g.drawImage(fontGreen,n%16*6,Math.floor(n/16)*9,6,9,Math.round(x)+i*6,Math.round(y),6,9)}}
+const darkText=(t,x,y,align='left')=>bitmapText(t,x,y,align,true);
 function wrapText(t,n){let out=[''];for(let w of String(t).split(' ')){let c=out[out.length-1];if(c&&(c+' '+w).length>n)out.push(w);else out[out.length-1]=c?c+' '+w:w}return out}
-// Supply table: one row per ship (fleet of one for now), item columns, green harbour prices, Left = free slots.
+// Parchment panel built from the game's existing dialogue frame and paper texture.
+function paperPanel(x,y,w,h){fill(x,y,w,h,'#50321b');fill(x+2,y+2,w-4,h-4,'#b77c3d');fill(x+4,y+4,w-8,h-8,'#efc686');for(let yy=y+5;yy<y+h-5;yy+=art.paper.height)for(let xx=x+5;xx<x+w-5;xx+=art.paper.width){let ww=Math.min(art.paper.width,x+w-5-xx),hh=Math.min(art.paper.height,y+h-5-yy);g.drawImage(art.paper,0,0,ww,hh,xx,yy,ww,hh)}for(let xx=x+4;xx<x+w-4;xx+=4){fill(xx,y+2,2,1,'#e8bd77');fill(xx,y+h-3,2,1,'#83502d')}}
+const pick=(x,y,w)=>fill(x-2,y-2,w+4,12,'#f2df72');
+// Supply screen, laid out after the harbour Supply screen in the manual: item columns across the top
+// with "Supply all" in the corner, one row per ship, green prices once a ship is chosen, Load/Auto
+// under the ship with the hold on the right, gold, and the harbour helper asking the question below.
 function drawSupply(m){
- const X={water:118,food:158,wood:200,left:240},view=s.menu,pv=m.preview||{};
- windowBox(8,8,240,208);text('SUPPLY',16,16);
- for(let k of SUPPLY_KEYS){let pr=SUPPLY[k].price();greenText(pr?pr+'g':'free',X[k],16,'right')}
- let hy=30;text('Water',X.water,hy,'right');text('Food',X.food,hy,'right');text('Lumber',X.wood,hy,'right');text('Left',X.left,hy,'right');
- if(view==='supplyShipG1'&&s.sel<3){let k=SUPPLY_KEYS[s.sel],w=SUPPLY[k].label.length*6;fill(X[k]-w-3,hy-2,w+5,12,'#354d73');text(SUPPLY[k].label,X[k],hy,'right')}
- if(view==='qtyG1'&&m.qty){let k=m.qty.k,w=SUPPLY[k].label.length*6;fill(X[k]-w-3,hy-2,w+5,12,'#354d73');text(SUPPLY[k].label,X[k],hy,'right')}
- let y=46;const listAll=view==='supplyG1'||view==='supplyAllG1';
- if(listAll){if(view==='supplyG1'&&s.sel===0)fill(13,y-2,229,12,'#354d73');text((view==='supplyG1'&&s.sel===0?'> ':'  ')+'Supply all',16,y);y+=14}
- let row=view==='supplyG1'&&s.sel===1;if(row)fill(13,y-2,229,12,'#354d73');
- text((row?'> ':'  ')+shipName(),16,y);
+ const X={water:120,food:160,wood:204,left:244},view=s.menu,pv=m.preview||{},shipView=view!=='supplyG1'&&view!=='supplyAllG1';
+ paperPanel(3,3,250,218);
+ if(view==='supplyG1'&&s.sel===0)pick(12,12,60);darkText('Supply all',12,12);
+ for(let [k,l] of [['water','Water'],['food','Food'],['wood','Lumber'],['left','Left']]){let hl=(view==='supplyShipG1'&&s.sel<3&&SUPPLY_KEYS[s.sel]===k)||(view==='qtyG1'&&m.qty&&m.qty.k===k);if(hl)pick(X[k]-l.length*6,12,l.length*6);darkText(l,X[k],12,'right')}
  let after={water:slots('water'),food:slots('food'),wood:s.wood},free=freeSlots();
  for(let k of SUPPLY_KEYS){let d=pv[k]||0;after[k]+=d;free-=d}
- for(let k of SUPPLY_KEYS){(pv[k]?greenText:text)(String(after[k]),X[k],y,'right')}
- (pv.water||pv.food||pv.wood?greenText:text)(String(free),X.left,y,'right');y+=16;
- text('  Cargo '+goodsHold()+'  Crew '+s.crew+'  Hold '+s.capacity,16,y);y+=12;
- let fd=(after.food-slots('food')+units('food'))*12/Math.max(1,s.crew)/s.ration,wd=(after.water-slots('water')+units('water'))*12/Math.max(1,s.crew);
- text('  Food '+fmt(fd)+'d  Water '+fmt(wd)+'d',16,y);y+=18;
- if(view==='supplyShipG1'){[[s.supplyUnload?'Unload':'Load',3],['Auto',4]].forEach(([l,i])=>{if(s.sel===i)fill(13,y-2,229,12,'#354d73');text((s.sel===i?'> ':'  ')+l,16,y);y+=14})}
- if(view==='qtyG1'&&m.qty){text((m.qty.mode==='load'?'Load ':'Unload ')+SUPPLY[m.qty.k].label.toLowerCase()+'   < '+m.qty.n+' >',16,y);y+=14;text('A: OK   B: cancel',16,y);y+=14}
- if(view==='supplyAllG1'){[['Yes',0],['No',1]].forEach(([l,i],j)=>{let x=16+j*60;if(s.sel===i)fill(x-3,y-2,48,12,'#354d73');text((s.sel===i?'> ':'  ')+l,x,y)});y+=14}
- let gold=s.gold+(pv.gold||0);(pv.gold?greenText:text)('Gold '+gold,240,150,'right');
- windowBox(12,164,232,48);wrapText(m.prompt||'',36).slice(0,3).forEach((l,i)=>text(l,20,172+i*12));
+ let y=32;if(shipView){for(let k of SUPPLY_KEYS){let pr=SUPPLY[k].price();greenText(pr?String(pr):'free',X[k],24,'right')}y=36}
+ if(view==='supplyG1'&&s.sel===1)pick(12,y,60);darkText(shipName(),12,y);
+ for(let k of SUPPLY_KEYS)darkText(String(after[k]),X[k],y,'right');darkText(String(free),X.left,y,'right');
+ if(shipView){let ly=56;[[s.supplyUnload?'Unload':'Load',3],['Auto',4]].forEach(([l,i])=>{if(view==='supplyShipG1'&&s.sel===i)pick(40,ly,l.length*6);darkText(l,40,ly);ly+=14});
+  darkText('Hold '+(s.capacity-free)+'/'+s.capacity,X.left,63,'right')}
+ let gold=s.gold+(pv.gold||0);darkText('Gold '+gold,16,124);
+ if(view==='supplyAllG1')[['Yes',0],['No',1]].forEach(([l,i])=>{let x=176+i*36;fill(x-1,119,32,17,'#83502d');fill(x,120,30,15,s.sel===i?'#f2df72':'#efc686');darkText(l,x+15,124,'center')});
+ fill(8,140,240,1,'#b77c3d');
+ fill(12,148,43,51,'#805027');g.drawImage(art.merchantPortrait,13,149,40,48);
+ let lines=wrapText(m.prompt||'',30);if(m.qty){lines=lines.slice(0,4);lines.push('('+m.range+')')}
+ lines.slice(0,5).forEach((l,i)=>darkText(l,61,150+i*10));
+ if(m.qty){let yy=150+Math.min(4,lines.length-1)*10,x=61+lines[lines.length-1].length*6+8,t=String(m.qty.n).padStart(String(qtyMax()).length,'0');pick(x,yy,t.length*6);darkText(t,x,yy)}
 }
 function drawG1Menu(m){
  if(m.draw){m.draw(m);return}

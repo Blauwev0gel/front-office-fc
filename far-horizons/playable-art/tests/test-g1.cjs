@@ -103,7 +103,7 @@ async function provisioning(){
  h.press('ArrowUp',40);F.interact();T.dialog();assert.equal(s().menu,'dock');choose('Supply');assert.equal(s().menu,'supplyG1');
  assert.match(F.menu().prompt,/Supply which ship/);assert.equal(F.usedHold(),13);
  // Supply all: equal water and food up to the free hold (7 free -> 3 + 3), with a yes/no check first.
- choose('Supply all');assert.equal(s().menu,'supplyAllG1');assert.match(F.menu().prompt,/Load 3 barrels each of water and food for 12 gold/);
+ choose('Supply all');assert.equal(s().menu,'supplyAllG1');assert.match(F.menu().prompt,/3 barrels of water and 3 of food come to 12 gold/);
  choose('No');assert.equal(s().menu,'supplyG1');assert.equal(s().gold,1200,'No changes nothing');
  const m0=s().minute;choose('Supply all');choose('Yes');assert.equal(s().gold,1188);assert.equal(s().foodUnits/17280,9);assert.equal(s().waterUnits/17280,9);assert.equal(F.usedHold(),19);assert.equal(s().minute-m0,15,'one transaction = 15 min');
  assert.equal(s().menu,'supplyG1');assert.match(F.menu().prompt,/Loaded 3 water and 3 food for 12g/);out.supplyAll=F.menu().prompt;
@@ -112,7 +112,7 @@ async function provisioning(){
  s().foodUnits=s().waterUnits=6*17280;s().gold=1200;
  // Per ship: columns walk with LEFT/RIGHT, number entry with LEFT/RIGHT +-1 and UP/DOWN +-10.
  choose('Caravel');assert.equal(s().menu,'supplyShipG1');assert.equal(s().sel,0);key('ArrowRight');assert.equal(s().sel,1);key('ArrowRight');key('ArrowRight');assert.equal(s().sel,0);
- choose('Food');assert.equal(s().menu,'qtyG1');assert.equal(s().qty.n,0);assert.match(F.menu().prompt,/Food costs 4 gold a barrel\. How many barrels\? \(0 to 7, hold limit\)/);
+ choose('Food');assert.equal(s().menu,'qtyG1');assert.equal(s().qty.n,0);assert.match(F.menu().prompt,/Food is 4 gold a barrel/);assert.equal(F.menu().range,"0 to 7, hold limit");
  key('ArrowUp');assert.equal(s().qty.n,7,'clamped to the free hold');key('ArrowLeft');assert.equal(s().qty.n,6);key('ArrowDown');assert.equal(s().qty.n,0);
  for(let i=0;i<5;i++)key('ArrowRight');assert.equal(s().qty.n,5);assert.equal(F.menu().preview.gold,-20);
  const g=s().gold,m=s().minute;choose('OK');assert.equal(s().gold,g-20);assert.equal(s().foodUnits/17280,11);assert.equal(s().minute-m,15);
@@ -120,7 +120,7 @@ async function provisioning(){
  // D-pad touch: up +10 clamps at the maximum, left -1. Water is free at the harbour.
  choose('Water');assert.match(F.menu().prompt,/Water is free here/);h.pointer('0,-1',1);assert.equal(s().qty.n,2);h.pointer('1,0',1);assert.equal(s().qty.n,2);h.pointer('-1,0',1);assert.equal(s().qty.n,1);F.back();assert.equal(s().menu,'supplyShipG1');
  // Gold limit.
- const keep=s().gold;s().gold=9;choose('Lumber');key('ArrowUp');assert.equal(s().qty.n,1);assert.match(F.menu().prompt,/0 to 1, gold limit/);F.back();s().gold=keep;
+ const keep=s().gold;s().gold=9;choose('Lumber');key('ArrowUp');assert.equal(s().qty.n,1);assert.match(F.menu().range,/0 to 1, gold limit/);F.back();s().gold=keep;
  // Unload: toggle Load -> Unload, half refund (food 4g -> 2g each), hold freed.
  choose('Load');assert.equal(s().supplyUnload,true);choose('Food');key('ArrowRight');key('ArrowRight');const g2=s().gold,h2=F.usedHold();choose('OK');assert.equal(s().gold,g2+4);assert.equal(h2-F.usedHold(),2);
  // Auto on the ship screen asks the same yes/no and returns to the ship.

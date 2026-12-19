@@ -77,6 +77,18 @@ const club=g=>g.world.clubs[g.world.owner.club];
   const q=s.ops.pending[0];assert(q,"someone addresses the chairman");C.answer(g,q.id,q.choices[q.choices.length-1].key);
   assert(!s.ops.pending.includes(q));
 }
+// Previews: computed on a temporary change that is undone; advice points at real fixes.
+{
+  const g=fresh(),s=g.world,before=JSON.stringify(s.ops);
+  const p=C.preview(g,{type:"build",asset:"bar",level:1});
+  assert.equal(JSON.stringify(s.ops),before,"a preview leaves the world unchanged");
+  assert(p.chips.some(c=>/per home match/.test(c.text)&&c.good),"the bar upgrade shows its matchday gain");
+  assert.equal(p.cost,9000);assert(p.payback>0);
+  for(const o of [{type:"policy",key:"pitch",value:"rental"},{type:"hire",role:"barManager"},{type:"thanks"},{type:"shares"},{type:"facility",key:"training"},{type:"stand",kind:"roof",index:0}])assert(C.preview(g,o)?.chips.length,"preview for "+o.type);
+  assert.equal(JSON.stringify(s.ops),before);
+  const adv=C.advice(g);assert(adv.some(a=>a.key==="bar"&&a.act?.asset==="bar"),"advice names the bar as the bottleneck");
+  const n=C.view(g).next;assert(n&&n.opponent&&n.days>=0,"the next match is known");
+}
 // Three chairmen over two seasons: the absent one is voted out, the steward is clearly ahead.
 function play(bot){
   const g=fresh(),s=g.world;const tryA=a=>{try{a.type==="facility"?C.startFacility(g,a.key):C.act(g,a);}catch(e){}};

@@ -52,3 +52,26 @@ De gebruiker uploadde het manual; de zeilhoofdstukken zijn gelezen (zie [VOYAGE_
 - **Go ashore** aan elke kust buiten havens: water zoeken (6 u, de kans hangt af van het landschap), reparatie met hout (4 u, +10) en schuilen (8 u, geen stormschade). De stormwaarschuwing biedt "Shelter ashore" aan.
 
 Tests: `sailingV2` in `test-g1` (lading, bemanning, scheurbuik, water zoeken, reparatie, schuilen, reset bij havenbezoek) plus `tests/test-shore-browser.cjs`. [Schermen](sailing-v2-shore.png).
+
+## Update 2026-12-19 — bevoorraden opnieuw opgebouwd
+
+Feedback: "het laden van een schip met voorraden werkt niet goed". Vastgestelde problemen in het oude scherm:
+- je kon maar één vat per druk laden, en elke druk kostte 15 minuten;
+- binnen het menu kwam geen terugkoppeling;
+- het ruim toonde niet waaruit het bestond;
+- je zag niet wat een aankoop opleverde;
+- uitladen leverde zonder waarschuwing niets op;
+- er was geen koppeling met de reisschatting;
+- water was gratis;
+- de markt toonde het ruim onafgerond ("8.912").
+
+Nieuw:
+- **Provisions** toont het ruim (gebruikt/vrij/goud), voedsel en water in vaten = dagen, hout, lading en bemanning, en de laatste actie.
+- **Hoeveelheid kiezen** met ◀ ▶ (toetsenbord, ook ingedrukt houden, en D-pad). Je ziet de kosten, de voorraad in dagen erna, het ruim en goud erna, en het maximum met de reden ervoor (ruim of goud). Daarnaast zijn er **Max** en **Confirm**.
+- **Stock for days:** voedsel en water in één keer, aangevuld tot N dagen voor de huidige bemanning en het huidige rantsoen.
+- **Stock for this trip** in het reisplan: het aantal dagen staat al op de verwachte reisduur plus 1 dag. Daarna ga je terug naar het plan, en als je al genoeg hebt, verschijnt de melding "Already stocked".
+- **Uitladen** krijgt een eigen scherm, tegen halve prijs terug.
+- **Prijzen:** water kost 1g per vat in de haven en blijft gratis via een bron aan de kust. Voedsel kost 4g in Lissabon en 6g elders, hout 8g.
+- **Tijd:** één transactie kost 15 minuten, ongeacht de hoeveelheid.
+
+Tests: `provisioning` in `test-g1` (toetsenbord ◀ ▶, D-pad, kosten/tijd, maximum door ruim en goud, terugbetaling bij uitladen, bevoorraden voor de reis zonder risicowaarschuwing). Bestaande scenario's zijn naar het nieuwe scherm omgezet. Browser: `tests/test-provision-browser.cjs`. [Schermen](provisioning-screens.png), [reisplan](provisioning-trip.png). Nog open: het bitmapfont mist `-` (toont `·`).

@@ -297,3 +297,17 @@ Feedback gebruiker: "de boot logica rondom het water en hoe snel een boot reist 
 ## 2026-12-19 — Zeilen v2 volgens manual
 
 De gebruiker uploadde de handleiding (scan, niet gecommit wegens auteursrecht). Gelezen pp. 12, 18–21, 39–41, 48–52, 62–66. AGENTS en de branch zijn gecontroleerd. In `index.html`, met eigen waarden: scheepsprofiel (power/tacking/min. bemanning), snelheid afhankelijk van lading en bemanning, dagen-op-zee in de HUD, scheurbuik na 50 dagen, crewverlies onder 20% gezondheid, havenbezoek reset, "Go ashore" aan elke kust (water zoeken per landschap, noodreparatie met hout, schuilen voor storm), stormwaarschuwing met schuiloptie en leesbare kustnamen. De startsnelheid is ongewijzigd. PASS: test-g1 (incl. sailingV2), test-nautical, test-world, browser shore-run (lente gevonden: water 3,5 → 15,2 d). Het onderzoeksdocument heeft een tempo-correctie gekregen (20 s/dag → ~2 s/dag). Geen art gewijzigd. Speelgevoel en balans zijn nog niet door de gebruiker beoordeeld.
+
+
+## 2026-12-19 — Bevoorraden opnieuw opgebouwd
+
+Feedback: "het laden van een schip met voorraden werkt niet goed". De branch en AGENTS zijn gecontroleerd (actueel). Ik heb de oude flow zelf als speler in de browser doorlopen en de gebreken vastgelegd: één vat per druk met 15 minuten per druk, geen terugkoppeling, geen opbouw van het ruim, geen kosten- of dagenvoorbeeld, stil verlies bij uitladen, geen koppeling met het reisplan, gratis water en onafgeronde ruimweergave in de markt. Wijzigingen in `index.html`:
+- nieuw Provisions-scherm met de opbouw van het ruim;
+- hoeveelheidskiezer met ◀ ▶ via toetsenbord en D-pad, met kosten, dagen erna, ruim en goud erna, en het maximum met de reden ervoor;
+- Stock for days, en Stock for this trip vanuit het reisplan;
+- een apart uitlaadscherm met halve terugbetaling;
+- water 1g in de haven;
+- 15 minuten per transactie;
+- afgeronde ruimweergave in de markt.
+
+PASS: test-g1 (incl. nieuwe `provisioning`), test-nautical, test-world; de browser-run bevoorraadt van "risky" (−0,4d) naar 1,6d reserve. Geen art gewijzigd. Gebruikersbeoordeling volgt nog.

@@ -1,9 +1,10 @@
 == test-g1
+Provisioning: {"trip":{"days":4,"cost":10,"lines":"Reserve est. 1.6d"}}
 Sailing v2: {"kn":{"empty":6.43,"start":5.57,"full":5.11,"crew6":4.09},"shore":{"biome":"forest","searches":1}}
 Pace: {"westPxPerSec":46.6,"minutesPerSec":720,"routeKnots":3.54}
 Lisbon->Cadiz  days 2.02 gold 1200->1200 food 6.00->3.98 water 6.00->3.98 hull 78->78 hold 13->8.95
-Cadiz->Lisbon  days 3.83 gold 1200->1194 food 3.98->1.18 water 3.98->2.18 hull 78->71 hold 8.95->4.356
-Journal: Departed Lisbon | Weather: Calm. | Sighted Seville. Added to your chart. | Weather: Fair. | Sighted Tangier. Added to your chart. | Arrived off Cadiz. A to approach. | First visit: Cadiz | Loaded 1 food for 6g | Loaded 1 water for 0g | Loaded 1 water for 0g | Departed Cadiz | Weather: Storm. STATUS: reef or alter course. | Weather: Fair. | Weather: Fog. | Weather: Fair. | Weather: Storm. STATUS: reef or alter course. | Weather: Fair. | Arrived off Lisbon. A to approach.
+Cadiz->Lisbon  days 3.82 gold 1200->1192 food 3.98->1.18 water 3.98->2.18 hull 78->71 hold 8.95->4.367
+Journal: Departed Lisbon | Weather: Calm. | Sighted Seville. Added to your chart. | Weather: Fair. | Sighted Tangier. Added to your chart. | Arrived off Cadiz. A to approach. | First visit: Cadiz | Loaded 1 food for 6g. | Loaded 2 water for 2g. | Departed Cadiz | Weather: Storm. STATUS: reef or alter course. | Weather: Fair. | Weather: Fog. | Weather: Fair. | Weather: Storm. STATUS: reef or alter course. | Weather: Fair. | Arrived off Lisbon. A to approach.
 PASS G1: keyboard desk path; hidden harbours unroutable; Lisbon-Cadiz-Lisbon round trip with Cadiz harbour-office resupply and return planning; exact store conservation; deterministic replay; starvation failure after 3.05 days; survey 31 tiles (+40 charted) reported once; mid-voyage save/load exact; shared hold.
 == test-nautical
 PASS: keyboard docking; direction/idle/walk phases; touch pointer release; all three atlas NPC roles; NPC movement and dialogue; six room services; trade; plotted Porto voyage.

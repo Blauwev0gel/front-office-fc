@@ -311,3 +311,15 @@ Feedback: "het laden van een schip met voorraden werkt niet goed". De branch en 
 - afgeronde ruimweergave in de markt.
 
 PASS: test-g1 (incl. nieuwe `provisioning`), test-nautical, test-world; de browser-run bevoorraadt van "risky" (−0,4d) naar 1,6d reserve. Geen art gewijzigd. Gebruikersbeoordeling volgt nog.
+
+## 2026-12-19 — Supply-scherm volgens handleiding (Harbor → Supply)
+- Bron geopend: AGENTS.md (actueel), de geüploade New Horizons-handleiding p. 31–32 (Harbor: Sail / Supply / Supply All / Supply Each Ship: Load-Unload / Auto; "water is free") en de screenshots van de gebruiker. Alleen de spelregel is overgenomen, met eigen layout, eigen tekst en eigen bestaande font/vensters. Er is geen benchmark-art gebruikt en er zijn geen nieuwe sprites of iconen gemaakt; kolomkoppen zijn tekst.
+- Havenmeester → `Supply`: tabel met een rij per schip (nu één: Caravel), kolommen Water/Food/Lumber/Left, groene havenprijzen erboven, goud en reservedagen, en een prompt onderin ("Supply which ship?").
+  - `Supply all` vult gelijke aantallen water en voedsel tot het vrije ruim (of het goud) aan, na een Yes/No-vraag met de kosten. Een voorbeeldweergave toont de nieuwe waarden in groen.
+  - Per schip: met ◀▶ door de kolommen, A op een item opent getalinvoer (◀▶ ±1, ▲▼ ±10, bereik "0 to N" met reden hold/gold), en `Load` wisselt naar `Unload` (voedsel en hout krijgen de helft terug). `Auto` werkt als Supply all.
+- Water is gratis in de haven (handleiding). Een aangebroken vat telt als een hele ruimteplaats, dus Left en het ruim zijn hele getallen.
+- Verwijderd: de oude lijstmenu's (`suppliesG1`/`unloadG1`, "Stock for days"). `Stock for this trip` in het reisplan blijft.
+- Tests:
+  - test-g1 (nieuw scenario: Supply all ja/nee, vol ruim, kolomnavigatie, getalinvoer via toetsenbord en D-pad, goud- en ruimlimiet, gratis water, uitladen met terugbetaling, Auto), test-nautical en test-world slagen.
+  - Browser-doorloop `tests/test-supply-browser.cjs` zonder fouten; screenshots in `design/g1-verification/supply-screen-manual.png`.
+- Beperking: geen vloot (nog één schip) en geen kruit/munitie (nog geen gevecht). Er is nog geen speltest-goedkeuring door de gebruiker.

@@ -5,6 +5,8 @@
 
 Read [MANUAL_RESEARCH_INDEX.md](MANUAL_RESEARCH_INDEX.md), [GAMEPLAY_SYSTEMS_SPEC.md](GAMEPLAY_SYSTEMS_SPEC.md), [VOYAGE_EXPLORATION_RESEARCH.md](VOYAGE_EXPLORATION_RESEARCH.md) and [WORLD_NAVIGATION_GAMEPLAY_CONTRACT.md](WORLD_NAVIGATION_GAMEPLAY_CONTRACT.md) together. The complete original SNES manual informed the research; the FH rules, numbers, scenarios and interfaces below are our own design proposals, not reconstructed benchmark formulas.
 
+> **F0 gate (user priority 2026-12-19):** defer G3 and further systems expansion. Read [FOUNDATION_REDESIGN.md](FOUNDATION_REDESIGN.md) first; a separate playable F0 candidate demonstrates original captain, contacts, opening story/choice and actual evidence-linked progress. Existing G2 entrypoint remains authoritative until visual and integrated experience approval. F0 is not complete.
+
 ## 1. Product contract: one game, not fifteen features
 
 The captain's goal is to create opportunities by converting finite money, time, cargo space, crew capability and knowledge into valuable journeys. Risk, uncertainty and opportunity cost are essential. A voyage must change the player's options upon arrival; an arrival must change the choices before the next departure. Every mechanic needs a player decision, observable consequence, feedback, and a reason to exist in this loop.

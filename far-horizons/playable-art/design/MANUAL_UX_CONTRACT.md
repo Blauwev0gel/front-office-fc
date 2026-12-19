@@ -9,6 +9,9 @@
 - Same native 256x224 original art, paper/ink and typeface. Separated titles and content, fixed columns, selection highlight, short labels, 16px rows where possible, visible input hints. No overlap or inaccessible choices. Apply [SNES art/UI contract](snes-contract/SNES_ART_UI_CONTRACT.md); readability alone does not prove hardware constraints.
 - Absent subsystems stay explicitly absent. No stubs/fake actions. Do not report complete feature coverage or conformance based on screenshots or research.
 
+## 2026-12-19 — F0.1 contextual window gate (user correction)
+The earlier F0 combined dashboard at the harbour was rejected. Apply [the F0.1 interaction contract](context-ux-preview/INTERACTION_CONTRACT.md): separate short speech, compact action selector, task ledger, distinct readiness/confirmation; scene remains visible whenever possible. This supplements UX02/06/07/08/09/10/11, not a declaration of full manual sync. Current isolated candidate tested, await user visual acceptance and real mobile smoke.
+
 ## UX traceability matrix and acceptance
 **Tested** = observed path in the local instrumented real-runtime regression, not exact reproduction or visual approval. **Partial** = only a subset; **pending** cannot be called compliant. Independent of gameplay system delivery gates.
 

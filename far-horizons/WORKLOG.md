@@ -2,6 +2,11 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-19 — F0.1 contextual dialogue/menu correction (isolated)
+- User's four shots IMG_9079–9082 explicitly reject combined F0 harbour dashboard. Re-read AGENTS, ASSET_REGISTRY, current UX and visual contracts, F0 source and manual OCR sheets 16R–20R. Benchmark shots used as interaction analysis only; not uploaded or used as art.
+- New playable candidate: [context-ux-preview/index.html](playable-art/design/context-ux-preview/index.html), base head 471b8de1c33c19ebe03c52f029927ffea76c0dd9, verified blob `1cce4137f6cbae4c8aef8eba570d4b4d4a4c81a8`. [Interaction contract](playable-art/design/context-ux-preview/INTERACTION_CONTRACT.md). Preserves live build and prior F0 preview; isolated localStorage. Original room/portrait assets; speech height fits lines, large compact selectors, separate navigator confirmation with current store days (safe default Stay), existing risk gates. Market, guild, tavern and yard grouping; data only on request. Corrected ledger classification for nested aliases after G2 regression detected it.
+- Native and 4x real render proof in candidate proof/. Inspected greeting, action selection, navigator confirmation, market and supply. Seven suites pass in VM using real canvas, keyboard and pointer events: test-context, adapted G1, G2, UX, nautical, expansion and foundation. Original outcome assertions retained. Mobile device acceptance and full manual/Mode-1 compliance remain open. G3 stays paused; no main integration before Philip approves.
+
 ## 2026-12-19 — F0 live smoke / text refinement
 - Exact first candidate loaded in cloud desktop Chromium via raw.githack; A opened Rui dialogue with original portrait and native-scaled new paper/lettering. Found a one-word orphan page. Refined opening and review copy, balanced pagination and verified updated screens at native and 4x; all six regression suites passed again on final candidate blob `a45989a2153f0b0840025dc0fa45a7ac4351a83a`. Physical mobile playtest remains outstanding.
 

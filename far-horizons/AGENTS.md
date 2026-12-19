@@ -15,6 +15,8 @@
 
 > **Update 2026-12-19 — F0 prioriteit:** gebruiker verlangt eerst de basis van Far Horizons te verbeteren: eigen visuele wereld, personages, verhalen en UX, gebaseerd op de handleiding en screenshotanalyse. Lees verplicht [FOUNDATION_REDESIGN.md](playable-art/design/FOUNDATION_REDESIGN.md) vóór nieuw werk. G3 is gepauzeerd totdat F0 visueel én als geïntegreerde openingsloop is beoordeeld. De afzonderlijke speelbare kandidaat staat in `playable-art/design/foundation-preview/`; niet verwarren met de huidige live build. Bestaande save, art en runtime worden niet vervangen vóór goedkeuring. Gebruik uitsluitend originele FH-content.
 
+> **Bindende correctie 2026-12-19 — contextuele vensters:** Philip heeft de gecombineerde F0-havenledger expliciet afgewezen. Lees [F0.1 Interaction Contract](playable-art/design/context-ux-preview/INTERACTION_CONTRACT.md) vóór elke service-, dialoog- of menuwijziging. Een dienst begint met afzonderlijke spraak, dan een compacte contextkeuze, dan pas de taakdetails en zo nodig expliciete bevestiging. Geen statusdashboard als eerste NPC-interactie. Behoud de oorspronkelijke wereld, art en economische gevolgen. F0.1 is een geïsoleerde speelbare kandidaat, geen geaccepteerde liveversie.
+
 ## 1. Historische ontwerpfase (niet meer artistiek goedgekeurd)
 
 Far Horizons is een origineel nautisch RPG-project. De gebruiker wil de eerder goedgekeurde eigen mock-ups, sprites en bewegingen in het daadwerkelijk speelbare spel terugzien. Uncharted Waters: New Horizons (SNES) dient als kwaliteitsbenchmark voor stijl, proporties, leesbaarheid, kleurgebruik en animatie, niet als bron om bestaande game-assets te kopiëren.

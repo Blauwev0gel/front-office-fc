@@ -44,3 +44,7 @@ Do not treat "looks retro" or tests alone as artistic approval. No loose functio
 
 ## Tests in candidate
 PASS native VM/canvas regression: G1 actual voyages and resource conservation, G2 trade lifecycle/dated market data, G2 connected freight + coastal fieldwork/settlement, nautical controls/direct city arrival, UX nested menu/quantity cancellation, F0 story (named opening, no free resources, real freight deliver/return, next valid objective + save/load, alternate survey choice and true charter). F0 entire second chapter and survey-first story completion are not end-to-end verified; G2's real survey report loop was verified independently. No live browser/mobile playtest yet. Candidate only, no main entrypoint replacement.
+
+
+## 2026-12-19 user rejection and contextual correction
+The initial F0 combined harbour ledger is not accepted. Use the [F0.1 contextual interaction proof](context-ux-preview/INTERACTION_CONTRACT.md), with original art and actual gameplay. It separates greeting, menu, task and confirmation, and remains isolated while the user reviews it. G3 still paused.

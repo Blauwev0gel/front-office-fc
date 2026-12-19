@@ -190,9 +190,10 @@ p{margin:0 0 10px;max-width:68ch}
 
 <section class="band ask">
  <div class="in">
-  <h2>Nog twee keuzes open</h2>
+  <h2>De startclub: 1874 Northwich, van de supporters</h2>
+  <p style="color:#d6ead9;max-width:75ch">Een echte Engelse club in onze data. Hij speelt in de Northern Premier League West (niveau 8) en heeft 1.103 plaatsen. Supporters richtten de club in 2012 op na de ondergang van Northwich Victoria. Hij is een community benefit society: één lid, één stem. Wat dat in het spel betekent:</p>
   <ol id="asks"></ol>
-  <p class="small" style="color:#cfe3d3">Achtergrond: docs/proposals/DE_LEVENDE_CLUB.md en PSV_NAAR_SPEL.md, plus doc 3 (playtest-lessen). Voorbeelden uit openbare pers over PSV en Ajax. Het seizoensverloop hierboven is verzonnen.</p>
+  <p class="small" style="color:#cfe3d3">Achtergrond: docs/proposals/DE_LEVENDE_CLUB.md en PSV_NAAR_SPEL.md, plus doc 3 (playtest-lessen). Voorbeelden uit openbare pers over PSV en Ajax, en websites van 1874 Northwich, FC United en de Pompey Supporters' Trust. Het seizoensverloop hierboven is verzonnen.</p>
  </div>
 </section>
 
@@ -257,8 +258,12 @@ document.getElementById('ident').innerHTML=ident.map(i=>`<div class="b ok"><div 
 document.getElementById('base').innerHTML=base.map(b=>`<div class="b ${b.c}"><div class="k">${b.k}</div><h3>${b.h}</h3><p style="font-size:15px;margin:0">${b.t}</p></div>`).join('');
 
 const asks=[
- "<b>Waar begin je?</b> Klein, zoals Northwich in de non-league, zodat de club met je meegroeit? Of bij een grote club, met PSV en Ajax als directe spiegel? Mijn voorstel is klein beginnen: dan heeft groei betekenis en ontstaat identiteit vanaf nul.",
- "<b>Engelse of Nederlandse wereld?</b> De engine heeft nu Engelse data, en Engelse clubs zijn meestal geen vereniging. Spelen we een Engelse club met een ledenstructuur (zoals een supporters' trust), of bouwen we een Nederlandse piramide?"
+ "<b>Twee lagen politiek.</b> De leden kiezen het bestuur op de AGM, en het bestuur kiest daarna de voorzitter. Jij hebt dus een meerderheid nodig in het bestuur én vertrouwen bij de leden. Je medebestuurders zijn vrijwilligers met elk een portefeuille (commercie, terrein, voetbal) en een eigen agenda.",
+ "<b>Opkomst is macht.</b> Bij FC United stemde in 2015 minder dan 10% van de leden op de AGM. Een kleine, felle groep kan dan winnen. Statutenwijzigingen vragen twee derde van de stemmen. Het spel telt wie er komt opdagen, niet alleen wie er boos is.",
+ "<b>Ontsporen van de idealen.</b> In 2016 vertrok de oprichter van FC United, Andy Walsh, na kritiek van leden dat de club was afgedreven van haar principes. Bestuursleden traden af en er kwam een EGM. Dat is precies de breuk met de identiteit die je in dit spel kan wegstemmen.",
+ "<b>Het grote aanbod.</b> In 2017 stemden de trustleden van Portsmouth, bij 93,6% opkomst, met ongeveer 80% vóór verkoop aan Michael Eisner. Groei met geld van buiten tegen het einde van het ledenbezit is de zwaarste politieke keuze die een club kan krijgen. In het spel kan die op elk niveau opduiken.",
+ "<b>De rivaal in dezelfde stad.</b> Northwich Victoria (niveau 9) wordt sinds 2016/17 ook door fans gerund. Gedeelde geschiedenis, één stad, twee clubs: concurrentie om leden, sponsors en de gemeente, en misschien ooit fusiepraat.",
+ "<b>Klein beginnen.</b> Er is nog geen TD of data-afdeling: de manager plus vrijwilligers. Met elke stap op de ladder komen er betaalde mensen bij, en daarmee nieuwe actoren met een eigen agenda."
 ];
 document.getElementById('asks').innerHTML=asks.map(a=>`<li>${a}</li>`).join('');
 }

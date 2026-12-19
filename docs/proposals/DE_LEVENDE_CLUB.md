@@ -13,7 +13,24 @@ De eigenaar wil een spel dat doorloopt, zonder vaste momenten, in een dynamische
 | Voetbal | **Je moet het voelen** | De wedstrijddag is de hartslag, beleefd vanaf de bestuurstribune. Uitslag, publiek en sfeer werken direct door |
 | Verliezen | **Uitgestemd = verloren** | Er is één manier om te verliezen. Alle druk (resultaten, geld, beloftes, identiteit, schandaal) komt samen in het vertrouwen van de leden. De jaarlijkse ALV hoort bij de wereld. Een buitengewone ALV of motie van wantrouwen ontstaat uit druk |
 
-Nog open: de startclub (voorstel: klein beginnen), en een Engelse wereld met een ledenstructuur of een Nederlandse piramide. Visueel concept: [spelconcept.html](spelconcept.html).
+**Wereld: Engels. Startclub: 1874 Northwich** (NPL West, niveau 8, 1.103 plaatsen). De club staat in `play/england.json` en is al de testclub van `tests/northwich-summer.test.cjs`. Het is een echte supportersclub: in 2012 opgericht door fans na de ondergang van Northwich Victoria, een community benefit society met één lid, één stem.
+
+| Echt voorbeeld | Spelmechaniek |
+|---|---|
+| 1874 Northwich: de leden kiezen het bestuur op de AGM (de stukken gaan 7 weken vooraf rond), daarna kiest het bestuur zijn voorzitter [N1][N2] | Twee lagen politiek: je hebt een meerderheid in het bestuur nodig (vrijwilligers met elk een portefeuille en een agenda) én vertrouwen bij de leden |
+| FC United 2015: minder dan 10% van de leden stemde op de AGM. Statutenwijzigingen vragen twee derde [F1][F2] | De opkomst is een toestand: een kleine, felle groep kan winnen als de rest thuisblijft |
+| FC United 2016: oprichter en GM Andy Walsh vertrekt na kritiek dat de club van haar principes is afgedreven. Bestuursleden treden af en er komt een EGM [F3] | Een breuk met de (zelf gemaakte) identiteit leidt tot een buitengewone vergadering |
+| Portsmouth 2017: de trustleden stemmen bij 93,6% opkomst met ongeveer 80% vóór verkoop aan Eisner [P1] | Het grote aanbod: geld van buiten tegen het einde van het ledenbezit. Dit kan op elk niveau opduiken |
+| Northwich Victoria (niveau 9), sinds 2016/17 ook door fans gerund [N3] | Een rivaal in dezelfde stad: concurrentie om leden, sponsors en de gemeente |
+
+Bronnen:
+- [N1] 1874 Northwich, *Board roles and sub committees*. https://1874northwich.com/1874-board-roles-and-sub-committees/
+- [N2] 1874 Northwich, *Roles and responsibilities*. https://1874northwich.com/1874-roles-and-responsibilities/
+- [N3] Northwich Victoria, *Membership and community share scheme launch*. https://www.northwichvictoriafc.com/news/membership-and-community-share-scheme-launch-2335899.html
+- [F1] Irish Times, *FC United of Manchester: the infighting killing punk football*. https://www.irishtimes.com/sport/soccer/english-soccer/fc-united-of-manchester-the-infighting-killing-punk-football-1.2593645
+- [F2] FC United, *AGM resolution results*. https://fc-utd.co.uk/news-story/fc-united-agm-resolution-results
+- [F3] Vice, *FC United board offers to resign*. https://www.vice.com/en/article/fc-united-of-manchester-board-offers-to-resign-following-recent-unrest-at-club/
+- [P1] Pompey Supporters' Trust, *Shareholders vote to sell to Tornante*. https://pompeytrust.com/news/pst-shareholders-vote-to-sell-to-tornante Visueel concept: [spelconcept.html](spelconcept.html).
 
 ---
 

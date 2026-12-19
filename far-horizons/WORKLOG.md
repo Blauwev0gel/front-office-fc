@@ -2,6 +2,9 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-19 — F0.1 browser smoke
+- Commit `79648bf477cf18e0214bf911a3bf10dcae17e13c` loaded successfully at commit-pinned raw.githack URL in desktop Chromium. Clicked A to greet Rui, A to show four compact choices, A to Depart, D-pad Down + A to Compass, viewed navigator and 6.0 days of stores, A on default Stay returned to Compass with selection retained; B returned to original menu. Actual scene stayed visible. Marked the candidate tab. No device/iOS test; await Philip's visual approval. Verified main index blob 4107d09e1ea4ab4ce42faae2428f4b5dc2b918ad and previous F0 blob a45989a2153f0b0840025dc0fa45a7ac4351a83a unchanged.
+
 ## 2026-12-19 — F0.1 contextual dialogue/menu correction (isolated)
 - User's four shots IMG_9079–9082 explicitly reject combined F0 harbour dashboard. Re-read AGENTS, ASSET_REGISTRY, current UX and visual contracts, F0 source and manual OCR sheets 16R–20R. Benchmark shots used as interaction analysis only; not uploaded or used as art.
 - New playable candidate: [context-ux-preview/index.html](playable-art/design/context-ux-preview/index.html), base head 471b8de1c33c19ebe03c52f029927ffea76c0dd9, verified blob `1cce4137f6cbae4c8aef8eba570d4b4d4a4c81a8`. [Interaction contract](playable-art/design/context-ux-preview/INTERACTION_CONTRACT.md). Preserves live build and prior F0 preview; isolated localStorage. Original room/portrait assets; speech height fits lines, large compact selectors, separate navigator confirmation with current store days (safe default Stay), existing risk gates. Market, guild, tavern and yard grouping; data only on request. Corrected ledger classification for nested aliases after G2 regression detected it.

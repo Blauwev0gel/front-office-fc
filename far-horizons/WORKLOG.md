@@ -2,6 +2,9 @@
 
 Nieuwste bovenaan. Zie [AGENTS.md](AGENTS.md) voor het protocol en [ASSET_REGISTRY.md](ASSET_REGISTRY.md) voor de bronnen.
 
+## 2026-12-19 — F0 live smoke / text refinement
+- Exact first candidate loaded in cloud desktop Chromium via raw.githack; A opened Rui dialogue with original portrait and native-scaled new paper/lettering. Found a one-word orphan page. Refined opening and review copy, balanced pagination and verified updated screens at native and 4x; all six regression suites passed again on final candidate blob `a45989a2153f0b0840025dc0fa45a7ac4351a83a`. Physical mobile playtest remains outstanding.
+
 ## 2026-12-19 — F0 original foundation proof
 - User redirected next milestone from G3 to design, story, character, UX. Reopened actual project contracts and primary manual (opening, identity, services, local information, commissions and reports) and screenshot research. Created [F0 research and design gate](playable-art/design/FOUNDATION_REDESIGN.md), [isolated playable proof](playable-art/design/foundation-preview/index.html) and real native/4x screenshots. Exact base G2 runtime 4107d09e1ea4ab4ce42faae2428f4b5dc2b918ad; candidate blob c33631c75b03334bce5e0ed9358a0b18375ad903. No live entrypoint, gameplay systems or art assets replaced; separate save namespace. New original named captain and local contacts, first proof choice, freight/field records drive the review and next objective. Native 8x8 letter cells, 16px line steps, compact high-contrast dialogue/choice. Existing 40x48 portraits reused; visual target not yet approved. Six suites PASS including narrative actual freight delivery/return, persistence, survey choice/charter, G1, G2, expansion, direct city arrival and UX. No full survey-first narrative or physical phone playtest, no new portrait or world tiles. G3 suspended pending F0.
 

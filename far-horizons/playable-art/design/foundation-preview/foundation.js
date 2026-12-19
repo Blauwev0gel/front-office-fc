@@ -29,11 +29,11 @@ talk=function(){
  const t=story(),r=s.scene;t.met??={};
  if(r==='harbour'){
    if(!t.briefed){
-     speak(cast.harbour.name,['Duarte Faro! Your old pilot has left you the use of his caravel.','The smaller captains need a coastal route they can trust. I will vouch for you if you bring back proof.','Will you start with freight or a coastal survey? The choice is yours.'],()=>{t.briefed=true;open('dock')});return
+     speak(cast.harbour.name,['Duarte Faro! Your mentor entrusted his caravel to you.','Small captains need a route they can trust.','Bring me proof, and I will vouch for you.','Freight or a coastal survey? The choice is yours.'],()=>{t.briefed=true;open('dock')});return
    }
    if(t.route&&storyEvidence()&&!t.reviewed){
      const route=t.route,e=storyEvidence();
-     speak(cast.harbour.name,route==='freight'?['A delivery on time. Good. Now we need to know where the coast is safe.','I will ask the guild to hear your soundings. Visit Ivo for a lead.']:['Two soundings filed. Good. Now prove the route can pay for a crew.','Speak to Beatriz about a real freight contract.'],()=>{t.reviewed={route,id:e.id,minute:s.minute};logEntry('Rui reviewed '+route+' evidence.');open('dock')});return
+     speak(cast.harbour.name,route==='freight'?['A delivery on time. Good. Now we need a safe coast.','Visit Ivo for a coastal lead. File your survey at the guild.']:['Two soundings filed. Good. Now prove the route pays.','Ask Beatriz about a freight contract at the guild.'],()=>{t.reviewed={route,id:e.id,minute:s.minute};logEntry('Rui reviewed '+route+' evidence.');open('dock')});return
    }
    if(t.reviewed&&!t.completed&&firstFreight()&&firstSurvey()){
      speak(cast.harbour.name,['A paying cargo and a useful chart. The coastal captains can judge this route for themselves.','You have earned my recommendation, Duarte.'],()=>{t.completed={minute:s.minute,freight:firstFreight().id,survey:firstSurvey().id};logEntry('Coastal promise fulfilled.');open('dock')});return
@@ -67,7 +67,7 @@ function storyLines(){
  if(t.reviewed&&other)return ['Both proofs recorded.','Return to Rui in Lisbon.'];
  if(t.reviewed)return ['First proof reviewed by Rui.',t.route==='freight'?'Next: two shore stations.':'Next: deliver guild freight.',t.route==='freight'?'Tavern > Guild cartography.':'Guild > read freight terms.'];
  if(e)return ['First proof recorded.','Return to Rui in Lisbon.'];
- if(t.route==='freight')return ['First proof: carry freight.',s.tradeJob?'Read your freight terms.':'Ask the guild for a contract.'];
+ if(t.route==='freight')return ['First proof: carry freight.',s.tradeJob?'Read your freight terms.':'Ask the guild for freight.'];
  return ['First proof: coastal survey.',s.field?'Two stations; file at guild.':'Tavern: ask about the coast.',s.field?'Return to commissioning port.':'Then visit guild cartography.'];
 }
 function chooseStory(route){let t=story();if(t.reviewed||storyEvidence()||s.tradeJob||s.field)return;t.route=route;logEntry('Duarte chose '+route+' as first proof.');open('storyF0')}
@@ -91,7 +91,7 @@ const f0Alphabet={
  '0':'01110/10001/10011/10101/11001/10001/01110','1':'010/110/010/010/010/010/111','2':'01110/10001/00001/00010/00100/01000/11111','3':'11110/00001/00001/01110/00001/00001/11110','4':'00010/00110/01010/10010/11111/00010/00010','5':'11111/10000/10000/11110/00001/00001/11110','6':'01110/10000/10000/11110/10001/10001/01110','7':'11111/00001/00010/00100/01000/01000/01000','8':'01110/10001/10001/01110/10001/10001/01110','9':'01110/10001/10001/01111/00001/00001/01110',
  '.':'0/0/0/0/0/0/1',',':'0/0/0/0/0/1/1/1',':':'0/0/1/0/0/1/0','!':'1/1/1/1/1/0/1','?':'01110/10001/00010/00100/00100/00000/00100','-':'000/000/000/111','>':'100/010/001/010/100','/':'00001/00001/00010/00100/01000/10000/10000',"'":'1/1/1','&':'01100/10010/10100/01000/10101/10010/01101'
 };
-function f0Text(t,x,y,c='#291808'){for(let ch of String(t)){let pat=f0Alphabet[ch]||f0Alphabet[ch.toUpperCase()];if(pat)pat.split('/').forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1')fill(x+i,y+j,1,1,c)}));x+=8}}
+function f0Text(t,x,y,c='#291808'){for(let ch of String(t)){let pat=ch===' '?null:f0Alphabet[ch]||f0Alphabet[ch.toUpperCase()]||f0Alphabet['?'];if(pat)pat.split('/').forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1')fill(x+i,y+j,1,1,c)}));x+=8}}
 // Four tones including transparent corners. Notched 8px edge segments; no dots or noisy body.
 function f0Panel(x,y,w,h){
  const ink='#291808',paper='#e6d6ad',hi='#f7efe0';
@@ -111,7 +111,7 @@ function drawStoryRecord(m){
 const foundationSpeak=speak;
 speak=function(who,pages,after){
  const cols=storyPortraits[who]?21:28;
- const out=[];for(let p of pages){let a=wrapText(p,cols);for(let i=0;i<a.length;i+=3)out.push(a.slice(i,i+3).join('\n'))}
+ const out=[];for(let p of pages){let a=wrapText(p.replace(/[’‘]/g,"'").replace(/[–—]/g,'-'),cols);let remaining=a.length,offset=0;while(remaining){let n=Math.ceil(remaining/Math.ceil(remaining/3));out.push(a.slice(offset,offset+n).join('\n'));offset+=n;remaining-=n}}
  foundationSpeak(who,out,after)
 };
 dialoguePaper=function(d){

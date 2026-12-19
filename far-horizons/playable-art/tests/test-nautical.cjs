@@ -78,7 +78,7 @@ async function run(){
  let p=F.npcPositions().find(p=>p.name==='Market customer');F.state.x=p.x;F.state.y=p.y;
  assert(!F.nearDoor());F.interact();assert.equal(F.state.dialog.who,p.name);dialog();
  // Trade and passage to Porto stay functional.
- F.changeScene('marketroom',128,90);F.interact();dialog();choose('Buy goods');const gold=F.state.gold,wine=F.state.wine;choose('Wine');assert(F.state.gold<gold);assert.equal(F.state.wine,wine+1);
+ F.changeScene('marketroom',128,90);F.interact();dialog();choose('Buy goods');const gold=F.state.gold,wine=F.state.wine;choose('Wine');choose('Confirm order');assert(F.state.gold<gold);assert.equal(F.state.wine,wine+1);
  // G1: passages are planned through the passage menu and sailed on the shared clock.
  F.changeScene('sea',190,146);F.world();F.plot(1);assert.equal(F.state.menu,'passage');choose('Set course');if(F.state.menu==='riskG1')choose('Accept');assert(F.state.route.length>0);
  for(let i=0;i<120&&F.state.route.length;i++){F.simulate(100);if(F.state.menu)F.back()}assert.equal(F.state.route.length,0);F.interact();assert.equal(F.state.scene,'sea');assert.equal(F.state.port,1);

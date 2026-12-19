@@ -72,6 +72,8 @@ Daarom wint niets doen niet meer: elke beslissing die blijft liggen, loopt vanze
 
 ## Deel 3 — Het spel: *De Directietafel*
 
+> **Vervangen (19-12-2026).** De eigenaar wil geen vaste momenten maar een wereld die doorloopt. Het ontwerp in deel 3–5 is vervangen door [DE_LEVENDE_CLUB.md](DE_LEVENDE_CLUB.md). Het blijft hier staan als geschiedenis.
+
 Je bent de algemeen directeur, de Brands-rol. Je kiest je opstelling niet en koopt geen spelers. Je bouwt een club die dat goed doet.
 
 ### 3.1 Het jaar: zes momenten in plaats van een rij pop-ups

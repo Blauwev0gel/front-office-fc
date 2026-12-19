@@ -15,7 +15,10 @@ Documents 1 and 2 are distilled real-world research. Document 3 is evidence abou
 
 ## Proposals
 
-[proposals/PSV_NAAR_SPEL.md](proposals/PSV_NAAR_SPEL.md) — what Brands and Stewart do at PSV, and a game concept (*De Directietafel*) built on it. A proposal, not a rule.
+- [proposals/DE_LEVENDE_CLUB.md](proposals/DE_LEVENDE_CLUB.md) — current proposal: a continuous, dynamic world of actors, pressure and power, built from PSV and Ajax 2022–2026.
+- [proposals/PSV_NAAR_SPEL.md](proposals/PSV_NAAR_SPEL.md) — what Brands and Stewart do at PSV (its fixed-moment design is superseded).
+
+Proposals, not rules.
 
 ## The archive
 

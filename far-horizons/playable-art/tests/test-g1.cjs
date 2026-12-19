@@ -57,7 +57,7 @@ async function starvation(){
  const h=await loadGame(game),T=helpers(h),{F,s,choose}=T;
  // S5: under-provisioned manual departure is warned and enforced.
  s().foodUnits=s().waterUnits=FH_slot(F)*0.5;
- F.open('dock');choose('Set sail');choose('compass');assert.equal(s().menu,'riskManual','departure warning');choose('Accept');
+ F.open('dock');choose('Sail');choose('compass');assert.equal(s().menu,'riskManual','departure warning');choose('Accept');
  assert.equal(s().scene,'regional');const t0=s().minute;
  while(!s().failed&&s().minute-t0<20*DAY){T.down('ArrowLeft');F.simulate(120);if(s().menu&&!s().failed)F.back()}
  assert(s().failed,'cannot sail indefinitely without stores');assert.equal(s().menu,'lost');
@@ -72,7 +72,7 @@ async function surveyAndSave(){
  const h=await loadGame(game),T=helpers(h),{F,s,P,choose}=T;
  // S2: survey charter from the Lisbon guild, explore beyond the chart, report once.
  F.open('guild');choose('Survey charter');choose('Accept');assert.equal(s().survey,'active');
- F.open('dock');choose('Set sail');choose('compass');if(s().menu)choose('Accept');
+ F.open('dock');choose('Sail');choose('compass');if(s().menu)choose('Accept');
  const charted0=Object.keys(s().charted).length;
  while(s().surveyTiles<6){T.down('ArrowLeft');F.simulate(60);if(s().menu)F.back()}
  // Save mid-voyage, keep sailing, then reload: state must return exactly.
@@ -100,7 +100,14 @@ async function sharedHold(){
 async function provisioning(){
  const h=await loadGame(game),T=helpers(h),{F,s,choose}=T,out={};
  const key=k=>{T.down(k);T.up(k)};
- h.press('ArrowUp',40);F.interact();T.dialog();assert.equal(s().menu,'dock');choose('Supply');assert.equal(s().menu,'supplyG1');
+ h.press('ArrowUp',40);F.interact();T.dialog();assert.equal(s().menu,'dock');
+ // Harbour commands as in the manual: Sail / Supply / Moor; Moor only in capital ports.
+ assert.deepEqual(JSON.parse(JSON.stringify(F.menu().items.map(i=>i[0]))),['Sail','Supply','Moor']);
+ choose('Moor');assert.equal(s().menu,'moorG1');assert.deepEqual(JSON.parse(JSON.stringify(F.menu().items.map(i=>i[0]))),['Store','Commission','Exchange']);
+ choose('Store');assert.match(F.menu().note,/flagship cannot be stored/);choose('Commission');assert.match(F.menu().note,/No ships are moored in Lisbon/);F.back();assert.equal(s().menu,'dock');
+ const port0=s().port;s().port=F.ports.findIndex(p=>p.name==='Cadiz');assert.deepEqual(JSON.parse(JSON.stringify(F.menu().items.map(i=>i[0]))),['Sail','Supply']);s().port=port0;
+ choose('Sail');assert.equal(s().menu,'departG1');F.back();assert.equal(s().menu,'dock');
+ choose('Supply');assert.equal(s().menu,'supplyG1');
  assert.match(F.menu().prompt,/Supply which ship/);assert.equal(F.usedHold(),13);
  // Supply all: equal water and food up to the free hold (7 free -> 3 + 3), with a yes/no check first.
  choose('Supply all');assert.equal(s().menu,'supplyAllG1');assert.match(F.menu().prompt,/3 barrels of water and 3 of food come to 12 gold/);
@@ -169,7 +176,7 @@ async function sailingV2(){
 
 async function helmAndPace(){
  const h=await loadGame(game),T=helpers(h),{F,s,choose}=T,out={};
- F.open('dock');choose('Set sail');choose('compass');assert.equal(s().scene,'regional');
+ F.open('dock');choose('Sail');choose('compass');assert.equal(s().scene,'regional');
  // One tap sets the helm: the ship keeps sailing after release (no holding the D-pad for minutes).
  s().weather='Fair';s().weatherUntil=s().minute+5*DAY;
  h.press('ArrowLeft',1);const x0=s().x,m0=s().minute;F.simulate(60);assert(!s().menu);

@@ -5,7 +5,7 @@ await p.goto(url);if(await p.locator('text=Open the page').count())await p.click
 const shot=n=>p.locator('canvas').screenshot({path:out+'/'+n+'.png'});const key=async(k,n=1)=>{for(let i=0;i<n;i++){await p.keyboard.press(k);await p.waitForTimeout(90)}};
 const st=()=>p.evaluate(()=>({menu:FH.state.menu,sel:FH.state.sel,gold:FH.state.gold,hold:FH.usedHold(),prompt:FH.menu().prompt}));
 await p.keyboard.down('ArrowUp');await p.waitForTimeout(600);await p.keyboard.up('ArrowUp');for(let i=0;i<4;i++){await key('z');if(await p.evaluate(()=>FH.state.menu==='dock'))break}
-let it=await p.evaluate(()=>FH.menu().items.map(i=>i[0]));await key('ArrowDown',it.indexOf('Supply'));await key('z');const log=[await st()];await shot('1-supply');
+await shot('0-harbour-menu');await key('ArrowDown',2);await key('z');await shot('0b-moor');await key('z');await shot('0c-moor-store');await key('x');let it=await p.evaluate(()=>FH.menu().items.map(i=>i[0]));await key('ArrowDown',it.indexOf('Supply'));await key('z');const log=[await st()];await shot('1-supply');
 await key('z');log.push(await st());await shot('2-supply-all-confirm');await key('z');log.push(await st());await shot('3-supply-all-done');
 await p.evaluate(()=>{FH.state.foodUnits=FH.state.waterUnits=6*17280});
 await key('ArrowDown');await key('z');await key('ArrowRight');log.push(await st());await shot('4-ship-food-column');

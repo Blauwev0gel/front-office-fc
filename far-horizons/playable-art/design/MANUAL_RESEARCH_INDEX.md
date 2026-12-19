@@ -26,6 +26,7 @@ This is a traceability matrix, **not** a translation/reproduction of manual para
 | 28 Discoveries, equipment, voyage record, chart/port lookup | Keep durable knowledge with provenance, first reports, active equipment and known-route filter; don't show omniscient map. | FH-02, FH-09, FH-10. |
 | 29–30 Port overview and town/economy data | Make each visited place distinct in services, accessibility, economy and opportunities; not all cities have identical menus. | FH-08, FH-11, FH-12. |
 | 31–32 Harbor and mooring | Tie departure/readiness, supplies and fleet staging to physical docks and safe persistence. | FH-04, FH-06, FH-07. |
+| UX-analyse De Haven (gebruiker, 2026-12-19) | Hoofdmenu Sail/Supply/Moor, Moor-submenu, Supply-tabel en bevestiging. Zie [ux-research/HARBOUR_UX_ANALYSIS.md](ux-research/HARBOUR_UX_ANALYSIS.md). | FH-04, FH-06, FH-07. |
 | 33 Market | Make buying/selling alter price/stock, overhead and capital decisions; make investment earn delayed economic effects. | FH-08, FH-11, FH-12. |
 | 34–36 Cafe, relationships, recruitment/information, casino | Turn taverns into a network of people, leads, recruitment and rest/entertainment. Wagering is optional, not a source of necessary capital; prefer original non-monetary dice/story event later. | FH-05, FH-10, FH-11; wagering intentionally optional/deprioritized. |
 | 37–39 Guild jobs, deadlines, country and port intelligence | Design procedural contracts with liabilities, deadlines, evidence and consequences. Information is a paid/reliability-based asset. | FH-09, FH-11, FH-12, FH-15. |

@@ -335,3 +335,16 @@ PASS: test-g1 (incl. nieuwe `provisioning`), test-nautical, test-world; de brows
   - Yes/No als twee knoppen.
 - Alleen bestaande assets: het perkamentkader en de papiertextuur van de dialogen, en `merchantPortrait` (Harbour Helper). Er zijn geen iconen of art uit de benchmark en geen nieuwe sprites; kolomkoppen blijven tekst, omdat er geen goedgekeurde itemiconen bestaan.
 - Status: visuele kandidaat; de gebruiker moet de UI nog goedkeuren. test-g1 en test-nautical slagen; de browser-doorloop geeft geen fouten.
+
+## 2026-12-19 — Haven volgens UX-analyse (Sail / Supply / Moor)
+- Bron: de UX-analyse "De Haven" van de gebruiker (4 p.), opgeslagen als `playable-art/design/ux-research/UX_Analyse_UWNH_De_Haven.pdf`. Uitwerking en mapping in `ux-research/HARBOUR_UX_ANALYSIS.md`; de link staat in MANUAL_RESEARCH_INDEX.
+- Havenmeester:
+  - Het menu is nu een compact perkamentmenu rechts naast de balie (kamer zichtbaar): **Sail / Supply / Moor**, met Sail standaard geselecteerd.
+  - Moor verschijnt alleen in een hoofdstad (voorlopige lijst) en opent Store / Commission / Exchange. Er is state per haven (`s.moored`, max. 5), maar met één schip krijg je een eerlijke melding; echte vloot volgt later.
+  - Rest 8h is naar de taverne verplaatst. Werven gebeurt in de taverne, opslaan in het statusmenu.
+- Supply-scherm:
+  - Overzicht en scheepsscherm tonen de prompt linksonder zonder portret.
+  - De Harbour Helper verschijnt alleen bij de bevestiging (Supply all) en bij de aantalvraag, met Gold erboven en Yes/No ernaast.
+- Alleen bestaande art: het perkamentkader, de papiertextuur en `merchantPortrait`.
+- Tests: test-g1 heeft een nieuwe check voor de havencommando's (Lisbon met Moor, Cadiz zonder, Moor-meldingen, Sail → vertrek). test-g1 en test-nautical slagen; de browser-doorloop geeft geen fouten. Screenshot: `design/g1-verification/harbour-sail-supply-moor.png`.
+- Open: itemiconen (nieuwe art, goedkeuring nodig), buskruit-kolom (gevecht), goudstaven, echte vlootopslag. Visuele goedkeuring door de gebruiker staat nog uit.

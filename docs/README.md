@@ -13,6 +13,10 @@ A football game about leading a club as its chairman, rather than picking the te
 
 Documents 1 and 2 are distilled real-world research. Document 3 is evidence about play. Document 4 is the code as it stands. None of them is a feature list or a rule book.
 
+## Proposals
+
+[proposals/PSV_NAAR_SPEL.md](proposals/PSV_NAAR_SPEL.md) — what Brands and Stewart do at PSV, and a game concept (*De Directietafel*) built on it. A proposal, not a rule.
+
 ## The archive
 
 [archive/](archive/README.md) holds every original study, design, audit and playtest log (112 files), with full sources. Read it for depth. Its design prescriptions are history, not instructions.

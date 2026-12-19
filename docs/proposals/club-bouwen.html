@@ -196,6 +196,18 @@ code{font-size:14px;overflow-wrap:anywhere}
  </div>
 </section>
 
+<section class="band" id="hoffenheim" style="background:#123c6e;color:#f3f6fb">
+ <div class="in">
+  <span class="tag" style="background:#fff;color:#123c6e">Casus</span>
+  <h2>Hoffenheim: van dorpsclub op niveau 8 naar de Bundesliga</h2>
+  <p class="lead" style="color:#cfdcf0">Een dorp van ongeveer 3.000 inwoners. Een oud-jeugdspeler, SAP-oprichter Dietmar Hopp, die geld meebracht. Binnen ongeveer twintig jaar van de amateurs naar de Champions League. Het meest tycoonachtige verhaal in het echte voetbal: kijk vooral naar de volgorde waarin er gebouwd werd.</p>
+  <div id="hof" style="margin-top:18px"></div>
+  <p class="small" style="color:#a9bcd8;margin-top:8px">Wanneer Hopp instapte, verschilt per bron: 1989, 1990 of rond 2000. Bronnen: Wikipedia (TSG 1899 Hoffenheim, SNP/PreZero Arena), Irish Times (11-10-2014), bundesliga.com (clubgids, 2023), Bleacher Report (2008), en de clubsite over de ledenstemmingen van 2015 en 2023 (die laatste niet zelf gelezen).</p>
+  <h3 style="margin-top:26px;color:#fff">Wat het spel hiervan leert</h3>
+  <div class="cards" id="hofl"></div>
+ </div>
+</section>
+
 <section class="band" style="background:var(--panel)">
  <div class="in">
   <h2>Wat ik uit de bestaande documentatie heb gehaald</h2>
@@ -389,6 +401,36 @@ const src=[
  ["2_MONEY_GROUND_AND_POWER.md","Echte cijfers: Chester, Hereford, Darlington, Maidstone, Sutton, Exeter, Cambridge, Leek","Gebruikt als voorbeelden"]
 ];
 document.getElementById('src').innerHTML='<thead><tr><th>Document (in docs/archive/)</th><th>Wat erin staat</th><th>Wat ik ermee deed</th></tr></thead><tbody>'+src.map(s=>`<tr><td><code>${s[0]}</code></td><td>${s[1]}</td><td>${s[2]}</td></tr>`).join('')+'</tbody>';
+
+const hof=[
+ ["rond 1990",8,"Achtste niveau (A-Liga). Hopp, oud-jeugdspeler, begint te investeren."],
+ ["1996",5,"Verbandsliga, niveau 5, na meerdere promoties."],
+ ["1999",5,"Bouwen: het Dietmar-Hopp-Stadion, ongeveer 5.000 plaatsen. Gebouwd voor het volgende niveau, niet voor dit."],
+ ["2000",4,"Oberliga. Hansi Flick wordt trainer. Doel: de derde divisie."],
+ ["2001",3,"Regionalliga Süd. Vijf jaar in de middenmoot."],
+ ["2005",3,"Fusieplan met Walldorf en Sandhausen tot 'FC Heidelberg 06' mislukt: een lokaal bedrijf had de grond. Hopp gaat zonder fusie door."],
+ ["2006",3,"Ralf Rangnick komt naar het derde niveau met een vijfjarenplan naar de top."],
+ ["2007",2,"2. Bundesliga. De eerste schop voor een nieuw stadion (30.150 plaatsen, €60m) gaat in Sinsheim de grond in."],
+ ["2008",1,"Bundesliga na één jaar op het tweede niveau. Rivaliserende fans zijn vijandig."],
+ ["2009",1,"Het nieuwe stadion opent, na 22 maanden bouwen. Het trainings- en kantoorcentrum in Zuzenhausen is van dezelfde vastgoedvennootschap."],
+ ["2011",1,"De stadionnaam wordt verkocht aan een sponsor."],
+ ["2014",1,"Academie: Footbonaut (ongeveer €1,5m plus een technicus), eigen kamers, €30k per jaar voor elk van zes partnerscholen. Stichting Anpfiff ins Leben voor lokale projecten."],
+ ["2015",1,"De leden stemmen in met een meerderheid voor Hopp, als uitzondering op de 50+1-regel."],
+ ["2016",1,"Nagelsmann (28) wordt hoofdtrainer. Een jaar later volgen de 4e en 3e plaats en de Champions League."],
+ ["2023",1,"Hopp geeft zijn stemmeerderheid terug. De leden stemmen in, en de club is weer een 50+1-club."]
+];
+document.getElementById('hof').innerHTML=hof.map(h=>`<div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12)"><b style="font:700 17px 'Barlow Condensed',sans-serif">${h[0]}</b><div><div style="display:flex;align-items:center;gap:8px"><div style="height:10px;border-radius:5px;background:${h[1]<=1?'#f2b33d':'#6fa8e6'};width:${(9-h[1])/8*100}%;min-width:14px"></div><span style="font:600 12px Barlow,sans-serif;color:#cfdcf0;white-space:nowrap">niveau ${h[1]}</span></div><div style="font-size:14.5px;margin-top:3px">${h[2]}</div></div></div>`).join('');
+const hofl=[
+ ["Bouwen voor de volgende stap","Hoffenheim bouwde steeds één niveau vooruit: een stadion voor 5.000 op niveau 5, een stadion voor 30.000 op niveau 2. In het spel kun je dat ook. Je staf rekent het door. Lukt de promotie niet, dan heb je een te grote tribune en een lening."],
+ ["Volgorde is strategie","Eerst een speelbaar terrein, dan training en jeugd, dan de juiste mensen (Flick, Rangnick), dan het grote stadion, dan innovatie. Het spel schrijft geen volgorde voor, maar de wereld beloont of straft je keuze."],
+ ["De regio als achterland","Een dorp van 3.000 vult geen 30.000 plaatsen. Hoffenheim bouwde in Sinsheim en trok de hele Rhein-Neckar-regio. Je vraag komt uit een verzorgingsgebied dat je kunt laten groeien, en daar zitten ook rivalen."],
+ ["Plan B bij grond","De fusie mislukte omdat een ander bedrijf de grond had. Locatie, eigendom en buren zijn spelers in het bouwspel. Een geweigerde plek dwingt je naar een andere route."],
+ ["De weldoener","Voor een ledenclub is dit de grote verleiding: een rijke oud-speler of lokale ondernemer die geld biedt. Hij versnelt alles, maar wil invloed. De leden stemmen. Rivaliserende fans noemen je een kunstclub, en kan hij zich ooit terugtrekken? Bij Hoffenheim gaf Hopp de macht in 2023 terug. Bij Portsmouth verkochten de leden de club."],
+ ["Bouwen aan je eigen traditie","De club antwoordde op de vijandigheid met \"create our own tradition\": een academie, partnerscholen, een stichting voor de regio. Wat je bouwt, maakt je identiteit, ook als je geen honderd jaar geschiedenis hebt."],
+ ["Iets wat niemand heeft","De Footbonaut was er één van twee in de Bundesliga. Een uniek onderdeel geeft een voorsprong en een verhaal. Op niveau 8 kan dat klein zijn: als eerste in de regio video-analyse, of een kunstgrasveld."],
+ ["Rechten verkopen","In 2011 werd de stadionnaam verkocht. Wat je bouwt, levert rechten op die je kunt verkopen: naam, borden, hospitality. Dat is geld zonder weldoener."]
+];
+document.getElementById('hofl').innerHTML=hofl.map(h=>`<div class="card" style="background:rgba(255,255,255,.08)"><h3 style="color:#fff">${h[0]}</h3><p style="font-size:15px;margin:0;color:#e3ebf6">${h[1]}</p></div>`).join('');
 
 const eng=[
  ["Tribunes, stoelen, conditie, dak, onderhoud, sluitingen","ok","Aanwezig (ensureEstate, usableCapacity)","Gebruiken. Gecertificeerde capaciteit toevoegen"],

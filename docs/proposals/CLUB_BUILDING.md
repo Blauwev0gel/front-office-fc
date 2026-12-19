@@ -93,6 +93,38 @@ Funding routes:
 ### 7. Growth ladder and grading
 Each step has ground-grading requirements with a 31 March deadline. AI rivals build too and can also be refused promotion. Each step brings new paid roles and new actors. The real criteria per step still need research.
 
+## Case: Hoffenheim, from step 8 to the Bundesliga
+
+A village of about 3,000 people. Alumnus and SAP co-founder Dietmar Hopp funded the club; sources date his start to 1989, 1990 or around 2000. In about twenty years it went from amateurs to the Champions League.
+
+| Year | Level | Step |
+|---|---|---|
+| ~1990 | 8 | A-Liga. Hopp starts investing |
+| 1999 | 5 | Dietmar-Hopp-Stadion, about 5,000 places, built for the next level |
+| 2000 | 4 | Oberliga. Hansi Flick appointed. First aim: the third tier |
+| 2001–06 | 3 | Regionalliga Süd. A 2005 merger plan (FC Heidelberg 06) fails because a local firm held the site; Hopp presses ahead without it |
+| 2006 | 3 | Ralf Rangnick joins with a five-year plan to reach the top flight |
+| 2007 | 2 | 2. Bundesliga. Ground broken for a 30,150-seat, €60m stadium in Sinsheim (22-month build) |
+| 2008 | 1 | Bundesliga after one season at level 2. Hostile rival fans |
+| 2009 | 1 | New stadium opens. The Zuzenhausen training and office centre is owned by the same property company |
+| 2011 | 1 | Stadium naming rights sold |
+| 2014 | 1 | Academy: Footbonaut (about €1.5m plus a technician, one of two in the league), boarding rooms, €30k a year to each of six partner schools, the Anpfiff ins Leben foundation for local projects. Club line: "create our own tradition" |
+| 2015 | 1 | Members approve Hopp's majority as a 50+1 exception |
+| 2016–18 | 1 | Nagelsmann, aged 28; 4th and 3rd place; Champions League |
+| 2023 | 1 | Hopp hands back his voting majority, and members approve the return to 50+1 |
+
+Sources: Wikipedia (TSG 1899 Hoffenheim; SNP/PreZero Arena, de), Irish Times 11 Oct 2014, bundesliga.com club guide 2023, Bleacher Report 2008. The club's own pages on the 2015 and 2023 votes returned 403 and were not read; those two rows rest on search summaries.
+
+### What the game takes from it
+- **Build for the next step.** The player may build ahead of demand, and staff model the case. If promotion fails, the club is left with excess capacity and debt.
+- **Sequence is strategy.** The order was ground, then training and youth, then key people, then the big stadium, then innovation. The game prescribes no order; the world rewards or punishes the one chosen.
+- **The region as catchment.** A village cannot fill 30,000 seats. Demand comes from a catchment the club can grow, and rivals share it.
+- **Plan B on land.** Sites, owners and neighbours are actors. A refused site forces another route.
+- **The benefactor.** For a member-owned club this is the big temptation: a wealthy alumnus or local business offers money for influence. Members vote. Rival fans call it a plastic club. The benefactor may later withdraw (Hopp returned control in 2023) or the members may sell outright (Portsmouth 2017). This links pillar 1 to pillar 3.
+- **Build your own tradition.** An academy, partner schools and a foundation create identity without a long history.
+- **Something nobody else has.** A unique facility gives an edge and a story. At step 8 that can be small: the first video analysis or 3G pitch in the area.
+- **Sell rights.** What gets built creates sellable rights (naming, boards, hospitality), which is money without a benefactor.
+
 ## Links to the other pillars
 - **Politics.** Big projects need members. The council holds the land, and the neighbours complain via the council.
 - **Identity.** What gets built becomes who the club is.

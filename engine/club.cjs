@@ -879,6 +879,63 @@ function deptDetail(game,key,pres=engineView(game)){
   return out;
 }
 
+// One room per department: the figures each room shows, read from the world state.
+// The UI draws them; nothing here is invented for display.
+const QW=q=>q>=75?"excellent":q>=60?"good":q>=45?"decent":q>=30?"weak":"poor";
+function personOf(s,key){
+  const c=own(s),o=s.ops,role=ROLE_OF[key];
+  if(role){const p=E.departmentStatus(s)[role]?.person;if(p)return {name:p.name,age:p.age,role:DEPTS[key].head,quality:QW(p.quality),q:p.quality,skills:p.skills||null,employment:p.employment||"Volunteer",philosophy:p.philosophy||null,wage:p.wage||0};}
+  if(key==="firstteam"&&c.coach)return {name:c.coach.name,age:c.coach.age,role:"Head coach",quality:QW(c.coach.quality),q:c.coach.quality,skills:{coaching:c.coach.quality,training:c.staff.assistant},philosophy:c.coach.style+" style",employment:LEVEL_NAMES[o.depts.firstteam.level]};
+  if(key==="youth"&&c.academyProgramme?.coach){const y=c.academyProgramme.coach;return {name:y.name,age:y.age,role:y.role,quality:QW(y.quality),q:y.quality,skills:{coaching:y.quality},philosophy:(c.academyProgramme.focus||"balanced")+" curriculum",employment:y.wage?"Paid":"Volunteer"};}
+  const d=o.depts[key];return {name:d.head?.name||"—",role:DEPTS[key].head,quality:null,q:null,skills:null,employment:d.head?.employment||LEVEL_NAMES[d.level],philosophy:null};
+}
+function playerIndex(s){const m=new Map();for(const cl of Object.values(s.clubs))for(const p of cl.players||[])m.set(p.id,{p,club:cl});return m;}
+function deptRoom(game,key,pres=engineView(game)){
+  const s=game.world,o=s.ops,c=own(s),out={key,person:personOf(s,key),level:o.depts[key].level};
+  const table=E.sortedTable(s,c.league),rank=table.findIndex(r=>r.id===c.id)+1;
+  if(key==="firstteam"){
+    out.form=(c.form||[]).slice(-6);out.next=nextMatch(s);out.rank=rank;out.clubs=table.length;out.target=s.owner.objective?.target||null;
+    out.table=table.map((r,i)=>({pos:i+1,name:s.clubs[r.id]?.name||r.id,p:r.p,w:r.w,d:r.d,l:r.l,gd:r.gf-r.ga,pts:r.pts,us:r.id===c.id}));
+    const str=table.map(r=>({id:r.id,v:E.strength(s.clubs[r.id])})).sort((a,b)=>b.v-a.v);out.strengthRank=str.findIndex(x=>x.id===c.id)+1;out.strength=Math.round(E.strength(c)*10)/10;
+    out.scorers=c.players.map(p=>({id:p.id,name:p.name,pos:p.pos,goals:p.clubSeason?.[c.id]?.goals||0,apps:p.clubSeason?.[c.id]?.apps||0})).filter(p=>p.apps).sort((a,b)=>b.goals-a.goals||b.apps-a.apps).slice(0,5);
+    out.training=c.staff.assistant;out.style=c.coach?.style;
+  }
+  if(key==="scouting"){
+    out.quality=c.staff.recruitment;const idx=playerIndex(s);
+    out.scouts=E.scoutNetwork(c).map(x=>({name:x.name,region:x.region,specialty:x.specialty,q:x.quality,quality:QW(x.quality)}));
+    out.watch=Object.entries(s.owner.scouting||{}).map(([id,r])=>{const hit=idx.get(id),rep=r.reports?.at(-1);if(!hit)return null;const p=hit.p;
+      return {id,name:p.name,pos:p.pos,age:p.age,club:hit.club.name,ours:hit.club.id===c.id,observations:r.observations||0,scout:rep?.scout||r.name||null,confidence:rep?.confidence??null,outlook:rep?.outlook||null,quality:rep?.quality??null,watching:r.due!=null&&!rep};}).filter(Boolean)
+      .sort((a,b)=>(b.confidence??-1)-(a.confidence??-1)).slice(0,24);
+  }
+  if(key==="youth"){
+    const a=pres.academy||{};out.players=(a.players||[]).map(p=>({id:p.id,name:p.name,age:p.age,pos:p.pos,minutes:p.minutes,goals:p.goals,injured:p.injured,hours:p.training?.hours||0}));
+    out.table=(a.table||[]).map((r,i)=>({pos:i+1,name:r.name,p:r.p,pts:r.pts,gd:r.gd,us:!!r.ours}));out.results=(a.results||[]).slice(-5).reverse().map(r=>({home:r.home,away:r.away,hg:r.hg,ag:r.ag}));
+    out.stories=(a.stories||[]).slice(0,5).map(x=>({title:x.title,detail:x.detail}));out.focus=c.academyProgramme?.focus||"balanced";out.specialist=a.specialist||null;out.sessions=c.academyProgramme?.sessions||0;
+  }
+  if(key==="medical"){
+    out.quality=c.staff.medical;const xi=new Set(E.lineup(c).map(p=>p.id));
+    out.injured=c.players.filter(p=>p.injury>0).map(p=>({id:p.id,name:p.name,pos:p.pos,weeks:p.injury,rating:p.rating,starter:xi.has(p.id)})).sort((a,b)=>b.weeks-a.weeks);
+    out.squad=c.players.length;out.fit=out.squad-out.injured.length;out.season={injuries:c.seasonInjuries||0,weeks:c.seasonInjuryWeeks||0};
+  }
+  if(key==="women"){const w=womenWeek(s);out.week=w;out.girls=o.women.girls;out.women=o.women.women;out.players=o.women.players;out.cap=TEAM_CAP[o.depts.women.level];}
+  if(key==="commercial"){
+    const m=o.ledger.find(x=>!x.week);out.match=m?{opponent:m.opponent,date:m.date,lines:m.lines}:null;
+    const A=crowd(s),t=takings(s,A);out.lost=round(t.lost);out.queue=t.queue;out.service=round(t.service*100);
+    const cs=E.commercialStatus(s);out.sponsors=cs.contracts.map(x=>({slot:x.slot,name:x.name,annual:x.annual,end:x.end,renewal:x.renewal?{name:x.renewal.name,annual:x.renewal.annual,end:x.renewal.end}:null}));out.annual=cs.annual;
+    out.fans=E.supporterOverview(c,s.year);
+  }
+  if(key==="media"){
+    out.reach=o.media.reach;out.campaigns=o.media.campaigns||[];out.fans=E.supporterOverview(c,s.year);
+    out.headlines=o.news.filter(n=>!n.choices&&n.kind!=="digest").slice(0,8).map(n=>({date:n.date,title:n.title,kind:n.kind}));
+  }
+  if(key==="members"){out.count=o.members.count;out.trust=round(s.owner.confidence);out.vote=clamp(round(18+out.trust*.8),0,100);out.log=o.trustLog.slice(0,10);out.identity=identity(s);out.seasons=o.seasons||[];}
+  if(key==="volunteers"){const A=crowd(s),t=takings(s,A);out.need=t.need;out.have=t.have;out.count=o.volunteers.count;out.morale=round(o.volunteers.morale);out.staffing=round(t.staffing*100);out.crowd=A;}
+  if(key==="finance"){out.money=money(s);out.weekly=weekly(s);out.loans=o.loans.map(L=>({name:L.name,balance:round(L.balance)}));out.grants=o.grants.slice();
+    out.history=o.ledger.slice(0,16).reverse().map(x=>({date:x.date,net:x.net??(x.lines||[]).reduce((n,l)=>n+l.value,0),match:!x.week,label:x.week?"week":"v "+(x.opponent||"")}));}
+  if(key==="ground"){out.assets=Object.entries(ASSETS).map(([k,a])=>({key:k,name:a.name,condition:round(o.assets[k].condition),level:o.assets[k].level}));out.grading=grading(s);}
+  return out;
+}
+
 // The technical director's room: the squad on a pitch, the transfer hunt, contracts.
 // Every figure is the engine's: ratings, skills, lineup, squad plan, recruitment brief,
 // scout reports and contract quotes.
@@ -992,5 +1049,5 @@ function grading(s){
   const c=own(s),est=E.estateSummary(c),o=s.ops;
   return [{label:"Covered accommodation (at least one roofed stand)",ok:est.stands.some(x=>x.roof)},{label:"At least three turnstiles",ok:level(s,"turnstiles").gates>=3},{label:"Floodlights of 180 lux or more",ok:level(s,"floodlights").lux>=180},{label:"Capacity of 1,300 or more",ok:est.capacity>=1300}];
 }
-return {DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

@@ -72,6 +72,26 @@ Club → Technical opens a room instead of a list page. Everything comes from `c
 
 Checks: `tests/club.test.cjs` adds a room block (eleven starters across four lines, each line ranked, every player once on the contract timeline, five directions). Browser (Playwright) at 390 px and 1280 px after 55 days: every room tab, a player card, Strengthen; no page errors, no sideways scroll; screenshots reviewed. Not tested: played by a person; a full signing from proposal to arrival through the room in the browser (the engine path is the one the tests already cover).
 
+## A room for every department (19 Dec, owner: "apply this logic to all departments")
+
+Every department now opens as a room like the technical director's: the head in a coloured header (skills where the engine has them), tabs to play in, and an Office tab last (who decides, replacing the head, buildings, a staffing track and ladder). The figures come from `club.deptRoom(game, key)`, a read of the world state.
+
+| Department | Tabs |
+|---|---|
+| First team | Matchday (next match, form, position, strength, training bonus, top scorers) · League (table with the board's target line) · Coach (your coach card, coaches to hire as cards) |
+| Scouting | Watchlist (every player a scout follows, with confidence and outlook from the engine's reports) · Scouts (the network as cards) |
+| Youth | Academy (curriculum cards, under-18 player cards) · U18 league (table, results, academy stories) |
+| Medical | Treatment (fit-to-play gauge, engine medical quality, injured players on beds with weeks out) |
+| Women and girls | Teams (team slots up to the organiser's limit, add a team in one tap, found a women's team) · Pitch time (hours needed, own pitch, hired) |
+| Commercial | Matchday (what each outlet took last home match, sales missed, service) · Sponsors (contracts as cards) · Prices (ticket and bar price cards with previews) |
+| Media | Reach (gauge to the next milestone, reach funnel, campaign) · Headlines |
+| Ground and matchday | Ground (the illustrated ground, condition of every building) · Grading (checklist gauge) |
+| Members and town | The vote (re-election gauge, trust, why trust moved as +/- bars) · Identity (what the club is becoming, your seasons) |
+| Volunteers | Rota (matchday jobs filled vs needed, morale, volunteers' evening) |
+| Finance | Money (bank, commitments, debt, a normal week as bars, loans) · History (net per week and per home match from the club's books) |
+
+Checks: on the owner's instruction no test suite and no screenshot review was run. One short browser check at 390 px after 75 days opened every room and every tab: no page errors, no sideways scroll. `deptRoom` was called once for each department without errors. Not tested: `tests/club.test.cjs` and the full suite after this change (the owner runs them); how the rooms look (not reviewed); played by a person.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

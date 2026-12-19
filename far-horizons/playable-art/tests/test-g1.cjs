@@ -14,7 +14,7 @@ function helpers(h){
  // Sail the plotted route on the shared clock; storms open a warning which the captain answers by reefing.
  function sailPlotted(maxFrames=400000){let n=0;while(!(s().anchored&&!s().route.length)&&!s().failed&&n<maxFrames){F.simulate(30);n+=30;if(s().menu==='weather')choose('Reef');else if(s().menu&&!s().failed)F.back()}return n}
  // Real keyboard path from the regional arrival into the town.
- function dockByKeyboard(){F.interact();assert.equal(s().scene,'sea');h.press('ArrowRight',150);if(!s().dialog){h.press('ArrowUp',30);if(!s().dialog)F.interact()}assert(s().dialog,'docking dialogue');dialog();assert.equal(s().scene,'town')}
+ function dockByKeyboard(){assert.equal(s().scene,'regional');assert(F.closestPort(),'reachable harbour');h.press('Enter',1);assert.equal(s().scene,'town');assert.equal(s().dialog,null);assert.equal(s().route.length,0);assert.equal(s().destination,null)}
  function planFromMenu(name){F.state.destPage=0;F.open('knownG1');let m=F.menu();while(!m.items.some(i=>i[0].startsWith(name))){choose('Next');m=F.menu()}choose(name);assert.equal(s().menu,'passage',s().notice);return F.menu().lines}
  return {F,s,P,idx,down,up,snap,sailPlotted,dockByKeyboard,planFromMenu,choose,dialog};
 }

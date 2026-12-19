@@ -10,7 +10,7 @@ async function run(){
  for(let i=0;i<24&&!F.nearCounter();i++)press('ArrowUp',10);assert(F.nearCounter(),room+' counter');F.interact();dialog()}
  function sail(name){F.plot(p(name));assert.equal(S().menu,'passage');choose('Set course');if(S().menu==='riskG1')choose('Accept');
  let n=0;while(!(S().anchored&&!S().route.length)&&!S().failed&&n<100000){F.simulate(30);n+=30;if(S().menu==='weather')choose('Reef');else if(S().menu&&!S().failed)F.back()}
- assert(!S().failed);assert(S().anchored);F.interact();assert.equal(S().scene,'sea');press('ArrowRight',150);if(!S().dialog){press('ArrowUp',30);if(!S().dialog)F.interact()}assert(S().dialog);dialog();assert.equal(S().scene,'town');assert.equal(F.ports[S().port].name,name)}
+ assert(!S().failed);assert(S().anchored);assert(F.closestPort());h.elements.a.onclick();assert.equal(S().scene,'town');assert.equal(S().dialog,null);assert.equal(F.ports[S().port].name,name)}
  // Physical guild entry, signed contract, cancel a purchase without mutation.
  enter('guildroom');choose('Accept commission');choose('Sign commission');assert.equal(S().tradeJob.to,'Porto');
  enter('marketroom');assert.equal(S().menu,'market');assert.deepEqual(Object.keys(S().quotes),['Lisbon']);

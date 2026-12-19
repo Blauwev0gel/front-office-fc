@@ -312,7 +312,7 @@ function drawShip(x,y){const head=s.heading||0,a=head*Math.PI/4;if(s.move){for(l
 function draw(){g.imageSmoothingEnabled=false;fill(0,0,256,224,'black');if(s.scene==='regional'){drawRegional()}else{if(s.scene==='sea'){drawOcean(0,0);g.drawImage(art.coast,0,0);drawCoastalFoam();drawShip(s.x,s.y)}else{g.drawImage(art[s.scene],0,0);if(s.scene==='town'){g.save();g.beginPath();g.rect(0,203,256,21);g.clip();drawOcean(0,0);g.restore();}drawGroundActors();if(s.scene==='district'){for(let d of DOORS.district.slice(0,3)){fill(d.x-25,101,50,11,'#19233b');text(d.label==='Shipyard'?'Yard':d.label,d.x,102,'center')}}}}
 // Clock replaces baked-in mock-up date, pixel-sized canvas overlay.
 if(!s.menu&&!s.dialog){text(String(g1Date().getUTCFullYear()),248,5,'right',9);if(s.scene!=='regional')text(ports[s.port].name.slice(0,26),6,5);text(dateLabel(),248,16,'right',9);text(timeLabel(),248,210,'right',9);drawVoyageHud()}
-let near=s.scene==='sea'?'':s.scene==='regional'&&closestPort()?'A  '+closestPort().name:'';if(near&&!s.menu){let label=near.length>36?near.slice(0,33)+'...':near;windowBox(4,193,Math.min(248,label.length*6+16),17);text(label,10,198)}
+let near=s.scene==='sea'?'':s.scene==='regional'&&closestPort()?'A  Enter '+closestPort().name:'';if(near&&!s.menu){let label=near.length>36?near.slice(0,33)+'...':near;windowBox(4,193,Math.min(248,label.length*6+16),17);text(label,10,198)}
 if(s.menu){let m=menu();if(s.menu==='chart'){paperPanel(8,8,240,208);drawWorldChart()}else{drawG1Menu(m)}}
 $('tip').textContent=s.menu?(numMode()?'Left/right: select digit · Up/down: adjust · A: confirm · B: cancel':(s.notice?s.notice+' · B: back':'A: select · B: back · Direction: choose')):s.notice|| (s.scene==='town'?'Walk to a door and press A.':s.scene==='shop'?'A at counter · B to exit.':s.scene==='regional'?'Hold direction to sail · Chart to plot course.':'Hold a direction to sail · A near the harbour.');}
 const DIR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]};
@@ -588,7 +588,7 @@ function sailStep(dx,dy,auto){
    if(!regionalWater(xx,yy)){s.route=[];s.destination=null;notifyG1('Course blocked by coast. Replot or steer.');break}
    s.x=xx;s.y=yy;left=0
   }
-  if(!s.route.length&&s.destination!==null){s.anchored=true;s.helm=null;notifyG1('Arrived off '+ports[s.destination].name+'. A to approach.')}
+  if(!s.route.length&&s.destination!==null){s.anchored=true;s.helm=null;notifyG1('Arrived off '+ports[s.destination].name+'. A to enter town.')}
  } else {
   let ax=(f.ex*f.sail+f.currentX)/60/u,ay=(f.ey*f.sail+f.currentY)/60/v,xx=wrapX(ox+ax),yy=oy+ay;
   // Small fractional steps and diagonal corner checks: no snapping across land; slide along a coast.
@@ -627,9 +627,12 @@ update=function(){
  s.lastSpeed=0;
 }
 const g1ChangeScene=changeScene;
-changeScene=function(scene,x,y){let from=s.scene;g1ChangeScene(scene,x,y);if(scene==='town'&&from==='sea')newHarbour(s.port)};
+changeScene=function(scene,x,y){let from=s.scene;g1ChangeScene(scene,x,y);if(scene==='town'&&(from==='sea'||from==='regional'))newHarbour(s.port)};
+// One A at a reachable port completes mooring and enters the walkable town.
+// Keep the existing 45-minute harbour manoeuvre on the shared clock; no extra sailing screen.
+function enterTownFromSea(i){s.port=i;s.anchored=true;s.helm=null;s.lastSpeed=0;s.returnSpot=null;changeScene('town',76,150);s.notice='Arrived in '+ports[i].name+'.';}
 const g1Interact=interact;
-interact=function(){if(!started)return;if(!s.menu&&!s.dialog&&s.scene==='regional'){let p=closestPort();if(p&&!s.failed){s.port=p.i;s.anchored=true;s.lastSpeed=0;advanceMinutes(45,true);if(s.failed)return;changeScene('sea',128,150);s.notice='Approaching '+p.name+'. Sail to the quay.';return}if(!s.failed){open('atSea');return}}g1Interact()};
+interact=function(){if(!started)return;if(!s.menu&&!s.dialog&&s.failed&&g1Sea())return;if(!s.menu&&!s.dialog&&s.scene==='regional'){let p=closestPort();if(p&&!s.failed){s.anchored=true;s.helm=null;s.lastSpeed=0;advanceMinutes(45,true);if(s.failed)return;enterTownFromSea(p.i);return}if(!s.failed){open('atSea');return}}if(!s.menu&&!s.dialog&&s.scene==='sea'&&!s.failed){enterTownFromSea(s.port);return}g1Interact()};
 const g1Depart=depart;
 depart=function(){if(!seaworthy()){s.notice='Cannot sail: check hull, crew and stores.';return}g1Depart();s.anchored=false;advanceMinutes(15,true)};
 const g1Menu=menu;
@@ -749,7 +752,7 @@ function g2Init(n){n.markets??={};n.quotes??={};n.accounts??={entries:[],net:{}}
  if(n.quest==='active'&&!n.tradeJob&&!n.jobHistory.some(j=>j.id==='porto-wine'))n.tradeJob={id:'porto-wine',from:'Lisbon',to:'Porto',k:'wine',n:4,reward:120,fame:10,deadline:n.minute+8*1440};
  return n}
 const initBeforeG2=initial;initial=()=>g2Init(initBeforeG2());g2Init(s);
-const loadBeforeG2=loadG1;loadG1=function(){let ok=loadBeforeG2();if(ok)g2Init(s);return ok};
+const loadBeforeG2=loadG1;loadG1=function(){let ok=loadBeforeG2();if(ok){g2Init(s);if(s.scene==='sea'&&!s.failed)enterTownFromSea(s.port)}return ok};
 function marketProfile(p){let a=FH_G2.profiles[p.name];if(a)return a;
  const r=p.region||'',wine=Math.max(12,Math.min(48,p.price||28));
  if(/Africa|Indian|Asia|Americ|Pacific/i.test(r))return [[Math.max(32,wine),26,24],[8,13,18]];

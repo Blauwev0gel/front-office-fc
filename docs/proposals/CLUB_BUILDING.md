@@ -125,6 +125,10 @@ Sources: Wikipedia (TSG 1899 Hoffenheim; SNP/PreZero Arena, de), Irish Times 11 
 - **Something nobody else has.** A unique facility gives an edge and a story. At step 8 that can be small: the first video analysis or 3G pitch in the area.
 - **Sell rights.** What gets built creates sellable rights (naming, boards, hospitality), which is money without a benefactor.
 
+## Playable prototype
+
+A first playable version is in [club/](../../club/README.md): `engine/club.cjs` on the engine's world state, a phone-first page, and a three-bot check. What it covers, what was tested and what was not is recorded there.
+
 ## Links to the other pillars
 - **Politics.** Big projects need members. The council holds the land, and the neighbours complain via the council.
 - **Identity.** What gets built becomes who the club is.

@@ -68,7 +68,7 @@ const stadium=E.projectQuote(dc,"stadium"),training=E.projectQuote(dc,"training"
 E.invest(development,"stadium");E.invest(development,"training");
 assert.equal(dc.finance.cash,initialCash-stadium.cost-training.cost);
 assert.equal(dc.capacity,initialCapacity);assert.equal(dc.facilities.training||0,0);
-assert.throws(()=>E.invest(development,"stadium"),/already/);assert.throws(()=>E.invest(development,"medical"),/Two projects/);
+assert.throws(()=>E.invest(development,"stadium"),/already/);assert.equal(E.projectQuote(dc,"medical").available,false,"Staff and AI quotes keep two concurrent projects");assert.equal(E.projectQuote(dc,"medical",Infinity).available,true,"The chairman may start a third project");
 E.step(development);assert.equal(dc.projects[0].remaining,stadium.weeks,"Window does not consume construction time");
 for(let k=1;k<=stadium.weeks;k++){E.step(development);if(k<training.weeks)assert.equal(dc.facilities.training||0,0);if(k<stadium.weeks)assert.equal(dc.capacity,initialCapacity);}
 assert.equal(dc.facilities.training,1);assert.equal(dc.capacity,initialCapacity+stadium.seats);assert.equal(dc.projects.length,0);assert.equal(dc.completedProjects.length,2);
@@ -334,7 +334,7 @@ console.log(JSON.stringify({...report,movement:report.movement.map(m=>({country:
   const before=E.infrastructureSummary(c),q=E.projectQuote(c,"analysis"),cash=c.finance.cash,base=E.matchStrength(c);
   E.invest(x,"analysis");assert.equal(c.finance.cash,cash-q.cost);
   assert.equal(E.analysisBonus(c),0);assert.equal(E.infrastructureSummary(c).annualUpkeep,before.annualUpkeep);
-  E.invest(x,"recovery");assert.throws(()=>E.invest(x,"community"),/Two projects/);
+  E.invest(x,"recovery");assert.equal(E.projectQuote(c,"community").available,false);assert.equal(E.projectQuote(c,"community",Infinity).available,true);
   E.step(x);for(let i=0;i<q.weeks;i++)E.step(x);
   assert.equal(E.analysisBonus(c),.3);assert(E.infrastructureSummary(c).annualUpkeep>before.annualUpkeep);
   const recovery=E.projectQuote(c,"recovery");while(c.projects.length)E.step(x);

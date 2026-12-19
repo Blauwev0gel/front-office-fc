@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Northwich chairman</title>
+<meta name="claude:search" content="A playable football club management prototype: you are the elected chairman of a small English non-league club and build it up while time runs on day by day. Tap a ground plan to build bars, kiosks, turnstiles, stands and pitches, set policies, answer the people who address you, and keep the members' trust or be voted out. A tycoon-style chairman game with a matchday ledger, six kinds of money and an annual members' vote.">
+<style>
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#1d1b17;--soft:#6b655a;--line:#e2dccf;--accent:#7a1f2b;--accent-ink:#fff;--good:#2f6b3a;--bad:#a3322a;--warn:#a8701a;--pitch:#5d8f4e;--pitch2:#679a57;--stand:#8a8478;--chip:#efe9dc;--shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15140f;--card:#1f1d17;--ink:#eee8db;--soft:#a39b8b;--line:#353127;--accent:#d06a74;--accent-ink:#1a0d0f;--good:#7cc08a;--bad:#e27a6f;--warn:#e0b060;--pitch:#3b6331;--pitch2:#426c37;--stand:#6d675c;--chip:#2a271f;--shadow:none}}
+:root[data-theme="dark"]{--bg:#15140f;--card:#1f1d17;--ink:#eee8db;--soft:#a39b8b;--line:#353127;--accent:#d06a74;--accent-ink:#1a0d0f;--good:#7cc08a;--bad:#e27a6f;--warn:#e0b060;--pitch:#3b6331;--pitch2:#426c37;--stand:#6d675c;--chip:#2a271f;--shadow:none}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 96px}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 8px}
+.top .row{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto}
+.club{font-weight:700;letter-spacing:.01em}
+.date{color:var(--soft);font-variant-numeric:tabular-nums}
+.grow{flex:1}
+.clock{display:flex;gap:4px}
+.clock button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 9px;min-width:38px}
+.clock button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:760px;margin:8px auto 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 8px;min-width:0}
+.stat b{display:block;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat span{font-size:11px;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;max-width:150px;border:0;background:none;padding:11px 4px;font-size:13px;color:var(--soft);position:relative}
+nav.tabs button.on{color:var(--accent);font-weight:700}
+nav.tabs .dot{position:absolute;top:6px;right:22%;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;box-shadow:var(--shadow)}
+h2{font-size:17px;margin:18px 0 6px}
+h3{font-size:15px;margin:0 0 6px}
+.k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);margin:0 0 4px}
+.muted{color:var(--soft)}
+.small{font-size:13px}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:8px 12px;margin:4px 6px 0 0}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:6px 11px;font-size:13px}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.bar{height:8px;background:var(--chip);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--good)}
+.bar.warn i{background:var(--warn)}.bar.bad i{background:var(--bad)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+td.n,th.n{text-align:right}
+tr.me td{font-weight:700;color:var(--accent)}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.news{border-left:3px solid var(--line);padding:6px 0 6px 10px;margin:8px 0}
+.news.engine{opacity:.75}.news.engine .t{font-weight:500;font-size:14px}.news.first{border-color:var(--good)}.news.members{border-color:var(--accent)}.news.match{border-color:var(--stand)}
+.news .t{font-weight:600}
+.chain{margin:4px 0 0;padding:0;list-style:none;font-size:13px;color:var(--soft)}
+.chain li::before{content:"→ ";color:var(--accent)}
+.pending{border:2px solid var(--accent)}
+.plan{width:100%;max-width:560px;margin:0 auto;height:auto;display:block;touch-action:manipulation}
+.plan .hit{cursor:pointer}
+.plan .hit:hover rect,.plan .hit:hover circle{stroke:var(--accent);stroke-width:3}
+.plan .sel rect,.plan .sel circle{stroke:var(--accent);stroke-width:4}
+.plan text{font:600 11px system-ui,sans-serif;fill:var(--ink);pointer-events:none}
+.plan .lbl{fill:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.money .stat b{font-size:15px}
+.overlay{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto}
+.hero{max-width:560px;margin:0 auto;padding:40px 16px}
+.hero h1{font-size:28px;margin:0 0 8px}
+.foot{font-size:12px;color:var(--soft);margin:24px 0}
+.toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;z-index:30;max-width:90vw;font-size:14px}
+.progress{font-size:13px;margin-top:6px}
+.idbars div{display:grid;grid-template-columns:120px 1fr 34px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+@media (max-width:420px){.stat{padding:4px 6px}.stat b{font-size:14px}.stat span{font-size:10px}.grid2{grid-template-columns:1fr}.idbars div{grid-template-columns:96px 1fr 30px}}
+</style>
+</head>
+<body>
+<header class="top" id="top" hidden></header>
+<main class="wrap" id="main"></main>
+<nav class="tabs" id="tabs" hidden></nav>
+<div class="overlay" id="start"><div class="hero">
+  <p class="k">Front Office FC · playable prototype</p>
+  <h1>Chairman of 1874 Northwich</h1>
+  <p>The members elected you. The club is theirs: around a thousand members, a few dozen volunteers, a small ground, and a team in the eighth tier.</p>
+  <p>Build the club. Every bar, kiosk, turnstile and pitch delivers a service, and every one has consequences: money, volunteers, members. There is no limit on what you start. Time runs on by itself and pauses when someone needs you.</p>
+  <p><b>You lose one way: the members vote you out.</b> Every summer you stand for re-election at the AGM; if their trust runs out mid-season, an extraordinary meeting does it sooner.</p>
+  <p id="startStatus" class="muted">Loading the world…</p>
+  <button class="btn" id="newBtn" disabled>New game</button>
+  <button class="btn ghost" id="contBtn" hidden>Continue saved game</button>
+  <p class="foot">Football data: OpenFootballBase (CC BY-SA / CC0), English pyramid. Matches, gate, stands, facilities and confidence come from the Front Office engine; the club layer adds the rest. Money is shown in euros, as the engine keeps it.</p>
+</div></div>
+<script src="../engine/engine.js"></script>
+<script src="../engine/world.cjs"></script>
+<script src="../engine/club.cjs"></script>
+<script src="app.js"></script>
+</body>
+</html>

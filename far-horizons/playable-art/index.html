@@ -734,6 +734,93 @@ function drawVoyageHud(){if(s.scene!=='regional'||s.menu||s.dialog)return;
  if(s.survey==='active'&&s.surveyTiles>=12)text('Survey ready',6,43);
 }
 
+// G2: original Far Horizons economy, dated intelligence and commissioned freight.
+// Primary evidence: MANUAL_SOURCE_REGISTER.md, sheets 16-20, 23, 32-34.
+const FH_G2={duty:.20,day:1440,profiles:{
+ Lisbon:[[15,18,34],[22,16,9]],Porto:[[33,25,27],[7,10,18]],Cadiz:[[25,16,49],[12,20,5]],
+ Tangier:[[42,21,18],[5,14,20]],Seville:[[20,12,43],[15,24,6]]}};
+const tradeKeys=goods.map(g=>g[0]),goodLabel=k=>goods.find(g=>g[0]===k)[1];
+function g2Init(n){n.markets??={};n.quotes??={};n.accounts??={entries:[],net:{}};n.jobHistory??=[];n.tradeJob??=null;
+ // Older G1 save: retain its commission and give it a reasonable new deadline.
+ if(n.quest==='active'&&!n.tradeJob&&!n.jobHistory.some(j=>j.id==='porto-wine'))n.tradeJob={id:'porto-wine',from:'Lisbon',to:'Porto',k:'wine',n:4,reward:120,fame:10,deadline:n.minute+8*1440};
+ return n}
+const initBeforeG2=initial;initial=()=>g2Init(initBeforeG2());g2Init(s);
+const loadBeforeG2=loadG1;loadG1=function(){let ok=loadBeforeG2();if(ok)g2Init(s);return ok};
+function marketProfile(p){let a=FH_G2.profiles[p.name];if(a)return a;
+ const r=p.region||'',wine=Math.max(12,Math.min(48,p.price||28));
+ if(/Africa|Indian|Asia|Americ|Pacific/i.test(r))return [[Math.max(32,wine),26,24],[8,13,18]];
+ if(/Mediterranean/i.test(r))return [[wine,16,36],[15,20,10]];
+ return [[wine,29,31],[12,10,15]]}
+function marketAt(i=s.port){let p=ports[i],key=p.name,[base,target]=marketProfile(p),day=Math.floor(s.minute/1440);
+ let m=s.markets[key];if(!m)m=s.markets[key]={stock:target.slice(),cash:650,day};
+ let days=Math.max(0,day-m.day);if(days){m.stock=m.stock.map((n,j)=>n+Math.sign(target[j]-n)*Math.min(Math.abs(target[j]-n),days*(target[j]>=16?3:1)));m.cash=Math.min(900,m.cash+days*75);m.day=day}
+ return {m,base,target}}
+function marketMid(a,j,stock){return Math.max(5,Math.round(a.base[j]*(1+Math.max(-.40,Math.min(.90,(a.target[j]-stock)/Math.max(5,a.target[j])*.85)))))}
+function marketRate(a,j,dir,stock=a.m.stock[j]){let v=marketMid(a,j,stock);return dir>0?Math.ceil((v+1)*(1+FH_G2.duty)):Math.max(1,Math.floor(v*.91)-1)}
+function tradePreview(k,dir,n=0){let a=marketAt(),j=tradeKeys.indexOf(k),stock=a.m.stock[j],total=0,count=0;
+ let cap=dir>0?Math.min(freeSlots(),stock):Math.min(qty(k),Math.max(0,40-stock));
+ while(count<cap){let v=marketRate(a,j,dir,stock-count*dir);if(total+v>(dir>0?s.gold:a.m.cash))break;total+=v;count++;if(n&&count===n)break}
+ return {n:count,total,rate:marketRate(a,j,dir),stock}}
+function rememberMarket(){let a=marketAt();s.quotes[ports[s.port].name]={minute:s.minute,rates:tradeKeys.map((k,j)=>[marketRate(a,j,1),marketRate(a,j,-1)])}}
+function tradeConfirm(){let t=s.tradeOrder;if(!t)return;let v=tradePreview(t.k,t.dir,t.n);
+ if(t.n<=0||v.n!==t.n){t.n=0;s.tradeMsg='Order changed. Choose an amount.';return}
+ let a=marketAt(),j=tradeKeys.indexOf(t.k);a.m.stock[j]-=t.dir*t.n;
+ // Duty leaves the local merchant's purse; gross price leaves the player's purse.
+ if(t.dir>0){let proceeds=0;for(let q=0;q<t.n;q++)proceeds+=marketMid(a,j,a.m.stock[j]+t.n-q)+1;a.m.cash=Math.min(1600,a.m.cash+proceeds)}
+ else a.m.cash-=v.total;
+ add(t.k,t.dir*t.n);s.gold-=t.dir*v.total;advanceMinutes(30,false);rememberMarket();
+ notifyG1((t.dir>0?'Bought ':'Sold ')+t.n+' '+t.k+' for '+v.total+'g.');
+ s.tradeMsg=s.notice;open(t.dir>0?'buy':'sell')}
+function tradeStart(k,dir){let p=tradePreview(k,dir);if(!p.n){s.tradeMsg=dir>0?'No stock, room or gold.':'No cargo or buyer funds.';return} s.tradeOrder={k,dir,n:1};s.tradeMsg='';open('tradeQtyG2')}
+function tradeStep(d){let t=s.tradeOrder;if(t)t.n=clamp(t.n+d,0,tradePreview(t.k,t.dir).n)}
+const g2Hor=supplyHorizontal,g2Vert=supplyVertical;supplyHorizontal=function(dx){if(s.menu==='tradeQtyG2'&&!s.dialog&&dx){tradeStep(dx);return true}return g2Hor(dx)};
+supplyVertical=function(dy){if(s.menu==='tradeQtyG2'&&!s.dialog&&dy){tradeStep(-dy*10);return true}return g2Vert(dy)};
+const g2Open=open;open=function(m){g2Open(m);if(m==='market'){s.tradeMsg='';rememberMarket()}};
+function availableJobs(){let p=ports[s.port].name;return [
+ {id:'porto-wine',from:'Lisbon',to:'Porto',k:'wine',n:4,reward:120,fame:10,days:8},
+ {id:'cadiz-cloth',from:'Porto',to:'Cadiz',k:'cloth',n:3,reward:145,fame:12,days:10},
+ {id:'lisbon-oil',from:'Cadiz',to:'Lisbon',k:'oil',n:4,reward:125,fame:10,days:8}
+ ].filter(j=>j.from===p&&s.known.some(i=>ports[i].name===j.to)&&!s.jobHistory.some(h=>h.id===j.id)&&!(j.id==='porto-wine'&&s.quest==='done'))}
+function acceptJob(j){if(s.tradeJob)return;s.tradeJob={...j,deadline:s.minute+j.days*1440};if(j.id==='porto-wine')s.quest='active';notifyG1('Commission: '+j.to+' by '+jobDate(s.tradeJob.deadline));open('guild')}
+function jobDate(m){let d=new Date(G1_EPOCH+m*60000);return monthNames[d.getUTCMonth()]+'.'+d.getUTCDate()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')}
+function endJob(ok){let j=s.tradeJob;if(!j)return;
+ if(ok&&(ports[s.port].name!==j.to||qty(j.k)<j.n)){s.jobMsg='Deliver cargo at '+j.to+'.';return}
+ if(ok&&s.minute>j.deadline)ok=false;
+ if(ok){add(j.k,-j.n);s.gold+=j.reward;s.fame+=j.fame;if(j.id==='porto-wine')s.quest='done'}
+ else {s.fame=Math.max(0,s.fame-3);if(j.id==='porto-wine')s.quest='failed'}
+ s.jobHistory.push({id:j.id,ok,minute:s.minute});s.tradeJob=null;
+ notifyG1(ok?'Freight delivered: +'+j.reward+'g, +'+j.fame+' fame.':'Commission failed: reward lost, -3 fame.');s.jobMsg=s.notice}
+const advanceBeforeG2=advanceMinutes;advanceMinutes=function(n,sea=g1Sea()){advanceBeforeG2(n,sea);if(s.tradeJob&&s.minute>s.tradeJob.deadline)endJob(false)};
+const interactBeforeG2=interact;interact=function(){let gold=s.gold,kind=s.menu;
+ interactBeforeG2();let delta=s.gold-gold;if(!delta||!kind)return;
+ let type=kind==='tradeQtyG2'?'Trade':kind==='guild'?'Freight':kind==='surveyG1'?'Survey':/supply|qtyG1/i.test(kind)?'Stores':kind==='yard'?'Shipyard':kind==='tavern'||kind==='dock'?'Crew/port':'Other';
+ let l=s.accounts;l.net[type]=(l.net[type]||0)+delta;l.entries.push({minute:s.minute,port:ports[s.port].name,type,delta});if(l.entries.length>80)l.entries.shift();
+}
+function accountTotal(){return Object.values(s.accounts.net).reduce((a,b)=>a+b,0)}
+const talkBeforeG2=talk;talk=function(){if(s.scene==='tavern'){speak('Bartender',['Ask the merchants and sailors about regional goods.','Old prices are only a guide.'],()=>open('tavern'));return}
+ if(s.scene==='guildroom'){speak('Guild Master',[s.tradeJob?'Your commission is in the freight register.':'The guild pays for work delivered on time.'],()=>open('guild'));return}talkBeforeG2()};
+function g2Paper(m){paperPanel(8,8,240,208);darkText(m.title.toUpperCase().slice(0,36),16,16);fill(16,29,224,1,'#83502d');
+ let y=40;for(let l of m.lines){darkText(String(l).slice(0,37),16,y);y+=12}y+=4;
+ m.items.forEach((a,i)=>{if(i===s.sel)pick(16,y,216);darkText((i===s.sel?'> ':'  ')+a[0].slice(0,34),16,y);y+=14})}
+const menuBeforeG2=menu;menu=function(){let p=ports[s.port],m=(title,lines,items,ret=close)=>({...g1Menus(title,lines,items,ret),draw:g2Paper});
+ const g2BackToMarket=()=>open('market');
+ switch(s.menu){
+ case 'market':{let a=marketAt();return m(p.name+' market',['Gold '+s.gold+'  Free hold '+freeSlots(),'Goods        Buy  Sell  Stock',...goods.map(([k,l],j)=>l.padEnd(13)+String(marketRate(a,j,1)).padStart(3)+'  '+String(marketRate(a,j,-1)).padStart(3)+'  '+String(a.m.stock[j]).padStart(3))],[['Buy goods',()=>open('buy')],['Sell goods',()=>open('sell')],['Price information',()=>{s.quoteReturn='market';s.quotePage=0;open('quotesG2')}],['Accounts',()=>open('accountsG2')]])}
+ case 'buy':case 'sell':{let dir=s.menu==='buy'?1:-1;let a=marketAt();return m(dir>0?'Buy cargo':'Sell cargo',['Gold '+s.gold+'  Free hold '+freeSlots(),dir>0?'Prices include 20% duty.':'Local buyer funds '+a.m.cash+'g.',s.tradeMsg||'Choose a good and amount.'],goods.map(([k,l],j)=>[l+' '+marketRate(a,j,dir)+'g  '+(dir>0?'stock '+a.m.stock[j]:'aboard '+qty(k)),()=>tradeStart(k,dir)]),g2BackToMarket)}
+ case 'tradeQtyG2':{let t=s.tradeOrder;if(!t)return m('Cargo',[],[],g2BackToMarket);let v=t.n?tradePreview(t.k,t.dir,t.n):{total:0};return m((t.dir>0?'Buy ':'Sell ')+goodLabel(t.k),['Quantity  < '+t.n+' >   Max '+tradePreview(t.k,t.dir).n,'Total '+v.total+'g  Gold after '+(s.gold-t.dir*v.total),'Free hold after '+(freeSlots()-t.dir*t.n),'Left/Right 1   Up/Down 10',s.tradeMsg||'Prices change as stock moves.'],[['Confirm order',tradeConfirm]],()=>open(t.dir>0?'buy':'sell'))}
+ case 'quotesG2':{let q=Object.entries(s.quotes).sort((a,b)=>b[1].minute-a[1].minute),page=clamp(s.quotePage||0,0,Math.max(0,q.length-1));let ent=q[page];return m('Recorded prices',ent?[ent[0]+'  '+jobDate(ent[1].minute),'Age '+fmt((s.minute-ent[1].minute)/1440)+'d - not live',...goods.map(([k,l],j)=>l+'  Buy '+ent[1].rates[j][0]+' Sell '+ent[1].rates[j][1])]:['No prices recorded.'],[...(page>0?[['Newer',()=>{s.quotePage=page-1}]]:[]),...(page+1<q.length?[['Older',()=>{s.quotePage=page+1}]]:[])],()=>open(s.quoteReturn||'accountsG2'))}
+ case 'accountsG2':return m('Captain accounts',['Gold '+s.gold+'  Net '+accountTotal()+'g',...Object.entries(s.accounts.net).slice(0,7).map(([k,v])=>k+'  '+(v>=0?'+':'')+v+'g')],[['Recorded prices',()=>{s.quotePage=0;s.quoteReturn='accountsG2';open('quotesG2')}],['Recent entries',()=>open('entriesG2')]],()=>open('status'));
+ case 'entriesG2':return m('Recent transactions',s.accounts.entries.slice(-8).reverse().map(e=>e.port.slice(0,14)+' '+e.type+' '+(e.delta>0?'+':'')+e.delta+'g'),[],()=>open('accountsG2'));
+ case 'commissionG2':{let j=s.tradeJob;return m('Freight register',j?['To '+j.to+': '+j.n+' '+goodLabel(j.k),'Due '+jobDate(j.deadline),'Time left '+fmt(Math.max(0,(j.deadline-s.minute)/1440))+'d','Aboard '+qty(j.k)+' of '+j.n,'Reward '+j.reward+'g']:['No active freight commission.'],[],()=>open('status'))}
+ case 'guild':{let j=s.tradeJob,js=availableJobs();return m('Merchants guild',j?['To '+j.to+': '+j.n+' '+goodLabel(j.k),'Reward '+j.reward+'g  Fame '+j.fame,'Due '+jobDate(j.deadline),'Aboard '+qty(j.k)+' of '+j.n,s.jobMsg||'Deliver before the deadline.']:['Trade fame '+s.fame,s.jobMsg||(!js.length?'No local commission available.':'Freight contracts available.')],[
+ ...(j?[[j.k==='wine'?'Deliver wine':'Deliver cargo',()=>endJob(true)],['Abandon commission',()=>open('abandonG2')]]:js.map(x=>['Accept commission: '+x.to,()=>{s.offer=x;open('offerG2')}])),['Survey charter',()=>open('surveyG1')]])}
+ case 'offerG2':{let j=s.offer;if(!j)return m('Freight',[],[],()=>open('guild'));return m('Freight to '+j.to,[j.n+' '+goodLabel(j.k)+'  Reward '+j.reward+'g','Deadline '+j.days+' days after signing','Penalty for failure: 3 fame','Cargo must fit beside your stores.'],[['Sign commission',()=>{s.jobMsg='';acceptJob(j)}]],()=>open('guild'))}
+ case 'abandonG2':return m('Cancel commission',['Reward lost; trade fame -3.'],[['Confirm abandonment',()=>{endJob(false);open('guild')}]],()=>open('guild'));
+ case 'tavern':return m('Tavern',['Ask before sailing.'],[['Ask about trade',()=>{advanceMinutes(30,false);let hints=p.name==='Lisbon'?['Porto buyers seek wine. Cadiz often pays well for cloth.']:p.name==='Porto'?['Cadiz imports cloth. Ask its guild about return freight.']:['Merchants in Lisbon buy olive oil. Prices vary with stock.'];speak('Bartender',hints,()=>open('tavern'))}],['Recruit sailor (15g)',()=>{if(s.gold>=15&&s.crew<18){s.gold-=15;s.crew++;advanceMinutes(15,false)}}]]);
+ default:{let z=menuBeforeG2();if(s.menu==='status'||s.menu==='journalG1'){z.items.splice(z.items.length-1,0,['Accounts',()=>open('accountsG2')]);if(s.tradeJob)z.items.splice(z.items.length-1,0,['Active commission',()=>open('commissionG2')])}return z}
+ }};
+const backBeforeG2=back;back=function(){let ret={tradeQtyG2:s.tradeOrder?.dir>0?'buy':'sell',buy:'market',sell:'market',quotesG2:s.quoteReturn||'accountsG2',commissionG2:'status',accountsG2:'status',entriesG2:'accountsG2',offerG2:'guild',abandonG2:'guild'}[s.menu];if(ret&&!s.dialog){open(ret);return}backBeforeG2()};
+
 const pad=$('pad');for(let [i,dir] of [[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1]].entries()){let b=document.createElement('button');b.textContent=['↖','↑','↗','←','•','→','↙','↓','↘'][i];b.dataset.dir=dir.join(',');b.setAttribute('aria-label','Direction '+b.textContent);pad.append(b);b.onpointerdown=e=>{e.preventDefault();touch=dir;menuRepeat=0;if(s.menu&&typeof supplyHorizontal==='function'&&((!dir[1]&&supplyHorizontal(dir[0]))||(!dir[0]&&supplyVertical(dir[1])))){b.classList.add('held');try{b.setPointerCapture(e.pointerId)}catch{}return}if(s.menu&&!s.dialog&&dir[1]){let n=menu().items.length;s.sel=(s.sel+Math.sign(dir[1])+n)%n;menuRepeat=21}else if(s.scene==='regional'&&!s.menu&&!s.dialog&&!s.failed&&typeof setHelm==='function')setHelm(dir[0],dir[1]);b.classList.add('held');try{b.setPointerCapture(e.pointerId)}catch{} };b.onpointermove=e=>{if(!touch||!b.hasPointerCapture(e.pointerId))return;let q=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-dir]');if(q&&pad.contains(q)){touch=q.dataset.dir.split(',').map(Number);pad.querySelectorAll('.held').forEach(k=>k.classList.remove('held'));q.classList.add('held')}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{touch=null;menuRepeat=0;pad.querySelectorAll('.held').forEach(k=>k.classList.remove('held'))}}
 $('a').onclick=interact;$('b').onclick=back;$('chart').onclick=()=>{if(s.dialog||s.failed)return;open('chart')};$('status').onclick=()=>{if(!s.dialog&&!s.failed)open('status')};$('reset').onclick=()=>{if(!confirm('Start a new voyage? Your saved voyage is retained until you save again.'))return;s=initial();clockSync();npcClock=0;arrivalArmed=true;keys.clear();touch=null};
 window.addEventListener('keydown',e=>{if(DIR[e.key]){e.preventDefault();if(typeof supplyHorizontal==='function'&&s.menu&&!DIR[e.key][1]&&supplyHorizontal(DIR[e.key][0])){keys.add(e.key);return}if(typeof supplyVertical==='function'&&s.menu&&!DIR[e.key][0]&&supplyVertical(DIR[e.key][1])){keys.add(e.key);return}if(!e.repeat&&s.scene==='regional'&&!s.menu&&!s.dialog&&!s.failed&&typeof setHelm==='function')setHelm(DIR[e.key][0],DIR[e.key][1]);if(!keys.has(e.key)&&s.menu&&!s.dialog&&DIR[e.key][1]){let n=menu().items.length;s.sel=(s.sel+Math.sign(DIR[e.key][1])+n)%n;menuRepeat=21}keys.add(e.key)}else if(!e.repeat){if(e.key==='Enter'||e.key==='z')interact();else if(e.key==='Escape'||e.key==='x')back();else if(e.key==='m')$('chart').click()}});window.addEventListener('keyup',e=>keys.delete(e.key));window.addEventListener('blur',()=>{keys.clear();touch=null});document.addEventListener('visibilitychange',()=>{keys.clear();touch=null});

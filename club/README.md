@@ -104,6 +104,12 @@ The chairman no longer approves staff. He sets a season budget plan and a budget
 
 Checks: no test suite and no bot test run (owner's instruction). One browser check at 390 px: no page errors, no sideways scroll. Not tested: whether a steward beats an absent or dictator chairman under this model; balance; played by a person.
 
+## Budget planner (20 Dec, owner: "more fun, interactive and visual, per department, with advice and pros and cons")
+
+The season plan opens a planner instead of three buttons. Per department: a four-step budget track (what each step buys, what it costs a year, what happens without it), the head's advice with his argument (★, from the department's status, its target and the head's agenda), and his trust. On top, live: the plan's weekly cost against what the club earns after players and upkeep (an estimate from the engine's season revenue), a stacked bar per department, how long cash lasts if it runs short, and presets (lean, balanced, ambitious, what the heads advise). Approving gives heads who got what they advised +3 trust and the others −2 (−6 below what they already spend). Also reachable from the club screen.
+
+Checks: one browser run at 390 px (open, a step, the advice preset, approve; no errors, no sideways scroll; screenshot looked at). No test suite.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

@@ -1222,7 +1222,11 @@ function govAct(game,a){
     const spend=DEPTS[k].wages[o.depts[k].level]||0;
     govMemory(s,k,amt>old?4:amt<spend?-6:amt<old?-2:0,amt>old?"You raised my budget to €"+amt+" a week":amt<old?"You cut my budget to €"+amt+" a week":"Budget unchanged");
     news(s,{title:DEPTS[k].name+": budget €"+amt+" a week",text:personOf(s,k).name+(amt>spend?" can now take on staff when he needs them.":amt<spend?" has to cut staff.":" keeps what he has."),kind:"policy",dept:k});return null;}
-  if(a.type==="budget-plan"){const P=PLANS[a.plan];if(!P)throw Error("Unknown plan");for(const k of Object.keys(DEPTS)){const amt=Math.max(P.budgets[k]||0,0),old=g.budgets[k]||0;g.budgets[k]=amt;if(amt!==old)govMemory(s,k,amt>old?3:-3,"Season plan: €"+amt+" a week");}
+  if(a.type==="budget-plan"){const P=a.budgets?{label:"your own plan",budgets:a.budgets}:PLANS[a.plan];if(!P)throw Error("Unknown plan");
+    const adv=a.budgets?Object.fromEntries(budgetPlanner(game).rows.map(r=>[r.key,r.rec])):null;
+    for(const k of Object.keys(DEPTS)){const amt=Math.max(0,Math.round(P.budgets[k]||0)),old=g.budgets[k]||0,spend=DEPTS[k].wages[o.depts[k].level]||0;g.budgets[k]=amt;
+      if(adv&&adv[k]>0)govMemory(s,k,amt>=adv[k]?3:amt<spend?-6:-2,amt>=adv[k]?"The season plan gives me what I asked (€"+amt+" a week)":"The season plan gives me less than I asked (€"+amt+" of €"+adv[k]+")");
+      else if(amt!==old)govMemory(s,k,amt>old?3:-3,"Season plan: €"+amt+" a week");}
     g.planSet=true;news(s,{title:"Season budget plan: "+P.label,text:"Department budgets total €"+Object.values(g.budgets).reduce((n,x)=>n+x,0)+" a week. Heads staff up within them when they need to.",kind:"policy",dept:"finance"});return null;}
   if(a.type==="mandate"){const m=(MANDATES[a.dept]||[]).find(x=>x.key===a.key);if(!m)throw Error("Unknown mandate");
     if(m.src==="direction")W.apply(game,{type:"direction",policy:a.value});
@@ -1257,6 +1261,26 @@ function govView(game,pres=engineView(game)){
   const backing=g.board.filter(b=>b.support>=50).length;
   return {heads,board:g.board.map(b=>({...b,stanceText:STANCES[b.stance],support:round(b.support)})),backing,egm:g.egm?{due:g.egm.due-o.day}:null,planSet:g.planSet,plans:Object.entries(PLANS).map(([k,p])=>({key:k,label:p.label,total:Object.values(p.budgets).reduce((n,x)=>n+x,0)})),
     totalBudget:Object.values(g.budgets).reduce((n,x)=>n+x,0),spend:budgetUse(s),floor:floorOf(s)};
+}
+
+// The budget planner: per department what each step buys, what it costs, and what the head advises.
+const STEP_CONS={technical:"The TD plans alone: slower, rougher reports",firstteam:"Training stays volunteer-led: the team improves slowly",scouting:"Volunteer scouts see few matches",youth:"Youth runs on volunteers' evenings",medical:"A first-aider: injuries last longer",women:"One volunteer can run only two teams",commercial:"Volunteers behind the bar: queues and lost sales",media:"Reach grows slowly; bad news hits harder",ground:"A volunteer groundsman: the ground wears faster",members:"Members join slowly; fewer feel heard",volunteers:"Nobody recruits or looks after volunteers",finance:"Fewer savings, a tighter bank line"};
+function budgetPlanner(game,pres=engineView(game)){
+  const s=game.world,o=s.ops,c=own(s),g=o.gov,gv=govView(game,pres),depts=departments(game,pres);
+  const players=E.payroll?E.payroll(c):c.players.reduce((n,p)=>n+(p.wage||0),0),wk=weekly(s),income=round((c.finance.revenue||100000)/52);
+  const free=round(income-players-wk.upkeep);
+  const rows=Object.keys(DEPTS).map(k=>{const def=DEPTS[k],d=depts.find(x=>x.key===k),h=gv.heads[k],lv=o.depts[k].level;
+    let rec=lv,why="";
+    if(d.status==="bad"){rec=Math.min(3,lv+1);why=d.advice[0]?.text||h.signal||"The department is struggling";}
+    else if(d.status==="warn"){rec=Math.min(3,lv+1);why=h.signal||d.advice[0]?.text||"Close to the limit";}
+    else if(h.kpi.state==="red"){rec=Math.min(3,lv+1);why=h.kpi.label+" "+fmtK(h.kpi,h.kpi.value)+", target "+fmtK(h.kpi,h.kpi.target);}
+    else if(/paid|budget|training staff|eyes|professional/.test(h.agenda)&&lv<1){rec=1;why="He "+h.agenda;}
+    else why=lv?"What we have works":"Volunteers manage for now";
+    if(k==="firstteam"&&rec<1){rec=1;why="Training is the cheapest way to a stronger team";}
+    const steps=def.wages.map((w,i)=>({level:i,amount:w,label:def.staff[i],pro:i?def.effects[i]:"No wages",con:i?"€"+(w*52).toLocaleString("en-GB")+" a year":STEP_CONS[k]}));
+    return {key:k,name:def.name,group:def.group,head:d.head.name,role:d.head.role,trust:h.trust,agenda:h.agenda,level:lv,budget:g.budgets[k]||0,spend:def.wages[lv]||0,rec:def.wages[rec],recLevel:rec,why,steps,status:d.status,kpi:h.kpi};});
+  const recPlan=Object.fromEntries(rows.map(r=>[r.key,r.rec]));
+  return {rows,money:{cash:round(c.finance.cash),floor:floorOf(s),income,players,upkeep:wk.upkeep,free},presets:{...Object.fromEntries(Object.entries(PLANS).map(([k,p])=>[k,{label:p.label,budgets:Object.fromEntries(Object.keys(DEPTS).map(d=>[d,p.budgets[d]||0]))}])),advice:{label:"What the heads advise",budgets:recPlan}}};
 }
 
 // The technical director's room: the squad on a pitch, the transfer hunt, contracts.
@@ -1312,7 +1336,7 @@ function inbox(game,pres=engineView(game)){
         options:ev.options.filter(op=>!op.disabled).map(op=>({label:op.label,impact:Object.entries(op.effects||{}).map(([kk,n])=>({text:({fans:"Supporters",staff:"Staff",board:"Members' trust"}[kk]||kk)+" "+(n>0?"+":"")+n,good:n>0})).concat(op.cost?[{text:"−€"+round(op.cost).toLocaleString("en-GB"),good:false}]:[]),run:{engine:{type:"event",key:op.key}}}))});continue;}
     needs.push({id:"desk:"+x.id,dept:DESK_DEPT[x.dept]||"members",from:x.from||"The club",title:x.title,text:x.why||"",views:x.views||[],days:x.weeks!=null?x.weeks*7:null,
       options:[...(x.candidates||[]).map(cn=>({label:"Sign "+cn.name,detail:cn.detail,run:{engine:cn.action}})),...(x.options||[]).filter(op=>op.action).map(op=>({label:op.label,run:{engine:op.action}}))]});}
-  if(o.gov&&!o.gov.planSet)needs.unshift({id:"gov:plan",dept:"finance",from:headName("finance")+", finance director",title:"Budget plan for the season",text:"Give every department a budget. Heads take on staff within it themselves when they need to; you will not be asked again. You can change any budget later in the department's office.",views:Object.entries(PLANS).map(([k,p])=>p.label+": €"+Object.values(p.budgets).reduce((n,x)=>n+x,0)+" a week at most"),days:null,options:Object.entries(PLANS).map(([k,p])=>({label:p.label.split(":")[0],run:{club:{type:"budget-plan",plan:k}}}))});
+  if(o.gov&&!o.gov.planSet)needs.unshift({id:"gov:plan",dept:"finance",from:headName("finance")+", finance director",title:"Budget plan for the season",text:"Give every department a budget. Heads take on staff within it themselves when they need to; you will not be asked again. You can change any budget later in the department's office.",views:Object.entries(PLANS).map(([k,p])=>p.label+": €"+Object.values(p.budgets).reduce((n,x)=>n+x,0)+" a week at most"),days:null,planner:true,options:[]});
   if(o.gov?.egm)needs.unshift({id:"gov:egm",dept:"members",from:"The board",title:"Extraordinary members' meeting in "+Math.max(0,o.gov.egm.due-o.day)+" days",text:"The board no longer backs you. The members decide. Win board members back before the vote, or face it now.",views:[],days:Math.max(0,o.gov.egm.due-o.day),options:[{label:"Face the members now",run:{club:{type:"egm-now"}}}]});
   if(o.meeting&&!o.meeting.closed)needs.unshift({id:"meeting:"+o.meeting.month,dept:"club",from:"Your heads of department",title:"Monthly meeting",text:"Every head reports, then you decide what is on the table.",views:[],days:null,meeting:true,options:[]});
   for(const p of o.pending){const k=p.dept||KIND_DEPT[p.kind]||"members";
@@ -1376,5 +1400,5 @@ function grading(s){
   const c=own(s),est=E.estateSummary(c),o=s.ops;
   return [{label:"Covered accommodation (at least one roofed stand)",ok:est.stands.some(x=>x.roof)},{label:"At least three turnstiles",ok:level(s,"turnstiles").gates>=3},{label:"Floodlights of 180 lux or more",ok:level(s,"floodlights").lux>=180},{label:"Capacity of 1,300 or more",ok:est.capacity>=1300}];
 }
-return {DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

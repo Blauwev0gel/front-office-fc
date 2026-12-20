@@ -1322,11 +1322,46 @@ function scoutAlwaysOn(s){
   const fresh=id=>!mine.has(id)&&(sc[id]?.observations||0)<3&&sc[id]?.due==null;
   const pick=[];
   for(const pos of needs.slice(0,2)){const bar=weakest(pos);let best=null;
-    for(const x of E.allPlayers(s)){const p=x.p;if(x.c===c||x.c.reserve||p.pos!==pos||Math.abs((x.c.tier||9)-(c.tier||9))>1||p.rating<bar||!fresh(p.id))continue;const age=E.age?E.age(p):25;if(age>31)continue;const sco=p.rating-age*.3;if(!best||sco>best.sco)best={id:p.id,sco,reason:"Next need: "+(POS_NAME[pos]||pos).toLowerCase()};}
+    for(const x of E.allPlayers(s)){const p=x.p;if(x.c===c||x.c.reserve||p.pos!==pos||Math.abs((x.c.tier||9)-(c.tier||9))>1||p.rating<bar||!fresh(p.id))continue;const age=p.age||25;if(age>31)continue;const sco=p.rating-age*.3;if(!best||sco>best.sco)best={id:p.id,sco,reason:"Next need: "+(POS_NAME[pos]||pos).toLowerCase()};}
     if(best)pick.push(best);}
   for(const p of (s.freeAgents||[])){if(needs.slice(0,3).includes(p.pos)&&fresh(p.id)&&p.rating>=weakest(p.pos)-2){pick.push({id:p.id,reason:"Free agent: "+(POS_NAME[p.pos]||p.pos).toLowerCase()});break;}}
-  if(o.day%14<7){let best=null;for(const x of E.allPlayers(s)){const p=x.p;if(x.c===c||x.c.reserve||Math.abs((x.c.tier||9)-(c.tier||9))>1||!fresh(p.id))continue;const age=E.age?E.age(p):25;if(age>20)continue;if(!best||p.rating>best.r)best={id:p.id,r:p.rating,reason:"Young talent"};}if(best)pick.push(best);}
+  if(o.day%14<7){let best=null;for(const x of E.allPlayers(s)){const p=x.p;if(x.c===c||x.c.reserve||Math.abs((x.c.tier||9)-(c.tier||9))>1||!fresh(p.id))continue;const age=p.age||25;if(age>20)continue;if(!best||p.rating>best.r)best={id:p.id,r:p.rating,reason:"Young talent"};}if(best)pick.push(best);}
   for(const x of pick){if(free()<=0||brief?.status==="scouting"&&free()<=1)break;try{E.requestScout(s,x.id,null,true);why[x.id]=x.reason;}catch(e){}}
+}
+
+// ---------------------------------------------------------------- people: who is who
+// Every line comes from the engine's player state and match history.
+const POS_WORD={GK:"Goalkeeper",DF:"Defender",MF:"Midfielder",FW:"Forward"};
+function seasonOf(s,p){const c=own(s);return p.season?.[c.league]||{};}
+function playerInfo(s,p,ctx){
+  const c=own(s),st=seasonOf(s,p),age=p.age,goals=st.goals||0,apps=st.apps||0;
+  let role;
+  if(p.injury>0)role="Injured · back in "+p.injury+" week"+(p.injury===1?"":"s");
+  else if(ctx&&ctx.top===p.id&&goals>0)role="Top scorer · "+goals+" goal"+(goals===1?"":"s");
+  else if(goals>=3)role=goals+" goals this season";
+  else if(ctx&&ctx.newIds.has(p.id))role="New signing";
+  else if(age<=19)role=(p.stint==="academy"||p.academy?"Academy · ":"Youngster · ")+age;
+  else if(p.contractEnd<=s.year)role="Contract ends this summer";
+  else if(age>=33)role="Veteran · "+age;
+  else if(apps&&ctx&&apps>=ctx.played&&ctx.played>=3)role="Ever-present";
+  else role=POS_WORD[p.pos]+" · "+age;
+  return {id:p.id,name:p.name,short:p.name.split(" ").slice(-1)[0],first:p.name.split(" ")[0],number:p.number,pos:p.pos,age,nation:p.nation,rating:p.rating,potential:p.potential||p.rating,
+    role,injury:p.injury||0,goals,assists:st.assists||0,apps,starts:st.starts||0,minutes:st.minutes||0,end:p.contractEnd,wage:p.wage};
+}
+function squadCtx(s){const c=own(s),top=c.players.slice().sort((a,b)=>(seasonOf(s,b).goals||0)-(seasonOf(s,a).goals||0))[0];
+  const newIds=new Set((s.transferLog||[]).filter(t=>t.to===c.id&&t.year===s.year).map(t=>t.id));return {top:top?.id,newIds,played:(s.tables[c.league]?.[c.id]?.p)||0};}
+function squadWall(game){const s=game.world,c=own(s),ctx=squadCtx(s),xi=new Set(E.lineup(c).map(p=>p.id)),ord={GK:0,DF:1,MF:2,FW:3};
+  return c.players.map(p=>({...playerInfo(s,p,ctx),starter:xi.has(p.id)})).sort((a,b)=>ord[a.pos]-ord[b.pos]||(b.starter-a.starter)||a.number-b.number);}
+// A player's season, told from the match history: every goal, assist and injury.
+function playerStory(game,id){
+  const s=game.world,c=own(s),p=c.players.find(x=>x.id===id);if(!p)return null;const ctx=squadCtx(s),info=playerInfo(s,p,ctx),items=[];
+  for(const h of game.history){for(const m of h.matches||[]){if(m.h!==c.id&&m.a!==c.id)continue;const lg=m.league===c.league&&h.phase!=="summer",opp=s.clubs[m.h===c.id?m.a:m.h]?.name||"",where=m.h===c.id?"v":"at",res=(m.h===c.id?m.hg:m.ag)+"–"+(m.h===c.id?m.ag:m.hg);
+    for(const g of m.goals||[]){if(g.id===id)items.push({date:h.date,kind:"goal",text:"Scored "+(lg?"":"(friendly) ")+g.minute+"′ "+where+" "+opp+" ("+res+")"});if(g.assistId===id)items.push({date:h.date,kind:"assist",text:"Set up "+g.player+" "+where+" "+opp});}
+    for(const x of m.injuries||[])if(x.id===id)items.push({date:h.date,kind:"injury",text:"Injured "+where+" "+opp+" · out "+x.weeks+" weeks"});
+    const side=m.h===c.id?"home":"away",pl=m.matchStats?.[side]?.players||[];if(pl.some(x=>x.id===id)&&!items.some(i=>i.kind==="debut")&&lg)items.push({date:h.date,kind:"debut",text:"First league match of the season "+where+" "+opp});}}
+  const tr=(s.transferLog||[]).find(t=>t.id===id&&t.to===c.id);if(tr)items.push({date:tr.date||null,kind:"signed",text:"Joined from "+(s.clubs[tr.from]?.name||"elsewhere")+(tr.fee?" for "+eur(tr.fee):" on a free")});
+  items.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  return {...info,skills:p.skills||{},value:p.value,foot:p.foot,items:items.slice(0,20),career:p.careerSim||null};
 }
 // ---------------------------------------------------------------- bottlenecks, money and the ladder
 function cashTrend(s){const L=s.ops.gov?.cashLog||[];if(L.length<3)return null;const a=L[0],b=L[L.length-1];return round((b.c-a.c)/Math.max(1,(b.d-a.d)/7));}
@@ -1773,5 +1808,5 @@ function grading(s){
   const c=own(s),est=E.estateSummary(c),o=s.ops;
   return [{label:"Covered accommodation (at least one roofed stand)",ok:est.stands.some(x=>x.roof)},{label:"At least three turnstiles",ok:level(s,"turnstiles").gates>=3},{label:"Floodlights of 180 lux or more",ok:level(s,"floodlights").lux>=180},{label:"Capacity of 1,300 or more",ok:est.capacity>=1300}];
 }
-return {forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

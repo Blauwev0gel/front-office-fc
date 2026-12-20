@@ -12,6 +12,7 @@ const swap=(tag,src)=>{if(!html.includes(tag))throw Error("Missing "+tag);html=h
 swap('<script src="../engine/engine.js"></script>','<script type="application/json" id="world-data">'+data+"</script>\n"+inline(read("engine/engine.js")));
 swap('<script src="../engine/world.cjs"></script>',inline(read("engine/world.cjs")));
 swap('<script src="../engine/club.cjs"></script>',inline(read("engine/club.cjs")));
+swap('<script src="people.js"></script>',inline(read("club/people.js")));
 swap('<script src="app.js"></script>',inline(read("club/app.js")));
 fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,html);
 console.log("Built",out,(html.length/1e6).toFixed(1)+"MB");

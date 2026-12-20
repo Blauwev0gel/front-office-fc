@@ -233,6 +233,15 @@ function clubTab(){
     <p class="small soft">Every department exists from day one, run by volunteers. Staff them up when you want them to do more: each step costs wages and changes what the club can do.</p></div></div>`;
 }
 
+// ---------------------------------------------------------------- faces
+const KIT="#1d5c38";
+const pface=(p,size=48)=>Faces.face(p.id,{size,age:p.age,number:p.number,nation:p.nation,kit:KIT,kit2:"#fff",label:p.name});
+const sface=(name,k,size=40,age=46)=>Faces.face(name||k,{size,age,role:"staff",kit:"#2b2f36",kit2:DCOL[k]||"#e8b931",label:name});
+const fanface=(name,size=40)=>Faces.face(name||"fan",{size,age:40,role:"fan",kit:KIT,kit2:"#fff",label:name});
+const faceAt=(svg,x,y)=>svg.replace('<svg class="face"',`<svg class="face" x="${x}" y="${y}"`);
+function wallCard(p){return `<button class="wcardp ${p.injury?"inj":""} ${p.starter?"xi":""}" data-player="${enc(p.id)}">${pface(p,58)}<span class="wnum">${p.number}</span><b>${esc(p.first[0])}. ${esc(p.short)}</b><small>${esc(p.role)}</small></button>`;}
+function squadWallUI(){const W_=C.squadWall(game),g={GK:"Goalkeepers",DF:"Defenders",MF:"Midfielders",FW:"Forwards"};
+  return Object.entries(g).map(([k,l])=>`<h3 class="sh">${l}</h3><div class="pwall">${W_.filter(p=>p.pos===k).map(wallCard).join("")}</div>`).join("")+`<p class="small soft">Green ring: in the head coach's eleven. Tap a player for his season.</p>`;}
 // ---------------------------------------------------------------- the technical director's room
 const POSC={GK:"#d98b1c",DF:"#3a6fb0",MF:"#1f8a4c",FW:"#c8402f"};
 const rCol=r=>r>=60?"#1f8a4c":r>=48?"#5f9e3a":r>=40?"#c9a227":"#c8402f";
@@ -241,7 +250,7 @@ function techRoom(tabKey){
   const T=C.technicalRoom(game,P().pres),tabs=[["work","🛠️","At work"],["squad","⚽","Squad"],["hunt","🔎","Hunt"],["moves","🔁","In & out"],["contracts","📝","Contracts"],["office","🏢","Office"]],t=tabKey||"work";
   const run=(r,text,cls="",dis=false)=>`<button class="btn sm ${cls}" data-run="${enc(r)}" ${dis?"disabled":""}>${esc(text)}</button>`;
   const bar=(v,max=100,col="var(--good)")=>`<div class="mbar"><i style="width:${Math.max(2,Math.min(100,v/max*100))}%;background:${col}"></i></div>`;
-  const hero=`<div class="hero"><div class="hbadge">${initials(T.td.name)}</div><div class="hinfo"><span class="kick">Technical director</span><b>${esc(T.td.name)}</b>
+  const hero=`<div class="hero"><div class="hbadge hface">${sface(T.td.name,"technical",74,T.td.age||48)}<span class="hdept" style="background:${DCOL.technical}">${dIcon("technical")}</span></div><div class="hinfo"><span class="kick">Technical director</span><b>${esc(T.td.name)}</b>
       <span class="small">${esc(T.td.employment)} · ${esc(T.td.quality)} · ${esc(T.td.philosophy)}</span>
       <div class="hskills">${Object.entries(T.td.skills).map(([k,v])=>`<div><span>${esc(k)}</span>${bar(v,100,"#e8b931")}<b>${v}</b></div>`).join("")}</div></div>
     <button class="x" data-close aria-label="Close" style="background:rgba(255,255,255,.15);color:#fff">✕</button></div>
@@ -252,8 +261,7 @@ function techRoom(tabKey){
   if(t==="squad"){
     const xi=T.lines.flatMap(l=>l.starters.map(p=>({...p})));const rows={GK:[], DF:[], MF:[], FW:[]};for(const p of xi)rows[p.pos].push(p);
     const Y={GK:372,DF:292,MF:190,FW:88};
-    const tok=(p,x,y)=>`<g class="tok" data-player="${enc(p.id)}" transform="translate(${x},${y})"><circle r="19" fill="${p.injured?"#777":"#1d5c38"}" stroke="${p.expiring?"#ff8a78":"#fff"}" stroke-width="${p.expiring?3.5:2}"/>
-      <text y="5" text-anchor="middle" class="tn">${p.number||initials(p.name)}</text><circle cx="15" cy="-14" r="10" fill="${rCol(p.rating)}" stroke="#fff" stroke-width="1.5"/><text x="15" y="-10" text-anchor="middle" class="tr">${p.rating}</text>
+    const tok=(p,x,y)=>`<g class="tok" data-player="${enc(p.id)}" transform="translate(${x},${y})"><circle r="20.5" fill="${p.expiring?"#ff8a78":"#fff"}"/>${faceAt(pface(p,38),-19,-19)}<circle cx="15" cy="-14" r="10" fill="${rCol(p.rating)}" stroke="#fff" stroke-width="1.5"/><text x="15" y="-10" text-anchor="middle" class="tr">${p.rating}</text>
       ${p.injured?`<text x="-16" y="-10" class="tr" style="font-size:13px">✚</text>`:""}<text y="34" text-anchor="middle" class="tl">${esc(p.short)}</text></g>`;
     let toks="";for(const pos of ["GK","DF","MF","FW"]){const r=rows[pos],n=r.length;r.forEach((p,i)=>{toks+=tok(p,Math.round(160+(i-(n-1)/2)*(n>2?68:96)),Y[pos]);});}
     const pitch=`<svg viewBox="0 0 320 420" class="tpitch" role="img" aria-label="Starting eleven"><rect width="320" height="420" rx="14" fill="#3f8f4a"/>${Array.from({length:7},(_,i)=>`<rect y="${i*60}" width="320" height="30" fill="#469a50"/>`).join("")}
@@ -268,6 +276,7 @@ function techRoom(tabKey){
     body=`<div class="tgrid"><div><div class="card" style="padding:8px">${pitch}<p class="small soft" style="margin:6px 4px">Team strength ${T.strength} · the head coach (${esc(T.coach.name)}, ${esc(T.coach.style)}) picks the eleven. Red ring: contract ends within a year. Tap a player.</p></div></div>
       <div><h3 class="sh" style="margin-top:0">The four lines against the league</h3>${T.review?`<div class="adv ${T.review.accepted?"tip":"bad"}"><div class="txt"><b>${T.review.accepted?"The technical director takes it on":"The technical director pushes back"}</b><div class="small">${esc(T.review.reason||"")}</div></div></div>`:""}${T.lines.map(lineCard).join("")}</div></div>`;
   }
+  if(t==="squad")body+=`<h2 style="margin-top:16px">The squad</h2>${squadWallUI()}`;
   if(t==="hunt"){
     const steps=[["need","Need"],["scouting","Scouting"],["ready","Proposal"],["approved","Deal"],["signed","Signed"]],b=T.brief,cur=b?Math.max(0,steps.findIndex(x=>x[0]===b.status)):0;
     const stepper=`<div class="stepper">${steps.map(([k,l],i)=>`<div class="${b&&i<cur?"done":""} ${b&&i===cur?"now":""}"><i>${i+1}</i><span>${l}</span></div>`).join("")}</div>`;
@@ -301,14 +310,17 @@ function techRoom(tabKey){
   return hero+`<div class="rbody">${body}</div>`;
 }
 function playerCard(id){
-  const T=C.technicalRoom(game,P().pres),p=T.lines.flatMap(l=>[...l.starters,...l.bench]).find(x=>x.id===id);if(!p)return `<p>Player has left.</p>`;
-  const SK=["pace","finishing","passing","dribbling","defending","physical","goalkeeping","stamina"];
-  return `<div class="pchero" style="background:linear-gradient(160deg,${POSC[p.pos]},#0f3a22)"><div class="pc-big">${p.rating}<small>now</small></div><div><b>${esc(p.name)}</b><span>${esc(p.pos)} · ${p.age} years${p.academy?" · our academy":""}</span><span>potential about ${p.potential}</span></div><button class="x" data-close style="background:rgba(255,255,255,.2);color:#fff">✕</button></div><div class="rbody">
-    <div class="facts"><div><span class="soft">Contract until</span><b>${p.end}${p.expiring?" ⚠️":""}</b></div><div><span class="soft">Wage</span><b>€${p.wage}/wk</b></div><div><span class="soft">Value</span><b>${eur(p.value)}</b></div><div><span class="soft">This season</span><b>${p.apps} apps · ${p.goals} goals</b></div><div><span class="soft">Role</span><b>${p.starter?"Starter":"Squad"}${p.injured?" · injured "+p.injured+"w":""}</b></div></div>
+  const T=C.technicalRoom(game,P().pres),p=T.lines.flatMap(l=>[...l.starters,...l.bench]).find(x=>x.id===id),S=C.playerStory(game,id);if(!p||!S)return `<p>Player has left.</p>`;
+  const SK=["pace","finishing","passing","dribbling","defending","physical","goalkeeping","stamina"],ico={goal:"⚽",assist:"🅰️",injury:"🚑",debut:"🌟",signed:"✍️"};
+  return `<div class="pchero" style="background:linear-gradient(160deg,${POSC[p.pos]},#0f3a22)">${pface(S,96)}<div style="flex:1"><span class="pnum">${S.number}</span><b>${esc(S.name)}</b><span>${esc(S.role)}</span><span class="small" style="opacity:.8">${S.role.startsWith(POS_LONG[S.pos])?"":esc(POS_LONG[S.pos]||S.pos)+" · "+S.age+" · "}${esc(S.nation||"")}${S.foot?" · "+esc(S.foot)+" foot":""}</span></div><div class="pc-big">${p.rating}<small>rating</small></div><button class="x" data-close aria-label="Close" style="background:rgba(255,255,255,.15);color:#fff">✕</button></div>
+    ${kpis([["Matches",String(S.apps),S.starts+" starts"],["Goals",String(S.goals),""],["Assists",String(S.assists),""],["Minutes",String(S.minutes),""]])}
+    <h3 class="sh">His season</h3>${S.items.length?`<div class="logb">${S.items.map(x=>`<div><time>${x.date?fmt(x.date):""}</time><b>${ico[x.kind]||"•"} ${esc(x.text)}</b></div>`).join("")}</div>`:`<p class="small soft">Nothing yet this season.</p>`}
+    <div class="facts"><div><span class="soft">Contract until</span><b>${p.end}${p.expiring?" ⚠️":""}</b></div><div><span class="soft">Wage</span><b>€${p.wage}/wk</b></div><div><span class="soft">Value</span><b>${eur(p.value)}</b></div><div><span class="soft">Could become</span><b>${p.potential}</b></div></div>
     <h3 class="sh">Skills</h3>${SK.filter(k=>p.skills[k]!=null).map(k=>`<div class="role"><span>${k}</span><div class="mbar"><i style="width:${p.skills[k]}%;background:${rCol(p.skills[k])}"></i></div><b>${p.skills[k]}</b></div>`).join("")}
     ${p.contract?`<div class="opt"><b>${esc(p.contract.reason)}</b><p class="small">Asks €${p.contract.requested}/wk.</p></div>`:""}
-    <div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="btn sm ghost" data-run="${enc({engine:{type:"sporting-review",pos:p.pos}})}">Strengthen this line</button><button class="btn sm ghost" data-run="${enc({engine:{type:"follow-player",id:p.id}})}">Follow / unfollow</button></div></div>`;
+    <div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="btn sm ghost" data-run="${enc({engine:{type:"sporting-review",pos:p.pos}})}">Strengthen this line</button></div>`;
 }
+const POS_LONG={GK:"Goalkeeper",DF:"Defender",MF:"Midfielder",FW:"Forward"};
 
 // ---------------------------------------------------------------- department rooms
 // Every department is a room: its head up top, a few tabs to play in, the office last.
@@ -318,7 +330,7 @@ function gauge(p,col,big,small){const r=70,L=Math.PI*r,f=Math.max(0,Math.min(1,p
   return `<svg viewBox="0 0 180 112" class="gauge" role="img" aria-label="${esc(big)} ${esc(small)}"><path d="M20 96 A70 70 0 0 1 160 96" fill="none" stroke="var(--chip)" stroke-width="16" stroke-linecap="round"/><path d="M20 96 A70 70 0 0 1 160 96" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${L*f} ${L}"/><text x="90" y="84" text-anchor="middle" class="g1">${esc(big)}</text><text x="90" y="104" text-anchor="middle" class="g2">${esc(small)}</text></svg>`;}
 const runB=(r,text,cls="",dis=false)=>`<button class="btn sm ${cls}" data-run="${enc(r)}" ${dis?"disabled":""}>${esc(text)}</button>`;
 const ROOM_TABS={
-  firstteam:[["match","⚽","Matchday"],["table","📊","League"],["coach","📣","Coach"]],
+  firstteam:[["squad","👥","Squad"],["match","⚽","Matchday"],["table","📊","League"],["coach","📣","Coach"]],
   scouting:[["watch","👁️","Watchlist"],["network","🔭","Scouts"]],
   youth:[["academy","🌱","Academy"],["league","📊","U18 league"]],
   medical:[["room","🩺","Treatment"]],
@@ -332,7 +344,7 @@ const ROOM_TABS={
 const OFFICE_SKIP={firstteam:["coach"],youth:["curriculum"],women:["team"],commercial:["tickets","policy"],media:["campaign"],volunteers:["thanks"]};
 function roomHero(k,R,d){const p=R.person,col=DCOL[k];
   const sk=p.skills?`<div class="hskills">${Object.entries(p.skills).slice(0,3).map(([n,x])=>`<div><span>${esc(n)}</span>${mbar(x,100,"#e8b931")}<b>${x}</b></div>`).join("")}</div>`:`<div class="hstat">${(d.facts||[]).slice(0,2).map(([a,b])=>`<span><small>${esc(a)}</small><b>${esc(b)}</b></span>`).join("")}</div>`;
-  return `<div class="hero" style="background:linear-gradient(135deg,#0f2a1c,${col})"><div class="hbadge" style="background:${col};color:#fff">${dIcon(k)}</div><div class="hinfo"><span class="kick">${esc(d.name)} · ${esc(p.role||d.head.role)}</span><b>${esc(p.name)}</b>
+  return `<div class="hero" style="background:linear-gradient(135deg,#0f2a1c,${col})"><div class="hbadge hface">${sface(p.name,k,74,p.age||46)}<span class="hdept" style="background:${col}">${dIcon(k)}</span></div><div class="hinfo"><span class="kick">${esc(d.name)} · ${esc(p.role||d.head.role)}</span><b>${esc(p.name)}</b>
     <span class="small">${esc([p.employment,p.quality,p.philosophy].filter(Boolean).join(" · "))}${R.level?" · staff level "+R.level:""}</span>${sk}</div>
     <button class="x" data-close aria-label="Close" style="background:rgba(255,255,255,.15);color:#fff">✕</button></div>`;}
 function teamTable(rows,target){return `<table class="ltab"><tr><th></th><th>Club</th><th class="n">P</th><th class="n">GD</th><th class="n">Pts</th></tr>${rows.map(r=>`<tr class="${r.us?"me":""}${target&&r.pos===target?" cut":""}"><td class="n">${r.pos}</td><td>${esc(r.name)}</td><td class="n">${r.p}</td><td class="n">${r.gd>0?"+":""}${r.gd}</td><td class="n"><b>${r.pts}</b></td></tr>`).join("")}</table>`;}
@@ -361,6 +373,7 @@ function forecastView(f){
     <p class="small soft">From the engine's season forecast (every home league match still to play, player wages, sponsors, its loans) plus the club's own books: matchday takings at today's crowd, rentals, staff, upkeep, loans and building still to pay. Cup runs, transfers and new deals are not in it.</p></div>`;}
 function roomBody(k,t,R,d){
   const x=()=>C.deptDetail(game,k,P().pres);
+  if(k==="firstteam"&&t==="squad")return squadWallUI();
   if(k==="firstteam"){
     if(t==="match"){const n=R.next;
       return `${n?`<div class="nextm"><small>${n.friendly?"Friendly":"Next match"} · ${n.days===0?"today":n.days===1?"tomorrow":"in "+n.days+" days"}</small><b>${n.home?"1874 Northwich":esc(n.opponent)} <i>v</i> ${n.home?esc(n.opponent):"1874 Northwich"}</b><span>${n.home?"Home":"Away"}${n.oppRank?" · they are "+ordn(n.oppRank):""}</span></div>`:""}
@@ -474,7 +487,7 @@ function movesTab(){
 // ---------------------------------------------------------------- dossiers: the context behind every decision
 const KIND_ICON={bottleneck:"🍺",runway:"📉",desk:"📁","desk-sign":"✍️","desk-grant":"🏛️","desk-target":"🎯","desk-money":"💶",motion:"✋",council:"🏫",clash:"⚔️",storm:"📰",dissent:"🪑",poach:"🧲",youth:"🌱",perf:"🎯"};
 function caseCard(x,back){const d=x.dossier,col=DCOL[x.dept]||DCOL.club;
-  return `<button class="casec" style="--dc:${col}" data-open="${enc({kind:"case",id:x.id,back:back||null})}"><span class="cico">${KIND_ICON[d.kind]||"📁"}</span><div class="cbody"><span class="ctag">Dossier · ${esc(C.DEPTS[x.dept]?.name||"The club")}${x.days!=null?` · <em>${x.days<=0?"today":x.days+" days"}</em>`:""}</span><b>${esc(x.title)}</b><span>${esc(x.text||"")}</span><span class="cwho">${(d.people||[]).slice(0,4).map(p=>`<i style="background:${p.key==="outside"||p.key==="board"?"#556":DCOL[p.key]||"#556"}" title="${esc(p.name)}">${p.key==="outside"?"👤":p.key==="board"?"🪑":dIcon(p.key)}</i>`).join("")}<small>${(d.people||[]).length} people involved · ${d.options.length} options</small></span></div><span class="btn sm gold">Open</span></button>`;}
+  return `<button class="casec" style="--dc:${col}" data-open="${enc({kind:"case",id:x.id,back:back||null})}"><span class="cico">${KIND_ICON[d.kind]||"📁"}</span><div class="cbody"><span class="ctag">Dossier · ${esc(C.DEPTS[x.dept]?.name||"The club")}${x.days!=null?` · <em>${x.days<=0?"today":x.days+" days"}</em>`:""}</span><b>${esc(x.title)}</b><span>${esc(x.text||"")}</span><span class="cwho">${(d.people||[]).slice(0,4).map(p=>`<i title="${esc(p.name)}">${p.key==="outside"?fanface(p.name,24):sface(p.name,p.key,24)}</i>`).join("")}<small>${(d.people||[]).length} people involved · ${d.options.length} options</small></span></div><span class="btn sm gold">Open</span></button>`;}
 function findDossier(id){
   const n=P().inbox.needs.find(x=>x.id===id);if(n?.dossier)return {d:n.dossier,options:n.options};
   const M=C.meetingView(game,P().pres),a=M?.agenda.find(x=>x.id===id);if(a?.dossier)return {d:a.dossier,options:a.options};return null;}
@@ -483,7 +496,7 @@ function dossierSheet(){
   const d=f.d,col=DCOL[d.dept]||DCOL.club,st=d.situation||{};
   const bars=(st.bars||[]).map(([l,val,max,low])=>`<div class="dbar"><span>${esc(l)}</span><div><i style="width:${Math.max(2,Math.min(100,(val||0)/Math.max(1,max)*100))}%;background:${col}"></i></div><b>${Math.round(val||0).toLocaleString("en-GB")}</b></div>`).join("");
   const tr=t=>t==null?"":`<div class="dtrust"><i style="width:${t}%;background:${t>=60?"var(--good)":t>=35?"#d9a21c":"var(--bad)"}"></i></div><small class="soft">trust ${t}/100</small>`;
-  const people=(d.people||[]).map(p=>`<div class="dperson"><span class="av" style="width:40px;height:40px;background:${p.key==="outside"||p.key==="board"?"#556":DCOL[p.key]||"#556"}">${p.key==="outside"?"👤":p.key==="board"?"🪑":dIcon(p.key)}</span><div style="flex:1;min-width:0"><b>${esc(p.name)}</b><span class="small soft">${esc(p.role||"")}</span>${tr(p.trust)}<q>${esc((p.quote||"").replace(/^"|"$/g,""))}</q>${p.want?`<span class="dwant">Wants: ${esc(p.want)}</span>`:""}</div></div>`).join("");
+  const people=(d.people||[]).map(p=>`<div class="dperson">${p.key==="outside"?fanface(p.name,44):p.key==="board"?Faces.face(p.name,{size:44,age:58,role:"staff",kit:"#5a3a1b",kit2:"#e8b931"}):sface(p.name,p.key,44)}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b><span class="small soft">${esc(p.role||"")}</span>${tr(p.trust)}<q>${esc((p.quote||"").replace(/^"|"$/g,""))}</q>${p.want?`<span class="dwant">Wants: ${esc(p.want)}</span>`:""}</div></div>`).join("");
   const opts=d.options.map((o,i)=>{const run=o.run||f.options[i]?.run;return `<div class="dopt"><div class="row"><b style="flex:1">${esc(o.label)}</b></div>${chips(o.effects)}${o.next?`<p class="small soft">→ ${esc(o.next)}</p>`:""}${run?`<button class="btn sm${i===0?" gold":""}" data-run="${enc(run)}" data-endcase>Choose</button>`:`<button class="btn sm ghost" data-close>Later</button>`}</div>`;}).join("");
   const last=d.options[d.options.length-1];
   return `<div class="top"><span class="av" style="width:44px;height:44px;background:${col};font-size:22px">${KIND_ICON[d.kind]||"📁"}</span><div style="flex:1"><span class="small soft">Dossier · ${esc(C.DEPTS[d.dept]?.name||"The club")} · from ${esc(d.from||"")}</span><h2 style="margin:2px 0 0">${esc(d.title)}</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
@@ -498,7 +511,7 @@ function meetingSheet(){
   const n=M.reports.length,seat=(r,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,x=170+Math.cos(a)*128,y=118+Math.sin(a)*86;
     return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="19" fill="${DCOL[r.dept]}" stroke="${r.status==="bad"?"#c8402f":r.status==="warn"?"#e8b931":"#fff"}" stroke-width="3"/><text y="6" text-anchor="middle" font-size="17">${dIcon(r.dept)}</text></g>`;};
   const table=`<svg viewBox="0 0 340 236" class="mtable" role="img" aria-label="The meeting table"><ellipse cx="170" cy="118" rx="96" ry="56" fill="#8a5a2b"/><ellipse cx="170" cy="114" rx="90" ry="50" fill="#a87442"/><text x="170" y="112" text-anchor="middle" class="mt1">Monthly meeting</text><text x="170" y="130" text-anchor="middle" class="mt2">${esc(M.month)}</text>${M.reports.map(seat).join("")}</svg>`;
-  const reports=M.reports.map(r=>`<button class="spk" data-dept="${r.dept}">${avatar(r.dept,36)}<div style="flex:1;min-width:0"><div class="row"><b style="flex:1">${esc(r.head)}</b>${r.kpi?`<span class="tl-dot" style="background:${TL[r.kpi.state]}" title="${esc(r.kpi.state)}"></span>`:""}</div><span class="small soft">${esc(r.name)}${r.trust!=null?" · trust "+r.trust:""}</span>
+  const reports=M.reports.map(r=>`<button class="spk" data-dept="${r.dept}"><span class="fwrap">${sface(r.head,r.dept,40)}<span class="hdept sm" style="background:${DCOL[r.dept]}">${dIcon(r.dept)}</span></span><div style="flex:1;min-width:0"><div class="row"><b style="flex:1">${esc(r.head)}</b>${r.kpi?`<span class="tl-dot" style="background:${TL[r.kpi.state]}" title="${esc(r.kpi.state)}"></span>`:""}</div><span class="small soft">${esc(r.name)}${r.trust!=null?" · trust "+r.trust:""}</span>
     ${r.kpi?`<div class="kline"><span>${esc(r.kpi.label)}</span><b>${fmtK(r.kpi,r.kpi.value)}</b><small>target ${fmtK(r.kpi,r.kpi.target)}</small></div>`:""}<p>${esc(r.line)}</p>${r.signal?`<p class="sig">⚠️ ${esc(r.signal)}</p>`:""}</div></button>`).join("");
   const greens=M.reports.filter(r=>r.kpi?.state==="green").length,reds=M.reports.filter(r=>r.kpi?.state==="red").length;
   const agenda=M.agenda.map(x=>x.dossier?caseCard(x,{kind:"meeting"}):x.mandates?`<button class="meetc plan" data-open="${enc({kind:"mandates"})}"><span class="mci">📜</span><div><b>Mandates for the season</b><span>Not set yet.</span></div><span class="btn sm gold">Set</span></button>`:x.planner?`<button class="meetc plan" data-open="${enc({kind:"budget"})}"><span class="mci">📊</span><div><b>Budget plan for the season</b><span>Not set yet.</span></div><span class="btn sm gold">Plan</span></button>`:`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[x.dept]?x.dept:"club",34)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}</span></div></div><h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views?.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}

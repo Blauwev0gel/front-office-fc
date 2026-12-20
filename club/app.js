@@ -669,9 +669,26 @@ function league(){
   const name=id=>esc(game.world.clubs[id]?.name||"");
   return `<div class="cols"><div><h2>Results</h2>${mine.length?mine.map(({m,date})=>{const home=m.h===v.clubId,us=home?m.hg:m.ag,them=home?m.ag:m.hg,r=us>them?"W":us<them?"L":"D";return `<div class="card"><div class="row"><span class="pill ${r}">${r}</span><b style="flex:1">${name(m.h)} ${m.hg}–${m.ag} ${name(m.a)}</b><span class="small soft">${date?fmt(date):""}</span></div><div class="small soft" style="margin-top:4px">${m.league?"":"Friendly · "}${(m.goals||[]).map(g=>`⚽ ${g.minute}′ ${esc(g.player)}`).join(" · ")||"No goals"}</div></div>`;}).join(""):`<div class="card small soft">No matches yet. Pre-season starts soon.</div>`}</div>
     <div><h2>${esc(v.league)}</h2>${ladderCard()}<div class="card tbl"><table><tr><th>#</th><th>Club</th><th class="n">P</th><th class="n">GD</th><th class="n">Pts</th></tr>${v.table.map(r=>`<tr class="${r.me?"me":""} ${zoneOf(r.pos)}"><td>${r.pos}</td><td>${esc(r.name)}</td><td class="n">${r.p}</td><td class="n">${r.gd}</td><td class="n">${r.pts}</td></tr>`).join("")}</table></div>
-    <p class="small soft">The board's football target: ${esc(v.objective)}. Missing it costs trust at the end of the season.</p></div></div>`;
+    <p class="small soft">The board's football target: ${esc(v.objective)}. Missing it costs trust at the end of the season.</p>${honoursBoard()}</div></div>`;
 }
 
+// ---------------------------------------------------------------- the paper, stories and honours
+const STORY_ICON={debut:"🌱",servant:"🎖️",newman:"✍️",drought:"🏜️",injury:"🩹",run:"🔥",slump:"🌧️",record:"📈",race:"👟",match:"⚽"};
+function anyFace(id,size){if(!id)return "";const p=C.squadWall(game).find(x=>x.id===id);return p?pface(p,size):Faces.face(id,{size,kit:"#777"});}
+function frontPage(P,small){const L=P.latest;if(!L)return small?"":`<div class="paper"><div class="mast">${esc(P.name)}</div><p class="small" style="margin:8px 0 0">The first edition comes out after our first league match.</p></div>`;
+  return `<div class="paper"><div class="mast">${esc(P.name)}<small>No. ${L.no} · ${fmt(L.date)}</small></div>
+    <div class="plead">${L.player?`<div class="pphoto">${anyFace(L.player,92)}</div>`:`<div class="pphoto ic">${STORY_ICON[L.kind]||"⚽"}</div>`}<div><h3>${esc(L.headline)}</h3><p>${esc(L.sub)}</p>
+    <span class="pscore ${L.res}">${L.home?"v ":"at "}${esc(L.opp)} ${L.score}${L.rank?` · now ${ordn(L.rank)}`:""}</span></div></div>
+    ${!small&&L.others.length?`<div class="pothers">${L.others.map(o=>`<div>${o.player?anyFace(o.player,30):""}<span><b>${esc(o.title)}</b> ${esc(o.text)}</span></div>`).join("")}</div>`:""}</div>`;}
+function storiesBlock(){const T=C.stories(game);if(!T.length)return "";
+  return `<h3 class="sh">The stories so far</h3><div class="stories">${T.slice(0,8).map(t=>`<div class="card story ${t.open?"open":""}">${t.player?`<button data-player="${enc(t.player)}" class="sface">${anyFace(t.player,44)}</button>`:`<span class="sface ic">${STORY_ICON[t.kind]||"•"}</span>`}<div><span class="kick dk">${STORY_ICON[t.kind]||""} ${t.open?"Ongoing":"Closed"} · ${esc(t.sub||"")}</span><b>${esc(t.title)}</b><ol>${t.beats.slice(0,3).map(b=>`<li><small>${fmt(b.date)}</small> ${esc(b.text)}</li>`).join("")}</ol></div></div>`).join("")}</div>`;}
+function honoursBoard(){const H=C.honours(game);
+  const list=(arr,unit)=>arr.length?`<ol class="hlist">${arr.map(x=>`<li>${x.here?`<button data-player="${enc(x.id)}">${anyFace(x.id,30)}</button>`:anyFace(x.id,30)}<span>${esc(x.name)}</span><b>${x.n}</b></li>`).join("")}</ol>`:`<p class="small soft">Nothing yet.</p>`;
+  return `<h2>Honours board</h2><div class="card honours"><div class="hcrest">${crest(v.club,56,true)}<div><b>${esc(v.club)}</b><small>${esc(H.identity.label)}${H.identity.share?` · ${H.identity.share}%`:""}</small></div></div>
+    <div class="hrec"><div><span>Biggest win</span><b>${H.win?esc(H.win.score+" "+H.win.where+" "+H.win.opp):"—"}</b></div><div><span>Heaviest defeat</span><b>${H.loss?esc(H.loss.score+" "+H.loss.where+" "+H.loss.opp):"—"}</b></div><div><span>Record crowd</span><b>${H.crowd?H.crowd.n+" v "+esc(H.crowd.opp):"—"}</b></div><div><span>Longest unbeaten run</span><b>${H.unbeaten||"—"}</b></div></div>
+    <div class="hcols"><div><h4>Goals for the club</h4>${list(H.scorers)}</div><div><h4>Appearances</h4>${list(H.apps)}</div></div>
+    ${H.seasons.length?`<h4>Seasons</h4><table class="hseas">${H.seasons.map(x=>`<tr><td>${x.year}/${String(x.year+1).slice(2)}</td><td>${esc(x.league)}</td><td class="n">${ordn(x.rank)}</td><td>${x.scorer?esc(x.scorer.name)+" "+x.scorer.goals:""}</td></tr>`).join("")}</table>`:`<p class="small soft">Seasons are written here when they end.</p>`}
+    <p class="small soft">Counted from your first match as chairman.</p></div>`;}
 // ---------------------------------------------------------------- the match week
 const crest=(name,size=44,ours=false)=>{const n=String(name||"?"),ini=n.replace(/^\d+\s*/,"").split(/\s+/).filter(w=>!/^(FC|AFC|Town|City|United|Athletic|Rangers|Albion)$/.test(w)).map(w=>w[0]).join("").slice(0,2)||n[0];let x=0;for(const ch of n)x=(x*31+ch.charCodeAt(0))>>>0;const hue=x%360;
   const col=ours?KIT:`hsl(${hue} 55% 38%)`,col2=ours?"#fff":`hsl(${(hue+40)%360} 70% 85%)`;
@@ -702,7 +719,7 @@ function matchTab(){
       ${L.motm?`<div class="card motm">${L.motm.here?pface(L.motm,64):""}<div><span class="kick dk">Man of the match</span><b>${esc(L.motm.name)}</b><small>${L.motm.goals?L.motm.goals+" goal"+(L.motm.goals>1?"s":"")+" · ":""}${L.motm.assists?L.motm.assists+" assist · ":""}mark ${L.motm.mark}</small></div></div>`:""}
       <h3 class="sh">Marks</h3><div class="marks">${L.marks.map(x=>`<button data-player="${enc(x.id)}">${x.here?pface(x,40):""}<i style="background:${markCol(x.mark)}">${x.mark}</i><small>${esc(x.name.split(" ").slice(-1)[0])}</small></button>`).join("")}</div>
       <p class="small soft">The mark reads the engine's events: 6, plus goals, assists, a clean sheet for keepers and defenders, and the result.</p>`;}
-  return `<div class="cols"><div>${next||`<div class="card small soft">No fixture ahead.</div>`}</div><div><h2 style="margin-top:0">Last match</h2>${last||`<div class="card small soft">No match played yet.</div>`}
+  return `${frontPage(C.paper(game))}<div class="cols"><div>${next||`<div class="card small soft">No fixture ahead.</div>`}${storiesBlock()}</div><div><h2 style="margin-top:0">Last match</h2>${last||`<div class="card small soft">No match played yet.</div>`}
     <label class="card small" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="watchBox" ${watch?"checked":""}> Watch our matches live as they happen</label></div></div>`;
 }
 function miniPitch(xi){const rows={GK:[],DF:[],MF:[],FW:[]};for(const p of xi)(rows[p.pos]||rows.MF).push(p);const Y={GK:262,DF:200,MF:126,FW:54};let t="";

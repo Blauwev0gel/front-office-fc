@@ -86,7 +86,7 @@ function act(a){
   try{a.type==="facility"?C.startFacility(game,a.key):C.act(game,a);toast(label(a));}catch(e){toast(e.message);}
   refresh();
 }
-function label(a){return ({budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote"})[a.type]||a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done";}
+function label(a){return ({budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
 function respond(run){try{C.respond(game,run);toast("Decided");}catch(e){toast(e.message);}refresh();}
 function refresh(){v=C.view(game);v.clubId=game.world.owner.club;render();}
 
@@ -190,7 +190,7 @@ const lvlPips=(n)=>`<span class="pips">${[0,1,2].map(i=>`<i class="${i<n?"on":""
 // ---------------------------------------------------------------- inbox
 function inbox(){
   const {inbox:ib,loop:lp}=P(),n=v.next;
-  const need=ib.needs.map(x=>x.planner?`<button class="meetc plan" data-open="${enc({kind:"budget"})}"><span class="mci">📊</span><div><b>Budget plan for the season</b><span>${esc(x.from)}: give each department a budget. Advice, pros and cons per department.</span></div><span class="btn sm gold">Plan</span></button>`:x.meeting?`<button class="meetc" data-open="${enc({kind:"meeting"})}"><span class="mci">🗓️</span><div><b>Monthly meeting</b><span>Twelve heads of department report. Then you decide what is on the table.</span></div><span class="btn sm gold">Open</span></button>`:`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}">
+  const need=ib.needs.map(x=>x.mandates?`<button class="meetc plan" data-open="${enc({kind:"mandates"})}"><span class="mci">📜</span><div><b>Mandates for the season</b><span>Decide what each head may do alone. Pros, cons and their wishes.</span></div><span class="btn sm gold">Set</span></button>`:x.planner?`<button class="meetc plan" data-open="${enc({kind:"budget"})}"><span class="mci">📊</span><div><b>Budget plan for the season</b><span>${esc(x.from)}: give each department a budget. Advice, pros and cons per department.</span></div><span class="btn sm gold">Plan</span></button>`:x.meeting?`<button class="meetc" data-open="${enc({kind:"meeting"})}"><span class="mci">🗓️</span><div><b>Monthly meeting</b><span>Twelve heads of department report. Then you decide what is on the table.</span></div><span class="btn sm gold">Open</span></button>`:`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}">
     <div class="mh">${avatar(x.dept)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}${x.days!=null?` · <span class="due">${x.days<=0?"today":x.days+" days to answer"}</span>`:""}</span></div></div>
     <h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
     <div class="choices">${x.options.map(o=>`<div class="choice"><button class="btn sm" data-run="${enc(o.run)}">${esc(o.label)}</button>${o.detail?`<span class="small soft">${esc(o.detail)}</span>`:""}${o.impact?.length?chips(o.impact):""}</div>`).join("")}</div></div>`).join("");
@@ -453,7 +453,7 @@ function meetingSheet(){
   const reports=M.reports.map(r=>`<button class="spk" data-dept="${r.dept}">${avatar(r.dept,36)}<div style="flex:1;min-width:0"><div class="row"><b style="flex:1">${esc(r.head)}</b>${r.kpi?`<span class="tl-dot" style="background:${TL[r.kpi.state]}" title="${esc(r.kpi.state)}"></span>`:""}</div><span class="small soft">${esc(r.name)}${r.trust!=null?" · trust "+r.trust:""}</span>
     ${r.kpi?`<div class="kline"><span>${esc(r.kpi.label)}</span><b>${fmtK(r.kpi,r.kpi.value)}</b><small>target ${fmtK(r.kpi,r.kpi.target)}</small></div>`:""}<p>${esc(r.line)}</p>${r.signal?`<p class="sig">⚠️ ${esc(r.signal)}</p>`:""}</div></button>`).join("");
   const greens=M.reports.filter(r=>r.kpi?.state==="green").length,reds=M.reports.filter(r=>r.kpi?.state==="red").length;
-  const agenda=M.agenda.map(x=>x.planner?`<button class="meetc plan" data-open="${enc({kind:"budget"})}"><span class="mci">📊</span><div><b>Budget plan for the season</b><span>Not set yet.</span></div><span class="btn sm gold">Plan</span></button>`:`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[x.dept]?x.dept:"club",34)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}</span></div></div><h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views?.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
+  const agenda=M.agenda.map(x=>x.mandates?`<button class="meetc plan" data-open="${enc({kind:"mandates"})}"><span class="mci">📜</span><div><b>Mandates for the season</b><span>Not set yet.</span></div><span class="btn sm gold">Set</span></button>`:x.planner?`<button class="meetc plan" data-open="${enc({kind:"budget"})}"><span class="mci">📊</span><div><b>Budget plan for the season</b><span>Not set yet.</span></div><span class="btn sm gold">Plan</span></button>`:`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[x.dept]?x.dept:"club",34)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}</span></div></div><h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views?.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
     <div class="choices">${x.options.map(o=>`<div class="choice"><button class="btn sm" data-run="${enc(o.run)}">${esc(o.label)}</button>${o.impact?.length?chips(o.impact):""}</div>`).join("")}</div></div>`).join("");
   return `<div class="top"><div><span class="small soft">${fmt(M.date)}</span><h2 style="margin:2px 0 0">Monthly meeting</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
     <div class="card" style="padding:6px">${table}</div>
@@ -479,7 +479,8 @@ function govOffice(k){
   const budget=`<div class="card gcard"><div class="row"><b style="flex:1">Budget</b><span class="small soft">spends €${h.spend} of €${h.budget} a week</span></div>
     <div class="steps">${h.steps.map(st=>`<button class="${st.amount===h.budget?"on":""}" ${st.amount===h.budget?"":`data-act="${enc({type:"budget",dept:k,amount:st.amount})}"`}><b>€${st.amount}</b><small>${esc(st.label)}</small></button>`).join("")}</div>
     <p class="small soft">He takes on staff within this himself when the department needs it, and cuts back if you lower it. You are not asked again.</p></div>`;
-  const mand=h.mandates.length?`<h3 class="sh">His mandate</h3>${h.mandates.map(m=>`<div class="card gcard"><b>${esc(m.label)}</b><div class="mopts">${m.options.map(([val,l])=>`<button class="${m.value===val?"on":""}" ${m.value===val?"":`data-act="${enc({type:"mandate",dept:k,key:m.key,value:val})}"`}>${esc(l)}${m.pref===val?` <span class="pref">★ his preference</span>`:""}</button>`).join("")}</div></div>`).join("")}<p class="small soft">Within the mandate he acts alone. Going against his preference costs trust.</p>`:"";
+  const MR=h.mandates.length?C.mandatePlanner(game,P().pres).find(r=>r.key===k):null;
+  const mand=MR?`<h3 class="sh">His mandate</h3><div class="card gcard">${MR.items.map(it=>mandateCards(k,it,it.value,true)).join("")}</div><p class="small soft">Within the mandate he acts alone. Going against his preference costs trust. <button class="linkb" data-open="${enc({kind:"mandates"})}">All mandates at once</button></p>`:"";
   return `<div class="duo">${head}<div>${target}${budget}</div></div>${mand}${deptSheet(k,{bare:true,skip:["authority","policy","tickets","direction","need","curriculum","appoint","coach","team","campaign","thanks"]})}`;
 }
 function boardroom(){
@@ -494,7 +495,7 @@ function boardroom(){
 function govStrip(){
   const G=P().gov;
   return `<div class="card govs"><div><small class="soft">Department budgets</small><b>€${G.totalBudget}/wk</b><span class="small soft">spending €${G.spend} · cash floor ${eur(G.floor)}</span></div>
-    <button class="btn sm ghost" data-open="${enc({kind:"budget"})}">📊 Budget plan</button><button class="btn sm ghost" data-open="${enc({kind:"board"})}">🏛️ Board: ${G.backing} of 5 back you</button></div>`;
+    <button class="btn sm ghost" data-open="${enc({kind:"budget"})}">📊 Budget plan</button><button class="btn sm ghost" data-open="${enc({kind:"mandates"})}">📜 Mandates</button><button class="btn sm ghost" data-open="${enc({kind:"board"})}">🏛️ Board: ${G.backing} of 5 back you</button></div>`;
 }
 // ---------------------------------------------------------------- the budget planner
 let draft=null;
@@ -516,6 +517,28 @@ function plannerSheet(){
     <h3 class="sh">The club</h3>${B.rows.filter(r=>r.group==="club").map(row).join("")}
     <button class="btn gold" data-act="${enc({type:"budget-plan",budgets:draft})}" style="width:100%;margin-top:12px">Approve this plan · €${total} a week</button>
     <p class="small soft">After this, heads take on staff within their budget themselves. You can change any budget later in a department's office.</p>`;
+}
+// ---------------------------------------------------------------- the mandate planner
+let mdraft=null;
+function mandateCards(k,it,sel,live){
+  return `<div class="mitem"><b>${esc(it.label)}</b><div class="mcards">${it.options.map(o=>{const on=o.value===sel,attr=live?(on?"":`data-act="${enc({type:"mandate",dept:k,key:it.key,value:o.value})}"`):`data-mstep="${enc({k,key:it.key,value:o.value})}"`;
+    return `<button class="mcard ${on?"on":""}" ${attr}>${it.pref===o.value?`<span class="prec">★ his preference</span>`:""}<b>${esc(o.label)}</b><span class="pro">✅ ${esc(o.pro)}</span>${o.con&&o.con!=="—"?`<span class="con">⚠️ ${esc(o.con)}</span>`:""}${o.value===it.value?`<span class="pnow">now</span>`:""}</button>`;}).join("")}</div></div>`;
+}
+function mandateSheet(){
+  const rows=C.mandatePlanner(game,P().pres);if(!mdraft)mdraft=Object.fromEntries(rows.flatMap(r=>r.items.map(it=>[r.key+"."+it.key,it.value])));
+  let changes=[],plus=0,minus=0;for(const r of rows)for(const it of r.items){const v_=mdraft[r.key+"."+it.key];if(v_!==it.value){changes.push({dept:r.key,key:it.key,value:v_});if(it.pref)(v_===it.pref?plus++:minus++);}}
+  const row=r=>{const against=r.items.filter(it=>it.pref&&mdraft[r.key+"."+it.key]!==it.pref).length;
+    return `<div class="prow" style="--dc:${DCOL[r.key]}"><div class="row">${avatar(r.key,38)}<div style="flex:1;min-width:0"><b>${esc(r.name)}</b><div class="small soft">${esc(r.head)} · trust ${r.trust}</div></div>${against?`<span class="chip b">${against} against his wish</span>`:`<span class="chip g">as he wants</span>`}</div>
+      ${r.items.map(it=>mandateCards(r.key,it,mdraft[r.key+"."+it.key],false)).join("")}
+      <div class="padv"><span>💬</span><span><b>${esc(r.head.split(" ")[0])}:</b> "I ${esc(r.agenda.replace(/^wants/,"want"))}. Give me a frame and I will work within it."</span></div></div>`;};
+  return `<div class="top"><div><span class="small soft">What each head may decide alone</span><h2 style="margin:2px 0 0">Mandates</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
+    <div class="psum card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><small class="soft">Changes</small><b>${changes.length}</b></div><div><small class="soft">With his wish</small><b style="color:var(--good)">+${plus*3} trust</b></div><div><small class="soft">Against it</small><b style="color:${minus?"var(--bad)":"inherit"}">−${minus*3} trust</b></div></div>
+      <p class="small soft" style="margin:6px 0 0">A tight frame protects the club but costs a head's trust; a loose frame leaves room for his own agenda.</p>
+      <div class="presets"><button data-mpreset="pref">★ What the heads prefer</button><button data-mpreset="now">Keep as it is</button></div></div>
+    <h3 class="sh">Football</h3>${rows.filter(r=>r.group==="football").map(row).join("")}
+    <h3 class="sh">The club</h3>${rows.filter(r=>r.group==="club").map(row).join("")}
+    <button class="btn gold" data-act="${enc({type:"mandate-plan",changes})}" style="width:100%;margin-top:12px">Set these mandates${changes.length?" · "+changes.length+" change"+(changes.length>1?"s":""):""}</button>
+    <p class="small soft">You can change any mandate later in a department's office.</p>`;
 }
 // ---------------------------------------------------------------- one department
 function deptSheet(k,opt={}){
@@ -592,6 +615,7 @@ function renderSheet(){
   else if(sheet.kind==="meeting"){body=meetingSheet();}
   else if(sheet.kind==="board"){body=boardroom();}
   else if(sheet.kind==="budget"){body=plannerSheet();}
+  else if(sheet.kind==="mandates"){body=mandateSheet();}
   else if(sheet.kind==="dept"){body=deptRoomUI(sheet.key,sheet.tab);}
   else if(sheet.kind==="asset"){
     const a=v.assets.find(x=>x.key===sheet.key);
@@ -634,18 +658,20 @@ function renderEnd(){
 
 // ---------------------------------------------------------------- input
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-speed],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-rtab],[data-player],[data-pstep],[data-preset],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
+  const b=e.target.closest("[data-speed],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-rtab],[data-player],[data-pstep],[data-preset],[data-mstep],[data-mpreset],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
   if(b.id==="watchBox"){watch=b.checked;try{localStorage.setItem("nc-watch",watch?"1":"0");}catch(x){}return;}
   if(b.dataset.veil!=null&&e.target!==b)return;
   if(b.dataset.speed!=null)return setSpeed(+b.dataset.speed);
   if(b.dataset.tab){if(tab==="inbox"&&b.dataset.tab!=="inbox")C.markRead(game);tab=b.dataset.tab;sheet=null;window.scrollTo(0,0);return render();}
   if(b.dataset.dept){sheet={kind:"dept",key:b.dataset.dept};return render();}
   if(b.dataset.run){respond(JSON.parse(decodeURIComponent(b.dataset.run)));if(b.dataset.endmeet!=null)sheet=null;return render();}
-  if(b.dataset.open){sheet=JSON.parse(decodeURIComponent(b.dataset.open));if(sheet.kind==="budget")draft=null;return render();}
+  if(b.dataset.open){sheet=JSON.parse(decodeURIComponent(b.dataset.open));if(sheet.kind==="budget")draft=null;if(sheet.kind==="mandates")mdraft=null;return render();}
   if(b.dataset.close!=null||b.dataset.veil!=null){sheet=b.dataset.veil!=null?null:(sheet?.back||null);return render();}
-  if(b.dataset.act){const a=JSON.parse(decodeURIComponent(b.dataset.act));act(a);if(a.type==="budget-plan"){draft=null;sheet=null;}if(a.type==="answer"||a.type==="build"||a.type==="stand"||a.type==="facility"||(sheet?.kind==="action"&&a.type!=="policy"))sheet=sheet?.back||null;if(a.type==="answer"&&!v.pending.some(p=>p.pause)&&resumeSpeed&&!speed)setSpeed(resumeSpeed);return render();}
+  if(b.dataset.act){const a=JSON.parse(decodeURIComponent(b.dataset.act));act(a);if(a.type==="budget-plan"){draft=null;sheet=null;}if(a.type==="mandate-plan"){mdraft=null;sheet=null;}if(a.type==="answer"||a.type==="build"||a.type==="stand"||a.type==="facility"||(sheet?.kind==="action"&&a.type!=="policy"))sheet=sheet?.back||null;if(a.type==="answer"&&!v.pending.some(p=>p.pause)&&resumeSpeed&&!speed)setSpeed(resumeSpeed);return render();}
   if(b.dataset.rtab){sheet={...sheet,tab:b.dataset.rtab};const el=$("layer").querySelector(".sheet");render();const n=$("layer").querySelector(".sheet");if(n)n.scrollTop=0;return;}
   if(b.dataset.player){sheet={kind:"player",id:JSON.parse(decodeURIComponent(b.dataset.player)),back:sheet?.kind==="dept"?{...sheet}:sheet?.back||{kind:"dept",key:"technical"}};return render();}
+  if(b.dataset.mstep){const x=JSON.parse(decodeURIComponent(b.dataset.mstep));mdraft[x.k+"."+x.key]=x.value;return renderSheet();}
+  if(b.dataset.mpreset){const rows=C.mandatePlanner(game,P().pres);mdraft=Object.fromEntries(rows.flatMap(r=>r.items.map(it=>[r.key+"."+it.key,b.dataset.mpreset==="pref"&&it.pref?it.pref:it.value])));return renderSheet();}
   if(b.dataset.pstep){const [k,amt]=b.dataset.pstep.split(":");draft[k]=+amt;return renderSheet();}
   if(b.dataset.preset){const B=C.budgetPlanner(game,P().pres);draft={...B.presets[b.dataset.preset].budgets};return renderSheet();}
   if(b.dataset.more!=null){moreFeed=true;return render();}

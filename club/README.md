@@ -110,6 +110,12 @@ The season plan opens a planner instead of three buttons. Per department: a four
 
 Checks: one browser run at 390 px (open, a step, the advice preset, approve; no errors, no sideways scroll; screenshot looked at). No test suite.
 
+## Mandate planner (20 Dec, owner: "do the same for the mandates")
+
+After the budget plan, a mandate planner arrives in the inbox (also on the club screen and in every office). Per head and per frame choice: option cards with what it does (✅) and what it costs (⚠️), taken from the actual effects in the club layer and engine; ★ marks the head's preference, "now" the current setting, and his agenda is quoted. On top: number of changes and the trust each costs or gains (±3 against or with his wish), presets "what the heads prefer" and "keep as it is". The office tab shows the same cards and changes a single mandate at once. Also fixed: every action toast read "Work has started" (operator precedence in `label`).
+
+Checks: one browser run at 390 px (budget plan, mandates card, a card, the preset, set; an office mandate); no errors, no sideways scroll; screenshot looked at. No test suite.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

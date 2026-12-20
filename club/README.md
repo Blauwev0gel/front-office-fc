@@ -177,6 +177,17 @@ Tested: `node --check`; a node run of the work boards in both states. Not tested
 
 Tested: `node --check`; `node tests/finance-forecast.test.cjs` (passes); a node run of 120 days showing scouts busy all summer and the TD's hunt taking over in September; one browser run at 390 px of the forecast tab and the scouting room, with no page errors. Not run: the rest of the suite, the bots.
 
+## Binding and the match week (20 Dec, owner: "Bouw in die volgorde", proposal `docs/proposals/BINDING_AND_MATCHWEEK.md`)
+1. **Faces and the squad wall.** `club/people.js` draws a deterministic portrait from a player's id, age, nation and shirt number; staff and fans get their own style. The technical room's squad tab shows the whole squad as a wall of faces with a one-line role ("Top scorer · 9 goals", "Academy · 18", "Contract ends this summer"). A player page tells his season from the match history (goals, assists, injuries, signing).
+2. **The match week (new Match tab).** From `C.matchWeek(game)`:
+   - Build-up: both crests, ranks and form, expected crowd against capacity, their danger man, our in-form players, who is out, and the likely eleven on a pitch.
+   - Full time: score, scorers with faces, table move, crowd and bar takings, man of the match and a mark for every player. The mark is the club layer's reading of the engine's events (6, plus goals, assists, a clean sheet for keepers and defenders, and the result); the engine has no player ratings per match.
+   - The live replay shows our scorers' faces.
+3. **Stories, the paper and the honours board.** After each of our league matches, `storyMatch` keeps threads in `world.ops.stories`: debuts and first goals of kids, droughts (five games without a goal for a 3+ scorer) and their end, injuries and comebacks, unbeaten and winless runs, record wins and crowds, the scoring race, a new signing off the mark, 50/100/150 games. The strongest beat leads a weekly front page of **The Weaver Chronicle** (a fictional local paper; the proposal said "Guardian", renamed because the *Northwich Guardian* is a real paper). Club records (goals and appearances for the club, biggest win, heaviest defeat, record crowd, longest unbeaten run) and each season's finish and top scorer collect on the honours board in the League tab. Counted from the player's first match as chairman.
+4. **The compact home.** Three tabs: Club, Match, League. Club shows the identity crest card (with the identity tallies), the paper, the next match, your decisions as chips (dossiers, meeting, budget, mandates; other questions stay as cards), the twelve departments as an icon grid, budgets/mandates/board, this week's five reports and the growth loop folded away. The old inbox list is behind "All reports".
+
+Tested: `node --check` after each step; node runs of `matchWeek` (80 days) and of stories/paper/honours (220 days); one browser run at 390 px per step (Match tab, League tab with honours, Club home), no page errors. Not run: the test suite, the bots. Not done: stories about the chairman's own decisions; the identity crest does not yet change shape, only its label and bars.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

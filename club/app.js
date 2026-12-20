@@ -7,7 +7,7 @@
 (function(){
 const C=window.FrontOfficeClub,$=id=>document.getElementById(id);
 const CLUB="1874 Northwich",SPEEDS=[0,900,320,80];
-let data=null,game=null,v=null,tab="inbox",sheet=null,speed=0,timer=null,lastSave=0,busy=false,resumeSpeed=1,replay=null,floats=[],seenPause=new Set();
+let data=null,game=null,v=null,tab="club",sheet=null,speed=0,timer=null,lastSave=0,busy=false,resumeSpeed=1,replay=null,floats=[],seenPause=new Set();
 let watch=true;try{watch=localStorage.getItem("nc-watch")!=="0";}catch(e){}
 const eur=n=>(n<0?"−€":"€")+Math.abs(Math.round(n)).toLocaleString("en-GB");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -50,7 +50,7 @@ function loop(){
     if(v.lastMatch&&v.lastMatch.date===v.date&&mine.some(x=>x.m.h===v.clubId&&!x.friendly))floatMoney();
     const fresh=P().inbox.needs.filter(x=>!seenPause.has(x.id)),pause=fresh.find(x=>x.pause!==false);for(const x of P().inbox.needs)seenPause.add(x.id);
     if(mine.length&&watch)startReplay(mine[mine.length-1]);
-    if(pause){speed=0;sheet=null;tab="inbox";toast("New in your inbox: "+pause.title);save();}
+    if(pause){speed=0;sheet=null;tab="club";toast("New: "+pause.title);save();}
     else if(r.season){speed=0;save();}
     else if(v.day-lastSave>=14)save();
     render();loop();
@@ -91,7 +91,7 @@ function respond(run){try{C.respond(game,run);toast("Decided");}catch(e){toast(e
 function refresh(){v=C.view(game);v.clubId=game.world.owner.club;render();}
 
 // ---------------------------------------------------------------- render
-function render(){if(!v)return;if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:clubTab,match:matchTab,league})[tab]();renderSheet();}
+function render(){if(!v)return;if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:home,depts:clubTab,match:matchTab,league})[tab]();renderSheet();}
 function voteToday(){return Math.max(0,Math.min(100,Math.round(18+v.trust*.8)));}
 function ring(p,col,size=30){const r=size/2-3,c=2*Math.PI*r;return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})" stroke-linecap="round"/></svg>`;}
 function renderHud(){
@@ -105,12 +105,12 @@ function renderHud(){
       <button class="meter" data-dept="members">${ring(vote,vote>=50?"#5fd38b":"#ff8a78")}<div><b>${vote}%</b><small>would re-elect you</small></div></button>
       <button class="meter" data-tab="league">${ring(Math.max(4,100-(v.rank-1)/(v.size-1)*100),"#9fd3ff")}<div><b>${(v.table.find(r=>r.me)?.p)?"#"+v.rank:"—"}</b><small>${(v.table.find(r=>r.me)?.p)?"of "+v.size+" in the league":"no league match yet"}</small></div></button>
     </div>
-    ${n?`<div class="next">${n.friendly?"First league match":"Next"}: <span class="vs">${n.home?"🏠 "+esc(n.opponent):"✈️ at "+esc(n.opponent)}</span> <span style="opacity:.8">(#${n.oppRank})</span> · ${n.days===0?"today":n.days===1?"tomorrow":"in "+n.days+" days"} ${v.form.length?"· "+v.form.map(f=>`<span class="pill ${f}">${f}</span>`).join(""):""}</div>`:""}</div>`;
+    ${n&&tab!=="club"&&tab!=="match"?`<div class="next">${n.friendly?"First league match":"Next"}: <span class="vs">${n.home?"🏠 "+esc(n.opponent):"✈️ at "+esc(n.opponent)}</span> <span style="opacity:.8">(#${n.oppRank})</span> · ${n.days===0?"today":n.days===1?"tomorrow":"in "+n.days+" days"} ${v.form.length?"· "+v.form.map(f=>`<span class="pill ${f}">${f}</span>`).join(""):""}</div>`:""}</div>`;
 }
 function renderNav(){
   const ib=P().inbox,n=ib.needs.length,unread=ib.feed.filter(f=>f.unread).length,warn=P().depts.filter(d=>d.status!=="ok").length;
-  const items=[["inbox","📥","Inbox",n||unread?((n||unread)>9?"9+":(n||unread)):0],["club","🛡️","Club",warn?"!":0],["match","⚽","Match",0],["league","🏆","League",0]];
-  $("nav").innerHTML=items.map(([k,i,l,b])=>`<button class="${tab===k?"on":""}" data-tab="${k}"><span style="font-size:20px">${i}</span>${l}${b?`<span class="cnt ${k==="inbox"&&n?"hot":""}">${b}</span>`:""}</button>`).join("");
+  const items=[["club","🛡️","Club",n?(n>9?"9+":n):warn?"!":0],["match","⚽","Match",0],["league","🏆","League",0]];
+  $("nav").innerHTML=items.map(([k,i,l,b])=>`<button class="${tab===k||(k==="club"&&(tab==="inbox"||tab==="depts"))?"on":""}" data-tab="${k}"><span style="font-size:20px">${i}</span>${l}${b?`<span class="cnt ${k==="club"&&n?"hot":""}">${b}</span>`:""}</button>`).join("");
 }
 const chips=c=>`<div class="chips">${(c||[]).map(x=>`<span class="chip ${x.good===true?"g":x.good===false?"b":""}">${esc(x.text)}</span>`).join("")}</div>`;
 const pips=(n,max)=>`<span class="pips">${Array.from({length:max},(_,i)=>`<i class="${i<n?"on":""}"></i>`).join("")}</span>`;
@@ -180,6 +180,8 @@ let moreFeed=false;
 const ordn=n=>n+(n%100>=11&&n%100<=13?"th":["th","st","nd","rd"][n%10]||"th");
 let pcache={key:null,pres:null,depts:null,inbox:null,loop:null};
 function stateKey(){const o=game.world.ops;return o.day+":"+game.sequence+":"+o.nextId+":"+game.history.length;}
+const memo={};function M_(k,f){const key=stateKey();if(memo[k]?.key!==key)memo[k]={key,v:f()};return memo[k].v;}
+const wall=()=>M_("wall",()=>C.squadWall(game)),mweek=()=>M_("mw",()=>C.matchWeek(game));
 function P(){const k=stateKey();if(pcache.key!==k){const pres=C.engineView(game);pcache={key:k,pres,depts:C.departments(game,pres),inbox:C.inbox(game,pres),loop:C.growthLoop(game),gov:C.govView(game,pres),boards:Object.fromEntries(Object.keys(C.DEPTS).map(d=>[d,C.workBoard(game,d,pres)]))};}return pcache;}
 const DI={plan:"📋",whistle:"📣",eye:"🔭",sprout:"🌱",cross:"🩺",star:"⭐",coin:"💷",mega:"📰",stadium:"🏟️",people:"🏘️",hand:"🙋",bank:"🏦",club:"🛡️"};
 const DCOL={technical:"#3a6fb0",firstteam:"#1d5c38",scouting:"#6a4fb0",youth:"#4c9a2a",medical:"#c8402f",women:"#c0508a",commercial:"#d98b1c",media:"#2f8fa0",ground:"#6b6f68",members:"#8a5a2b",volunteers:"#b07a1f",finance:"#2e4a3a",club:"#1d5c38"};
@@ -193,12 +195,13 @@ function matchCard(f){
   const friendly=/friendly/i.test(f.text||"");
   return `<div class="matchc ${r}"><div class="mres">${r}</div><div class="mbody"><span class="small soft">${friendly?"Friendly":home?"Home":"Away"} · ${fmt(f.date)}</span><b class="mscore">${us}–${them}</b><span>${home?"v":"at"} ${esc(opp)}</span>${f.text&&!friendly&&f.text!=="League"?`<span class="small soft">${esc(f.text)}</span>`:""}${f.chain?`<ul class="chain">${f.chain.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}</div></div>`;}
 // ---------------------------------------------------------------- inbox
-function inbox(){
-  const {inbox:ib,loop:lp}=P(),n=v.next;
-  const need=ib.needs.map(x=>x.dossier?caseCard(x):x.mandates?`<button class="meetc plan" data-open="${enc({kind:"mandates"})}"><span class="mci">📜</span><div><b>Mandates for the season</b><span>Decide what each head may do alone. Pros, cons and their wishes.</span></div><span class="btn sm gold">Set</span></button>`:x.planner?`<button class="meetc plan" data-open="${enc({kind:"budget"})}"><span class="mci">📊</span><div><b>Budget plan for the season</b><span>${esc(x.from)}: give each department a budget. Advice, pros and cons per department.</span></div><span class="btn sm gold">Plan</span></button>`:x.meeting?`<button class="meetc" data-open="${enc({kind:"meeting"})}"><span class="mci">🗓️</span><div><b>Monthly meeting</b><span>Twelve heads of department report. Then you decide what is on the table.</span></div><span class="btn sm gold">Open</span></button>`:`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}">
+const needCard=x=>x.dossier?caseCard(x):x.mandates?`<button class="meetc plan" data-open="${enc({kind:"mandates"})}"><span class="mci">📜</span><div><b>Mandates for the season</b><span>Decide what each head may do alone. Pros, cons and their wishes.</span></div><span class="btn sm gold">Set</span></button>`:x.planner?`<button class="meetc plan" data-open="${enc({kind:"budget"})}"><span class="mci">📊</span><div><b>Budget plan for the season</b><span>${esc(x.from)}: give each department a budget. Advice, pros and cons per department.</span></div><span class="btn sm gold">Plan</span></button>`:x.meeting?`<button class="meetc" data-open="${enc({kind:"meeting"})}"><span class="mci">🗓️</span><div><b>Monthly meeting</b><span>Twelve heads of department report. Then you decide what is on the table.</span></div><span class="btn sm gold">Open</span></button>`:`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}">
     <div class="mh">${avatar(x.dept)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}${x.days!=null?` · <span class="due">${x.days<=0?"today":x.days+" days to answer"}</span>`:""}</span></div></div>
     <h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
-    <div class="choices">${x.options.map(o=>`<div class="choice"><button class="btn sm" data-run="${enc(o.run)}">${esc(o.label)}</button>${o.detail?`<span class="small soft">${esc(o.detail)}</span>`:""}${o.impact?.length?chips(o.impact):""}</div>`).join("")}</div></div>`).join("");
+    <div class="choices">${x.options.map(o=>`<div class="choice"><button class="btn sm" data-run="${enc(o.run)}">${esc(o.label)}</button>${o.detail?`<span class="small soft">${esc(o.detail)}</span>`:""}${o.impact?.length?chips(o.impact):""}</div>`).join("")}</div></div>`;
+function inbox(){
+  const {inbox:ib,loop:lp}=P(),n=v.next;
+  const need=ib.needs.map(needCard).join("");
   const ROUTINE=/scheduled payroll and operating settlement|summer progress review|^Monthly department report/i,feedAll=ib.feed.filter(f=>!ROUTINE.test(f.title));const feed=feedAll.slice(0,moreFeed?60:12).map(f=>matchCard(f)||`<div class="msg feedm ${f.unread?"unread":""}" style="--dc:${DCOL[f.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[f.dept]?f.dept:"club",32)}<div class="mf"><b>${esc(f.title)}</b><span>${esc(f.from)} · ${fmt(f.date)}</span></div></div>
     ${f.text?`<p class="small soft">${esc(f.text)}</p>`:""}${f.chain?`<ul class="chain">${f.chain.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
     ${f.lines?`<div class="digest">${f.lines.map(([k,t])=>`<button data-dept="${k}">${dIcon(k)} <b>${esc(C.DEPTS[k]?.name||k)}</b><span>${esc(t)}</span></button>`).join("")}</div>`:""}</div>`).join("");
@@ -240,7 +243,7 @@ const sface=(name,k,size=40,age=46)=>Faces.face(name||k,{size,age,role:"staff",k
 const fanface=(name,size=40)=>Faces.face(name||"fan",{size,age:40,role:"fan",kit:KIT,kit2:"#fff",label:name});
 const faceAt=(svg,x,y)=>svg.replace('<svg class="face"',`<svg class="face" x="${x}" y="${y}"`);
 function wallCard(p){return `<button class="wcardp ${p.injury?"inj":""} ${p.starter?"xi":""}" data-player="${enc(p.id)}">${pface(p,58)}<span class="wnum">${p.number}</span><b>${esc(p.first[0])}. ${esc(p.short)}</b><small>${esc(p.role)}</small></button>`;}
-function squadWallUI(){const W_=C.squadWall(game),g={GK:"Goalkeepers",DF:"Defenders",MF:"Midfielders",FW:"Forwards"};
+function squadWallUI(){const W_=wall(),g={GK:"Goalkeepers",DF:"Defenders",MF:"Midfielders",FW:"Forwards"};
   return Object.entries(g).map(([k,l])=>`<h3 class="sh">${l}</h3><div class="pwall">${W_.filter(p=>p.pos===k).map(wallCard).join("")}</div>`).join("")+`<p class="small soft">Green ring: in the head coach's eleven. Tap a player for his season.</p>`;}
 // ---------------------------------------------------------------- the technical director's room
 const POSC={GK:"#d98b1c",DF:"#3a6fb0",MF:"#1f8a4c",FW:"#c8402f"};
@@ -672,9 +675,35 @@ function league(){
     <p class="small soft">The board's football target: ${esc(v.objective)}. Missing it costs trust at the end of the season.</p>${honoursBoard()}</div></div>`;
 }
 
+// ---------------------------------------------------------------- home: the compact club screen
+const ID_ICON={community:"🏘️",commercial:"💷",football:"⚽",prudence:"🏦",benefactor:"🎩"};
+function identityCard(){const I=C.identity(game),T=I.tallies||{},max=Math.max(1,...Object.values(T));
+  return `<div class="idcard">${crest(v.club,52,true)}<div class="idt"><span class="kick">Who we are becoming</span><b>${esc(I.label)}</b>${I.key?"":`<small class="soft" style="font-size:11px">Your choices decide it: community, money, football, prudence or a benefactor.</small>`}
+    <div class="idbars">${Object.entries(T).map(([k,n])=>`<span title="${esc(k)}">${ID_ICON[k]||"•"}<i><em style="width:${n/max*100}%"></em></i></span>`).join("")}</div></div>
+    <div class="idrank"><b>${(v.table.find(r=>r.me)?.p)?ordn(v.rank):"—"}</b><small>${esc(v.league)}</small></div></div>`;}
+function nextMini(){const N=mweek().next;if(!N)return "";
+  return `<button class="nextmini" data-tab="match"><span class="kick dk">${N.friendly?"Friendly":"Next match"} · ${N.days===0?"today":N.days===1?"tomorrow":"in "+N.days+" days"}</span>
+    <div class="nmrow">${crest(N.opponent,34)}<div><b>${N.home?"":"at "}${esc(N.opponent)}</b><small>${N.oppRank?ordn(N.oppRank)+" · ":""}${formPills(N.oppForm)}</small></div>${N.danger?`<div class="nmd">${oface(N.danger,34)}<small>${esc(N.danger.name.split(" ").slice(-1)[0])}<br>${N.danger.goals} goals</small></div>`:""}<span class="go">›</span></div></button>`;}
+function chipFor(x){const op=x.dossier?{kind:"case",id:x.id}:x.mandates?{kind:"mandates"}:x.planner?{kind:"budget"}:x.meeting?{kind:"meeting"}:null;if(!op)return null;
+  const ic=x.dossier?(KIND_ICON[x.dossier.kind]||"📁"):x.mandates?"📜":x.planner?"📊":"🗓️",t=x.mandates?"Mandates for the season":x.planner?"Budget plan":x.meeting?"Monthly meeting":x.title;
+  return `<button class="dchip" style="--dc:${DCOL[x.dept]||DCOL.club}" data-open="${enc(op)}"><span>${ic}</span><b>${esc(t)}</b>${x.days!=null?`<em>${x.days<=0?"today":x.days+"d"}</em>`:""}</button>`;}
+function deptGrid(){const {depts}=P();
+  return `<div class="igrid">${depts.map(d=>`<button class="itile ${d.status}" data-dept="${d.key}" style="--dc:${DCOL[d.key]}">${avatar(d.key,40)}<small>${esc(d.name.replace(/^(The |Women and girls)$/,"Women"))}</small>${d.status!=="ok"?`<i class="st ${d.status}">!</i>`:""}</button>`).join("")}</div>`;}
+function digest(){const ib=P().inbox,ROUTINE=/scheduled payroll and operating settlement|summer progress review|^Monthly department report/i,
+  f=ib.feed.filter(x=>!ROUTINE.test(x.title)&&x.kind!=="match").slice(0,5);
+  return `<div class="card digestc">${f.map(x=>`<div class="dg ${x.unread?"unread":""}">${avatar(C.DEPTS[x.dept]?x.dept:"club",26)}<span><b>${esc(x.title)}</b><small>${esc(x.from)} · ${fmt(x.date)}</small></span></div>`).join("")||`<p class="small soft">Quiet week.</p>`}
+    <button class="linkb" data-tab="inbox">All reports ›</button></div>`;}
+function home(){const ib=P().inbox,lp=P().loop;
+  const chipsH=ib.needs.map(chipFor).filter(Boolean).join(""),cards=ib.needs.filter(x=>!chipFor(x)).map(needCard).join("");
+  return `<div class="cols"><div>${identityCard()}${frontPage(C.paper(game),true)}${nextMini()}
+    <h2 class="hh">${ib.needs.length?`Your decisions <span class="cnt hot">${ib.needs.length}</span>`:"Nothing waiting for you"}</h2>
+    ${chipsH?`<div class="dchips">${chipsH}</div>`:""}${cards}${!ib.needs.length?`<p class="small soft" style="margin:0 0 8px">Your heads get on with it. Press ▶.</p>`:""}</div>
+    <div><h2 class="hh">The club</h2>${deptGrid()}${govStrip()}
+    <h2 class="hh">This week</h2>${digest()}
+    <details class="card loopd"><summary><b>How your club grows</b> · sticks at ${esc(lp.nodes.find(x=>x.key===lp.weakest)?.label||"")}</summary>${loopSvg(lp)}<p class="small">${esc(lp.tip)}</p></details></div></div>`;}
 // ---------------------------------------------------------------- the paper, stories and honours
 const STORY_ICON={debut:"🌱",servant:"🎖️",newman:"✍️",drought:"🏜️",injury:"🩹",run:"🔥",slump:"🌧️",record:"📈",race:"👟",match:"⚽"};
-function anyFace(id,size){if(!id)return "";const p=C.squadWall(game).find(x=>x.id===id);return p?pface(p,size):Faces.face(id,{size,kit:"#777"});}
+function anyFace(id,size){if(!id)return "";const p=wall().find(x=>x.id===id);return p?pface(p,size):Faces.face(id,{size,kit:"#777"});}
 function frontPage(P,small){const L=P.latest;if(!L)return small?"":`<div class="paper"><div class="mast">${esc(P.name)}</div><p class="small" style="margin:8px 0 0">The first edition comes out after our first league match.</p></div>`;
   return `<div class="paper"><div class="mast">${esc(P.name)}<small>No. ${L.no} · ${fmt(L.date)}</small></div>
     <div class="plead">${L.player?`<div class="pphoto">${anyFace(L.player,92)}</div>`:`<div class="pphoto ic">${STORY_ICON[L.kind]||"⚽"}</div>`}<div><h3>${esc(L.headline)}</h3><p>${esc(L.sub)}</p>
@@ -697,7 +726,7 @@ const formPills=f=>`<span class="fpills">${(f||[]).map(x=>`<i class="${x}">${x}<
 const markCol=k=>k>=7.5?"#1f8a4c":k>=6.5?"#5f9e3a":k>=6?"#c9a227":"#c8402f";
 function oface(p,size=44){return Faces.face(p.id,{size,age:p.age,number:p.number,nation:p.nation,kit:"#8a1f2b",kit2:"#fff",label:p.name});}
 function matchTab(){
-  const W_=C.matchWeek(game),N=W_.next,L=W_.last,me=v.club;
+  const W_=mweek(),N=W_.next,L=W_.last,me=v.club;
   let next="";
   if(N){const xi=N.xi;
     next=`<div class="mwnext"><span class="kick">${N.friendly?"Pre-season friendly":"League · round "+((game.world.playedRounds?.[game.world.clubs[v.clubId].league]||0)+1)} · ${N.days===0?"today":N.days===1?"tomorrow":"in "+N.days+" days"}</span>
@@ -710,7 +739,7 @@ function matchTab(){
       <div class="card"><span class="kick dk">Out</span>${N.out.length?`<div class="frow">${N.out.map(p=>`<button data-player="${enc(p.id)}" class="inj">${pface(p,44)}<small>${esc(p.short)}<br>${p.injury} wk</small></button>`).join("")}</div>`:`<p class="small soft" style="margin:4px 0 0">Everyone fit.</p>`}</div></div>
       <h3 class="sh">The likely eleven</h3>${miniPitch(xi)}`;}
   let last="";
-  if(L){const goal=g=>`<div class="mg ${g.ours?"us":""}"><span>${g.minute}′</span>${g.ours?(()=>{const p=C.squadWall(game).find(x=>x.id===g.id);return p?pface(p,30):"";})():""}<b>${esc(g.player)}</b>${g.assist?`<small>${esc(g.assist)}</small>`:""}</div>`;
+  if(L){const goal=g=>`<div class="mg ${g.ours?"us":""}"><span>${g.minute}′</span>${g.ours?(()=>{const p=wall().find(x=>x.id===g.id);return p?pface(p,30):"";})():""}<b>${esc(g.player)}</b>${g.assist?`<small>${esc(g.assist)}</small>`:""}</div>`;
     const mv=L.rank&&L.rankBefore?L.rankBefore-L.rank:0;
     last=`<div class="ftcard ${L.res}"><span class="kick">${L.league?"Full time":"Friendly"} · ${fmt(L.date)}</span>
       <div class="ftscore"><div>${crest(L.home?me:L.opp,40,L.home)}<b>${esc(L.home?me:L.opp)}</b></div><strong>${L.home?L.us:L.them}–${L.home?L.them:L.us}</strong><div>${crest(L.home?L.opp:me,40,!L.home)}<b>${esc(L.home?L.opp:me)}</b></div></div>
@@ -783,7 +812,7 @@ document.addEventListener("click",e=>{
   if(b.id==="watchBox"){watch=b.checked;try{localStorage.setItem("nc-watch",watch?"1":"0");}catch(x){}return;}
   if(b.dataset.veil!=null&&e.target!==b)return;
   if(b.dataset.speed!=null)return setSpeed(+b.dataset.speed);
-  if(b.dataset.tab){if(tab==="inbox"&&b.dataset.tab!=="inbox")C.markRead(game);tab=b.dataset.tab;sheet=null;window.scrollTo(0,0);return render();}
+  if(b.dataset.tab){if((tab==="inbox"||tab==="club")&&b.dataset.tab!==tab)C.markRead(game);tab=b.dataset.tab;sheet=null;window.scrollTo(0,0);return render();}
   if(b.dataset.dept){sheet={kind:"dept",key:b.dataset.dept};return render();}
   if(b.dataset.run){respond(JSON.parse(decodeURIComponent(b.dataset.run)));if(b.dataset.endmeet!=null)sheet=null;if(b.dataset.endcase!=null)sheet=sheet?.back||null;return render();}
   if(b.dataset.open){sheet=JSON.parse(decodeURIComponent(b.dataset.open));if(sheet.kind==="budget")draft=null;if(sheet.kind==="mandates")mdraft=null;return render();}

@@ -134,6 +134,17 @@ The "Your staff noticed" building and money advice is gone from the inbox; it st
 
 Tested: `node --check` on both files; one browser run at 390 px over about 200 days: schools, losing-run and youth dossiers appeared, the dossier opened and an option was chosen, no page errors, no horizontal scroll. Not seen in that run and not tested: motions, clashes, board dissent, coach poaching, the performance dossier. Not run: the test suite and the three-bot test (owner's instruction).
 
+## Polish pass (20 Dec, owner: "first make everything we have better and more playable")
+From a 130-day playthrough at 390 px:
+- **Every decision is a dossier.** The engine's own questions now open the same context screen as the club matters: signings, the season target, building proposals, grants, money requests. Views such as "Finance (name): …" become people with their trust and a quote. Scout certainty is shown as bars. The season target shows squad strength, the board's target, and per option the trust change now plus the reward and penalty factors from the engine's `ambitionOptions`.
+- **Signings are delegated by default** in new games. The technical director signs within budget and profile (`E.setDepartmentAuthority(s,"technical","delegate")` at the start of governance). The mandate can be set back to "ask". Existing saves keep their setting.
+- **Fixes:**
+  - the header showed "#1 of 22" before any league match; it now shows "—, no league match yet";
+  - the scouting work board showed raw opening ids; it now shows "a player at <club>";
+  - routine engine lines (payroll settlement, summer progress review, the weekly department report) are hidden from the reports feed.
+
+Tested: `node --check`; browser runs at 390 px. The season-target dossier was opened, and no plain button cards were left in the inbox. No page errors. Not tested: the test suite and the bot runs (owner's instruction); a signing dossier in a game where signings are set to "ask".
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

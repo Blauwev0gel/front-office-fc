@@ -103,7 +103,7 @@ function renderHud(){
     <div class="meters">
       <button class="meter ${v.money.cash<0?"neg":""}" data-dept="finance">${ring(Math.max(0,Math.min(100,v.money.cash/400)),"#e8b931")}<div><b>${eur(v.money.cash)}</b><small>in the bank</small></div></button>
       <button class="meter" data-dept="members">${ring(vote,vote>=50?"#5fd38b":"#ff8a78")}<div><b>${vote}%</b><small>would re-elect you</small></div></button>
-      <button class="meter" data-tab="league">${ring(Math.max(4,100-(v.rank-1)/(v.size-1)*100),"#9fd3ff")}<div><b>#${v.rank}</b><small>of ${v.size} in the league</small></div></button>
+      <button class="meter" data-tab="league">${ring(Math.max(4,100-(v.rank-1)/(v.size-1)*100),"#9fd3ff")}<div><b>${(v.table.find(r=>r.me)?.p)?"#"+v.rank:"—"}</b><small>${(v.table.find(r=>r.me)?.p)?"of "+v.size+" in the league":"no league match yet"}</small></div></button>
     </div>
     ${n?`<div class="next">${n.friendly?"First league match":"Next"}: <span class="vs">${n.home?"🏠 "+esc(n.opponent):"✈️ at "+esc(n.opponent)}</span> <span style="opacity:.8">(#${n.oppRank})</span> · ${n.days===0?"today":n.days===1?"tomorrow":"in "+n.days+" days"} ${v.form.length?"· "+v.form.map(f=>`<span class="pill ${f}">${f}</span>`).join(""):""}</div>`:""}</div>`;
 }
@@ -194,7 +194,7 @@ function inbox(){
     <div class="mh">${avatar(x.dept)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}${x.days!=null?` · <span class="due">${x.days<=0?"today":x.days+" days to answer"}</span>`:""}</span></div></div>
     <h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
     <div class="choices">${x.options.map(o=>`<div class="choice"><button class="btn sm" data-run="${enc(o.run)}">${esc(o.label)}</button>${o.detail?`<span class="small soft">${esc(o.detail)}</span>`:""}${o.impact?.length?chips(o.impact):""}</div>`).join("")}</div></div>`).join("");
-  const feed=ib.feed.slice(0,moreFeed?60:12).map(f=>`<div class="msg feedm ${f.unread?"unread":""}" style="--dc:${DCOL[f.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[f.dept]?f.dept:"club",32)}<div class="mf"><b>${esc(f.title)}</b><span>${esc(f.from)} · ${fmt(f.date)}</span></div></div>
+  const ROUTINE=/scheduled payroll and operating settlement|summer progress review|^Monthly department report/i,feedAll=ib.feed.filter(f=>!ROUTINE.test(f.title));const feed=feedAll.slice(0,moreFeed?60:12).map(f=>`<div class="msg feedm ${f.unread?"unread":""}" style="--dc:${DCOL[f.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[f.dept]?f.dept:"club",32)}<div class="mf"><b>${esc(f.title)}</b><span>${esc(f.from)} · ${fmt(f.date)}</span></div></div>
     ${f.text?`<p class="small soft">${esc(f.text)}</p>`:""}${f.chain?`<ul class="chain">${f.chain.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
     ${f.lines?`<div class="digest">${f.lines.map(([k,t])=>`<button data-dept="${k}">${dIcon(k)} <b>${esc(C.DEPTS[k]?.name||k)}</b><span>${esc(t)}</span></button>`).join("")}</div>`:""}</div>`).join("");
   const weak=lp.nodes.find(x=>x.key===lp.weakest);
@@ -203,7 +203,7 @@ function inbox(){
       <button data-tab="club"><span class="soft small">Where the club sticks</span><b>${esc(weak.label)}: ${esc(weak.value)}</b><span class="small soft">${esc(lp.tip)}</span></button></div>
     <h2>${ib.needs.length?"Needs your decision":"Nothing waiting for you"}</h2>${need||`<p class="small soft">Your heads of department get on with it. Press ▶ and they report here.</p>`}
     ${v.advice.length?`<p class="small soft" style="margin-top:10px">💡 Your staff have ${v.advice.length} suggestion${v.advice.length===1?"":"s"} about buildings and money. They are in the department rooms; open <button class="linkb" data-tab="club">the club</button>.</p>`:""}
-  </div><div><h2>Reports</h2>${feed||`<p class="soft small">No reports yet.</p>`}${ib.feed.length>12&&!moreFeed?`<button class="btn ghost" data-more>Older reports</button>`:""}</div></div>`;
+  </div><div><h2>Reports</h2>${feed||`<p class="soft small">No reports yet.</p>`}${feedAll.length>12&&!moreFeed?`<button class="btn ghost" data-more>Older reports</button>`:""}</div></div>`;
 }
 
 // ---------------------------------------------------------------- the club: growth loop and departments
@@ -443,7 +443,7 @@ function movesTab(){
     <h3 class="sh">Around the league</h3>${T.ticker.length?T.ticker.map(t=>`<div class="lrow"><span>${esc(t.player)} <small>${t.age??""} · ${t.rating}</small></span><small>${esc(t.from)} → ${esc(t.to)}</small><b>${t.fee?eur(t.fee):"free"}</b></div>`).join(""):`<p class="small soft">No moves in this league yet.</p>`}`;
 }
 // ---------------------------------------------------------------- dossiers: the context behind every decision
-const KIND_ICON={motion:"✋",council:"🏫",clash:"⚔️",storm:"📰",dissent:"🪑",poach:"🧲",youth:"🌱",perf:"🎯"};
+const KIND_ICON={desk:"📁","desk-sign":"✍️","desk-grant":"🏛️","desk-target":"🎯","desk-money":"💶",motion:"✋",council:"🏫",clash:"⚔️",storm:"📰",dissent:"🪑",poach:"🧲",youth:"🌱",perf:"🎯"};
 function caseCard(x,back){const d=x.dossier,col=DCOL[x.dept]||DCOL.club;
   return `<button class="casec" style="--dc:${col}" data-open="${enc({kind:"case",id:x.id,back:back||null})}"><span class="cico">${KIND_ICON[d.kind]||"📁"}</span><div class="cbody"><span class="ctag">Dossier · ${esc(C.DEPTS[x.dept]?.name||"The club")}${x.days!=null?` · <em>${x.days<=0?"today":x.days+" days"}</em>`:""}</span><b>${esc(x.title)}</b><span>${esc(x.text||"")}</span><span class="cwho">${(d.people||[]).slice(0,4).map(p=>`<i style="background:${p.key==="outside"||p.key==="board"?"#556":DCOL[p.key]||"#556"}" title="${esc(p.name)}">${p.key==="outside"?"👤":p.key==="board"?"🪑":dIcon(p.key)}</i>`).join("")}<small>${(d.people||[]).length} people involved · ${d.options.length} options</small></span></div><span class="btn sm gold">Open</span></button>`;}
 function findDossier(id){
@@ -455,7 +455,7 @@ function dossierSheet(){
   const bars=(st.bars||[]).map(([l,val,max,low])=>`<div class="dbar"><span>${esc(l)}</span><div><i style="width:${Math.max(2,Math.min(100,(val||0)/Math.max(1,max)*100))}%;background:${col}"></i></div><b>${Math.round(val||0).toLocaleString("en-GB")}</b></div>`).join("");
   const tr=t=>t==null?"":`<div class="dtrust"><i style="width:${t}%;background:${t>=60?"var(--good)":t>=35?"#d9a21c":"var(--bad)"}"></i></div><small class="soft">trust ${t}/100</small>`;
   const people=(d.people||[]).map(p=>`<div class="dperson"><span class="av" style="width:40px;height:40px;background:${p.key==="outside"||p.key==="board"?"#556":DCOL[p.key]||"#556"}">${p.key==="outside"?"👤":p.key==="board"?"🪑":dIcon(p.key)}</span><div style="flex:1;min-width:0"><b>${esc(p.name)}</b><span class="small soft">${esc(p.role||"")}</span>${tr(p.trust)}<q>${esc((p.quote||"").replace(/^"|"$/g,""))}</q>${p.want?`<span class="dwant">Wants: ${esc(p.want)}</span>`:""}</div></div>`).join("");
-  const opts=d.options.map((o,i)=>{const run=o.run||f.options[i]?.run;return `<div class="dopt"><div class="row"><b style="flex:1">${esc(o.label)}</b></div>${chips(o.effects)}${o.next?`<p class="small soft">→ ${esc(o.next)}</p>`:""}<button class="btn sm${i===0?" gold":""}" data-run="${enc(run)}" data-endcase>Choose</button></div>`;}).join("");
+  const opts=d.options.map((o,i)=>{const run=o.run||f.options[i]?.run;return `<div class="dopt"><div class="row"><b style="flex:1">${esc(o.label)}</b></div>${chips(o.effects)}${o.next?`<p class="small soft">→ ${esc(o.next)}</p>`:""}${run?`<button class="btn sm${i===0?" gold":""}" data-run="${enc(run)}" data-endcase>Choose</button>`:`<button class="btn sm ghost" data-close>Later</button>`}</div>`;}).join("");
   const last=d.options[d.options.length-1];
   return `<div class="top"><span class="av" style="width:44px;height:44px;background:${col};font-size:22px">${KIND_ICON[d.kind]||"📁"}</span><div style="flex:1"><span class="small soft">Dossier · ${esc(C.DEPTS[d.dept]?.name||"The club")} · from ${esc(d.from||"")}</span><h2 style="margin:2px 0 0">${esc(d.title)}</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
     <h3 class="sh">The situation</h3><div class="card dsit" style="border-left:5px solid ${col}">${st.verdict?`<span class="dverdict ${st.verdict.startsWith("Not")?"g":"b"}">${esc(st.verdict)}</span>`:""}<p>${esc(st.text||d.summary||"")}</p>${st.kpis?kpis(st.kpis.map(([l,v2,sub])=>[l,esc(v2),sub])):""}${bars}</div>

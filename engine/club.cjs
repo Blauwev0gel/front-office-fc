@@ -991,7 +991,7 @@ function workBoard(s,key,pres){
     const pend=E.contractPlan(s).pending.length;if(pend)add("Contracts waiting for you",pend+" renewal"+(pend>1?"s":""),null,"you");}
   if(key==="firstteam"){const n=nextMatch(s);if(n)add("Preparing: "+(n.home?"home to ":"away at ")+n.opponent,n.days===0?"today":"in "+n.days+" days",Math.max(0,1-n.days/7));
     const inj=c.players.filter(p=>p.injury>0).length;if(inj)add("Working around injuries",inj+" unavailable",null,"stuck");}
-  if(key==="scouting")for(const [id,r] of Object.entries(s.owner.scouting||{}).slice(0,5)){const rep=r.reports?.at(-1);let nm=id;for(const cl of Object.values(s.clubs)){const p=cl.players.find(x=>x.id===id);if(p){nm=p.name+" ("+cl.name+")";break;}}
+  if(key==="scouting")for(const [id,r] of Object.entries(s.owner.scouting||{}).slice(0,5)){const rep=r.reports?.at(-1);let nm=null;for(const cl of Object.values(s.clubs)){const p=cl.players.find(x=>x.id===id);if(p){nm=p.name+" ("+cl.name+")";break;}}if(!nm){const opening=String(id).match(/allocation:[^:]+:([^:]+)/);nm=opening?"a player at "+opening[1]:r.name||"a target";}
     add("Watching "+nm,(r.observations||0)+" times seen"+(rep?" · "+rep.confidence+"% sure":""),rep?rep.confidence/100:Math.min(1,(r.observations||0)/3));}
   if(key==="youth"){const a=pres.academy||{};add("Training the under-18s",(c.academyProgramme?.sessions||0)+" sessions this season · focus "+(c.academyProgramme?.focus||"balanced"));const f=(a.fixtures||[])[0];if(f)add("Next U18 match",(f.home||"")+" v "+(f.away||""));}
   if(key==="medical")for(const p of c.players.filter(p=>p.injury>0))add("Treating "+p.name,p.injury+" week"+(p.injury>1?"s":"")+" to go",Math.max(.05,1-p.injury/8));
@@ -1044,7 +1044,7 @@ function fmtK(x,v){if(v==null)return "—";return x.fmt==="ord"?ord(v):x.fmt==="
 // the options and what each changes, and how it came to this. Not about money.
 const OUTSIDE_COL="#556";
 function caseCool(g,key,days,day){const last=g.caseLog[key];return last==null||day-last>=days;}
-function headCard(s,k,quote,want){const p=personOf(s,k),h=s.ops.gov.heads[k];return {key:k,name:p.name,role:p.role||DEPTS[k].head,trust:h?round(h.trust):null,quote,want};}
+function headCard(s,k,quote,want){const p=personOf(s,k),h=s.ops.gov?.heads[k];return {key:k,name:p.name,role:p.role||DEPTS[k].head,trust:h?round(h.trust):null,quote,want};}
 function boardCard(b,quote,want){return {key:"board",name:b.name,role:"Board member · "+(STANCES[b.stance]||"").split(":")[0].toLowerCase(),trust:round(b.support),quote,want};}
 function openCase(s,kind,dept,data,days=10){const o=s.ops,g=o.gov;const id="case:"+kind+":"+o.nextId++;g.cases.push({id,kind,dept,created:o.day,due:o.day+days,data});g.caseLog[kind]=o.day;if(data.key)g.caseLog[kind+":"+data.key]=o.day;
   news(s,{title:caseTitle(s,{kind,data}),text:"A dossier is waiting for you.",kind:"meeting",dept});return id;}
@@ -1203,6 +1203,31 @@ function perfDossier(game,k,gv){
     people,options,chain:x.memory.slice(0,4).map(m=>m.date+": "+m.text)};
 }
 
+
+// Every matter for the chairman gets a dossier, also the engine's own questions.
+const DESK_ICON=t=>/^Signing|Sign /.test(t)?"desk-sign":/grant|Grant/.test(t)?"desk-grant":/target/.test(t)?"desk-target":/money|budget/i.test(t)?"desk-money":"desk";
+function deskDossier(s,n){
+  const people=[],chain=[];
+  const k=DEPTS[n.dept]?n.dept:"members";
+  people.push(headCard(s,k,n.text?"\""+n.text.replace(/^"|"$/g,"")+"\"":"",null));
+  for(const v of n.views||[]){const m=String(v).match(/^([A-Z][\w ]*?) \(([^)]+)\): (.*)$/);
+    if(m){const dk=Object.keys(DEPTS).find(x=>DEPTS[x].name.toLowerCase().startsWith(m[1].toLowerCase().split(" ")[0]))||"finance";people.push({key:dk,name:m[2],role:m[1],trust:s.ops.gov?.heads[dk]?round(s.ops.gov.heads[dk].trust):null,quote:"\""+m[3]+"\""});}
+    else chain.push(String(v));}
+  const options=n.options.map(o=>({label:o.label,effects:(o.impact||[]).concat(o.detail?String(o.detail).split(" · ").map(t=>({text:t,good:/insufficient|unsure/.test(t)?false:null})):[]),run:o.run}));
+  const sign=n.options.filter(o=>/^Sign /.test(o.label));
+  let bars=null;
+  if(sign.length){const pct=o=>{const m=String(o.detail||"").match(/(\d+)% sure/);return m?+m[1]:0;};bars=sign.map(o=>["Scout: "+o.label.slice(5),pct(o),100]);}
+  if(n.days!=null&&!options.some(o=>/^(None|Not now|Refuse|No)/.test(o.label)))options.push({label:"Leave it",effects:[{text:"Nothing happens now",good:null}],run:null});
+  let kpis=null;
+  if(people[0].quote===("\""+(n.text||"")+"\""))people[0].quote="\"This one is yours to decide.\"";
+  if(/season's target/i.test(n.title)&&E.ambitionOptions){const amb=E.ambitionOptions(s),tech=kpiOf(s,"technical");
+    kpis=[["Squad strength",ord(tech.value),"in the league"],["Board's target","top "+(s.owner.objective?.base??s.owner.objective?.target),""],["Members' trust",round(s.owner.confidence)+"/100",""]];
+    people[0].quote="\"Our squad is the "+ord(tech.value)+" strongest. The board asks for the top "+(s.owner.objective?.base??s.owner.objective?.target)+". Set the bar and we will be judged on it in May.\"";
+    const tdk="technical";people.push(headCard(s,tdk,tech.value<=(s.owner.objective?.base||9)?"\"The squad can do it.\"":"\"On paper we are not good enough for that.\"",tech.value<=6?"Go for it":tech.value<=12?"The board's target":"Play it safe"));
+    options.forEach(op=>{const a=amb.find(x=>op.label.startsWith(x.name));if(!a)return;op.effects=[{text:"Target: top "+a.target,good:null},...(a.now?[{text:"Members' trust "+(a.now>0?"+":"")+a.now+" now",good:a.now>0}]:[]),{text:"Reward ×"+a.reward+" if met",good:a.reward>1?true:a.reward<1?false:null},{text:"Penalty ×"+a.penalty+" if missed",good:a.penalty>1?false:null}];op.next=a.text;});}
+  return {id:n.id,kind:DESK_ICON(n.title),dept:n.dept,title:n.title,from:n.from,summary:n.text||"",days:n.days,
+    situation:{text:n.text||"",bars,kpis},people,options,chain};
+}
 // ---------------------------------------------------------------- running the club
 // The chairman sets who leads, with how much money, within which frame. Heads run their
 // departments themselves within that; they come to you at a seam, and account monthly.
@@ -1254,6 +1279,7 @@ function initGov(s){
     heads[k]={trust:55+Math.round(hashN(s,k+":t")*15),agenda:ag[Math.floor(hashN(s,k+":a")*ag.length)],prefs,memory:[],red:0,asked:-999,backed:-999,pushed:-999};}
   const st=Object.keys(STANCES),port=["finance","commercial","members","ground","firstteam"];
   const board=[0,1,2,3,4].map(i=>{const id="board:"+s.owner.club+":"+i;return {id,name:E.personName(id,"ENG"),stance:i===0?"community":st[Math.floor(hashN(s,"b"+i)*st.length)],portfolio:port[i],support:i===0?75:50+Math.round(hashN(s,"bs"+i)*20),talked:-999,ally:i===0};});
+  try{if(!s.owner.boardMandate)E.setDepartmentAuthority(s,"technical","delegate");}catch(e){}
   o.gov={budgets,mandates:JSON.parse(JSON.stringify(CLUB_MANDATE_DEFAULT)),heads,board,planSet:false,baseReserve:s.owner.reserve||10000,noMajority:0,egm:null,resigned:[],kpiLast:{}};
 }
 function mandateOptions(s,k,m){
@@ -1566,6 +1592,7 @@ function inbox(game,pres=engineView(game)){
     const from={volunteers:headName("volunteers")+", volunteer coordinator","grant-offer":"The county FA",benefactor:"A local businessman"}[p.kind]||headName(k);
     needs.push({id:"ops:"+p.id,dept:k,from,title:p.title,text:p.text,views:p.chain||[],days:Math.max(0,p.expires-o.day),pause:p.pause,
       options:p.choices.map(ch=>({label:ch.label,impact:ch.impact||[],run:{club:{type:"answer",id:p.id,key:ch.key}}}))});}
+  for(const n of needs)if(!n.dossier&&!n.meeting&&!n.planner&&!n.mandates&&n.options?.length)n.dossier=deskDossier(s,n);
   const feed=o.news.filter(n=>!n.choices).slice(0,80).map(n=>({id:n.id,date:n.date,dept:n.dept||(n.kind==="engine"?engineDept(n.title):"members"),from:n.from||(n.kind==="digest"?"Heads of department":n.kind==="match"?"Match report":n.kind==="engine"?headName(n.dept||engineDept(n.title))||"The club":headName(n.dept||KIND_DEPT[n.kind]||"members")||"The club"),title:n.title,text:n.text,chain:n.chain,lines:n.lines||null,kind:n.kind,unread:n.id>(o.inboxSeen||0)}));
   return {needs,feed,unread:feed.filter(f=>f.unread).length+needs.length};
 }

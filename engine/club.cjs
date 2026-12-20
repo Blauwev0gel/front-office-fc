@@ -492,6 +492,7 @@ function tick(game){
       else if(m.a===c.id||daily){const opp=s.clubs[m.h===c.id?m.a:m.h]?.name||"";news(s,{title:(m.h===c.id?"Home":"Away")+": "+s.clubs[m.h]?.name+" "+m.hg+"–"+m.ag+" "+s.clubs[m.a]?.name,text:daily?"Pre-season friendly":"League",kind:"match"});}}
     for(const r of (record.clubReports||[]).slice(0,3)){const t=typeof r==="string"?r:(r.text||r.message||JSON.stringify(r));news(s,{title:t.replace(/\s*Confidence -?\d+\/100\.?/g,""),kind:"engine",dept:engineDept(t)});}
   }
+  if(records.some(r=>(r.matches||[]).some(m=>m.league===own(s).league&&(m.h===own(s).id||m.a===own(s).id)))&&s.phase!=="summer"){const tb=E.sortedTable(s,own(s).league);o.rankLog=(o.rankLog||[]).concat([{date:o.date,rank:tb.findIndex(r=>r.id===own(s).id)+1}]).slice(-60);}
   moves(s);
   day(s);
   govDay(game);govCases(game);govEgm(s);
@@ -627,7 +628,7 @@ function nextMatch(s){
   const home=pair[0]===c.id,opp=s.clubs[home?pair[1]:pair[0]],date=E.calendarDate(s.year,E.calendarTick(s)+1);
   const days=Math.max(0,Math.round((new Date(date+"T12:00:00Z")-new Date(s.ops.date+"T12:00:00Z"))/864e5));
   const row=E.sortedTable(s,L),pos=row.findIndex(r=>r.id===opp.id)+1;
-  return {home,opponent:opp.name,date,days,oppRank:pos,friendly:E.dailySummerActive(s)};
+  return {home,opponent:opp.name,oppId:opp.id,date,days,oppRank:pos,friendly:E.dailySummerActive(s)};
 }
 
 // ---------------------------------------------------------------- departments
@@ -1363,6 +1364,45 @@ function playerStory(game,id){
   items.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   return {...info,skills:p.skills||{},value:p.value,foot:p.foot,items:items.slice(0,20),career:p.careerSim||null};
 }
+
+// ---------------------------------------------------------------- the match week
+// Aftermath, build-up and the eleven, from the engine's match history and squads.
+// The match mark is the club layer's reading of the engine's events: 6, plus goals,
+// assists, a clean sheet for keepers and defenders, and the result.
+function ourMatches(game,n=1){const s=game.world,c=own(s),out=[];
+  for(let i=game.history.length-1;i>=0&&out.length<n;i--){const h=game.history[i];for(const m of h.matches||[])if(m.h===c.id||m.a===c.id)out.push({h,m});}
+  return out;}
+function matchReport(game,h,m){
+  const s=game.world,c=own(s),home=m.h===c.id,us=home?m.hg:m.ag,them=home?m.ag:m.hg,oppId=home?m.a:m.h,opp=s.clubs[oppId];
+  const res=us>them?"W":us<them?"L":"D",side=home?"home":"away",players=(m.matchStats?.[side]?.players||[]).filter(x=>x.minutes>0);
+  const idx=new Map(c.players.map(p=>[p.id,p]));
+  const marks=players.map(x=>{const g=(m.goals||[]).filter(q=>q.id===x.id).length,a=(m.goals||[]).filter(q=>q.assistId===x.id).length,p=idx.get(x.id);
+    let k=6+g*1.2+a*.7+(them===0&&(x.pos==="GK"||x.pos==="DF")&&x.minutes>=60?.6:0)+(res==="W"?.3:res==="L"?-.3:0)+(x.minutes<30?-.3:0)+(x.pos==="GK"?-.15*Math.max(0,them-1):0);
+    k=Math.round(Math.max(4,Math.min(10,k))*2)/2;return {id:x.id,name:x.name,pos:x.pos,minutes:x.minutes,goals:g,assists:a,mark:k,age:p?.age,number:p?.number,nation:p?.nation,here:!!p};});
+  const motm=marks.slice().sort((a,b)=>b.mark-a.mark||b.goals-a.goals||b.minutes-a.minutes)[0]||null;
+  const ledger=home?s.ops.ledger.find(x=>!x.week&&x.date===h.date)||null:null;
+  const lg=m.league===c.league&&h.phase!=="summer",log=s.ops.rankLog||[],li=log.findIndex(x=>x.date>=h.date);
+  return {date:h.date,home,league:lg,opp:opp?.name||"",oppId,us,them,res,attendance:m.attendance||null,gate:m.gate||null,
+    goals:(m.goals||[]).map(g=>({minute:g.minute,player:g.player,id:g.id,assist:g.assist,ours:g.club===c.id})).sort((a,b)=>a.minute-b.minute),
+    injuries:(m.injuries||[]).filter(x=>x.club===c.id).map(x=>({player:x.player,id:x.id,weeks:x.weeks})),
+    stats:{us:m.matchStats?.[side]||null,them:m.matchStats?.[home?"away":"home"]||null},marks,motm,
+    takings:ledger?{bar:ledger.lines?.find(l=>l.label==="Bar")?.value||0,extra:ledger.extra,lost:ledger.lost}:null,
+    rank:lg&&li>=0?log[li].rank:null,rankBefore:lg&&li>0?log[li-1].rank:null};
+}
+function matchWeek(game){
+  const s=game.world,c=own(s),last=ourMatches(game,1)[0],nm=nextMatch(s);
+  let next=null;
+  if(nm){const opp=s.clubs[nm.oppId],ctx=squadCtx(s);
+    const danger=opp.players.slice().sort((a,b)=>(seasonOf(s,b).goals||0)-(seasonOf(s,a).goals||0)||b.rating-a.rating)[0];
+    const recent=ourMatches(game,3),scored=new Map();for(const {m} of recent)for(const g of m.goals||[])if(g.club===c.id)scored.set(g.id,(scored.get(g.id)||0)+1);
+    const inform=[...scored.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([id,n])=>{const p=c.players.find(x=>x.id===id);return p?{...playerInfo(s,p,ctx),recent:n}:null;}).filter(Boolean);
+    const out=c.players.filter(p=>p.injury>0).map(p=>playerInfo(s,p,ctx));
+    const cap=E.estateSummary(c).capacity;
+    next={...nm,oppForm:(opp.form||[]).slice(-5),ourForm:(c.form||[]).slice(-5),ourRank:E.ownerRank(s),
+      danger:danger?{id:danger.id,name:danger.name,age:danger.age,nation:danger.nation,number:danger.number,pos:danger.pos,goals:seasonOf(s,danger).goals||0,rating:danger.rating}:null,
+      inform,out,crowd:nm.home?crowd(s):null,capacity:cap,xi:E.lineup(c).map(p=>playerInfo(s,p,ctx))};}
+  return {last:last?matchReport(game,last.h,last.m):null,next};
+}
 // ---------------------------------------------------------------- bottlenecks, money and the ladder
 function cashTrend(s){const L=s.ops.gov?.cashLog||[];if(L.length<3)return null;const a=L[0],b=L[L.length-1];return round((b.c-a.c)/Math.max(1,(b.d-a.d)/7));}
 function bottleneck(s){
@@ -1808,5 +1848,5 @@ function grading(s){
   const c=own(s),est=E.estateSummary(c),o=s.ops;
   return [{label:"Covered accommodation (at least one roofed stand)",ok:est.stands.some(x=>x.roof)},{label:"At least three turnstiles",ok:level(s,"turnstiles").gates>=3},{label:"Floodlights of 180 lux or more",ok:level(s,"floodlights").lux>=180},{label:"Capacity of 1,300 or more",ok:est.capacity>=1300}];
 }
-return {squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

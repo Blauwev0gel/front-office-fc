@@ -73,7 +73,7 @@ function renderMatch(){
   $("layer").innerHTML=`<div class="match"><div class="box">
     <div class="minute">${r.friendly?"Pre-season friendly":"League match"} · ${r.done?"Full time":r.minute+"′"}</div>
     <div class="board"><div class="t">${esc(r.hn)}</div><div class="score">${r.hg}–${r.ag}</div><div class="t">${esc(r.an)}</div></div>
-    <div class="ev">${r.shown.map((e,i)=>`<div style="${i<r.shown.length-1?"animation:none":""}">${e.minute}′ ${e.type==="goal"?"⚽ "+esc(e.player)+(e.assist?` <span style="opacity:.7">(${esc(e.assist)})</span>`:""):e.type==="injury"?"🚑 "+esc(e.player)+" injured":"🟥 "+esc(e.player)} · ${esc(e.club===r.m.h?r.hn:r.an)}</div>`).join("")||(r.done?`<div style="opacity:.6">No goals</div>`:`<div style="opacity:.6">${r.home?"Kick-off at home":"Away at "+esc(r.hn)}</div>`)}</div>
+    <div class="ev">${r.shown.map((e,i)=>`<div style="${i<r.shown.length-1?"animation:none":""}">${e.minute}′ ${e.type==="goal"?(()=>{const p=game.world.clubs[v.clubId].players.find(x=>x.id===e.id);return p?`<span class="evf">${pface({...p},28)}</span>`:"";})()+"⚽ "+esc(e.player)+(e.assist?` <span style="opacity:.7">(${esc(e.assist)})</span>`:""):e.type==="injury"?"🚑 "+esc(e.player)+" injured":"🟥 "+esc(e.player)} · ${esc(e.club===r.m.h?r.hn:r.an)}</div>`).join("")||(r.done?`<div style="opacity:.6">No goals</div>`:`<div style="opacity:.6">${r.home?"Kick-off at home":"Away at "+esc(r.hn)}</div>`)}</div>
     ${r.done&&L?`<div class="tiles"><div><b>${L.attendance}</b>fans in the ground</div><div><b>${eur(L.gate)}</b>gate money</div><div><b>${eur(L.extra)}</b>bar, food, shop and programmes, after costs</div><div class="miss"><b>${eur(L.lost)}</b>missed: fans who wanted food or a drink and got none</div></div>
       ${v.advice.filter(a=>a.bad&&a.act).slice(0,2).map(a=>`<div style="text-align:left;background:rgba(0,0,0,.3);border-radius:12px;padding:10px;margin:6px 0"><b>${esc(a.title)}</b><div class="small" style="opacity:.85">${esc(a.text)}</div><button class="btn gold sm" data-fix="${enc(a)}">${esc(a.label)}</button></div>`).join("")}`:""}
     <div style="margin-top:14px">${r.done?`<button class="btn gold" data-endmatch>Continue</button>`:`<button class="btn ghost" data-skip>Skip to full time</button>`}
@@ -91,7 +91,7 @@ function respond(run){try{C.respond(game,run);toast("Decided");}catch(e){toast(e
 function refresh(){v=C.view(game);v.clubId=game.world.owner.club;render();}
 
 // ---------------------------------------------------------------- render
-function render(){if(!v)return;if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:clubTab,league})[tab]();renderSheet();}
+function render(){if(!v)return;if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:clubTab,match:matchTab,league})[tab]();renderSheet();}
 function voteToday(){return Math.max(0,Math.min(100,Math.round(18+v.trust*.8)));}
 function ring(p,col,size=30){const r=size/2-3,c=2*Math.PI*r;return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})" stroke-linecap="round"/></svg>`;}
 function renderHud(){
@@ -109,7 +109,7 @@ function renderHud(){
 }
 function renderNav(){
   const ib=P().inbox,n=ib.needs.length,unread=ib.feed.filter(f=>f.unread).length,warn=P().depts.filter(d=>d.status!=="ok").length;
-  const items=[["inbox","📥","Inbox",n||unread?((n||unread)>9?"9+":(n||unread)):0],["club","🛡️","Club",warn?"!":0],["league","🏆","League",0]];
+  const items=[["inbox","📥","Inbox",n||unread?((n||unread)>9?"9+":(n||unread)):0],["club","🛡️","Club",warn?"!":0],["match","⚽","Match",0],["league","🏆","League",0]];
   $("nav").innerHTML=items.map(([k,i,l,b])=>`<button class="${tab===k?"on":""}" data-tab="${k}"><span style="font-size:20px">${i}</span>${l}${b?`<span class="cnt ${k==="inbox"&&n?"hot":""}">${b}</span>`:""}</button>`).join("");
 }
 const chips=c=>`<div class="chips">${(c||[]).map(x=>`<span class="chip ${x.good===true?"g":x.good===false?"b":""}">${esc(x.text)}</span>`).join("")}</div>`;
@@ -672,6 +672,42 @@ function league(){
     <p class="small soft">The board's football target: ${esc(v.objective)}. Missing it costs trust at the end of the season.</p></div></div>`;
 }
 
+// ---------------------------------------------------------------- the match week
+const crest=(name,size=44,ours=false)=>{const n=String(name||"?"),ini=n.replace(/^\d+\s*/,"").split(/\s+/).filter(w=>!/^(FC|AFC|Town|City|United|Athletic|Rangers|Albion)$/.test(w)).map(w=>w[0]).join("").slice(0,2)||n[0];let x=0;for(const ch of n)x=(x*31+ch.charCodeAt(0))>>>0;const hue=x%360;
+  const col=ours?KIT:`hsl(${hue} 55% 38%)`,col2=ours?"#fff":`hsl(${(hue+40)%360} 70% 85%)`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 40 46" class="crest" aria-label="${esc(n)}"><path d="M20 1 L38 7 L38 22 Q38 37 20 45 Q2 37 2 22 L2 7Z" fill="${col}" stroke="${col2}" stroke-width="2"/><text x="20" y="28" text-anchor="middle" font-size="14" font-weight="800" fill="${col2}" font-family="Barlow Condensed,system-ui">${esc(ini)}</text></svg>`;};
+const formPills=f=>`<span class="fpills">${(f||[]).map(x=>`<i class="${x}">${x}</i>`).join("")}</span>`;
+const markCol=k=>k>=7.5?"#1f8a4c":k>=6.5?"#5f9e3a":k>=6?"#c9a227":"#c8402f";
+function oface(p,size=44){return Faces.face(p.id,{size,age:p.age,number:p.number,nation:p.nation,kit:"#8a1f2b",kit2:"#fff",label:p.name});}
+function matchTab(){
+  const W_=C.matchWeek(game),N=W_.next,L=W_.last,me=v.club;
+  let next="";
+  if(N){const xi=N.xi;
+    next=`<div class="mwnext"><span class="kick">${N.friendly?"Pre-season friendly":"League · round "+((game.world.playedRounds?.[game.world.clubs[v.clubId].league]||0)+1)} · ${N.days===0?"today":N.days===1?"tomorrow":"in "+N.days+" days"}</span>
+      <div class="vsrow"><div>${crest(N.home?me:N.opponent,54,N.home)}<b>${esc(N.home?me:N.opponent)}</b>${N.home?`<small>${ordn(N.ourRank)} · ${formPills(N.ourForm)}</small>`:`<small>${ordn(N.oppRank)} · ${formPills(N.oppForm)}</small>`}</div><span class="vs">v</span>
+      <div>${crest(N.home?N.opponent:me,54,!N.home)}<b>${esc(N.home?N.opponent:me)}</b>${N.home?`<small>${ordn(N.oppRank)} · ${formPills(N.oppForm)}</small>`:`<small>${ordn(N.ourRank)} · ${formPills(N.ourForm)}</small>`}</div></div>
+      ${N.crowd!=null?`<div class="crowdbar"><span>Expected crowd</span><div><i style="width:${Math.min(100,N.crowd/Math.max(1,N.capacity)*100)}%"></i></div><b>${N.crowd} / ${N.capacity}</b></div>`:`<p class="small" style="opacity:.8;margin:6px 0 0">Away day at ${esc(N.opponent)}.</p>`}</div>
+      <div class="mwgrid">
+      ${N.danger?`<div class="card mwp">${oface(N.danger,52)}<div><span class="kick dk">Their danger man</span><b>${esc(N.danger.name)}</b><small>${N.danger.goals} goal${N.danger.goals===1?"":"s"} · rating ${N.danger.rating}</small></div></div>`:""}
+      ${N.inform.length?`<div class="card"><span class="kick dk">In form</span><div class="frow">${N.inform.map(p=>`<button data-player="${enc(p.id)}">${pface(p,44)}<small>${esc(p.short)}<br>${p.recent} in 3</small></button>`).join("")}</div></div>`:""}
+      <div class="card"><span class="kick dk">Out</span>${N.out.length?`<div class="frow">${N.out.map(p=>`<button data-player="${enc(p.id)}" class="inj">${pface(p,44)}<small>${esc(p.short)}<br>${p.injury} wk</small></button>`).join("")}</div>`:`<p class="small soft" style="margin:4px 0 0">Everyone fit.</p>`}</div></div>
+      <h3 class="sh">The likely eleven</h3>${miniPitch(xi)}`;}
+  let last="";
+  if(L){const goal=g=>`<div class="mg ${g.ours?"us":""}"><span>${g.minute}′</span>${g.ours?(()=>{const p=C.squadWall(game).find(x=>x.id===g.id);return p?pface(p,30):"";})():""}<b>${esc(g.player)}</b>${g.assist?`<small>${esc(g.assist)}</small>`:""}</div>`;
+    const mv=L.rank&&L.rankBefore?L.rankBefore-L.rank:0;
+    last=`<div class="ftcard ${L.res}"><span class="kick">${L.league?"Full time":"Friendly"} · ${fmt(L.date)}</span>
+      <div class="ftscore"><div>${crest(L.home?me:L.opp,40,L.home)}<b>${esc(L.home?me:L.opp)}</b></div><strong>${L.home?L.us:L.them}–${L.home?L.them:L.us}</strong><div>${crest(L.home?L.opp:me,40,!L.home)}<b>${esc(L.home?L.opp:me)}</b></div></div>
+      <div class="mgoals">${L.goals.map(goal).join("")||`<p class="small" style="opacity:.8">No goals.</p>`}</div>
+      ${L.rank?`<div class="ftmeta"><span>Now ${ordn(L.rank)}</span>${mv?`<span class="${mv>0?"up":"down"}">${mv>0?"▲":"▼"} ${Math.abs(mv)}</span>`:`<span>=</span>`}${L.attendance&&L.home?`<span>👥 ${L.attendance}</span>`:""}${L.takings?`<span>🍺 ${eur(L.takings.bar)}</span>`:""}</div>`:""}</div>
+      ${L.motm?`<div class="card motm">${L.motm.here?pface(L.motm,64):""}<div><span class="kick dk">Man of the match</span><b>${esc(L.motm.name)}</b><small>${L.motm.goals?L.motm.goals+" goal"+(L.motm.goals>1?"s":"")+" · ":""}${L.motm.assists?L.motm.assists+" assist · ":""}mark ${L.motm.mark}</small></div></div>`:""}
+      <h3 class="sh">Marks</h3><div class="marks">${L.marks.map(x=>`<button data-player="${enc(x.id)}">${x.here?pface(x,40):""}<i style="background:${markCol(x.mark)}">${x.mark}</i><small>${esc(x.name.split(" ").slice(-1)[0])}</small></button>`).join("")}</div>
+      <p class="small soft">The mark reads the engine's events: 6, plus goals, assists, a clean sheet for keepers and defenders, and the result.</p>`;}
+  return `<div class="cols"><div>${next||`<div class="card small soft">No fixture ahead.</div>`}</div><div><h2 style="margin-top:0">Last match</h2>${last||`<div class="card small soft">No match played yet.</div>`}
+    <label class="card small" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="watchBox" ${watch?"checked":""}> Watch our matches live as they happen</label></div></div>`;
+}
+function miniPitch(xi){const rows={GK:[],DF:[],MF:[],FW:[]};for(const p of xi)(rows[p.pos]||rows.MF).push(p);const Y={GK:262,DF:200,MF:126,FW:54};let t="";
+  for(const pos of ["GK","DF","MF","FW"]){const r=rows[pos],n=r.length;r.forEach((p,i)=>{const x=Math.round(160+(i-(n-1)/2)*(n>3?68:n>2?80:100));t+=`<g class="tok" data-player="${enc(p.id)}" transform="translate(${x},${Y[pos]})"><circle r="18" fill="#fff"/>${faceAt(pface(p,34),-17,-17)}<text y="30" text-anchor="middle" class="tl">${esc(p.short)}</text></g>`;});}
+  return `<div class="card" style="padding:6px"><svg viewBox="0 0 320 300" class="tpitch" role="img" aria-label="Likely eleven"><rect width="320" height="300" rx="12" fill="#3f8f4a"/>${Array.from({length:5},(_,i)=>`<rect y="${i*60}" width="320" height="30" fill="#469a50"/>`).join("")}<rect x="12" y="12" width="296" height="276" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2"/><line x1="12" y1="150" x2="308" y2="150" stroke="rgba(255,255,255,.6)" stroke-width="2"/>${t}</svg></div>`;}
 // ---------------------------------------------------------------- sheets
 function renderSheet(){
   if(replay)return;

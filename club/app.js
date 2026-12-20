@@ -240,7 +240,7 @@ const POSC={GK:"#d98b1c",DF:"#3a6fb0",MF:"#1f8a4c",FW:"#c8402f"};
 const rCol=r=>r>=60?"#1f8a4c":r>=48?"#5f9e3a":r>=40?"#c9a227":"#c8402f";
 const initials=n=>String(n||"?").split(" ").map(x=>x[0]).slice(0,2).join("");
 function techRoom(tabKey){
-  const T=C.technicalRoom(game,P().pres),tabs=[["work","🛠️","At work"],["squad","⚽","Squad"],["hunt","🔎","Hunt"],["moves","🔁","In & out"],["contracts","📝","Contracts"],["office","🏢","Office"]],t=tabKey||"work";
+  const T=C.technicalRoom(game,P().pres),tabs=[["work","🛠️","At work"],["squad","⚽","Squad"],["hunt","🔎","Deals"],["moves","🔁","In & out"],["contracts","📝","Contracts"],["office","🏢","Office"]],t=tabKey||"work";
   const run=(r,text,cls="",dis=false)=>`<button class="btn sm ${cls}" data-run="${enc(r)}" ${dis?"disabled":""}>${esc(text)}</button>`;
   const bar=(v,max=100,col="var(--good)")=>`<div class="mbar"><i style="width:${Math.max(2,Math.min(100,v/max*100))}%;background:${col}"></i></div>`;
   const hero=`<div class="hero"><div class="hbadge hface">${sface(T.td.name,"technical",74,T.td.age||48)}<span class="hdept" style="background:${DCOL.technical}">${dIcon("technical")}</span></div><div class="hinfo"><span class="kick">Technical director</span><b>${esc(T.td.name)}</b>
@@ -279,10 +279,19 @@ function techRoom(tabKey){
         <div class="pc-gain">replaces ${esc(x.replace||"—")} <b style="color:var(--good)">+${x.gain}</b></div>
         <div class="pc-st"><div><small>Fee</small><b>${x.fee?eur(x.fee):"free"}</b></div><div><small>Wage</small><b>€${x.wage}/wk</b></div><div><small>A year</small><b>${eur(x.annual)}</b></div></div>
         <div class="pc-scout">${x.scout?.watching?`👁️ A scout is watching (${x.scout.observations} seen)`:x.scout?`🔭 ${esc(x.scout.outlook)}${bar(x.scout.confidence,100,"#6a4fb0")}<small>${x.scout.confidence}% sure · ${esc(x.scout.scout||"")}</small>`:`<span class="soft">Not scouted yet</span>`}</div>
-        ${ready?run({engine:{type:"recruitment",decision:"approve",id:x.id}},"Sign "+x.name.split(" ")[0],"gold"):chosen?`<span class="badge">Chosen: the TD negotiates</span>`:""}</div></div>`;};
+        ${ready?run({engine:{type:"recruitment",decision:"approve",id:x.id}},"Approve talks · "+x.name.split(" ")[0],"gold"):chosen?`<span class="badge">Chosen: the TD negotiates</span>`:""}</div></div>`;};
     const dirs={balanced:"⚖️",youth:"🌱",promotion:"🏆",experience:"🎖️",trading:"💹"};
-    body=`<h3 class="sh" style="margin-top:0">Club direction</h3><div class="dirs">${T.policies.map(p=>`<button class="dir ${T.policy===p.key?"on":""}" data-run="${enc({engine:{type:"direction",policy:p.key}})}"><span style="font-size:26px">${dirs[p.key]||"•"}</span><b>${esc(p.name)}</b><small>${esc(p.text)}</small></button>`).join("")}</div>
-      <h3 class="sh">The hunt</h3>${stepper}
+    const files=game.world.ops.dealFiles||[];
+    body=`<h3 class="sh">Negotiations · ${esc(T.td.name)}</h3>
+      ${files.map((f,i)=>`<details class="card" ${i===0?"open":""}><summary style="min-height:44px;cursor:pointer"><b>${esc(f.name)} · ${esc(f.pos)}</b> · ${esc(f.stage)}</summary>
+      <p class="small">${esc(f.club)} · ${esc(f.why)}</p>
+      <b>${eur(f.fee)} fee · ${eur(f.wage)}/wk</b>
+      <p class="small soft">Fee + 52 weeks of wages · ${eur(f.fee+52*f.wage)}</p>
+      ${f.history.map(h=>`<p class="small"><b>${fmt(h.date)}</b> · ${esc(h.text)}</p>`).join("")}
+      ${f.stage==="signed"?`<button class="btn sm ghost" data-player="${enc(f.id)}">Player record ›</button>`:""}</details>`).join("")||'<p class="small">No negotiations yet. The director needs an approved target.</p>'}
+      <details><summary style="min-height:44px">Recruitment direction</summary><h3 class="sh" style="margin-top:0">Club direction</h3><div class="dirs">${T.policies.map(p=>`<button class="dir ${T.policy===p.key?"on":""}" data-run="${enc({engine:{type:"direction",policy:p.key}})}"><span style="font-size:26px">${dirs[p.key]||"•"}</span><b>${esc(p.name)}</b><small>${esc(p.text)}</small></button>`).join("")}</div>
+</details>
+      <h3 class="sh">Current search</h3>${stepper}
       ${b?`<div class="card"><div class="row" style="flex-wrap:wrap"><b style="flex:1;font:800 22px 'Barlow Condensed'">${esc(b.name||b.pos)}: ${esc(b.reason)}</b>${b.blocker?`<span class="chip b">${esc(b.blocker)}</span>`:""}</div>
         <p class="small soft">${{scouting:"The scouts are watching the shortlist. When the reports are in, the technical director brings you a proposal.",ready:"Your decision: sign one of them, or none.",approved:"You chose. The technical director negotiates when the transfer window allows.",signed:"Done.",blocked:"Stuck. Free wage room, change direction or pick another line.",rejected:"You said no. He looks again in a few weeks.",expired:"He is looking again."}[b.status]||""}</p>
         <div class="pcards">${b.targets.map(cand).join("")}</div>${b.status==="ready"?run({engine:{type:"recruitment",decision:"reject"}},"None of them","ghost"):""}</div>`
@@ -794,7 +803,7 @@ function home(){
   ${meeting?"":'<div class="wkLinks"><button data-tab="football">Meet the TD ›</button><button data-tab="inbox">Inbox ('+needs.length+') ›</button></div>'}
   ${w.log.length?`<details><summary>Football meeting minutes</summary>${w.log.map(x=>`<p><small>W${x.week} · ${fmt(x.date)}</small><br>${esc(x.text)}</p>`).join("")}</details>`:""}
   ${w.editions?.length?`<details><summary>Weekly editions</summary>${w.editions.map(e=>`<p><b>${fmt(e.day)} · ${eur(e.cash)} · ${e.vote} pts</b><br>${esc([...e.scores,...e.stories].join(" · "))}</p>`).join("")}</details>`:""}
-  <div class="wkLinks">${roomLink("squad","Players")}<button data-dept="scouting">Scouts ›</button><button data-tab="depts">Departments ›</button></div></div>`;
+  <div class="wkLinks">${roomLink("hunt","Transfers")}<button data-dept="scouting">Scouts ›</button><button data-tab="depts">Departments ›</button></div></div>`;
 }
 function clubArchive(){
   return `${identityCard()}${promiseCard()}${followingCard()}${climbCard()}${clubTab()}`;

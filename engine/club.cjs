@@ -497,7 +497,7 @@ function tick(game){
   if(s.phase!=="summer")for(const r of records)for(const m of r.matches||[])if((m.h===own(s).id||m.a===own(s).id)&&m.league===own(s).league)storyMatch(game,r,m);
   moves(s);
   day(s);
-  govDay(game);govCases(game);govEgm(s);politicsDay(game);if(!s.owner.ended)allianceDay(s);
+  trackTalks(s);govDay(game);govCases(game);govEgm(s);politicsDay(game);if(!s.owner.ended)allianceDay(s);
   const fresh=o.news.filter(n=>n.id>=before);
   return {record:records.length>0,matchday:fresh.some(n=>n.kind==="match"),pause:fresh.some(n=>n.pause),news:fresh,ended:s.owner.ended||null};
 }
@@ -1275,9 +1275,9 @@ function deskDossier(s,n){
     if(m){const dk=Object.keys(DEPTS).find(x=>DEPTS[x].name.toLowerCase().startsWith(m[1].toLowerCase().split(" ")[0]))||"finance";people.push({key:dk,name:m[2],role:m[1],trust:s.ops.gov?.heads[dk]?round(s.ops.gov.heads[dk].trust):null,quote:"\""+m[3]+"\""});}
     else chain.push(String(v));}
   const options=n.options.map(o=>({label:o.label,effects:(o.impact||[]).concat(o.detail?String(o.detail).split(" · ").map(t=>({text:t,good:/insufficient|unsure/.test(t)?false:null})):[]),run:o.run}));
-  const sign=n.options.filter(o=>/^Sign /.test(o.label));
+  const sign=n.options.filter(o=>/^(Sign |Approve talks · )/.test(o.label));
   let bars=null;
-  if(sign.length){const pct=o=>{const m=String(o.detail||"").match(/(\d+)% sure/);return m?+m[1]:0;};bars=sign.map(o=>["Scout: "+o.label.slice(5),pct(o),100]);}
+  if(sign.length){const pct=o=>{const m=String(o.detail||"").match(/(\d+)% sure/);return m?+m[1]:0;};bars=sign.map(o=>["Scout: "+o.label.replace(/^(Sign |Approve talks · )/, ""),pct(o),100]);}
   if(n.days!=null&&!options.some(o=>/^(None|Not now|Refuse|No)/.test(o.label)))options.push({label:"Leave it",effects:[{text:"Nothing happens now",good:null}],run:null});
   let kpis=null;
   if(people[0].quote===("\""+(n.text||"")+"\""))people[0].quote="\"This one is yours to decide.\"";
@@ -2057,7 +2057,7 @@ function inbox(game,pres=engineView(game)){
       needs.push({id:"desk:event:"+(ev.id||ev.title),dept:k,from:headName(k)+", "+(DEPTS[k].head.toLowerCase()),title:x.title,text:EV_TEXT[ev.kind]||"",views:[],days:x.weeks!=null?x.weeks*7:null,
         options:ev.options.filter(op=>!op.disabled).map(op=>({label:op.label,impact:Object.entries(op.effects||{}).map(([kk,n])=>({text:({fans:"Supporters",staff:"Staff",board:"Members' trust"}[kk]||kk)+" "+(n>0?"+":"")+n,good:n>0})).concat(op.cost?[{text:"−€"+round(op.cost).toLocaleString("en-GB"),good:false}]:[]),run:{engine:{type:"event",key:op.key}}}))});continue;}
     needs.push({id:"desk:"+x.id,dept:DESK_DEPT[x.dept]||"members",from:x.from||"The club",title:x.title,text:x.why||"",views:x.views||[],days:x.weeks!=null?x.weeks*7:null,
-      options:[...(x.candidates||[]).map(cn=>({label:"Sign "+cn.name,detail:cn.detail,run:{engine:cn.action}})),...(x.options||[]).filter(op=>op.action).map(op=>({label:op.label,run:{engine:op.action}}))]});}
+      options:[...(x.candidates||[]).map(cn=>({label:"Approve talks · "+cn.name,detail:cn.detail,run:{engine:cn.action}})),...(x.options||[]).filter(op=>op.action).map(op=>({label:op.label,run:{engine:op.action}}))]});}
   if(o.gov&&!o.gov.planSet)needs.unshift({id:"gov:plan",dept:"finance",from:headName("finance")+", finance director",title:"Budget plan for the season",text:"Give every department a budget. Heads take on staff within it themselves when they need to; you will not be asked again. You can change any budget later in the department's office.",views:Object.entries(PLANS).map(([k,p])=>p.label+": €"+Object.values(p.budgets).reduce((n,x)=>n+x,0)+" a week at most"),days:null,planner:true,options:[]});
   if(o.gov&&o.gov.planSet&&!o.gov.mandatesSet)needs.unshift({id:"gov:mandates",dept:"club",from:"Your heads of department",title:"Mandates for the season",text:"",views:[],days:null,mandates:true,options:[]});
   if(o.gov?.egm)needs.unshift({id:"gov:egm",dept:"members",from:"The board",title:"Extraordinary members' meeting in "+Math.max(0,o.gov.egm.due-o.day)+" days",text:"The board no longer backs you. The members decide. Win board members back before the vote, or face it now.",views:[],days:Math.max(0,o.gov.egm.due-o.day),options:[{label:"Face the members now",run:{club:{type:"egm-now"}}}]});
@@ -2146,24 +2146,52 @@ function weekReport(game){
     lead?.scout?.confidence!=null?lead.scout.confidence+"% scout confidence":lead?.scout?.watching?"Under observation":""].filter(Boolean).join(" · "):"No live shortlist";
   return {T,m,line,lead,change,update};
 }
+function trackTalks(s){
+  const o=s.ops,files=o.dealFiles||(o.dealFiles=[]);
+  if(s.phase!=="summer"&&s.summerDay!==42)return;
+  for(const n of Object.values(s.summerTalks||{})){
+    const key=[s.year,n.id,n.opened].join("/");
+    let f=files.find(x=>x.key===key);
+    if(f?.stage===n.stage)continue;
+    if(!f){
+      const b=s.owner.recruitmentDesk?.brief;
+      f={key,id:n.id,name:n.name,pos:n.pos,club:n.club,why:b?.targets?.some(x=>x.id===n.id)?b.reason:"",history:[]};
+      files.unshift(f);
+    }
+    f.stage=n.stage;f.wage=n.wage;f.fee=n.fee;
+    const text=n.reason||({contact:n.free?"Free agent · discussing wages":"Opening bid "+eur(n.bid),counter:"Seller wants "+eur(n.counter),"club terms":n.free?"No fee · wages next":"Fee agreed "+eur(n.fee),"personal terms":"Wage agreed "+eur(n.wage)+"/wk · registration pending"})[n.stage]||n.stage;
+    f.history.unshift({date:o.date,text});
+    if(n.stage==="closed"||n.stage==="signed")news(s,{title:n.name+" · "+n.stage,text,kind:"meeting",dept:"technical"});
+  }
+  files.length=Math.min(files.length,24);
+}
 function recordWeek(game){
   const w=weekState(game),s=game.world,c=own(s),r=weekReport(game);
   if(r.change!==w.change&&(r.T.brief||w.change))minuteNote(game,r.update);
   w.change=r.change;
   w.arrivals=w.arrivals||[];
   for(const p of c.players)if(!w.roster.includes(p.id)){
-    const transfer=s.transferLog?.slice().reverse().find(t=>t.id===p.id&&t.to===c.id);
+    const transfer=s.transferLog?.find(t=>t.id===p.id&&t.to===c.id);
     const note=p.name+" joins the squad · "+p.pos+" · "+eur(p.wage)+"/wk";
     minuteNote(game,note);
     if(transfer){
-      w.arrivals.unshift({id:p.id,apps:0,minutes:0,goals:0});
+      w.arrivals.unshift({id:p.id,since:s.ops.day,apps:0,minutes:0,goals:0});
       w.arrivals.length=Math.min(24,w.arrivals.length);
       beat(thread(storyState(s),"arrival:"+p.id+":"+s.year,{kind:"newman",player:p.id,title:p.name+" · first four games",sub:r.T.td.name+" · "+eur(transfer.fee||0)}),s.ops.date,note,6);
     }
   }
   for(const id of w.roster)if(!c.players.some(p=>p.id===id)){
-    const t=s.transferLog?.slice().reverse().find(t=>t.id===id&&t.from===c.id);
+    const t=s.transferLog?.find(t=>t.id===id&&t.from===c.id);
     if(t)minuteNote(game,t.player+" leaves for "+(s.clubs[t.to]?.name||"another club")+" · "+eur(t.fee||0));
+  }
+  for(const a of w.arrivals){
+    const p=c.players.find(p=>p.id===a.id);
+    if(!p||a.checked||a.apps>=4||a.since==null||s.ops.day-a.since<28)continue;
+    a.checked=true;
+    const note=p.name+" after four weeks · "+a.minutes+" minutes. "+(p.injury?"Injured. Review availability before seeking cover.":a.minutes===0?"No appearances. Discuss the role with the coach.":"Check his role against the original brief.");
+    minuteNote(game,note);
+    const t=s.ops.stories?.find(x=>x.key==="arrival:"+a.id+":"+s.year);
+    if(t)beat(t,s.ops.date,note,7);
   }
   w.roster=c.players.map(p=>p.id);
 }
@@ -2203,6 +2231,8 @@ function chairStep(game,command,value){
       a.apps++;a.minutes+=p.minutes;a.goals+=p.goals;
       const line=p.name+" vs "+report.opp+" · "+p.minutes+" min · "+p.mark+"/10 · "+a.goals+" goals in "+a.apps+" games";
       w.debrief.push(line);
+      const file=s.ops.dealFiles?.find(x=>x.id===p.id&&x.stage==="signed");
+      if(file)file.history.unshift({date:o.date,text:line});
       const t=o.stories?.find(x=>x.key==="arrival:"+p.id+":"+s.year);
       if(t){beat(t,o.date,line,6);if(a.apps===4)t.open=false;}
       if(a.apps===1||a.apps===4)minuteNote(game,line);

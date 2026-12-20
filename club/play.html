@@ -6190,11 +6190,10 @@ function begin(){$("start").hidden=true;["hud","main","nav"].forEach(id=>$(id).h
 function startReplay({m,friendly}){
   const s=game.world,me=v.clubId,home=m.h===me,events=(m.events||[]).filter(e=>e.type==="goal"||e.type==="injury"||e.type==="red").sort((a,b)=>a.minute-b.minute);
   replay={m,friendly,home,events,minute:0,shown:[],hg:0,ag:0,done:false,ledger:home&&!friendly&&v.lastMatch&&v.lastMatch.date===v.date?v.lastMatch:null,hn:s.clubs[m.h]?.name,an:s.clubs[m.a]?.name};
-  clearTimeout(timer);
-  const step=()=>{if(!replay)return;replay.minute=Math.min(90,replay.minute+(friendly?6:2));
+  const step=()=>{if(!replay)return;replay.minute=Math.min(90,replay.minute+(friendly?3:2));
     for(const e of replay.events)if(e.minute<=replay.minute&&!replay.shown.includes(e)){replay.shown.push(e);if(e.type==="goal"){if(e.club===m.h)replay.hg++;else replay.ag++;}}
     if(replay.minute>=90){replay.done=true;replay.hg=m.hg;replay.ag=m.ag;renderMatch();return;}
-    renderMatch();replay.timer=setTimeout(step,friendly?40:70);};
+    renderMatch();replay.timer=setTimeout(step,friendly?110:150);};
   renderMatch();replay.timer=setTimeout(step,300);
 }
 function endReplay(){if(!replay?.done)return;clearTimeout(replay.timer);replay=null;$("layer").innerHTML="";advanceWeek("fulltime");}

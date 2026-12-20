@@ -500,14 +500,35 @@ function dossierSheet(){
   const bars=(st.bars||[]).map(([l,val,max,low])=>`<div class="dbar"><span>${esc(l)}</span><div><i style="width:${Math.max(2,Math.min(100,(val||0)/Math.max(1,max)*100))}%;background:${col}"></i></div><b>${Math.round(val||0).toLocaleString("en-GB")}</b></div>`).join("");
   const tr=t=>t==null?"":`<div class="dtrust"><i style="width:${t}%;background:${t>=60?"var(--good)":t>=35?"#d9a21c":"var(--bad)"}"></i></div><small class="soft">trust ${t}/100</small>`;
   const people=(d.people||[]).map(p=>`<div class="dperson">${p.key==="outside"?fanface(p.name,44):p.key==="board"?Faces.face(p.name,{size:44,age:58,role:"staff",kit:"#5a3a1b",kit2:"#e8b931"}):sface(p.name,p.key,44)}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b><span class="small soft">${esc(p.role||"")}</span>${tr(p.trust)}<q>${esc((p.quote||"").replace(/^"|"$/g,""))}</q>${p.want?`<span class="dwant">Wants: ${esc(p.want)}</span>`:""}</div></div>`).join("");
-  const opts=d.options.map((o,i)=>{const run=o.run||f.options[i]?.run;return `<div class="dopt"><div class="row"><b style="flex:1">${esc(o.label)}</b></div>${chips(o.effects)}${o.next?`<p class="small soft">→ ${esc(o.next)}</p>`:""}${run?`<button class="btn sm${i===0?" gold":""}" data-run="${enc(run)}" data-endcase>Choose</button>`:`<button class="btn sm ghost" data-close>Later</button>`}</div>`;}).join("");
-  const last=d.options[d.options.length-1];
-  return `<div class="top"><span class="av" style="width:44px;height:44px;background:${col};font-size:22px">${KIND_ICON[d.kind]||"📁"}</span><div style="flex:1"><span class="small soft">Dossier · ${esc(C.DEPTS[d.dept]?.name||"The club")} · from ${esc(d.from||"")}</span><h2 style="margin:2px 0 0">${esc(d.title)}</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
+  return decisionPanel({...d,options:d.options.map((o,i)=>({...o,run:o.run||f.options[i]?.run}))},`
     <h3 class="sh">The situation</h3><div class="card dsit" style="border-left:5px solid ${col}">${st.verdict?`<span class="dverdict ${st.verdict.startsWith("Not")?"g":"b"}">${esc(st.verdict)}</span>`:""}<p>${esc(st.text||d.summary||"")}</p>${st.kpis?kpis(st.kpis.map(([l,v2,sub])=>[l,esc(v2),sub])):""}${bars}${st.forecast?forecastChart(st.forecast):""}</div>
     ${people?`<h3 class="sh">Who thinks what</h3><div class="dpeople">${people}</div>`:""}
-    <h3 class="sh">Your options</h3><div class="dopts">${opts}</div>
     ${d.chain?.length?`<h3 class="sh">How it came to this</h3><ul class="chain">${d.chain.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
-    ${d.days!=null?`<p class="small soft">No answer within ${d.days} days and “${esc(last.label)}” happens.</p>`:""}`;
+  `);
+}
+function decisionPanel(d,brief){
+  const choices=d.options,idx=sheet.preview??0,opt=choices[idx],letter=i=>String.fromCharCode(65+i);
+  const titles={top:"League finish",prices:"Ticket freeze",members:"Membership",cash:"Cash reserve",kids:"Youth minutes",none:"No pledge"};
+  const pledge=d.kind==="promise",title=i=>pledge?titles[choices[i].key]:choices[i].label;
+  const audience=pledge?pol().factions.filter(f=>opt.groups?.includes(f.key)):[];
+  const effects=pledge&&audience.length?[{text:"Now  +6 mood for both · −2 for others"},{text:"Kept  +15 for both · +5 for others · 100 XP",good:true},{text:"Missed  −20 for both · −8 for others",good:false}]:opt.effects||[];
+  const context=pledge?"Pick a target. Members judge it at the AGM.":d.summary||d.situation?.text||"";
+  const deadline=d.days==null?"":d.days+"d left";
+  const action=opt.run?"data-run=\""+enc(opt.run)+"\" data-endcase":opt.act?"data-act=\""+enc(opt.act)+"\"":"data-close";
+  return `<header class="deskHead"><div><small>${esc(d.from)} · ${deadline}</small><h2>${esc(d.title)}</h2></div><button data-close aria-label="Close">×</button></header>
+  <section class="deskBody">
+    <button class="deskInfo" data-brief aria-expanded="${!!sheet.brief}">${sheet.brief?"← Back to choices":"View briefing & evidence  ›"}</button>
+    ${sheet.brief?brief:`<p class="deskLead">${esc(context)}</p>
+    <div class="deskGrid ${pledge?"pledges":""}">${choices.map((o,i)=>`<button data-preview="${i}" aria-pressed="${idx===i}"><span>${letter(i)}</span>${esc(title(i))}</button>`).join("")}</div>
+    <article class="deskOutcome" aria-live="polite">
+    <strong>${esc(opt.label)}</strong>
+    ${audience.length?`<div class="deskFans">${audience.map(f=>`<span>${facFace(f.key,32)}${esc(f.short)} · ${f.share}%</span>`).join("")}</div>`:""}
+    ${effects.map(e=>`<div class="deskEffect ${e.good===true?"gain":e.good===false?"loss":""}"><b>${e.good===true?"↑":e.good===false?"↓":"•"}</b>${esc(e.text)}</div>`).join("")}
+    ${opt.next?`<p>${esc(pledge&&opt.key==="prices"?"Supporter prices apply now. Raising them breaks the pledge.":opt.next)}</p>`:""}
+    </article>`}
+  </section>
+  <footer class="deskFoot">${d.days!=null?`<small>Deadline in ${d.days} days · No reply → ${esc(title(choices.length-1))}</small>`:""}
+    ${sheet.brief?'<button data-brief>Compare options</button>':`<button ${action}>${opt.run||opt.act?"Confirm "+letter(idx)+" · "+esc(title(idx)):"Decide later"}</button>`}</footer>`;
 }
 function meetingSheet(){
   const M=C.meetingView(game,P().pres);if(!M)return `<p>No meeting.</p>`;
@@ -816,13 +837,13 @@ function renderSheet(){
   }else if(sheet.kind==="pending"){
     const p=v.pending.find(x=>x.id===sheet.id);if(!p){sheet=null;$("layer").innerHTML="";return;}
     const who={volunteers:"🙋 Volunteer coordinator","grant-offer":"🏛️ County FA",benefactor:"💰 Local businessman",proposal:"🏗️ Head of buildings","engine-event":"📣 At the club"}[p.kind]||"📣";
-    body=`<div class="top"><div><span class="small soft">${esc(who)}</span><h2 style="margin:2px 0 0">${esc(p.title)}</h2></div><button class="x" data-close aria-label="Later">✕</button></div><p>${esc(p.text)}</p>${p.chain?`<ul class="chain">${p.chain.filter(Boolean).map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:""}
-      ${p.choices.map(c=>`<div class="opt"><b>${esc(c.label)}</b>${chips(c.impact)}<button class="btn sm" data-act="${enc({type:"answer",id:p.id,key:c.key})}">Choose</button></div>`).join("")}
-      <p class="small soft">No answer within ${Math.max(0,p.expires-v.day)} days and “${esc(p.choices[p.choices.length-1].label)}” happens.</p>`;
+    body=decisionPanel({from:who,title:p.title,summary:p.text,days:Math.max(0,p.expires-v.day),
+      options:p.choices.map(c=>({label:c.label,effects:c.impact,act:{type:"answer",id:p.id,key:c.key}}))},
+      `<p>${esc(p.text)}</p>${(p.chain||[]).map(c=>`<p>${esc(c)}</p>`).join("")}`);
   }
   const back=sheet.back?`<button class="backb" data-close>← ${esc(sheet.back.kind==="meeting"?"Monthly meeting":C.DEPTS[sheet.back.key]?.name||"Back")}</button>`:"";
   const keepScroll=$("layer").querySelector(".sheet")?.dataset.k===JSON.stringify(sheet)?$("layer").querySelector(".sheet").scrollTop:0;
-  $("layer").innerHTML=`<div class="veil" data-veil><div class="sheet${sheet.kind==="dept"||sheet.kind==="player"?" room":""}" role="dialog" aria-modal="true" data-k='${esc(JSON.stringify(sheet))}'>${back}${body}</div></div>`;
+  $("layer").innerHTML=`<div class="veil" data-veil><div class="sheet${body.startsWith('<header class="deskHead"')?" decision":""}${sheet.kind==="dept"||sheet.kind==="player"?" room":""}" role="dialog" aria-modal="true" data-k='${esc(JSON.stringify(sheet))}'>${back}${body}</div></div>`;
   if(keepScroll)$("layer").querySelector(".sheet").scrollTop=keepScroll;
 }
 function renderEnd(){
@@ -834,14 +855,23 @@ function renderEnd(){
 
 // ---------------------------------------------------------------- input
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-speed],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-rtab],[data-player],[data-pstep],[data-preset],[data-mstep],[data-mpreset],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
+  const b=e.target.closest("[data-preview],[data-brief],[data-speed],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-rtab],[data-player],[data-pstep],[data-preset],[data-mstep],[data-mpreset],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
+  if(b.dataset.preview!=null||b.dataset.brief!=null){
+    if(b.dataset.preview!=null)sheet.preview=Number(b.dataset.preview);
+    else sheet.brief=!sheet.brief;
+    renderSheet();
+    const el=$("layer").querySelector(b.dataset.preview!=null?"[data-preview][aria-pressed=true]":"[data-brief]");
+    el?.focus({preventScroll:true});
+    if(b.dataset.preview!=null)$("layer").querySelector(".deskOutcome")?.scrollIntoView({block:"nearest"});
+    return;
+  }
   if(b.id==="watchBox"){watch=b.checked;try{localStorage.setItem("nc-watch",watch?"1":"0");}catch(x){}return;}
   if(b.dataset.veil!=null&&e.target!==b)return;
   if(b.dataset.speed!=null)return setSpeed(+b.dataset.speed);
   if(b.dataset.tab){if((tab==="inbox"||tab==="club")&&b.dataset.tab!==tab)C.markRead(game);tab=b.dataset.tab;sheet=null;window.scrollTo(0,0);return render();}
   if(b.dataset.dept){sheet={kind:"dept",key:b.dataset.dept};return render();}
   if(b.dataset.run){respond(JSON.parse(decodeURIComponent(b.dataset.run)));if(b.dataset.endmeet!=null)sheet=null;if(b.dataset.endcase!=null)sheet=sheet?.back||null;return render();}
-  if(b.dataset.open){sheet=JSON.parse(decodeURIComponent(b.dataset.open));if(sheet.kind==="budget")draft=null;if(sheet.kind==="mandates")mdraft=null;return render();}
+  if(b.dataset.open){sheet=JSON.parse(decodeURIComponent(b.dataset.open));if(["case","pending"].includes(sheet.kind)&&speed)setSpeed(0);if(sheet.kind==="budget")draft=null;if(sheet.kind==="mandates")mdraft=null;return render();}
   if(b.dataset.close!=null||b.dataset.veil!=null){sheet=b.dataset.veil!=null?null:(sheet?.back||null);return render();}
   if(b.dataset.act){const a=JSON.parse(decodeURIComponent(b.dataset.act));act(a);if(a.type==="budget-plan"){draft=null;sheet=null;}if(a.type==="mandate-plan"){mdraft=null;sheet=null;}if(a.type==="answer"||a.type==="build"||a.type==="stand"||a.type==="facility"||(sheet?.kind==="action"&&a.type!=="policy"))sheet=sheet?.back||null;if(a.type==="answer"&&!v.pending.some(p=>p.pause)&&resumeSpeed&&!speed)setSpeed(resumeSpeed);return render();}
   if(b.dataset.rtab){sheet={...sheet,tab:b.dataset.rtab};const el=$("layer").querySelector(".sheet");render();const n=$("layer").querySelector(".sheet");if(n)n.scrollTop=0;return;}

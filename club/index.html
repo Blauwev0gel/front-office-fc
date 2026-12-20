@@ -320,6 +320,34 @@ tr.zup td:first-child{box-shadow:inset 4px 0 var(--good)}tr.zpo td:first-child{b
 .xpl{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px solid #f0eee8;font-size:13px}.xpl b{color:#b8860b;min-width:34px}.xpl span{flex:1}.xpl small{opacity:.55;font-size:11px}
 .fsee{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}.fsee ul{margin:4px 0;padding-left:16px;font-size:12.5px}.fsee li.g{color:#1f6b3a}.fsee li.b{color:#a3352a}
 </style>
+<style>
+.sheet.decision{padding:0;display:flex;flex-direction:column;max-height:96dvh;overflow:hidden;background:#f1f4ee;overflow-wrap:anywhere}
+.decision button{cursor:pointer;font:inherit;min-height:44px}
+.deskHead{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(115deg,#0a3326,#195b3b);padding:13px 16px;color:white;gap:8px;border-bottom:3px solid #e8b931}
+.deskHead small{color:#d2e6d8;font-size:13px}.deskHead h2{margin:3px 0 0;font-size:22px;line-height:1.1;color:white}
+.deskHead button{flex:none;width:44px;border-radius:50%;color:white;background:#ffffff18;border:1px solid #ffffff45;font-size:24px}
+.deskBody{overflow:auto;min-height:0;padding:0 14px 12px;overscroll-behavior:contain}
+.deskBody .deskInfo{color:#155339;font-size:14px;font-weight:750;background:none;border:none;padding:0;width:100%;text-align:left}
+.deskLead{margin:0 0 12px;font-size:15px;line-height:1.35}
+.deskGrid{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}.deskGrid button:last-child:nth-child(odd){grid-column:1/-1}
+.deskGrid.pledges{grid-template-columns:1fr 1fr}
+.deskGrid button{display:flex;align-items:center;text-align:left;gap:7px;padding:8px;border:1px solid #c5d3c9;background:white;border-radius:10px;font-size:14px;font-weight:700;color:#192f24;min-width:0}
+.deskGrid span{flex:none;background:#edf2ec;color:#395548;border-radius:6px;padding:4px 6px;font-size:12px}
+.deskGrid button[aria-pressed=true]{background:#154c34;color:white;border-color:#154c34}
+.deskGrid button[aria-pressed=true] span{background:#ffda69;color:#192e25}
+.deskOutcome{margin-top:10px;border-radius:12px;border:1px solid #d2dfd4;background:white;padding:12px;font-size:14px;line-height:1.35}
+.deskOutcome strong{display:block;font-size:16px;margin-bottom:6px}
+.deskFans,.deskFans span,.deskEffect{display:flex;align-items:center;gap:6px}
+.deskFans{flex-wrap:wrap;margin:7px 0;font-size:13px;font-weight:700;justify-content:space-between}
+.deskEffect{padding:4px 0;border-top:1px solid #edf0eb}
+.deskEffect.gain{color:#126139}.deskEffect.loss{color:#9d3328}
+.deskOutcome p{margin:6px 0 0;color:#475d51}
+.deskFoot{background:white;border-top:1px solid #d5dfd5;padding:9px 14px calc(12px + env(safe-area-inset-bottom));font-size:15px}
+.deskFoot small{display:block;margin-bottom:7px;color:#455c4f}
+.deskFoot button{width:100%;background:#f1c74c;border:none;border-radius:10px;font-weight:800;color:#112c20;padding:10px;min-height:50px}
+.deskHead,.deskFoot{flex:none}
+@media(max-height:510px){.sheet.decision{overflow:auto}.deskBody{overflow:visible;flex:none}}
+</style>
 </head>
 <body>
 <div class="start" id="start"><div class="in">

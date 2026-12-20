@@ -987,11 +987,12 @@ function transferBoard(s){
 function workBoard(s,key,pres){
   const o=s.ops,c=own(s),out=[],add=(title,detail,p=null,state="busy")=>out.push({title,detail,progress:p,state});
   const h=o.hiring.find(x=>x.dept===key);if(h)add("Hiring: "+DEPTS[key].staff[h.level],h.head.name+" starts in "+Math.max(0,h.starts-o.day)+" days",1-Math.max(0,h.starts-o.day)/10);
-  if(key==="technical"){const b=pres.sporting?.brief;if(b)add("Transfer hunt: "+b.pos,b.status+(b.blocker?" · "+b.blocker:""),{scouting:.3,ready:.6,approved:.8,signed:1}[b.status]??.1,b.blocker?"stuck":"busy");
+  if(key==="technical"){const h=huntState(s);if(h)add(h.title,h.detail,h.progress,h.state);
     const pend=E.contractPlan(s).pending.length;if(pend)add("Contracts waiting for you",pend+" renewal"+(pend>1?"s":""),null,"you");}
   if(key==="firstteam"){const n=nextMatch(s);if(n)add("Preparing: "+(n.home?"home to ":"away at ")+n.opponent,n.days===0?"today":"in "+n.days+" days",Math.max(0,1-n.days/7));
     const inj=c.players.filter(p=>p.injury>0).length;if(inj)add("Working around injuries",inj+" unavailable",null,"stuck");}
-  if(key==="scouting")for(const [id,r] of Object.entries(s.owner.scouting||{}).slice(0,5)){const rep=r.reports?.at(-1);let nm=null;for(const cl of Object.values(s.clubs)){const p=cl.players.find(x=>x.id===id);if(p){nm=p.name+" ("+cl.name+")";break;}}if(!nm){const opening=String(id).match(/allocation:[^:]+:([^:]+)/);nm=opening?"a player at "+opening[1]:r.name||"a target";}
+  if(key==="scouting"&&!Object.values(s.owner.scouting||{}).some(r=>r.due!=null)){const h=huntState(s);add("Nothing to watch",h?h.scoutNote:"No transfer hunt is running. Scouts watch the players the technical director asks about.",null,"idle");}
+  if(key==="scouting")for(const [id,r] of Object.entries(s.owner.scouting||{}).filter(([,r])=>r.due!=null).slice(0,5)){const rep=r.reports?.at(-1);let nm=null;for(const cl of Object.values(s.clubs)){const p=cl.players.find(x=>x.id===id);if(p){nm=p.name+" ("+cl.name+")";break;}}if(!nm){const opening=String(id).match(/allocation:[^:]+:([^:]+)/);nm=opening?"a player at "+opening[1]:r.name||"a target";}
     add("Watching "+nm,(r.observations||0)+" times seen"+(rep?" · "+rep.confidence+"% sure":""),rep?rep.confidence/100:Math.min(1,(r.observations||0)/3));}
   if(key==="youth"){const a=pres.academy||{};add("Training the under-18s",(c.academyProgramme?.sessions||0)+" sessions this season · focus "+(c.academyProgramme?.focus||"balanced"));const f=(a.fixtures||[])[0];if(f)add("Next U18 match",(f.home||"")+" v "+(f.away||""));}
   if(key==="medical")for(const p of c.players.filter(p=>p.injury>0))add("Treating "+p.name,p.injury+" week"+(p.injury>1?"s":"")+" to go",Math.max(.05,1-p.injury/8));
@@ -1205,7 +1206,7 @@ function diagnose(s,k){
   if(k==="ground"&&o.policies.upkeep==="patch")return {cause:"Your maintenance mandate says patch and mend.",own:false,fix:{label:"Normal maintenance",act:{type:"mandate",dept:"ground",key:"upkeep",value:"normal"}}};
   if(k==="firstteam"){const x=kpiOf(s,"technical");return x.value>(s.owner.objective?.target||8)?{cause:"The squad is the "+ord(x.value)+" strongest. Results follow the squad: that is the technical director's work.",own:false}:{cause:"The squad is good enough for the target.",own:true};}
   if(k==="volunteers"){const t=takings(s,crowd(s));return {cause:t.have+" turn up for "+t.need.total+" jobs; morale "+round(o.volunteers.morale)+".",own:o.volunteers.morale<55};}
-  if(k==="scouting"&&!E.recruitmentDesk(s).brief)return {cause:"No transfer hunt is running. Scouts write reports on what the technical director asks for; with no hunt there is nothing to report on.",own:false};
+  if(k==="scouting"&&E.recruitmentDesk(s).brief?.status!=="scouting")return {cause:"No transfer hunt is running. Scouts write reports on what the technical director asks for; with no hunt there is nothing to report on.",own:false};
   if(k==="finance")return {cause:"Spending is set by budgets and building; the finance director only warns.",own:false};
   return {cause:"",own:true};
 }
@@ -1256,6 +1257,23 @@ function deskDossier(s,n){
     situation:{text:n.text||"",bars,kpis},people,options,chain};
 }
 
+
+// The transfer hunt in plain words: what the TD is doing, and what holds it up.
+const POS_NAME={GK:"Goalkeeper",DF:"Defence",MF:"Midfield",FW:"Attack"};
+function huntState(s){
+  const b=E.recruitmentDesk(s).brief;if(!b)return null;const c=own(s),pos=POS_NAME[b.pos]||b.pos,t=b.targets.find(x=>x.id===(b.approved||b.recommendation));
+  const avail=round(c.finance.cash-E.strategyReserve(s,c)),win=E.windowOpen(s);
+  if(b.status==="scouting"){const n=Object.values(s.owner.scouting||{}).filter(r=>r.due!=null).length;return {title:"Transfer hunt: "+pos,detail:"Scouts watching "+b.targets.length+" candidates"+(n?" ("+n+" assignments)":""),progress:.3,state:"busy",scoutNote:""};}
+  if(b.status==="ready"||b.status==="approved"){
+    const fee=t?.fee||0,short=fee>avail||avail<0;
+    const why=short?(fee>0?"waiting for money: needs "+eur(fee)+", "+(avail>0?"only "+eur(avail):"nothing")+" above the cash floor":"waiting for money: cash is "+eur(-avail)+" below the floor"):!win?"waiting for the transfer window":b.status==="ready"?"waiting for your answer":"signs at the next window step";
+    return {title:"Transfer hunt: "+pos+(t?" · chose "+t.name:""),detail:(t?t.club+" · fee "+eur(fee)+" · €"+t.wage+"/wk · ":"")+why,progress:.8,state:short||!win?"stuck":"busy",
+      scoutNote:"The hunt for "+pos.toLowerCase()+" is done: the technical director chose "+(t?.name||"a player")+(short?" but the club cannot pay ("+(avail>=0?"only "+eur(avail)+" above the floor":"cash is "+eur(-avail)+" below the floor")+")":"")+". Scouts wait for the next hunt."};}
+  if(b.status==="blocked")return {title:"Transfer hunt: "+pos,detail:"Stopped: "+(b.blocker||"no room"),progress:null,state:"stuck",scoutNote:"No hunt: "+(b.blocker||"").toLowerCase()+". Scouts have nothing to watch."};
+  if(b.status==="monitoring")return {title:"Transfer hunt: "+pos,detail:b.blocker||"Looking for a clear upgrade",progress:.4,state:"busy",scoutNote:"Watching for a clear upgrade at "+pos.toLowerCase()+"."};
+  if(b.status==="signed")return {title:"Signed for "+pos,detail:(b.transfer?.name||t?.name||"")+"",progress:1,state:"busy",scoutNote:"The last hunt ended with a signing. The next one starts when the squad plan asks for it."};
+  return null;
+}
 // ---------------------------------------------------------------- bottlenecks, money and the ladder
 function cashTrend(s){const L=s.ops.gov?.cashLog||[];if(L.length<3)return null;const a=L[0],b=L[L.length-1];return round((b.c-a.c)/Math.max(1,(b.d-a.d)/7));}
 function bottleneck(s){

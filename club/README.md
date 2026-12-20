@@ -153,6 +153,14 @@ Tested: `node --check`; browser runs at 390 px. The season-target dossier was op
 
 Tested: `node --check`; one browser run at 390 px: the runway, schools and bar dossiers appeared, the bar dossier opened and a build started, and the league ladder rendered. No page errors. Not tested: the runway dossier's options; the turnstile dossier; the test suite and the bots.
 
+## Why no scouting? (20 Dec, owner question)
+The scouts only watch players the technical director asks about. Once his hunt is "approved" (he has chosen a player), scouting has nothing to do. The signing then waits for money or the window, and nothing said so. Now:
+- the technical director's work board names the chosen player and what the signing waits for: money (fee against cash above the floor, or how far cash is below the floor), the window, or your answer;
+- the scouting board explains why nobody is being watched ("the hunt for defence is done … scouts wait for the next hunt"), and lists only live assignments;
+- scouting is no longer judged on its target while no hunt is in the scouting phase.
+
+Tested: `node --check`; a node run of the work boards in both states. Not tested in the browser.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

@@ -7,27 +7,24 @@ const fs=require("fs"),vm=require("vm");
 vm.runInThisContext(fs.readFileSync(__dirname+'/../club/people.js','utf8'));
 global.setTimeout=f=>{f();return 1;};
 vm.runInThisContext(fs.readFileSync(__dirname+'/../club/app.js','utf8').replace('\nboot();','\nwindow.test=g=>{game=g;v=C.view(game);v.clubId=game.world.owner.club;replay=null;render()};'));
-let matches=0,opens=0,previews=0;
-for(let i=0;i<100&&C.weekState(g).number<=9;i++){
- const w=C.weekState(g);
- if(w.phase==='opening'){
-  assert.throws(()=>C.chairStep(g,'continue'));
-  const r=C.weekReport(g);
-  if(r.m?.status==='pending'){C.respond(g,{engine:{type:'meeting',choice:'internal'}});continue;}
-  C.chairStep(g,'meet',opens++?'youth':'promotion');
- }else if(w.phase==='match'){
-  test(g);assert(layer.innerHTML.includes("Post-match briefing"));
-  assert.throws(()=>C.chairStep(g,'continue'));
-  g=JSON.parse(JSON.stringify(g));
+let matches=0,previews=0;
+const W=()=>C.weekState(g);
+const advance=()=>C.chairStep(g,'continue',C.calendarStop(g)?.id);
+advance();assert.equal(g.world.ops.day,1);assert.equal(W().number,2);
+advance();assert.equal(g.world.ops.day,8);
+for(let i=0;i<90&&g.world.ops.day<65;i++){
+ const w=W(),stop=C.calendarStop(g);
+ if(w.phase!=="match"){test(g);assert(!layer.innerHTML.includes("Hold the football meeting"));}
+ if(w.phase==='match'){
+  assert.throws(advance);g=JSON.parse(JSON.stringify(g));
+  if(typeof test==="function"){test(g);assert(layer.innerHTML.includes("Post-match briefing"));}
   C.chairStep(g,'fulltime');matches++;
- }else if(w.phase==='closing'){
-  assert.equal(g.world.ops.day-w.start,7);C.chairStep(g,'next');
+ }else if(stop?.required){
+  const n=C.inbox(g).needs.find(x=>x.id===stop.id);C.respond(g,n.options.at(-1).run);
  }else{
-  if(w.phase==='preview')previews++;
-  if(g.world.owner.sportingMeeting?.current?.status==='pending')C.respond(g,{engine:{type:'meeting',choice:'internal'}});
-  C.chairStep(g,'continue');
+  if(w.phase==='preview'&&!stop)previews++;
+  advance();
  }
 }
-console.log(matches,opens,previews,g.world.ops.day);
-assert.equal(matches,5);assert.equal(matches,g.history.flatMap(h=>h.matches||[]).length);assert.equal(previews,matches);assert.equal(opens,9);
-assert.equal(g.world.owner.recruitmentPolicy,'youth');
+console.log(matches,previews,g.world.ops.day,W().number);
+assert.equal(matches,5);assert.equal(previews,matches);assert.equal(matches,g.history.flatMap(h=>h.matches||[]).length);

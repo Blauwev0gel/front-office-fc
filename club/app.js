@@ -81,7 +81,7 @@ function respond(run){
 function refresh(){v=C.view(game);v.clubId=game.world.owner.club;render();}
 
 // ---------------------------------------------------------------- render
-function render(){if(!v)return;if(week().phase==="match"){if(!replay)startReplay(week().queue[0]);return;}if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:home,depts:clubArchive,match:matchTab,league})[tab]();renderSheet();}
+function render(){if(!v)return;if(week().phase==="match"){if(!replay)startReplay(week().queue[0]);return;}if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:home,football:home,depts:clubArchive,match:matchTab,league})[tab]();renderSheet();}
 function voteToday(){return v.agmYes;}
 function ring(p,col,size=30){const r=size/2-3,c=2*Math.PI*r;return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})" stroke-linecap="round"/></svg>`;}
 function renderHud(){
@@ -743,16 +743,17 @@ function advanceWeek(command,value){
 function home(){
   const w=week(),phase=w.phase,{T,line,m,lead,update}=M_("week",()=>C.weekReport(game)),N=mweek().next;
   const {needs,feed}=P().inbox;
-  const issue=needs.find(x=>x.id==="desk:meeting")||needs.find(x=>x.id==="desk:recruitment")||needs.find(x=>x.days!=null&&x.days<=3&&x.dossier)||needs.find(x=>x.dossier?.kind==="promise"||x.dossier?.kind==="alliance")||needs[0];
-  const important=issue?.id==="desk:meeting"||issue?.id==="desk:recruitment";
-  const rail=["Opening","Club","Match","Review"],current=phase==="opening"?0:phase==="closing"?3:["preview","reaction","match"].includes(phase)?2:1;
+  const stop=C.calendarStop(game),issue=needs.find(x=>x.id===stop?.id),important=!!stop?.required;
+  const days=C.sundayIn(game.world),edition=w.editions?.[0],meeting=tab==="football";
+  const sunday=new Date(v.date+"T12:00:00Z");sunday.setUTCDate(sunday.getUTCDate()+days);
+  const target=phase==="preview"?"Kick off":N&&N.days<=days?"Matchday · "+fmt(N.date):"Continue to "+fmt(sunday.toISOString().slice(0,10));
   const button=(cmd,text,value="")=>`<button class="wkGo" data-week="${cmd}" data-value="${esc(value)}">${esc(text)} <span>→</span></button>`;
   const role=(name,dept,job,text)=>`<div class="wkVoice">${sface(name,dept,46,48)}<div><small>${job} · ${esc(name)}</small><p>${esc(text)}</p></div></div>`;
   const ask=a=>a?[a.pos,a.reason].filter(Boolean).join(" · "):"";
   const name=T.td.name,now=T.policies.find(x=>x.key===T.policy);
   const headline=feed.find(f=>f.kind==="chair"||f.kind==="season"||f.kind==="staff");
   let body="",cta="";
-  if(phase==="opening"){
+  if(meeting){
     const offer=!!T.brief&&["scouting","ready","approved"].includes(T.brief.status);
     body=`<h2>${important?"A decision on recruitment":offer?"The search for "+esc(T.brief.name||T.brief.pos):esc(line.name)+" under review"}</h2>
       ${role(T.coach.name||"Caretaker","firstteam","Coach",ask(m?.coachAsk)||line.concern||line.starters.length+" starters · "+line.bench.length+" in reserve")}
@@ -764,7 +765,7 @@ function home(){
       body+=`<details><summary>Change brief · ${esc(now?.name)}</summary><p>Changing direction may cancel scouting and unsigned recommendations.</p>
       ${T.policies.filter(x=>x.key!==T.policy).map(x=>`<button class="wkAlt" data-week="meet" data-value="${x.key}"><b>${esc(x.name)}</b>${esc(x.text)}</button>`).join("")}
       ${button("meet","Ask for a "+line.name+" review","review")}</details>`;
-      cta=button("meet","Keep "+now.name+" · open the week",T.policy);
+      cta='<button class="wkGo" data-tab="club">Return to calendar</button>';
     }
   }else if(phase==="preview"&&N){
     body=`<small>${N.friendly?"Friendly":esc(v.league)} · ${fmt(N.date)}</small><h2>${N.home?"Home to ":"Away at "}${esc(N.opponent)}</h2>
@@ -773,32 +774,26 @@ function home(){
     cta=button("continue","Kick off");
   }else if(phase==="reaction"){
     const r=mweek().last,marks=r?.marks.filter(p=>p.pos===w.focus)||[];
-    body=`<small>Full time</small><h2>${esc(w.scores.at(-1))}</h2>
+    body=`<small>Full time</small><h2>${esc(w.scores.at(-1)||edition?.scores.at(-1))}</h2>
     ${r?.motm?`<button class="wkAlt" data-player="${enc(r.motm.id)}"><b>${esc(r.motm.name)} · ${r.motm.mark}/10</b>Player of the match ›</button>`:""}
     ${(w.debrief||[]).map(x=>`<p><b>New signing</b> · ${esc(x)}</p>`).join("")}
-    ${role(name,"technical","Follow-up",marks.length?w.focus+" · "+marks.map(p=>p.name+" "+p.mark).join(" / "):update)}
+    ${marks.length?role(name,"technical","Follow-up",w.focus+" · "+marks.map(p=>p.name+" "+p.mark).join(" / ")):""}
     <div class="wkLinks"><button data-tab="match">Match report ›</button>${roomLink("hunt","Transfer file")}</div>`;
-    cta=button("continue","Review the week");
-  }else if(phase==="closing"){
-    const delta=v.money.cash-w.cash,shift=v.agmYes-w.vote;
-    body=`<h2>${esc(w.scores.at(-1)||"A week off the pitch")}</h2>
-    <div class="wkFacts"><span>Net cash<b>${eur(delta)}</b></span><span>Vote change<b>${shift>0?"+":""}${shift} pts</b></span><span>League<b>#${v.rank}</b></span></div>
-    ${role(name,"technical","Report",w.log.find(x=>x.week===w.number)?.text||update)}
-    ${headline&&headline.date>=w.date?`<p><b>${esc(headline.title)}</b><br>${esc(headline.text)}</p>`:""}
-    <div class="wkLinks"><button data-tab="match">Chronicle ›</button><button data-tab="inbox">Reports ›</button></div>`;
-    cta=button("next","Open week "+(w.number+1));
   }else{
-    const due=N&&N.days<=7-(v.day-w.start);
-    body=`<small>${phase==="office"?"Club business":"Midweek briefing"}</small><h2>${due?esc(N.opponent)+" · "+fmt(N.date):"No fixture this week"}</h2>
-    ${role(name,"technical",T.window?"Window open":"Window closed",T.brief?update:T.review?.reason||m?.reason||"No live proposal. "+T.pending.length+" contract decisions pending.")}
-    ${lead?`<div class="wkFacts"><span>Fee<b>${lead.free?"Free":eur(lead.fee)}</b></span><span>Wages<b>${eur(lead.wage)}/wk</b></span><span>Scout<b>${lead.scout?.confidence!=null?lead.scout.confidence+"%":"Pending"}</b></span></div>`:""}
-    <div class="wkLinks">${roomLink("hunt","Shortlist")}${roomLink("moves","Deals")}${roomLink("contracts","Contracts")}</div>`;
-    cta=button("continue",phase==="office"?"Meet the staff midweek":due?"Prepare for matchday":"Finish club business");
+    const leadStory=feed.find(x=>["chair","staff","season","meeting","decision"].includes(x.kind)&&x.date>=w.date);
+    const focus=needs.find(x=>x.dossier&&x.days!=null);
+    body=issue?"":edition?.day===v.date?`<small>THE WEAVER CHRONICLE · ${fmt(v.date)}</small><h2>${esc(edition.scores.join(" · ")||edition.stories[0]||"The week at Northwich")}</h2>
+      <div class="wkFacts"><span>Cash change<b>${eur(edition.cash)}</b></span><span>Vote change<b>${edition.vote} pts</b></span></div>
+      ${edition.stories.filter(x=>edition.scores.length||x!==edition.stories[0]).slice(0,2).map(x=>`<p>${esc(x)}</p>`).join("")}`:
+      `<small>CHAIRMAN’S OFFICE</small><h2>${esc(leadStory?.title||"This week at "+v.club)}</h2><p>${esc(leadStory?.text||"Your departments are working within their mandates.")}</p>`;
+    if(!issue&&focus)body+=needCard(focus);
+    if(!issue&&N)body+=`<button class="wkAlt" data-tab="match"><b>${fmt(N.date)} · ${esc(N.opponent)} ›</b>${N.home?"Home":"Away"} · ${N.friendly?"Friendly":esc(v.league)}</button>`;
   }
-  const show=issue&&(current===1||phase==="opening"&&important);
-  return `<div class="weekBoard"><div class="wkRail">${rail.map((l,i)=>`<span class="${i===current?"active":""}">${l}</span>`).join("")}</div>
-  <section>${body}${show?needCard(issue):""}${important&&show?"":cta}</section>
+  if(!meeting)cta=important?"":stop?button("continue","Allow default · "+(issue?.options.at(-1)?.label||"No response"),stop.id):button("continue",target);
+  return `<div class="weekBoard"><section>${body}${issue?needCard(issue):""}${cta}</section>
+  ${meeting?"":'<div class="wkLinks"><button data-tab="football">Meet the TD ›</button><button data-tab="inbox">Inbox ('+needs.length+') ›</button></div>'}
   ${w.log.length?`<details><summary>Football meeting minutes</summary>${w.log.map(x=>`<p><small>W${x.week} · ${fmt(x.date)}</small><br>${esc(x.text)}</p>`).join("")}</details>`:""}
+  ${w.editions?.length?`<details><summary>Weekly editions</summary>${w.editions.map(e=>`<p><b>${fmt(e.day)} · ${eur(e.cash)} · ${e.vote} pts</b><br>${esc([...e.scores,...e.stories].join(" · "))}</p>`).join("")}</details>`:""}
   <div class="wkLinks">${roomLink("squad","Players")}<button data-dept="scouting">Scouts ›</button><button data-tab="depts">Departments ›</button></div></div>`;
 }
 function clubArchive(){

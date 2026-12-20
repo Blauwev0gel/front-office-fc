@@ -5984,7 +5984,7 @@ function grading(s){
 // The chairman calendar is a cursor over the existing daily simulation.
 function weekState(game){
   const s=game.world,o=s.ops;
-  return o.chairWeek||(o.chairWeek={number:1,phase:"opening",start:o.day,date:o.date,cash:own(s).finance.cash,
+  return o.chairWeek||(o.chairWeek={number:1,phase:"home",start:o.day,date:o.date,cash:own(s).finance.cash,
     vote:factionVote(s).yes,log:[],queue:[],scores:[],seen:[],roster:own(s).players.map(p=>p.id)});
 }
 function minuteNote(game,text){
@@ -6023,6 +6023,28 @@ function recordWeek(game){
   }
   w.roster=c.players.map(p=>p.id);
 }
+function calendarStop(game){
+  const s=game.world,o=s.ops,w=weekState(game);
+  const urgent=[...(o.gov?.cases||[]).map(x=>({id:x.id,due:x.due})),
+    ...o.pending.map(x=>({id:"ops:"+x.id,due:x.expires}))].filter(x=>x.due<=o.day+1&&!w.seen.includes(x.id)).sort((a,b)=>a.due-b.due||a.id.localeCompare(b.id))[0];
+  if(urgent)return urgent;
+  const m=s.owner.sportingMeeting?.current,b=s.owner.recruitmentDesk?.brief;
+  if(m?.status==="pending"||b?.status==="ready"||E.agmStatus(s)?.pending){
+    const needs=inbox(game).needs;
+    for(const id of ["desk:agm","desk:meeting","desk:recruitment"])if(needs.some(n=>n.id===id))return {id,required:true};
+  }
+  return null;
+}
+function sundayIn(s){return 7-new Date(s.ops.date+"T12:00:00Z").getUTCDay();}
+function publishWeek(game){
+  const w=weekState(game),s=game.world,o=s.ops;
+  if(w.lastEdition===o.date)return;
+  const stories=o.news.filter(n=>n.day>w.start&&["chair","staff","decision","season","meeting"].includes(n.kind)).slice(0,4).map(n=>n.title);
+  const edition={day:o.date,scores:[...w.scores],cash:own(s).finance.cash-w.cash,vote:factionVote(s).yes-w.vote,stories};
+  w.editions=[edition,...(w.editions||[])].slice(0,12);
+  Object.assign(w,{lastEdition:o.date,number:w.number+1,start:o.day,date:o.date,cash:own(s).finance.cash,vote:factionVote(s).yes,scores:[],phase:"home"});
+  w.seen=w.seen.filter(id=>o.gov.cases.some(x=>x.id===id)||o.pending.some(x=>"ops:"+x.id===id));
+}
 function chairStep(game,command,value){
   const w=weekState(game),s=game.world,o=s.ops;
   if(s.owner.ended)throw Error("Tenure ended");
@@ -6042,15 +6064,9 @@ function chairStep(game,command,value){
       if(a.apps===1||a.apps===4)minuteNote(game,line);
     }
     w.scores.push(s.clubs[m.h].name+" "+m.hg+"–"+m.ag+" "+s.clubs[m.a].name);
-    w.phase=w.queue.length?"match":"reaction";return;
+    w.phase=w.queue.length?"match":"reaction";if(!w.queue.length&&sundayIn(s)===7){publishWeek(game);w.phase="reaction";}return;
   }
-  if(w.phase==="closing"){
-    if(command!=="next")throw Error("Review the week first");
-    Object.assign(w,{number:w.number+1,start:o.day,date:o.date,phase:"opening",cash:own(s).finance.cash,vote:factionVote(s).yes,scores:[],seen:[]});
-    return;
-  }
-  if(w.phase==="opening"){
-    if(command!=="meet")throw Error("Hold the football meeting first");
+  if(command==="meet"){
     const {T,m,line}=weekReport(game);
     if(m?.status==="pending")throw Error("Settle the coach and director disagreement first");
     if(value==="review"){
@@ -6064,32 +6080,37 @@ function chairStep(game,command,value){
       if(value!==T.policy||w.policy!==value||w.focus!==line.pos)minuteNote(game,T.td.name+" · "+policy.name+" · "+line.name+" ranked "+line.rank+"/"+line.clubs);
       w.policy=value;
     }
-    w.focus=line.pos;w.phase="office";recordWeek(game);return;
+    w.focus=line.pos;recordWeek(game);return;
   }
   if(command!=="continue")throw Error("This meeting has closed");
   const kick=w.phase==="preview";
-  if(w.phase==="reaction"&&o.day-w.start>=7){w.phase="closing";return;}
-  const limit=w.phase==="office"?3:7;
-  w.phase="midweek";
-  while(o.day-w.start<limit){
+  const stop=calendarStop(game);
+  if(stop){
+    if(stop.required||value!==stop.id)throw Error("Review the pending decision first");
+    w.seen.push(stop.id);
+    if(calendarStop(game)||w.phase==="preview")return;
+  }
+  const days=sundayIn(s);
+  w.phase="home";
+  for(let i=0;i<days;i++){
     const next=nextMatch(s);
-    if(!kick&&next&&next.days<=1&&s.phase!=="complete"){w.phase="preview";break;}
+    if(!(kick&&i===0)&&next&&next.days<=1&&s.phase!=="complete"){w.phase="preview";break;}
     const n=game.history.length,season=s.year;
     const tickResult=tick(game);
     for(const h of game.history.slice(n))for(const m of h.matches||[]){
       if(m.h===s.owner.club||m.a===s.owner.club)w.queue.push({m,friendly:!!m.friendly||m.league==="FRIENDLY"});
     }
     if(w.queue.length){w.phase="match";break;}
-    if(s.owner.ended||s.year!==season||tickResult.season){w.phase="closing";break;}
-    const urgent=(o.gov?.cases||[]).find(x=>!w.seen.includes(x.id));
-    if(urgent){w.seen.push(urgent.id);break;}
-    if(s.owner.recruitmentDesk?.brief?.status==="ready"||tickResult.pause||s.owner.sportingMeeting?.current?.status==="pending")break;
+    if(s.owner.ended||s.year!==season||tickResult.season)break;
+    if(i===days-1||calendarStop(game))break;
   }
-  if(!s.owner.ended)recordWeek(game);
-  if(w.phase==="midweek"&&o.day-w.start>=7)w.phase="closing";
+  if(!s.owner.ended){
+    recordWeek(game);
+    if(w.phase!=="match"&&sundayIn(s)===7)publishWeek(game);
+  }
 }
 
-return {chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });
 
 </script>
@@ -6231,7 +6252,7 @@ function respond(run){
 function refresh(){v=C.view(game);v.clubId=game.world.owner.club;render();}
 
 // ---------------------------------------------------------------- render
-function render(){if(!v)return;if(week().phase==="match"){if(!replay)startReplay(week().queue[0]);return;}if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:home,depts:clubArchive,match:matchTab,league})[tab]();renderSheet();}
+function render(){if(!v)return;if(week().phase==="match"){if(!replay)startReplay(week().queue[0]);return;}if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:home,football:home,depts:clubArchive,match:matchTab,league})[tab]();renderSheet();}
 function voteToday(){return v.agmYes;}
 function ring(p,col,size=30){const r=size/2-3,c=2*Math.PI*r;return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})" stroke-linecap="round"/></svg>`;}
 function renderHud(){
@@ -6893,16 +6914,17 @@ function advanceWeek(command,value){
 function home(){
   const w=week(),phase=w.phase,{T,line,m,lead,update}=M_("week",()=>C.weekReport(game)),N=mweek().next;
   const {needs,feed}=P().inbox;
-  const issue=needs.find(x=>x.id==="desk:meeting")||needs.find(x=>x.id==="desk:recruitment")||needs.find(x=>x.days!=null&&x.days<=3&&x.dossier)||needs.find(x=>x.dossier?.kind==="promise"||x.dossier?.kind==="alliance")||needs[0];
-  const important=issue?.id==="desk:meeting"||issue?.id==="desk:recruitment";
-  const rail=["Opening","Club","Match","Review"],current=phase==="opening"?0:phase==="closing"?3:["preview","reaction","match"].includes(phase)?2:1;
+  const stop=C.calendarStop(game),issue=needs.find(x=>x.id===stop?.id),important=!!stop?.required;
+  const days=C.sundayIn(game.world),edition=w.editions?.[0],meeting=tab==="football";
+  const sunday=new Date(v.date+"T12:00:00Z");sunday.setUTCDate(sunday.getUTCDate()+days);
+  const target=phase==="preview"?"Kick off":N&&N.days<=days?"Matchday · "+fmt(N.date):"Continue to "+fmt(sunday.toISOString().slice(0,10));
   const button=(cmd,text,value="")=>`<button class="wkGo" data-week="${cmd}" data-value="${esc(value)}">${esc(text)} <span>→</span></button>`;
   const role=(name,dept,job,text)=>`<div class="wkVoice">${sface(name,dept,46,48)}<div><small>${job} · ${esc(name)}</small><p>${esc(text)}</p></div></div>`;
   const ask=a=>a?[a.pos,a.reason].filter(Boolean).join(" · "):"";
   const name=T.td.name,now=T.policies.find(x=>x.key===T.policy);
   const headline=feed.find(f=>f.kind==="chair"||f.kind==="season"||f.kind==="staff");
   let body="",cta="";
-  if(phase==="opening"){
+  if(meeting){
     const offer=!!T.brief&&["scouting","ready","approved"].includes(T.brief.status);
     body=`<h2>${important?"A decision on recruitment":offer?"The search for "+esc(T.brief.name||T.brief.pos):esc(line.name)+" under review"}</h2>
       ${role(T.coach.name||"Caretaker","firstteam","Coach",ask(m?.coachAsk)||line.concern||line.starters.length+" starters · "+line.bench.length+" in reserve")}
@@ -6914,7 +6936,7 @@ function home(){
       body+=`<details><summary>Change brief · ${esc(now?.name)}</summary><p>Changing direction may cancel scouting and unsigned recommendations.</p>
       ${T.policies.filter(x=>x.key!==T.policy).map(x=>`<button class="wkAlt" data-week="meet" data-value="${x.key}"><b>${esc(x.name)}</b>${esc(x.text)}</button>`).join("")}
       ${button("meet","Ask for a "+line.name+" review","review")}</details>`;
-      cta=button("meet","Keep "+now.name+" · open the week",T.policy);
+      cta='<button class="wkGo" data-tab="club">Return to calendar</button>';
     }
   }else if(phase==="preview"&&N){
     body=`<small>${N.friendly?"Friendly":esc(v.league)} · ${fmt(N.date)}</small><h2>${N.home?"Home to ":"Away at "}${esc(N.opponent)}</h2>
@@ -6923,32 +6945,26 @@ function home(){
     cta=button("continue","Kick off");
   }else if(phase==="reaction"){
     const r=mweek().last,marks=r?.marks.filter(p=>p.pos===w.focus)||[];
-    body=`<small>Full time</small><h2>${esc(w.scores.at(-1))}</h2>
+    body=`<small>Full time</small><h2>${esc(w.scores.at(-1)||edition?.scores.at(-1))}</h2>
     ${r?.motm?`<button class="wkAlt" data-player="${enc(r.motm.id)}"><b>${esc(r.motm.name)} · ${r.motm.mark}/10</b>Player of the match ›</button>`:""}
     ${(w.debrief||[]).map(x=>`<p><b>New signing</b> · ${esc(x)}</p>`).join("")}
-    ${role(name,"technical","Follow-up",marks.length?w.focus+" · "+marks.map(p=>p.name+" "+p.mark).join(" / "):update)}
+    ${marks.length?role(name,"technical","Follow-up",w.focus+" · "+marks.map(p=>p.name+" "+p.mark).join(" / ")):""}
     <div class="wkLinks"><button data-tab="match">Match report ›</button>${roomLink("hunt","Transfer file")}</div>`;
-    cta=button("continue","Review the week");
-  }else if(phase==="closing"){
-    const delta=v.money.cash-w.cash,shift=v.agmYes-w.vote;
-    body=`<h2>${esc(w.scores.at(-1)||"A week off the pitch")}</h2>
-    <div class="wkFacts"><span>Net cash<b>${eur(delta)}</b></span><span>Vote change<b>${shift>0?"+":""}${shift} pts</b></span><span>League<b>#${v.rank}</b></span></div>
-    ${role(name,"technical","Report",w.log.find(x=>x.week===w.number)?.text||update)}
-    ${headline&&headline.date>=w.date?`<p><b>${esc(headline.title)}</b><br>${esc(headline.text)}</p>`:""}
-    <div class="wkLinks"><button data-tab="match">Chronicle ›</button><button data-tab="inbox">Reports ›</button></div>`;
-    cta=button("next","Open week "+(w.number+1));
   }else{
-    const due=N&&N.days<=7-(v.day-w.start);
-    body=`<small>${phase==="office"?"Club business":"Midweek briefing"}</small><h2>${due?esc(N.opponent)+" · "+fmt(N.date):"No fixture this week"}</h2>
-    ${role(name,"technical",T.window?"Window open":"Window closed",T.brief?update:T.review?.reason||m?.reason||"No live proposal. "+T.pending.length+" contract decisions pending.")}
-    ${lead?`<div class="wkFacts"><span>Fee<b>${lead.free?"Free":eur(lead.fee)}</b></span><span>Wages<b>${eur(lead.wage)}/wk</b></span><span>Scout<b>${lead.scout?.confidence!=null?lead.scout.confidence+"%":"Pending"}</b></span></div>`:""}
-    <div class="wkLinks">${roomLink("hunt","Shortlist")}${roomLink("moves","Deals")}${roomLink("contracts","Contracts")}</div>`;
-    cta=button("continue",phase==="office"?"Meet the staff midweek":due?"Prepare for matchday":"Finish club business");
+    const leadStory=feed.find(x=>["chair","staff","season","meeting","decision"].includes(x.kind)&&x.date>=w.date);
+    const focus=needs.find(x=>x.dossier&&x.days!=null);
+    body=issue?"":edition?.day===v.date?`<small>THE WEAVER CHRONICLE · ${fmt(v.date)}</small><h2>${esc(edition.scores.join(" · ")||edition.stories[0]||"The week at Northwich")}</h2>
+      <div class="wkFacts"><span>Cash change<b>${eur(edition.cash)}</b></span><span>Vote change<b>${edition.vote} pts</b></span></div>
+      ${edition.stories.filter(x=>edition.scores.length||x!==edition.stories[0]).slice(0,2).map(x=>`<p>${esc(x)}</p>`).join("")}`:
+      `<small>CHAIRMAN’S OFFICE</small><h2>${esc(leadStory?.title||"This week at "+v.club)}</h2><p>${esc(leadStory?.text||"Your departments are working within their mandates.")}</p>`;
+    if(!issue&&focus)body+=needCard(focus);
+    if(!issue&&N)body+=`<button class="wkAlt" data-tab="match"><b>${fmt(N.date)} · ${esc(N.opponent)} ›</b>${N.home?"Home":"Away"} · ${N.friendly?"Friendly":esc(v.league)}</button>`;
   }
-  const show=issue&&(current===1||phase==="opening"&&important);
-  return `<div class="weekBoard"><div class="wkRail">${rail.map((l,i)=>`<span class="${i===current?"active":""}">${l}</span>`).join("")}</div>
-  <section>${body}${show?needCard(issue):""}${important&&show?"":cta}</section>
+  if(!meeting)cta=important?"":stop?button("continue","Allow default · "+(issue?.options.at(-1)?.label||"No response"),stop.id):button("continue",target);
+  return `<div class="weekBoard"><section>${body}${issue?needCard(issue):""}${cta}</section>
+  ${meeting?"":'<div class="wkLinks"><button data-tab="football">Meet the TD ›</button><button data-tab="inbox">Inbox ('+needs.length+') ›</button></div>'}
   ${w.log.length?`<details><summary>Football meeting minutes</summary>${w.log.map(x=>`<p><small>W${x.week} · ${fmt(x.date)}</small><br>${esc(x.text)}</p>`).join("")}</details>`:""}
+  ${w.editions?.length?`<details><summary>Weekly editions</summary>${w.editions.map(e=>`<p><b>${fmt(e.day)} · ${eur(e.cash)} · ${e.vote} pts</b><br>${esc([...e.scores,...e.stories].join(" · "))}</p>`).join("")}</details>`:""}
   <div class="wkLinks">${roomLink("squad","Players")}<button data-dept="scouting">Scouts ›</button><button data-tab="depts">Departments ›</button></div></div>`;
 }
 function clubArchive(){

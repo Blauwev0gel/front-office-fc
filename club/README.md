@@ -260,3 +260,9 @@ Open club/play.html. The Week tab replaces the automatic timer. A saved cursor o
 Club business advances the daily simulation to midweek, a new case, a football decision or the eve of a fixture. League dates use the engine's roundTarget. The replay is mandatory and uses already simulated events. Full time opens the debrief. The weekly report compares cash and the AGM forecast with the opening. The meeting log records transfer stages, squad arrivals and decisions. New transfer arrivals get a four-appearance story.
 
 Checks: node tests/chair-week.test.cjs (nine weeks, five matches including three friendlies, free week, saved match, policy), node tests/alliance.test.cjs, node --check. Synthetic fixture. Full regression suite and multi-season balancing not run.
+
+## Sunday calendar · supersedes the mandatory opening
+
+[Design audit](../docs/proposals/WEEKLY_FLOW_AUDIT_2026-12-20.md). Week now runs to the next Sunday, stopping for required sporting decisions, the summer AGM mandate, final-day club deadlines and fixtures. Meet the TD opens the optional conference. Continuing does not reconfirm policy. Default acknowledgement is recorded per case. Ordinary updates stay in Inbox. The last twelve editions live on Week, distinct from league match coverage. Existing saves retain the current date and open files.
+
+The revised chair-week and chair-view tests cover a partial weekend, one-click quiet week, 65 simulated days, five matches, save restoration and rendered match controls. Additional checks inject two deadlines before kick-off and duplicate a queued fixture to verify draining. Alliance regressions passed. The synthetic queue check does not test scheduling a real cup tie. No real-device, browser or full season check on this revision.

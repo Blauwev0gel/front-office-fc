@@ -145,6 +145,14 @@ From a 130-day playthrough at 390 px:
 
 Tested: `node --check`; browser runs at 390 px. The season-target dossier was opened, and no plain button cards were left in the inbox. No page errors. Not tested: the test suite and the bot runs (owner's instruction); a signing dossier in a game where signings are set to "ask".
 
+## Bottlenecks, money, matches and the climb (20 Dec, owner: "tackle what you saw")
+- **Matchday bottleneck dossier.** When the bar loses €250 or more a home match, or the turnstiles queue, the commercial or ground head brings a dossier. It shows fans per match, how many were served, the loss per match, the next two building levels with what each recovers per match and its payback in home matches (best value marked), cash against the floor, and the finance director's view. Options: build either level from cash, build the best one with a bank loan (when the bank says yes), or not now (it returns after six weeks). Takings come from `takings()`, costs from `quote()`.
+- **Money runway.** Cash is logged weekly (`gov.cashLog`). The header shows the weekly trend under the cash ("−€1,079/wk"). When cash would hit the floor within 14 weeks at that rate, the finance director brings a dossier: cash, the weekly trend, weeks to the floor, department budgets. Options: lean budgets (the existing plan), raise bar and ticket prices (members' trust −1), or accept it.
+- **Matches stand out in the reports.** Each match is a score card: W/D/L colour, a big score, home or away, crowd and takings, and the chain of what went wrong at the ground.
+- **The climb is visible.** The league tab shows the ladder of tiers with yours highlighted, points to the play-offs or promotion, and points above the drop. Promotion, play-off and relegation rows are marked. The zones follow the engine's `movement()` rules for England (tier 4+: one up directly, play-offs 2–5). The number relegated is derived from the leagues below, so it can differ by one from what the engine settles at season end.
+
+Tested: `node --check`; one browser run at 390 px: the runway, schools and bar dossiers appeared, the bar dossier opened and a build started, and the league ladder rendered. No page errors. Not tested: the runway dossier's options; the turnstile dossier; the test suite and the bots.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

@@ -1048,7 +1048,7 @@ function headCard(s,k,quote,want){const p=personOf(s,k),h=s.ops.gov?.heads[k];re
 function boardCard(b,quote,want){return {key:"board",name:b.name,role:"Board member · "+(STANCES[b.stance]||"").split(":")[0].toLowerCase(),trust:round(b.support),quote,want};}
 function openCase(s,kind,dept,data,days=10){const o=s.ops,g=o.gov;const id="case:"+kind+":"+o.nextId++;g.cases.push({id,kind,dept,created:o.day,due:o.day+days,data});g.caseLog[kind]=o.day;if(data.key)g.caseLog[kind+":"+data.key]=o.day;
   news(s,{title:caseTitle(s,{kind,data}),text:"A dossier is waiting for you.",kind:"meeting",dept});return id;}
-function caseTitle(s,x){const d=x.data;return ({motion:"Members' motion: "+d.title,council:"The schools ask for pitch time",clash:d.title,storm:"After "+d.what+": the town talks",dissent:d.name+" questions your direction",poach:d.club+" want "+d.name,youth:d.name+" is not getting minutes"})[x.kind]||"A matter for you";}
+function caseTitle(s,x){const d=x.data;return ({motion:"Members' motion: "+d.title,council:"The schools ask for pitch time",clash:d.title,storm:"After "+d.what+": the town talks",dissent:d.name+" questions your direction",poach:d.club+" want "+d.name,youth:d.name+" is not getting minutes",bottleneck:d.asset==="bar"?"The bar is too small for the crowd":"Queues at the turnstiles",runway:"Cash runs out in "+Math.max(0,Math.floor((own(s).finance.cash-floorOf(s))/Math.max(1,-d.trend)))+" weeks"})[x.kind]||"A matter for you";}
 const MOTIONS={
   prices:{title:"cap ticket prices",dept:"commercial",check:(s,c)=>(c.ticketing?.policy||"balanced")!=="accessible"&&E.supporterOverview(c,s.year).sentiment<62,apply:s=>{E.decideTicketing(s,"accessible");},lock:"commercial.tickets",text:"Ticket prices are the members' price of belonging. We move that the club keeps them at the accessible level this season."},
   pitch:{title:"girls' teams first on our pitch",dept:"women",check:(s)=>womenWeek(s).short>0,apply:s=>setPolicy(s,"pitch","community"),lock:"ground.pitch",text:"Our girls train on council pitches while ours is rented out. We move that our own teams come first."},
@@ -1064,6 +1064,10 @@ function govCases(game){
   // A losing run: the media head, the coach and the members all want something different.
   if((last3.length===3&&last3.every(f=>f==="L")||form.filter(f=>f==="L").length>=4)&&caseCool(g,"storm",35,d))openCase(s,"storm","media",{what:last3.every(f=>f==="L")?"three defeats in a row":"four defeats in five",form:form.join(" ")},7);
   if(d%7!==3)return;
+  // A matchday bottleneck: what the crowd cannot get, and what fixing it pays back.
+  if(caseCool(g,"bottleneck",42,d)){const b=bottleneck(s);if(b&&b.lost>=250)return void openCase(s,"bottleneck",b.asset==="bar"?"commercial":"ground",{key:b.asset,asset:b.asset},14);}
+  // Money running out: the finance director comes with the runway.
+  {const tr=cashTrend(s),room=c.finance.cash-floorOf(s);if(tr!=null&&tr<0&&room< -tr*14&&caseCool(g,"runway",56,d))return void openCase(s,"runway","finance",{trend:tr},10);}
   // A members' motion, from what the members actually experience.
   if(d>21&&caseCool(g,"motion",84,d)){const k=Object.keys(MOTIONS).find(m=>MOTIONS[m].check(s,c)&&!(g.locks||{})[MOTIONS[m].lock]);if(k)return void openCase(s,"motion",MOTIONS[k].dept,{key:k,title:MOTIONS[k].title,mover:E.personName("motion:"+k+":"+d,"ENG")},14);}
   // The schools ask for pitch time when the club gives the town little.
@@ -1126,6 +1130,27 @@ function caseDossier(game,x){
       options:[{label:"Give him a say in signings",effects:[T_("He stays",true),T_("Coach +8 trust",true),T_("Technical director −5 trust",false)],next:"The coach joins the transfer conversations."},
         {label:"Tell him he is wanted",effects:[T_(h.trust>=60?"He stays (trust "+round(h.trust)+")":"He probably leaves (trust "+round(h.trust)+")",h.trust>=60)],next:"It depends on what he thinks of you."},
         {label:"Let him go",effects:[T_("He leaves",false),T_("A new coach from the market",null),T_("Members' trust −0.5",false)],next:"You need a new coach today."}]};}
+  if(x.kind==="bottleneck"){const b=bottleneck(s);if(!b||b.asset!==d.asset)return null;const cash=round(c.finance.cash),bar=b.asset==="bar",lv=o.assets[b.asset].level,att=b.att,t=takings(s,att);
+    const levels=ASSETS[b.asset].levels.map((L,i)=>({L,i})).filter(x=>x.i>lv).slice(0,2).map(({L,i})=>{const q=quote(s,b.asset,i);let back;
+      if(bar){const extra=Math.min(att,L.serves)-Math.min(att,t.bar.serves);back=t.lostBar*Math.min(1,extra/Math.max(1,att-t.barServe))+Math.min(att,L.serves)*Math.max(0,L.spend-t.bar.spend)*.55;}else back=b.back*(L.gates-t.gates)/2;
+      return {q,back:round(back),pay:Math.ceil(q.cost/Math.max(1,back)),serves:L.serves,gates:L.gates};});
+    const best=levels.slice().sort((a,b)=>a.pay-b.pay)[0],bank=bankDecision(s,best.q.cost);
+    const opts=levels.map(x=>({label:"Build: "+x.q.name+" ("+eur(x.q.cost)+")",effects:[T_((bar?"Serves "+x.serves:x.gates+" gates")+" · about "+eur(x.back)+" more a match",true),T_("Pays back in about "+x.pay+" home matches",x===best?true:null),T_(cash-floorOf(s)>=x.q.cost?"Cash −"+eur(x.q.cost)+" over "+x.q.days+" days":"Takes cash below the floor",false)],next:"Work starts now; paid as it goes.",act:{type:"build",asset:b.asset,level:x.q.level}}));
+    if(bank.ok)opts.push({label:"Build "+best.q.name+" with a bank loan",effects:[T_("No cash now",true),T_("7.5% over 8 years",false)],next:"Work starts now; repayments every week.",act:{type:"build",asset:b.asset,level:best.q.level,funding:"loan"}});
+    opts.push({label:"Not now",effects:[T_(eur(b.lost)+" lost every home match",false),T_((bar?"Commercial":"Ground")+" −3 trust",false)],next:"It comes back in six weeks if nothing changes.",act:null});
+    return {...base,from:headLabel(s,bar?"commercial":"ground"),summary:bar?(att-round(t.barServe))+" of "+att+" fans go without a drink: "+eur(b.lost)+" a match.":t.gates+" gates for "+att+" fans: people miss kick-off.",
+      situation:{text:bar?"The "+ASSETS.bar.levels[lv].name.toLowerCase()+" serves "+b.cap+" people a match. "+att+" come. Not a staffing problem: the counter is too small.":"Each gate lets about 260 people through before kick-off. The queue costs sales and goodwill.",
+        kpis:[["Fans a match",String(att),""],[bar?"Served":"Gates",bar?String(round(t.barServe)):String(t.gates),""],["Lost a match",eur(b.lost),bar?"at the bar":"in sales"],["Best value",best.q.name,"pays back in "+best.pay+" matches"],["Cash",eur(cash),"floor "+eur(floorOf(s))]],
+        bars:levels.map(x=>[x.q.name+": payback",x.pay,Math.max(...levels.map(y=>y.pay))]),verdict:"Not in his hands"},
+      people:[headCard(s,bar?"commercial":"ground",bar?"\"Every match I watch "+(att-round(t.barServe))+" people walk away from the counter. The "+best.q.name.toLowerCase()+" pays for itself fastest.\"":"\"People miss the first ten minutes. They do not come back.\"","Build"),headCard(s,"finance",cash-floorOf(s)>=best.q.cost?"\"We can pay it from cash and stay above the floor.\"":"\"Not from cash. A loan, or wait.\"",cash-floorOf(s)>=best.q.cost?"Build":"Wait"),headCard(s,"volunteers",bar?"\"A bigger bar needs more hands on matchday.\"":"\"More gates, more stewards.\"",null)],
+      options:opts};}
+  if(x.kind==="runway"){const tr=cashTrend(s)??d.trend,room=round(c.finance.cash-floorOf(s)),weeks=Math.max(0,Math.floor(room/Math.max(1,-tr))),spend=budgetUse(s);
+    return {...base,from:headLabel(s,"finance"),summary:"The club loses "+eur(-tr)+" a week. "+weeks+" weeks until cash hits the floor.",
+      situation:{text:"Over the last weeks cash fell by "+eur(-tr)+" a week on average: wages, upkeep and building against what comes in.",kpis:[["Cash",eur(c.finance.cash),""],["Per week",eur(tr),"last "+((o.gov.cashLog||[]).length-1)+" weeks"],["Weeks to the floor",String(weeks),"floor "+eur(floorOf(s))],["Department budgets",eur(spend)+"/wk",""]],bars:[["Cash above the floor",Math.max(0,room),Math.max(1,room+(-tr)*20)]]},
+      people:[headCard(s,"finance","\"At this rate we are at the floor in "+weeks+" weeks. Then the bank and the league ask questions.\"","Lean budgets"),headCard(s,"commercial","\"Raise prices and the money is there. The members will notice.\"","Raise prices"),headCard(s,"firstteam","\"Cut my staff and results go.\"","Leave it")],
+      options:[{label:"Lean budgets: volunteers run everything",effects:[T_("Department wages to €0",true),T_("Heads with staff lose trust",false)],next:"Paid staff go; the heads cut back within a week."},
+        {label:"Raise bar and ticket prices",effects:[T_("More per fan",true),T_("Members' trust down",false)],next:"Prices go up from the next home match."},
+        {label:"Accept it for now",effects:[T_("Cash keeps falling",false)],next:"The finance director comes back in eight weeks."}]};}
   if(x.kind==="youth"){return {...base,from:headLabel(s,"youth"),summary:d.name+" has "+d.minutes+" minutes against a plan of "+d.expected+".",
       situation:{text:d.name+" is on a development plan with a target for first-team minutes, and is behind on it.",bars:[["Minutes played",d.minutes||0,Math.max(1,d.expected||1)],["Minutes planned",d.expected||0,Math.max(1,d.expected||1)]]},
       people:[headCard(s,"youth","\"If he does not play now, we lose him.\"","Ask for a review"),headCard(s,"firstteam","\"I pick the team that wins on Saturday.\"","Leave it to the coach")],
@@ -1165,6 +1190,8 @@ function caseResolve(game,id,choice,auto=false){
     if(choice===0){mem("firstteam",8,"You gave me a say in signings");mem("technical",-5,"You gave the coach my say in signings");}
     if(choice===1){if(h.trust>=60)mem("firstteam",3,"You told me I am wanted");else leave();}
     if(choice===2)leave();}
+  if(x.kind==="bottleneck"){if(op.act)act(game,op.act);else mem(d.asset==="bar"?"commercial":"ground",-3,"You left the "+(d.asset==="bar"?"bar":"gates")+" as they are");}
+  if(x.kind==="runway"){if(choice===0)govAct(game,{type:"budget-plan",plan:"lean"});if(choice===1){setPolicy(s,"bar","high");try{E.decideTicketing(s,"premium");}catch(e){}trustShift(s,-1,"Prices raised to stop the losses");}}
   if(x.kind==="youth"){if(choice===0){try{W.apply(game,{type:"development-review",id:d.id});}catch(e){news(s,{title:"The review could not start",text:e.message,kind:"staff",dept:"youth"});}mem("youth",4,"You asked for a review of "+d.name);mem("firstteam",-3,"You asked me to play "+d.name);}
     if(choice===1){mem("youth",-4,"You left "+d.name+" on the bench");mem("firstteam",2,"You left selection to me");}}
   g.cases=g.cases.filter(y=>y!==x);
@@ -1228,6 +1255,28 @@ function deskDossier(s,n){
   return {id:n.id,kind:DESK_ICON(n.title),dept:n.dept,title:n.title,from:n.from,summary:n.text||"",days:n.days,
     situation:{text:n.text||"",bars,kpis},people,options,chain};
 }
+
+// ---------------------------------------------------------------- bottlenecks, money and the ladder
+function cashTrend(s){const L=s.ops.gov?.cashLog||[];if(L.length<3)return null;const a=L[0],b=L[L.length-1];return round((b.c-a.c)/Math.max(1,(b.d-a.d)/7));}
+function bottleneck(s){
+  const o=s.ops,c=own(s);if(!c.fans?.homeGames)return null;const att=crowd(s),t=takings(s,att);
+  const out=[];
+  const barNext=ASSETS.bar.levels[o.assets.bar.level+1];
+  if(barNext&&t.lostBar>150&&!o.projects.some(p=>p.asset==="bar")){const extra=Math.min(att,barNext.serves)-Math.min(att,t.bar.serves);const back=t.lostBar*Math.min(1,extra/Math.max(1,att-t.barServe));out.push({asset:"bar",lost:round(t.lostBar),served:round(t.barServe),att,cap:t.bar.serves,next:barNext,back:round(back),what:"go without a drink"});}
+  const gNext=ASSETS.turnstiles.levels[o.assets.turnstiles.level+1];
+  if(gNext&&t.queue&&!o.projects.some(p=>p.asset==="turnstiles"))out.push({asset:"turnstiles",lost:round(t.lost*.1),att,cap:t.gates*260,next:gNext,back:round(t.lost*.1+att*.05),what:"queue at the gates"});
+  return out.sort((a,b)=>b.lost-a.lost)[0]||null;
+}
+function leagueZones(s,leagueId){
+  const l=s.leagues[leagueId],size=E.sortedTable(s,leagueId).length,sameTier=Object.values(s.leagues).filter(x=>x.country===l.country&&x.tier===l.tier),below=Object.values(s.leagues).filter(x=>x.country===l.country&&x.tier===l.tier+1);
+  const hasAbove=Object.values(s.leagues).some(x=>x.country===l.country&&x.tier===l.tier-1);
+  let direct=0,play=0;if(hasAbove){if(l.country==="NLD"){direct=2;}else if(l.country==="ENG"){direct=l.tier<=3?(l.tier===3?3:2):1;play=4;}else{direct=2;play=4;}}
+  let down=0;if(below.length){const lowDirect=l.country==="NLD"?2:l.tier+1<=3?(l.tier+1===3?3:2):1,lowPlay=l.country==="NLD"?0:1;down=Math.round(below.length*(lowDirect+lowPlay)/Math.max(1,sameTier.length));}
+  return {direct,playoff:play?[direct+1,direct+play]:null,down,size,tier:l.tier};
+}
+function ladder(s){const c=own(s),z=leagueZones(s,c.league),tb=E.sortedTable(s,c.league),i=tb.findIndex(r=>r.id===c.id),me=tb[i];
+  const ptsAt=pos=>tb[pos-1]?.pts??0,line=z.playoff?z.playoff[1]:z.direct;
+  return {...z,rank:i+1,played:me?.p||0,toPromotion:z.direct?Math.max(0,ptsAt(z.direct)-me.pts):null,toPlayoff:line?Math.max(0,ptsAt(line)-me.pts):null,aboveDrop:z.down?me.pts-ptsAt(z.size-z.down+1):null,leagueName:s.leagues[c.league].name};}
 // ---------------------------------------------------------------- running the club
 // The chairman sets who leads, with how much money, within which frame. Heads run their
 // departments themselves within that; they come to you at a seam, and account monthly.
@@ -1365,6 +1414,7 @@ function floorOf(s){return s.owner.reserve||0;}
 function govDay(game){
   const s=game.world,o=s.ops;if(!o.gov||s.owner.ended)return;const c=own(s),g=o.gov;
   if(o.day%7!==3)return;
+  g.cashLog=(g.cashLog||[]).concat([{d:o.day,c:round(c.finance.cash)}]).slice(-9);
   // Staffing within the budget, one step at a time; cuts when the budget no longer covers it.
   const st=Object.fromEntries(departments(game,engineView(game)).map(d=>[d.key,d.status]));
   for(const k of Object.keys(DEPTS)){const d=o.depts[k],def=DEPTS[k],b=g.budgets[k]||0,h=g.heads[k];let allowed=0;for(let i=0;i<4;i++)if((def.wages[i]||0)<=b)allowed=i;
@@ -1622,7 +1672,7 @@ function view(game){
   const assets=Object.entries(ASSETS).map(([k,a])=>{const st_=o.assets[k],L=a.levels[st_.level];return {key:k,name:a.name,level:st_.level,max:a.levels.length-1,now:L.name,condition:round(st_.condition),next:quote(s,k),options:options(s,k),refurb:refurbQuote(s,k),project:o.projects.find(p=>p.asset===k)||null,service:serviceText(s,k,last)};});
   const facilities=Object.keys(FACILITIES).map(k=>{const q=E.projectQuote(c,k,Infinity);return {key:k,name:E.PROJECTS[k].name,level:c.facilities?.[k]||0,quote:q,active:(c.projects||[]).find(p=>p.type===k)||null};});
   const stands=est.stands.map((x,i)=>({...x,index:i,renovate:E.estateQuote(s,c,"renovate",i),expand:E.estateQuote(s,c,"expand",i),roofQuote:x.roof?null:E.estateQuote(s,c,"roof",i),project:(c.projects||[]).find(p=>p.estateKind&&p.stand===i)||null}));
-  return {date:o.date,day:o.day,phase:s.phase,year:s.year,week:s.week,club:c.name,league:l.name,tier:c.tier,rank,size:table.length,
+  return {ladder:ladder(s),cashTrend:cashTrend(s),date:o.date,day:o.day,phase:s.phase,year:s.year,week:s.week,club:c.name,league:l.name,tier:c.tier,rank,size:table.length,
     table:table.map((r,i)=>({pos:i+1,name:s.clubs[r.id].name,p:r.p,pts:r.pts,gd:r.gf-r.ga,me:r.id===c.id})),
     trust:round(s.owner.confidence),objective:s.owner.objective?.text||"",stakeholders:{fans:st.fans,staff:st.staff,board:st.board},lastVote:s.owner.lastVote||null,warned:s.owner.agmWarned||null,
     money:money(s),capacity:est.capacity,usable:est.usable,stands,assets,facilities,policies:{...o.policies},policyOptions:POLICIES,staff:Object.entries(STAFF).map(([k,x])=>({key:k,...x,hired:!!o.staff[k]})),

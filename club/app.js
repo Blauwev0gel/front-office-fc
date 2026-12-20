@@ -101,7 +101,7 @@ function renderHud(){
     <div class="who"><b>${esc(v.club)}</b><span>${fmt(v.date)} ${v.date.slice(0,4)} · season ${v.seasonNo}</span></div>
     <div class="clock">${["❚❚","▶","▶▶","▶▶▶"].map((l,i)=>`<button class="${speed===i?"on":""}" data-speed="${i}" aria-label="${i?"speed "+i:"pause"}">${l}</button>`).join("")}</div></div>
     <div class="meters">
-      <button class="meter ${v.money.cash<0?"neg":""}" data-dept="finance">${ring(Math.max(0,Math.min(100,v.money.cash/400)),"#e8b931")}<div><b>${eur(v.money.cash)}</b><small>in the bank</small></div></button>
+      <button class="meter ${v.money.cash<0?"neg":""}" data-dept="finance">${ring(Math.max(0,Math.min(100,v.money.cash/400)),"#e8b931")}<div><b>${eur(v.money.cash)}</b><small>${v.cashTrend!=null?`<span style="color:${v.cashTrend<0?"#ffb4a8":"#b8f0c4"}">${v.cashTrend<0?"−":"+"}${eur(Math.abs(v.cashTrend)).replace(/^−/,"")}/wk</span>`:"in the bank"}</small></div></button>
       <button class="meter" data-dept="members">${ring(vote,vote>=50?"#5fd38b":"#ff8a78")}<div><b>${vote}%</b><small>would re-elect you</small></div></button>
       <button class="meter" data-tab="league">${ring(Math.max(4,100-(v.rank-1)/(v.size-1)*100),"#9fd3ff")}<div><b>${(v.table.find(r=>r.me)?.p)?"#"+v.rank:"—"}</b><small>${(v.table.find(r=>r.me)?.p)?"of "+v.size+" in the league":"no league match yet"}</small></div></button>
     </div>
@@ -187,6 +187,11 @@ const dIcon=k=>{const d=C.DEPTS[k];return DI[d?.icon]||DI.club;};
 const avatar=(k,size=40)=>`<span class="av" style="width:${size}px;height:${size}px;background:${DCOL[k]||DCOL.club}">${dIcon(k)}</span>`;
 const lvlPips=(n)=>`<span class="pips">${[0,1,2].map(i=>`<i class="${i<n?"on":""}"></i>`).join("")}</span>`;
 
+function matchCard(f){
+  if(f.kind!=="match")return "";const m=String(f.title).match(/^(Home|Away): (.+?) (\d+)–(\d+) (.+)$/);if(!m)return "";
+  const home=m[1]==="Home",me=v.club,hg=+m[3],ag=+m[4],weHome=m[2]===me,us=weHome?hg:ag,them=weHome?ag:hg,opp=weHome?m[5]:m[2],r=us>them?"W":us<them?"L":"D";
+  const friendly=/friendly/i.test(f.text||"");
+  return `<div class="matchc ${r}"><div class="mres">${r}</div><div class="mbody"><span class="small soft">${friendly?"Friendly":home?"Home":"Away"} · ${fmt(f.date)}</span><b class="mscore">${us}–${them}</b><span>${home?"v":"at"} ${esc(opp)}</span>${f.text&&!friendly&&f.text!=="League"?`<span class="small soft">${esc(f.text)}</span>`:""}${f.chain?`<ul class="chain">${f.chain.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}</div></div>`;}
 // ---------------------------------------------------------------- inbox
 function inbox(){
   const {inbox:ib,loop:lp}=P(),n=v.next;
@@ -194,7 +199,7 @@ function inbox(){
     <div class="mh">${avatar(x.dept)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}${x.days!=null?` · <span class="due">${x.days<=0?"today":x.days+" days to answer"}</span>`:""}</span></div></div>
     <h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
     <div class="choices">${x.options.map(o=>`<div class="choice"><button class="btn sm" data-run="${enc(o.run)}">${esc(o.label)}</button>${o.detail?`<span class="small soft">${esc(o.detail)}</span>`:""}${o.impact?.length?chips(o.impact):""}</div>`).join("")}</div></div>`).join("");
-  const ROUTINE=/scheduled payroll and operating settlement|summer progress review|^Monthly department report/i,feedAll=ib.feed.filter(f=>!ROUTINE.test(f.title));const feed=feedAll.slice(0,moreFeed?60:12).map(f=>`<div class="msg feedm ${f.unread?"unread":""}" style="--dc:${DCOL[f.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[f.dept]?f.dept:"club",32)}<div class="mf"><b>${esc(f.title)}</b><span>${esc(f.from)} · ${fmt(f.date)}</span></div></div>
+  const ROUTINE=/scheduled payroll and operating settlement|summer progress review|^Monthly department report/i,feedAll=ib.feed.filter(f=>!ROUTINE.test(f.title));const feed=feedAll.slice(0,moreFeed?60:12).map(f=>matchCard(f)||`<div class="msg feedm ${f.unread?"unread":""}" style="--dc:${DCOL[f.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[f.dept]?f.dept:"club",32)}<div class="mf"><b>${esc(f.title)}</b><span>${esc(f.from)} · ${fmt(f.date)}</span></div></div>
     ${f.text?`<p class="small soft">${esc(f.text)}</p>`:""}${f.chain?`<ul class="chain">${f.chain.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
     ${f.lines?`<div class="digest">${f.lines.map(([k,t])=>`<button data-dept="${k}">${dIcon(k)} <b>${esc(C.DEPTS[k]?.name||k)}</b><span>${esc(t)}</span></button>`).join("")}</div>`:""}</div>`).join("");
   const weak=lp.nodes.find(x=>x.key===lp.weakest);
@@ -443,7 +448,7 @@ function movesTab(){
     <h3 class="sh">Around the league</h3>${T.ticker.length?T.ticker.map(t=>`<div class="lrow"><span>${esc(t.player)} <small>${t.age??""} · ${t.rating}</small></span><small>${esc(t.from)} → ${esc(t.to)}</small><b>${t.fee?eur(t.fee):"free"}</b></div>`).join(""):`<p class="small soft">No moves in this league yet.</p>`}`;
 }
 // ---------------------------------------------------------------- dossiers: the context behind every decision
-const KIND_ICON={desk:"📁","desk-sign":"✍️","desk-grant":"🏛️","desk-target":"🎯","desk-money":"💶",motion:"✋",council:"🏫",clash:"⚔️",storm:"📰",dissent:"🪑",poach:"🧲",youth:"🌱",perf:"🎯"};
+const KIND_ICON={bottleneck:"🍺",runway:"📉",desk:"📁","desk-sign":"✍️","desk-grant":"🏛️","desk-target":"🎯","desk-money":"💶",motion:"✋",council:"🏫",clash:"⚔️",storm:"📰",dissent:"🪑",poach:"🧲",youth:"🌱",perf:"🎯"};
 function caseCard(x,back){const d=x.dossier,col=DCOL[x.dept]||DCOL.club;
   return `<button class="casec" style="--dc:${col}" data-open="${enc({kind:"case",id:x.id,back:back||null})}"><span class="cico">${KIND_ICON[d.kind]||"📁"}</span><div class="cbody"><span class="ctag">Dossier · ${esc(C.DEPTS[x.dept]?.name||"The club")}${x.days!=null?` · <em>${x.days<=0?"today":x.days+" days"}</em>`:""}</span><b>${esc(x.title)}</b><span>${esc(x.text||"")}</span><span class="cwho">${(d.people||[]).slice(0,4).map(p=>`<i style="background:${p.key==="outside"||p.key==="board"?"#556":DCOL[p.key]||"#556"}" title="${esc(p.name)}">${p.key==="outside"?"👤":p.key==="board"?"🪑":dIcon(p.key)}</i>`).join("")}<small>${(d.people||[]).length} people involved · ${d.options.length} options</small></span></div><span class="btn sm gold">Open</span></button>`;}
 function findDossier(id){
@@ -616,11 +621,17 @@ function optCard({title,sub,prev,buttons,cur}){return `<div class="opt ${cur?"cu
 
 const doBtn=(a,text,cls="",dis=false)=>`<button class="btn sm ${cls}" data-act="${enc(a)}" ${dis?"disabled":""}>${esc(text)}</button>`;
 
+function zoneOf(pos){const z=v.ladder;if(!z)return "";if(z.direct&&pos<=z.direct)return "zup";if(z.playoff&&pos>=z.playoff[0]&&pos<=z.playoff[1])return "zpo";if(z.down&&pos>z.size-z.down)return "zdown";return "";}
+function ladderCard(){const z=v.ladder;if(!z)return "";const tiers=[];for(let t=Math.max(1,z.tier-4);t<=z.tier+(z.down?1:0);t++)tiers.push(t);
+  const msg=!z.played?"The season has not started.":z.rank<=z.direct?"In the promotion place.":z.playoff&&z.rank<=z.playoff[1]?"In the play-offs: "+z.toPromotion+" points off the title.":z.toPlayoff!=null?z.toPlayoff+" points off "+(z.playoff?"the play-offs":"promotion")+".":"";
+  return `<div class="card ladder"><div class="lrungs">${tiers.map(t=>`<div class="lrung ${t===z.tier?"on":""}"><span>Tier ${t}</span>${t===z.tier?`<b>${esc(z.leagueName)}</b>`:t<z.tier?`<i>${z.tier-t} up</i>`:`<i>below</i>`}</div>`).join("")}</div>
+    <p style="margin:8px 0 0"><b>${z.played?ordn(z.rank):"—"}</b> · ${esc(msg)}${z.down&&z.aboveDrop!=null&&z.played?` ${z.aboveDrop} points above the drop.`:""}</p>
+    <div class="lkey small soft">${z.direct?`<span class="k zup"></span>promotion`:""}${z.playoff?` <span class="k zpo"></span>play-offs ${z.playoff[0]}–${z.playoff[1]}`:""}${z.down?` <span class="k zdown"></span>relegation`:""}</div></div>`;}
 function league(){
   const mine=game.history.filter(h=>h.matches&&h.matches.length).flatMap(h=>h.matches.filter(m=>m.h===v.clubId||m.a===v.clubId).map(m=>({m,date:h.date}))).slice(-8).reverse();
   const name=id=>esc(game.world.clubs[id]?.name||"");
   return `<div class="cols"><div><h2>Results</h2>${mine.length?mine.map(({m,date})=>{const home=m.h===v.clubId,us=home?m.hg:m.ag,them=home?m.ag:m.hg,r=us>them?"W":us<them?"L":"D";return `<div class="card"><div class="row"><span class="pill ${r}">${r}</span><b style="flex:1">${name(m.h)} ${m.hg}–${m.ag} ${name(m.a)}</b><span class="small soft">${date?fmt(date):""}</span></div><div class="small soft" style="margin-top:4px">${m.league?"":"Friendly · "}${(m.goals||[]).map(g=>`⚽ ${g.minute}′ ${esc(g.player)}`).join(" · ")||"No goals"}</div></div>`;}).join(""):`<div class="card small soft">No matches yet. Pre-season starts soon.</div>`}</div>
-    <div><h2>${esc(v.league)}</h2><div class="card tbl"><table><tr><th>#</th><th>Club</th><th class="n">P</th><th class="n">GD</th><th class="n">Pts</th></tr>${v.table.map(r=>`<tr class="${r.me?"me":""}"><td>${r.pos}</td><td>${esc(r.name)}</td><td class="n">${r.p}</td><td class="n">${r.gd}</td><td class="n">${r.pts}</td></tr>`).join("")}</table></div>
+    <div><h2>${esc(v.league)}</h2>${ladderCard()}<div class="card tbl"><table><tr><th>#</th><th>Club</th><th class="n">P</th><th class="n">GD</th><th class="n">Pts</th></tr>${v.table.map(r=>`<tr class="${r.me?"me":""} ${zoneOf(r.pos)}"><td>${r.pos}</td><td>${esc(r.name)}</td><td class="n">${r.p}</td><td class="n">${r.gd}</td><td class="n">${r.pts}</td></tr>`).join("")}</table></div>
     <p class="small soft">The board's football target: ${esc(v.objective)}. Missing it costs trust at the end of the season.</p></div></div>`;
 }
 

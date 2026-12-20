@@ -89,8 +89,92 @@ results ──► crowd ──► matchday money + members ──► budget
    3. **The drawn club:** the flywheel as the ground and the town, growing visibly. Ten-minute test.
    4. **The season review:** what your choices did. Then decide what comes next, from the owner's play.
 
+## 6. The owner's answer (20 Dec): what the game is
+
+> "A climb through the pyramid, a village that turns into a city, a following that grows, your players getting better, and an RPG-style system where you earn XP and can improve your own character. All of that around a political system in which you feel your bond with your club, players and staff."
+
+This replaces the goal question. The five parts, and how each traces to world state:
+
+### 6.1 The climb
+- The league ladder, from step 7 to the National League and beyond, always on screen.
+- **Where it lives:** the engine's leagues and promotion; the club layer only shows it.
+
+### 6.2 From village to city
+- The club's town grows in stages: **village → large village → town → large town → city**.
+- What drives growth:
+  - the club's reach: supporters and media;
+  - community work: pitch hours, schools, girls' teams;
+  - success.
+- What growth brings:
+  - more people to draw on: members, volunteers and crowd;
+  - more and bigger local businesses as sponsors;
+  - council grants and planning.
+- It is drawn as a map that fills in: houses, a school, a high street, a business park.
+- **Where it lives:** a new `ops.town` {population, stage, businesses, schools}, grown daily from club state. It feeds the existing members, sponsor and grant formulas.
+
+### 6.3 A following that grows
+- Supporters, members and season tickets, split into **factions**, each wanting something:
+  - **Old Guard:** tradition, the ground, low prices;
+  - **Families:** safety, prices, girls' and boys' football;
+  - **Young Fans:** ambition, atmosphere, signings;
+  - **Town Business:** a sound club, sponsorship, the function room.
+- Factions grow or shrink with what the club does and with the town.
+- **They are the political system.** Each faction votes at the AGM, and the season promise is made to them.
+- **Where it lives:** `ops.factions`, derived from and feeding the engine's supporters and members.
+
+### 6.4 Players who get better
+- The engine already develops players: ratings change with age, minutes, coaching and facilities.
+- Make that visible and personal:
+  - every player card shows his curve and what made it move (minutes, coach, training ground);
+  - the youth players you brought in;
+  - a "player of the month";
+  - a bond with you.
+- **Where it lives:** engine player state; the club layer adds history and bonds only.
+
+### 6.5 The chairman as an RPG character
+- **XP comes from outcomes, never from clicking.** The play document warns that counters get farmed. XP sources:
+  - a promise delivered;
+  - a promotion;
+  - a town stage reached;
+  - a bet paid back;
+  - a youth player debuting;
+  - a faction won over.
+- Each level gives a point to spend on **traits**. Each trait changes a real lever:
+  - **Negotiator:** transfer fees, wages, sponsor deals;
+  - **Orator:** AGM votes, how far trust falls after bad news, media;
+  - **Builder:** building cost and time, grant chance;
+  - **Networker:** council and town growth, board support, local business sponsors;
+  - **Football mind:** scout certainty, seeing a player's potential;
+  - **Leader:** trust gains with heads and players, loyalty when someone is poached.
+- **Perks** at trait levels change what is possible. Examples:
+  - "Local hero": the first trust loss in a season is halved;
+  - "Old friends": a loyal head turns down an approach;
+  - "Planning permission": a stand without a loan.
+- Your build shapes the chairman you become, and so the club.
+
+### 6.6 Bonds: the political system you feel
+- Every person (head, player, board member) and every faction has a **bond** with you. The bond grows from shared history (the memory list that exists), not from button presses.
+- **Bond levels:** stranger → known → trusted → loyal. Each level changes behaviour:
+  - a loyal head stays when poached and defends you at the AGM;
+  - a loyal player signs on for less and plays through a bad run;
+  - a loyal faction forgives one broken promise.
+- Broken bonds are remembered.
+- The meeting, the dossiers and the AGM become where bonds are made and tested, around the climb and the promise.
+
+### 6.7 Revised steps
+Each step must pass the skill test (§5), with XP and bonds counted as farmable counters.
+
+1. **The climb, the promise and the factions.**
+   - The ladder is always visible.
+   - At the AGM four factions each want something, and you make a season promise.
+   - At the end of the season come the verdict and the vote.
+   - Chairman XP starts here.
+2. **The character.** Levels, traits and perks on real levers, plus a chairman screen.
+3. **Bonds.** Levels for heads, players and factions, with their behaviour changes. Players' curves become visible.
+4. **From village to city.** The town state, its growth and the drawn map, feeding members, sponsors and grants.
+5. **Bets with trackers, and the season review.** What your choices did.
+
 ## 6. Questions for the owner
 
-1. Is the sentence in §2 the game? If not, what is missing or wrong?
-2. Is the ladder right: the climb up the pyramid plus a ground and a town of your own? Or is the goal something else (for example a club that lasts, or a club that is loved)?
-3. May I run the bot skill test at every step? It is the only thing that has ever shown whether a version is a game, and it costs credits.
+1. Answered in §6.
+2. May I run the bot skill test at every step? It is the only thing that has ever shown whether a version is a game, and it costs credits.

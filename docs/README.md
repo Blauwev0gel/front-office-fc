@@ -15,6 +15,7 @@ Documents 1 and 2 are distilled real-world research. Document 3 is evidence abou
 
 ## Proposals
 
+- [proposals/BINDING_AND_MATCHWEEK.md](proposals/BINDING_AND_MATCHWEEK.md) — faces and names, the match week, stories that continue, identity, a compact three-tab UI (20 Dec, for approval).
 - [proposals/MAKING_IT_A_GAME.md](proposals/MAKING_IT_A_GAME.md) — from functions to a game: the ladder and season promise, the growth flywheel, bets with visible payback, and the bot skill test as the bar (20 Dec, for approval).
 - [proposals/DE_LEVENDE_CLUB.md](proposals/DE_LEVENDE_CLUB.md) — current proposal: a continuous, dynamic world of actors, pressure and power, built from PSV and Ajax 2022–2026.
 - [proposals/RUNNING_THE_CLUB.md](proposals/RUNNING_THE_CLUB.md) — how the chairman runs the club: budgets, mandates, reserved matters, heads as people, the meeting as accountability (20 Dec, for approval).

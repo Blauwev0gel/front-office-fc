@@ -98,6 +98,12 @@ Every room opens on **At work** (current jobs with progress, then a dated logboo
 
 Checks: on the owner's instruction no test suite and no screenshot review. One short browser check at 390 px after 75 days: every room and tab including technical opened, the meeting opened with four agenda items and closed; no page errors, no sideways scroll. Not tested: the test suite; a transfer window with signings (only sales from the engine's opening moves were seen); how it looks; played by a person.
 
+## Running the club (20 Dec)
+
+The chairman no longer approves staff. He sets a season budget plan and a budget per department, a mandate per head, backs or warns or replaces heads, settles collisions at the monthly meeting and keeps a board majority. Heads staff and act within their budget and mandate themselves, remember what the chairman did, and resign when trust runs out. Details and the numbers: `docs/proposals/RUNNING_THE_CLUB.md` ("Built").
+
+Checks: no test suite and no bot test run (owner's instruction). One browser check at 390 px: no page errors, no sideways scroll. Not tested: whether a steward beats an absent or dictator chairman under this model; balance; played by a person.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

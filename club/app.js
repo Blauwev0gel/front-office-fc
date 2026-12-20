@@ -86,7 +86,7 @@ function act(a){
   try{a.type==="facility"?C.startFacility(game,a.key):C.act(game,a);toast(label(a));}catch(e){toast(e.message);}
   refresh();
 }
-function label(a){return a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done";}
+function label(a){return ({budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote"})[a.type]||a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done";}
 function respond(run){try{C.respond(game,run);toast("Decided");}catch(e){toast(e.message);}refresh();}
 function refresh(){v=C.view(game);v.clubId=game.world.owner.club;render();}
 
@@ -180,7 +180,7 @@ let moreFeed=false;
 const ordn=n=>n+(n%100>=11&&n%100<=13?"th":["th","st","nd","rd"][n%10]||"th");
 let pcache={key:null,pres:null,depts:null,inbox:null,loop:null};
 function stateKey(){const o=game.world.ops;return o.day+":"+game.sequence+":"+o.nextId+":"+game.history.length;}
-function P(){const k=stateKey();if(pcache.key!==k){const pres=C.engineView(game);pcache={key:k,pres,depts:C.departments(game,pres),inbox:C.inbox(game,pres),loop:C.growthLoop(game),boards:Object.fromEntries(Object.keys(C.DEPTS).map(d=>[d,C.workBoard(game,d,pres)]))};}return pcache;}
+function P(){const k=stateKey();if(pcache.key!==k){const pres=C.engineView(game);pcache={key:k,pres,depts:C.departments(game,pres),inbox:C.inbox(game,pres),loop:C.growthLoop(game),gov:C.govView(game,pres),boards:Object.fromEntries(Object.keys(C.DEPTS).map(d=>[d,C.workBoard(game,d,pres)]))};}return pcache;}
 const DI={plan:"📋",whistle:"📣",eye:"🔭",sprout:"🌱",cross:"🩺",star:"⭐",coin:"💷",mega:"📰",stadium:"🏟️",people:"🏘️",hand:"🙋",bank:"🏦",club:"🛡️"};
 const DCOL={technical:"#3a6fb0",firstteam:"#1d5c38",scouting:"#6a4fb0",youth:"#4c9a2a",medical:"#c8402f",women:"#c0508a",commercial:"#d98b1c",media:"#2f8fa0",ground:"#6b6f68",members:"#8a5a2b",volunteers:"#b07a1f",finance:"#2e4a3a",club:"#1d5c38"};
 const dIcon=k=>{const d=C.DEPTS[k];return DI[d?.icon]||DI.club;};
@@ -222,11 +222,11 @@ function loopSvg(lp){
 }
 function clubTab(){
   const {depts,loop:lp}=P();
-  const tile=d=>`<button class="dept ${d.status}" data-dept="${d.key}" style="--dc:${DCOL[d.key]}">${avatar(d.key,44)}<div class="dt"><b>${esc(d.name)}</b><span class="small soft">${esc(d.head.name)} · ${esc(C.LEVEL_NAMES[d.level])}</span>${lvlPips(d.level)}
+  const tile=d=>`<button class="dept ${d.status}" data-dept="${d.key}" style="--dc:${DCOL[d.key]}">${avatar(d.key,44)}<div class="dt"><b>${esc(d.name)}</b><span class="small soft">${esc(d.head.name)} · ${esc(C.LEVEL_NAMES[d.level])} · <span class="tl-dot sm" style="background:${TL[P().gov.heads[d.key].kpi.state]}"></span> 🤝${P().gov.heads[d.key].trust}</span>${lvlPips(d.level)}
     <span class="small dd">${esc(d.hiring?"Hiring: starts in "+d.hiring.starts+" days":(P().boards[d.key]?.[0]?"🛠️ "+P().boards[d.key][0].title:d.doing))}</span></div>${d.status!=="ok"?`<span class="st ${d.status}">!</span>`:""}</button>`;
   return `<div class="cols"><div><div class="card"><h2 style="margin-top:0">How your club grows</h2>${loopSvg(lp)}<p class="small"><b>Where it sticks:</b> ${esc(lp.tip)}</p>
       <div class="lgrid">${lp.nodes.map(n=>`<div class="${n.state}"><b>${esc(n.label)}</b><span>${esc(n.value)}</span><span class="soft">${esc(n.note)}</span></div>`).join("")}</div></div></div>
-    <div><h2>Football</h2><div class="dgrid">${depts.filter(d=>d.group==="football").map(tile).join("")}</div>
+    <div>${govStrip()}<h2>Football</h2><div class="dgrid">${depts.filter(d=>d.group==="football").map(tile).join("")}</div>
     <h2>The club</h2><div class="dgrid">${depts.filter(d=>d.group==="club").map(tile).join("")}</div>
     <p class="small soft">Every department exists from day one, run by volunteers. Staff them up when you want them to do more: each step costs wages and changes what the club can do.</p></div></div>`;
 }
@@ -293,14 +293,9 @@ function techRoom(tabKey){
       <p class="small soft">Most non-league players are out of contract every summer. The technical director renews routine contracts himself; important ones come to you.</p>`;
   }
   if(t==="office"){
-    const d=P().depts.find(x=>x.key==="technical"),x=C.deptDetail(game,"technical",P().pres);
-    body=`<div class="card"><h3>Who decides</h3><div class="seg">${[["ask","Asks me first"],["delegate","Decides alone"]].map(([k,l])=>`<button class="${T.authority===k?"on":""}" data-run="${enc({engine:{type:"authority",role:"technical",authority:k}})}">${l}</button>`).join("")}</div>
-      <p class="small soft">Asks first: every signing, important renewal and loan comes to you. Decides alone: he acts within the budget and tells you afterwards.</p></div>
-      <div class="card"><h3>Technical director and head coach</h3><p class="small">${esc(T.td.name)} (${esc(T.td.philosophy.toLowerCase())}) works with ${esc(T.coach.name)} (${esc(T.coach.style)} style, ${esc(T.coach.quality)}). ${T.td.philosophy==="Results"&&T.coach.style==="youth"||T.td.philosophy==="Development"&&T.coach.style==="results"?"They pull in different directions: expect disagreements.":"Their ideas fit well enough."}</p></div>
-      <h3 class="sh">Replace the technical director</h3><div class="pcards">${(x.candidates||[]).map(cn=>`<div class="pcard"><div class="pc-top" style="background:#3a6fb0"><span class="pc-r">${cn.q}</span><span class="pc-pos">TD</span></div><div class="pc-b"><b>${esc(cn.name)}</b><span class="small soft">${esc(cn.employment)} · ${esc(cn.philosophy)} · was ${esc(cn.previous)}</span>
-        <div class="pc-st"><div><small>Wage</small><b>${cn.wage?"€"+cn.wage+"/wk":"unpaid"}</b></div><div><small>To appoint</small><b>${cn.fee?"€"+cn.fee:"—"}</b></div></div>${cn.willing?run({engine:{type:"appoint",role:"technical",id:cn.id}},"Appoint","ghost",!cn.affordable):`<span class="small soft">Not interested</span>`}</div></div>`).join("")}</div>
-      <h3 class="sh">Staffing</h3>${d.levels.map(L=>{const cur=L.level===d.level,p=cur?null:C.preview(game,{type:"staffing",dept:"technical",level:L.level});return `<div class="opt ${cur?"cur":""}"><div class="row"><b style="flex:1">${esc(L.label)}</b><span class="small soft">${L.wage?"€"+L.wage+" a week":"no wages"}</span></div>${cur?`<span class="small" style="color:var(--club);font-weight:700">Now</span>`:chips(p?.chips)+doBtn({type:"staffing",dept:"technical",level:L.level},L.level>d.level?"Hire":"Cut back")}</div>`;}).join("")}`;
+    body=`<div class="card"><h3 style="margin-top:0">Technical director and head coach</h3><p class="small">${esc(T.td.name)} (${esc(T.td.philosophy.toLowerCase())}) works with ${esc(T.coach.name)} (${esc(T.coach.style)} style, ${esc(T.coach.quality)}). ${T.td.philosophy==="Results"&&T.coach.style==="youth"||T.td.philosophy==="Development"&&T.coach.style==="results"?"They pull in different directions: expect disagreements.":"Their ideas fit well enough."}</p></div>${govOffice("technical")}`;
   }
+
   return hero+`<div class="rbody">${body}</div>`;
 }
 function playerCard(id){
@@ -431,7 +426,7 @@ function roomBody(k,t,R,d){
 function deptRoomUI(k,tabKey){
   const {depts,pres}=P(),d=depts.find(x=>x.key===k),R=C.deptRoom(game,k,pres),tabs=[["work","🛠️","At work"],...(ROOM_TABS[k]||[]),["office","🏢","Office"]],t=tabKey&&tabs.some(x=>x[0]===tabKey)?tabKey:tabs[0][0];
   const adv=d.advice.length?`<div class="rbody" style="padding-bottom:0">${d.advice.map(a=>`<div class="adv bad"><div class="txt"><b>${esc(a.title)}</b><div class="small soft">${esc(a.text)}</div>${a.act?doBtn(a.act,a.label):""}</div></div>`).join("")}</div>`:"";
-  const body=t==="work"?workTab(k,R.board):t==="office"?`<p class="small" style="margin-top:0">${esc(d.doing)}</p>${deptSheet(k,{bare:true,skip:OFFICE_SKIP[k]||[]})}`:roomBody(k,t,R,d);
+  const body=t==="work"?workTab(k,R.board):t==="office"?`<p class="small" style="margin-top:0">${esc(d.doing)}</p>${govOffice(k)}`:roomBody(k,t,R,d);
   return roomHero(k,R,d)+`<div class="rtabs">${tabs.map(([tk,i,l])=>`<button class="${t===tk?"on":""}" data-rtab="${tk}">${i} ${l}</button>`).join("")}</div>`+(t==="office"?"":adv)+`<div class="rbody">${body}</div>`;
 }
 
@@ -455,14 +450,51 @@ function meetingSheet(){
   const n=M.reports.length,seat=(r,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,x=170+Math.cos(a)*128,y=118+Math.sin(a)*86;
     return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="19" fill="${DCOL[r.dept]}" stroke="${r.status==="bad"?"#c8402f":r.status==="warn"?"#e8b931":"#fff"}" stroke-width="3"/><text y="6" text-anchor="middle" font-size="17">${dIcon(r.dept)}</text></g>`;};
   const table=`<svg viewBox="0 0 340 236" class="mtable" role="img" aria-label="The meeting table"><ellipse cx="170" cy="118" rx="96" ry="56" fill="#8a5a2b"/><ellipse cx="170" cy="114" rx="90" ry="50" fill="#a87442"/><text x="170" y="112" text-anchor="middle" class="mt1">Monthly meeting</text><text x="170" y="130" text-anchor="middle" class="mt2">${esc(M.month)}</text>${M.reports.map(seat).join("")}</svg>`;
-  const reports=M.reports.map(r=>`<button class="spk" data-dept="${r.dept}">${avatar(r.dept,36)}<div><b>${esc(r.head)}</b><span class="small soft">${esc(r.name)}</span><p>${esc(r.line)}</p></div></button>`).join("");
+  const reports=M.reports.map(r=>`<button class="spk" data-dept="${r.dept}">${avatar(r.dept,36)}<div style="flex:1;min-width:0"><div class="row"><b style="flex:1">${esc(r.head)}</b>${r.kpi?`<span class="tl-dot" style="background:${TL[r.kpi.state]}" title="${esc(r.kpi.state)}"></span>`:""}</div><span class="small soft">${esc(r.name)}${r.trust!=null?" · trust "+r.trust:""}</span>
+    ${r.kpi?`<div class="kline"><span>${esc(r.kpi.label)}</span><b>${fmtK(r.kpi,r.kpi.value)}</b><small>target ${fmtK(r.kpi,r.kpi.target)}</small></div>`:""}<p>${esc(r.line)}</p>${r.signal?`<p class="sig">⚠️ ${esc(r.signal)}</p>`:""}</div></button>`).join("");
+  const greens=M.reports.filter(r=>r.kpi?.state==="green").length,reds=M.reports.filter(r=>r.kpi?.state==="red").length;
   const agenda=M.agenda.map(x=>`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[x.dept]?x.dept:"club",34)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}</span></div></div><h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views?.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
     <div class="choices">${x.options.map(o=>`<div class="choice"><button class="btn sm" data-run="${enc(o.run)}">${esc(o.label)}</button>${o.impact?.length?chips(o.impact):""}</div>`).join("")}</div></div>`).join("");
   return `<div class="top"><div><span class="small soft">${fmt(M.date)}</span><h2 style="margin:2px 0 0">Monthly meeting</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
     <div class="card" style="padding:6px">${table}</div>
+    ${kpis([["On target",greens+" of "+M.reports.length,"heads"],["Missing it",reds,"heads",reds?"var(--bad)":null],["Board",M.board.backing+" of 5","back you",M.board.backing<3?"var(--bad)":null]])}
     <h3 class="sh">Round the table</h3><div class="spks">${reports}</div>
-    <h3 class="sh">On the table</h3>${agenda||`<p class="small soft">Nothing to decide this month.</p>`}
+    <h3 class="sh">On the table</h3>${agenda||`<p class="small soft">Nothing on the table: the heads get on with it. Close the meeting.</p>`}
     <button class="btn gold" data-run="${enc({club:{type:"meeting-close"}})}" data-endmeet style="margin-top:12px;width:100%">Close the meeting</button>`;
+}
+// ---------------------------------------------------------------- running the club: office, boardroom
+const TL={green:"var(--good)",amber:"#d9a21c",red:"var(--bad)",none:"var(--soft)"};
+const fmtK=(x,val)=>val==null?"—":x.fmt==="ord"?ordn(val):x.fmt==="eur"?eur(val):x.fmt==="pct"?val+"%":String(val);
+function govOffice(k){
+  const G=P().gov,h=G.heads[k],d=P().depts.find(x=>x.key===k),R=C.deptRoom(game,k,P().pres),p=R.person;
+  const tcol=h.trust>=60?"var(--good)":h.trust>=35?"#d9a21c":"var(--bad)";
+  const X=(C.DEPTS[k].engine||k==="ground"||k==="finance"||k==="commercial")?C.deptDetail(game,k,P().pres):{};
+  const cands=(X.candidates||[]).length?`<details class="small"><summary>Appoint a successor</summary><div class="pcards" style="margin-top:8px">${X.candidates.map(cn=>`<div class="pcard"><div class="pc-top" style="background:${DCOL[k]}"><span class="pc-r">${cn.q}</span><span class="pc-pos">${esc(cn.philosophy||"")}</span></div><div class="pc-b"><b>${esc(cn.name)}</b><span class="small soft">${esc(cn.employment)} · was ${esc(cn.previous)}</span><div class="pc-st"><div><small>Wage</small><b>${cn.wage?"€"+cn.wage+"/wk":"unpaid"}</b></div><div><small>To appoint</small><b>${cn.fee?"€"+cn.fee:"—"}</b></div></div>${cn.willing?runB({engine:{type:"appoint",role:{ground:"infrastructure"}[k]||k,id:cn.id}},"Appoint","ghost",!cn.affordable):`<span class="small soft">Not interested</span>`}</div></div>`).join("")}</div></details>`:"";
+  const head=`<div class="card gcard"><div class="row"><span class="av" style="width:44px;height:44px;background:${DCOL[k]}">${initials(p.name)}</span><div style="flex:1"><b>${esc(p.name)}</b><div class="small soft">${esc(p.role||d.head.role)}${p.quality?" · "+esc(p.quality):""}</div></div></div>
+    <div class="role" style="text-transform:none"><span>Trust in you</span>${mbar(h.trust,100,tcol)}<b>${h.trust}</b></div>
+    <p class="small" style="margin:6px 0">He ${esc(h.agenda)}.</p>
+    ${h.memory.length?`<div class="mem">${h.memory.slice(0,5).map(m=>`<div><b style="color:${m.d>0?"var(--good)":m.d<0?"var(--bad)":"var(--soft)"}">${m.d>0?"+":""}${m.d||"·"}</b><span>${esc(m.text)}</span><small>${fmt(m.date)}</small></div>`).join("")}</div>`:`<p class="small soft">He remembers what you do: backing, overruling, cuts and promises.</p>`}
+    <div class="row" style="flex-wrap:wrap;margin-top:8px">${doBtn({type:"back",dept:k},"Back him","ghost")}${doBtn({type:"warn",dept:k},"Warn him","ghost")}${h.canReplace?doBtn({type:"replace-head",dept:k},"Replace him","ghost"):""}${k==="firstteam"?`<button class="btn sm ghost" data-rtab="coach">Change the coach</button>`:""}</div>${cands}</div>`;
+  const x=h.kpi,target=`<div class="card gcard"><div class="row"><span class="tl-dot" style="background:${TL[x.state]}"></span><b style="flex:1">${esc(x.label)}</b><b style="font:800 22px 'Barlow Condensed'">${fmtK(x,x.value)}</b></div><span class="small soft">Target ${fmtK(x,x.target)} · ${x.state==="green"?"on target":x.state==="amber"?"close":x.state==="red"?"missing it"+(h.red>=2?" for "+h.red+" months":""):"no data yet"}</span>${h.signal?`<p class="small" style="margin:6px 0 0">⚠️ ${esc(h.signal)}</p>`:""}</div>`;
+  const budget=`<div class="card gcard"><div class="row"><b style="flex:1">Budget</b><span class="small soft">spends €${h.spend} of €${h.budget} a week</span></div>
+    <div class="steps">${h.steps.map(st=>`<button class="${st.amount===h.budget?"on":""}" ${st.amount===h.budget?"":`data-act="${enc({type:"budget",dept:k,amount:st.amount})}"`}><b>€${st.amount}</b><small>${esc(st.label)}</small></button>`).join("")}</div>
+    <p class="small soft">He takes on staff within this himself when the department needs it, and cuts back if you lower it. You are not asked again.</p></div>`;
+  const mand=h.mandates.length?`<h3 class="sh">His mandate</h3>${h.mandates.map(m=>`<div class="card gcard"><b>${esc(m.label)}</b><div class="mopts">${m.options.map(([val,l])=>`<button class="${m.value===val?"on":""}" ${m.value===val?"":`data-act="${enc({type:"mandate",dept:k,key:m.key,value:val})}"`}>${esc(l)}${m.pref===val?` <span class="pref">★ his preference</span>`:""}</button>`).join("")}</div></div>`).join("")}<p class="small soft">Within the mandate he acts alone. Going against his preference costs trust.</p>`:"";
+  return `<div class="duo">${head}<div>${target}${budget}</div></div>${mand}${deptSheet(k,{bare:true,skip:["authority","policy","tickets","direction","need","curriculum","appoint","coach","team","campaign","thanks"]})}`;
+}
+function boardroom(){
+  const G=P().gov;
+  return `<div class="top"><div><span class="small soft">Elected by the members at the AGM</span><h2 style="margin:2px 0 0">The board</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
+    <div class="card" style="text-align:center">${gauge(G.backing/5*100,G.backing>=3?"var(--good)":"var(--bad)",G.backing+" of 5","board members back you")}<p class="small soft">Lose the majority for two months and the board calls an extraordinary members' meeting.${G.egm?" <b style='color:var(--bad)'>It meets in "+G.egm.due+" days.</b>":""}</p></div>
+    ${G.board.map(b=>`<div class="card gcard"><div class="row"><span class="av" style="width:40px;height:40px;background:#8a5a2b">${initials(b.name)}</span><div style="flex:1"><b>${esc(b.name)}</b>${b.ally?` <span class="badge">your running mate</span>`:""}<div class="small soft">${esc(b.stanceText)} · portfolio: ${esc(C.DEPTS[b.portfolio]?.name||b.portfolio)}</div></div></div>
+      <div class="role" style="text-transform:none"><span>Backs you</span>${mbar(b.support,100,b.support>=50?"var(--good)":"var(--bad)")}<b>${b.support}</b></div>
+      <div class="row" style="flex-wrap:wrap">${doBtn({type:"board-talk",id:b.id},"Talk with him","ghost")}<details class="small"><summary>Give him a portfolio</summary><div class="mopts">${Object.keys(C.DEPTS).filter(k=>k!==b.portfolio).map(k=>`<button data-act="${enc({type:"board-portfolio",id:b.id,dept:k})}">${dIcon(k)} ${esc(C.DEPTS[k].name)}</button>`).join("")}</div></details></div></div>`).join("")}
+    <p class="small soft">Each judges you by his own stance, every month. A portfolio wins his support; the head of that department likes it less.</p>`;
+}
+function govStrip(){
+  const G=P().gov;
+  return `<div class="card govs"><div><small class="soft">Department budgets</small><b>€${G.totalBudget}/wk</b><span class="small soft">spending €${G.spend} · cash floor ${eur(G.floor)}</span></div>
+    <button class="btn sm ghost" data-open="${enc({kind:"board"})}">🏛️ Board: ${G.backing} of 5 back you</button></div>`;
 }
 // ---------------------------------------------------------------- one department
 function deptSheet(k,opt={}){
@@ -500,7 +532,7 @@ function deptSheet(k,opt={}){
     ...(d.stands?v.stands.map(st=>`<button class="mini" data-open="${enc({kind:"stand",i:st.index,back:{kind:"dept",key:k}})}">🏟️ <b>${esc(st.name)} stand</b><span class="small soft">${st.seats} places · ${st.condition}%${st.project?" · 🔨":""}</span></button>`):[]),
     ...d.facilities.map(f=>{const F=v.facilities.find(y=>y.key===f);return F?`<button class="mini" data-open="${enc({kind:"facility",only:f,back:{kind:"dept",key:k}})}">🏋️ <b>${esc(F.name)}</b><span class="small soft">level ${F.level}${F.active?" · 🔨":""}</span></button>`:"";})].join("");
   const track=`<div class="track">${d.levels.map(L=>`<div class="${L.level<=d.level?"on":""} ${L.level===d.level?"now":""}"><i>${L.level}</i><span>${esc(L.label)}</span></div>`).join("")}</div>`;
-  if(opt.bare)return `${sec("Decisions",levers)}${bld?sec("Buildings",`<div class="minis">${bld}</div>`):""}${sec("Staffing",track+ladder)}${d.recent.length?sec("Recently",d.recent.map(r=>`<div class="small soft">${esc(r.text)}</div>`).join("")):""}`;
+  if(opt.bare)return `${sec("Decisions",levers)}${bld?sec("Buildings",`<div class="minis">${bld}</div>`):""}${sec("Staffing",track+`<p class="small soft">Now: ${esc(d.levels[d.level].label)}${d.hiring?" · hiring: starts in "+d.hiring.starts+" days":""}</p>`)}${d.recent.length?sec("Recently",d.recent.map(r=>`<div class="small soft">${esc(r.text)}</div>`).join("")):""}`;
   let extra="";
   if(k==="ground")extra=`<div class="card scene" style="margin-top:10px">${scene()}<div class="hint">Tap any building</div></div>`+sec("Ground grading for the next step up",v.grading.map(g=>`<div class="small">${g.ok?"✅":"⬜"} ${esc(g.label)}</div>`).join(""));
   if(k==="youth"&&x.players)extra=sec("Under-18s",`<table class="sq"><tr><th>Player</th><th>Pos</th><th class="n">Age</th><th class="n">Min</th><th class="n">Goals</th></tr>${x.players.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.pos)}</td><td class="n">${p.age}</td><td class="n">${p.minutes}</td><td class="n">${p.goals}</td></tr>`).join("")}</table>`);
@@ -537,6 +569,7 @@ function renderSheet(){
   if(sheet.kind==="dept"&&sheet.key==="technical"){body=techRoom(sheet.tab);}
   else if(sheet.kind==="player"){body=playerCard(sheet.id);}
   else if(sheet.kind==="meeting"){body=meetingSheet();}
+  else if(sheet.kind==="board"){body=boardroom();}
   else if(sheet.kind==="dept"){body=deptRoomUI(sheet.key,sheet.tab);}
   else if(sheet.kind==="asset"){
     const a=v.assets.find(x=>x.key===sheet.key);

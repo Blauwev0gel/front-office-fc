@@ -92,7 +92,7 @@ function refresh(){v=C.view(game);v.clubId=game.world.owner.club;render();}
 
 // ---------------------------------------------------------------- render
 function render(){if(!v)return;if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:home,depts:clubTab,match:matchTab,league})[tab]();renderSheet();}
-function voteToday(){return Math.max(0,Math.min(100,Math.round(18+v.trust*.8)));}
+function voteToday(){return v.agmYes;}
 function ring(p,col,size=30){const r=size/2-3,c=2*Math.PI*r;return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})" stroke-linecap="round"/></svg>`;}
 function renderHud(){
   if(!v)return;const vote=voteToday(),n=v.next;
@@ -690,6 +690,7 @@ function promiseCard(){const p=pol().promise;if(!p||p.key==="none")return p?`<di
     <div class="pbar"><i style="width:${pr.pct||0}%;background:${pr.ok?"#1f8a4c":"#c9a227"}"></i></div><small>${esc(pr.now||"")} · judged at the AGM${p.broken?" · <b style='color:var(--bad)'>broken</b>":""}</small></div>`;}
 function followingCard(){const Q=pol();
   return `<div class="card following"><div class="row" style="justify-content:space-between"><span class="kick dk">The following</span><span class="small">AGM today: <b style="color:${Q.vote.yes>=50?"var(--good)":"var(--bad)"}">${Q.vote.yes}% yes</b></span></div>
+    ${Q.alliance?`<div class="small" style="margin:8px 0"><b>${esc(Q.alliance.headline)}</b><br>${esc(Q.alliance.detail)}${Q.alliance.stage==="trial"&&!Q.alliance.closed?` · <b>${Math.max(0,Q.alliance.until-v.day)} days left</b>`:""}<br>${Q.vote.rows.filter(r=>r.swing).map(r=>esc(r.name)+" "+(r.swing>0?"+":"")+r.swing+" pts").join(" · ")}</div>`:""}
     <div class="facs">${Q.factions.map(f=>`<div class="fac ${f.promised?"prom":""}">${facFace(f.key,46)}<b>${esc(f.short)}</b><small>${f.share}% of the vote</small><div class="mbar2"><i style="width:${f.mood}%;background:${moodCol(f.mood)}"></i></div><small class="fwhy">${f.why[0]?(f.why[0].n>0?"▲ ":"▼ ")+esc(f.why[0].text):esc(f.wants)}</small></div>`).join("")}</div></div>`;}
 function chairSheet(){const Q=pol(),ch=Q.chair,pct=(ch.xp-ch.from)/Math.max(1,ch.to-ch.from)*100;
   return `<div class="top"><div><span class="small soft">Elected by the members</span><h2 style="margin:2px 0 0">You, the chairman</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
@@ -726,7 +727,7 @@ function home(){const ib=P().inbox,lp=P().loop;
     <h2 class="hh">This week</h2>${digest()}
     <details class="card loopd"><summary><b>How your club grows</b> · sticks at ${esc(lp.nodes.find(x=>x.key===lp.weakest)?.label||"")}</summary>${loopSvg(lp)}<p class="small">${esc(lp.tip)}</p></details></div></div>`;}
 // ---------------------------------------------------------------- the paper, stories and honours
-const STORY_ICON={debut:"🌱",servant:"🎖️",newman:"✍️",drought:"🏜️",injury:"🩹",run:"🔥",slump:"🌧️",record:"📈",race:"👟",match:"⚽"};
+const STORY_ICON={politics:"🗳️",debut:"🌱",servant:"🎖️",newman:"✍️",drought:"🏜️",injury:"🩹",run:"🔥",slump:"🌧️",record:"📈",race:"👟",match:"⚽"};
 function anyFace(id,size){if(!id)return "";const p=wall().find(x=>x.id===id);return p?pface(p,size):Faces.face(id,{size,kit:"#777"});}
 function frontPage(P,small){const L=P.latest;if(!L)return small?"":`<div class="paper"><div class="mast">${esc(P.name)}</div><p class="small" style="margin:8px 0 0">The first edition comes out after our first league match.</p></div>`;
   return `<div class="paper"><div class="mast">${esc(P.name)}<small>No. ${L.no} · ${fmt(L.date)}</small></div>
@@ -734,7 +735,7 @@ function frontPage(P,small){const L=P.latest;if(!L)return small?"":`<div class="
     <span class="pscore ${L.res}">${L.home?"v ":"at "}${esc(L.opp)} ${L.score}${L.rank?` · now ${ordn(L.rank)}`:""}</span></div></div>
     ${!small&&L.others.length?`<div class="pothers">${L.others.map(o=>`<div>${o.player?anyFace(o.player,30):""}<span><b>${esc(o.title)}</b> ${esc(o.text)}</span></div>`).join("")}</div>`:""}</div>`;}
 function storiesBlock(){const T=C.stories(game);if(!T.length)return "";
-  return `<h3 class="sh">The stories so far</h3><div class="stories">${T.slice(0,8).map(t=>`<div class="card story ${t.open?"open":""}">${t.player?`<button data-player="${enc(t.player)}" class="sface">${anyFace(t.player,44)}</button>`:`<span class="sface ic">${STORY_ICON[t.kind]||"•"}</span>`}<div><span class="kick dk">${STORY_ICON[t.kind]||""} ${t.open?"Ongoing":"Closed"} · ${esc(t.sub||"")}</span><b>${esc(t.title)}</b><ol>${t.beats.slice(0,3).map(b=>`<li><small>${fmt(b.date)}</small> ${esc(b.text)}</li>`).join("")}</ol></div></div>`).join("")}</div>`;}
+  return `<h3 class="sh">The stories so far</h3><div class="stories">${T.slice(0,8).map(t=>`<div class="card story ${t.open?"open":""}">${t.player?`<button data-player="${enc(t.player)}" class="sface">${anyFace(t.player,44)}</button>`:`<span class="sface ic">${STORY_ICON[t.kind]||"•"}</span>`}<div><span class="kick dk">${STORY_ICON[t.kind]||""} ${t.open?"Ongoing":"Closed"} · ${esc(t.sub||"")}</span><b>${esc(t.title)}</b><ol>${t.beats.slice(0,t.kind==="politics"?6:3).map(b=>`<li><small>${fmt(b.date)}</small> ${esc(b.text)}</li>`).join("")}</ol></div></div>`).join("")}</div>`;}
 function honoursBoard(){const H=C.honours(game);
   const list=(arr,unit)=>arr.length?`<ol class="hlist">${arr.map(x=>`<li>${x.here?`<button data-player="${enc(x.id)}">${anyFace(x.id,30)}</button>`:anyFace(x.id,30)}<span>${esc(x.name)}</span><b>${x.n}</b></li>`).join("")}</ol>`:`<p class="small soft">Nothing yet.</p>`;
   return `<h2>Honours board</h2><div class="card honours"><div class="hcrest">${crest(v.club,56,true)}<div><b>${esc(v.club)}</b><small>${esc(H.identity.label)}${H.identity.share?` · ${H.identity.share}%`:""}</small></div></div>

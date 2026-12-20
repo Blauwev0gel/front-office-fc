@@ -244,3 +244,11 @@ Tested: `node --check`; a node run of 420 days. In that run the promise case ope
 - The inbox shows every engine report; it can get long. Grouping and digests per week are not done.
 - Scouting and youth are shown and steerable (need, direction, curriculum) but not deepened yet (step 2): no shortlist to browse, no following individual players from the page.
 - 1874 Northwich really ground-shares; the ground plan here is a game ground.
+
+## Joint letters and pledge coverage · 20 December 2026
+
+Ten days after the summer decision the two groups outside the pledge petition the chair. With no pledge, the least satisfied pair signs. The dossier waits for space in the existing inbox. Delegates offer six-week terms using actual pitch allocation or bar prices. A binding motion removes conflicting offers. Refusal, expiry, keeping terms, switching sides and a second breach have distinct ballot consequences. A deal cannot earn an endorsement before 42 days. Swing is in percentage points within the group, before weighting by exact vote share. Annual election forecasts use the same calculation as the ballot. The separate emergency vote retains its trust rule.
+
+The Chronicle follows two threads. One records the pledge, changes in progress (42-day reporting interval, immediate price breach) and final verdict. The other records the letter, negotiations and ballot. The next league edition carries the latest update per thread. Earlier updates remain in the story history. Existing saves with a current pledge start the ten-day timer on the next tick.
+
+Tested with node tests/alliance.test.cjs on synthetic clubs, including a saved negotiation, deadlines, reversal, repair, press and the annual vote. The ballot test holds board support and confidence up to isolate the AGM from early dismissal. Home and dossier templates rendered in Node. No real English dataset balance run, browser layout check or full regression suite in this pass.

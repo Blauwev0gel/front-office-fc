@@ -2610,17 +2610,18 @@ function clubBudget(s){
  // Project amortisation and overdraft interest week by week, without
  // touching the live accounts. Matchday receipts precede weekly settlement.
  const loans=(c.estate?.loans||[]).map(x=>({...x})),rounds=s.schedules[l.id]||[],perGate=base.gateEstimate/Math.max(1,l.size-1);
- let projected=f.cash,index=s.playedRounds[l.id]||0,debt=0,lowest=f.cash,firstNegative=f.cash<0?s.week:null;
+ let projected=f.cash,index=s.playedRounds[l.id]||0,debt=0,lowest=f.cash,firstNegative=f.cash<0?s.week:null;const series=[];
  for(let week=s.week+1-summer;week<=s.week+remaining;week++){
-  const target=week<=s.week?index:roundTarget(s,rounds,week);
-  while(index<target){projected+=rounds[index++].filter(([h])=>h===c.id).length*perGate;}
+  const target=week<=s.week?index:roundTarget(s,rounds,week);let home=0;
+  while(index<target){const n=rounds[index++].filter(([h])=>h===c.id).length;home+=n;projected+=n*perGate;}
   let charge=Math.max(0,-projected)*.065/periods;
   for(const loan of loans){const principal=Math.min(loan.balance,loan.principal*WEEKS/periods);charge+=principal+loan.balance*loan.rate/periods;loan.balance-=principal;}
   debt+=charge;projected+=weekly.income-weekly.expense-academy-charge;
   lowest=Math.min(lowest,projected);if(firstNegative===null&&projected<0)firstNegative=week;
+  series.push({week,home,cash:Math.round(projected)});
  }
  const end=f.cash+recurring-operating-debt,reserve=strategyReserve(s,c),annualOperating=weekly.income*periods+base.gateEstimate-(weekly.expense+academy)*periods-e.annualDebt;
- return {revenue:base.revenue,remainingIncome:Math.round(recurring),remainingCosts:Math.round(operating+debt),endCash:Math.round(end),minimumCash:Math.round(lowest),firstNegativeWeek:firstNegative,reserve,wageRoom:strategyWageRoom(s,c),available:Math.max(0,Math.floor(lowest-reserve)),annualOperating:Math.round(annualOperating),years:[0,1,2].map(i=>({year:s.year+i,cash:Math.round(end+i*annualOperating)})),wageTarget:p?.wages||.78};
+ return {series,perGate:Math.round(perGate),weeklyIncome:Math.round(weekly.income),weeklyExpense:Math.round(weekly.expense+academy),revenue:base.revenue,remainingIncome:Math.round(recurring),remainingCosts:Math.round(operating+debt),endCash:Math.round(end),minimumCash:Math.round(lowest),firstNegativeWeek:firstNegative,reserve,wageRoom:strategyWageRoom(s,c),available:Math.max(0,Math.floor(lowest-reserve)),annualOperating:Math.round(annualOperating),years:[0,1,2].map(i=>({year:s.year+i,cash:Math.round(end+i*annualOperating)})),wageTarget:p?.wages||.78};
 }
 function strategyStatus(s){
  const plan=clubStrategy(s);if(!plan)return null;const c=own(s),p=CLUB_STRATEGIES[plan.key],m=strategyMetrics(s,c),b=plan.baseline;

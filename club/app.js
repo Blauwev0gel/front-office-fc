@@ -328,7 +328,7 @@ const ROOM_TABS={
   ground:[["ground","🏟️","Ground"],["grading","✅","Grading"]],
   members:[["vote","🗳️","The vote"],["town","🏘️","Identity"]],
   volunteers:[["rota","🙋","Rota"]],
-  finance:[["money","🏦","Money"],["history","📈","History"]]};
+  finance:[["forecast","🔮","Forecast"],["money","🏦","Money"],["history","📈","History"]]};
 const OFFICE_SKIP={firstteam:["coach"],youth:["curriculum"],women:["team"],commercial:["tickets","policy"],media:["campaign"],volunteers:["thanks"]};
 function roomHero(k,R,d){const p=R.person,col=DCOL[k];
   const sk=p.skills?`<div class="hskills">${Object.entries(p.skills).slice(0,3).map(([n,x])=>`<div><span>${esc(n)}</span>${mbar(x,100,"#e8b931")}<b>${x}</b></div>`).join("")}</div>`:`<div class="hstat">${(d.facts||[]).slice(0,2).map(([a,b])=>`<span><small>${esc(a)}</small><b>${esc(b)}</b></span>`).join("")}</div>`;
@@ -336,6 +336,29 @@ function roomHero(k,R,d){const p=R.person,col=DCOL[k];
     <span class="small">${esc([p.employment,p.quality,p.philosophy].filter(Boolean).join(" · "))}${R.level?" · staff level "+R.level:""}</span>${sk}</div>
     <button class="x" data-close aria-label="Close" style="background:rgba(255,255,255,.15);color:#fff">✕</button></div>`;}
 function teamTable(rows,target){return `<table class="ltab"><tr><th></th><th>Club</th><th class="n">P</th><th class="n">GD</th><th class="n">Pts</th></tr>${rows.map(r=>`<tr class="${r.us?"me":""}${target&&r.pos===target?" cut":""}"><td class="n">${r.pos}</td><td>${esc(r.name)}</td><td class="n">${r.p}</td><td class="n">${r.gd>0?"+":""}${r.gd}</td><td class="n"><b>${r.pts}</b></td></tr>`).join("")}</table>`;}
+// ---------------------------------------------------------------- the cash forecast
+function forecastChart(f){
+  const W_=340,H_=170,pad=26,pts=[{i:0,cash:f.cash,home:0,date:v.date},...f.weeks],n=Math.max(1,pts.length-1);
+  const lo=Math.min(f.floor,...pts.map(p=>p.cash),0),hi=Math.max(f.floor,...pts.map(p=>p.cash))*1.05,X=i=>pad+(W_-pad-6)*i/n,Y=c=>8+(H_-36)*(1-(c-lo)/Math.max(1,hi-lo));
+  const path=pts.map((p,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(p.cash).toFixed(1)).join(" "),low=f.low,li=pts.findIndex(p=>p.date===low.date&&p.cash===low.cash);
+  const area=path+` L${X(n).toFixed(1)} ${Y(lo).toFixed(1)} L${X(0)} ${Y(lo).toFixed(1)} Z`;
+  const months=[];let last="";pts.forEach((p,i)=>{const m=String(p.date).slice(0,7);if(m!==last){last=m;if(i)months.push(`<text x="${X(i).toFixed(1)}" y="${H_-4}" font-size="9" fill="#777" text-anchor="middle">${new Date(p.date+"T00:00:00Z").toLocaleString("en-GB",{month:"short",timeZone:"UTC"})}</text>`);}});
+  return `<svg viewBox="0 0 ${W_} ${H_}" class="chart" role="img" aria-label="Cash forecast to the end of the season">
+    <path d="${area}" fill="rgba(29,92,56,.10)"/>
+    <line x1="${pad}" x2="${W_-6}" y1="${Y(f.floor).toFixed(1)}" y2="${Y(f.floor).toFixed(1)}" stroke="var(--bad)" stroke-dasharray="4 3"/><text x="${W_-6}" y="${(Y(f.floor)-3).toFixed(1)}" font-size="9" fill="var(--bad)" text-anchor="end">floor ${eur(f.floor)}</text>
+    ${lo<0?`<line x1="${pad}" x2="${W_-6}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#999"/>`:""}
+    <path d="${path}" fill="none" stroke="#1d5c38" stroke-width="2.5" stroke-linejoin="round"/>
+    ${pts.map((p,i)=>p.home?`<circle cx="${X(i).toFixed(1)}" cy="${(H_-22).toFixed(1)}" r="2.6" fill="#d98b1c"/>`:"").join("")}
+    ${li>=0?`<circle cx="${X(li).toFixed(1)}" cy="${Y(low.cash).toFixed(1)}" r="4" fill="${low.cash<f.floor?"var(--bad)":"#1d5c38"}"/><text x="${Math.min(W_-50,Math.max(pad+30,X(li))).toFixed(1)}" y="${(Y(low.cash)+14).toFixed(1)}" font-size="10" text-anchor="middle" font-weight="700">low ${eur(low.cash)}</text>`:""}
+    <text x="2" y="${(Y(hi/1.05)+4).toFixed(1)}" font-size="9" fill="#777">${eur(hi/1.05).replace("€","€")}</text>
+    ${months.join("")}</svg><p class="small soft" style="margin:4px 0 0"><span style="color:#d98b1c">●</span> home match · dashed: your cash floor</p>`;}
+function forecastView(f){
+  const mx=Math.max(1,...f.lines.map(l=>Math.abs(l[1])));
+  return `${kpis([["Cash now",eur(f.cash),""],["Lowest point",eur(f.low.cash),f.low.i?fmt(f.low.date):"now",f.low.cash<f.floor?"var(--bad)":null],["Season end",eur(f.end),f.homeLeft+" home matches to come",f.end<f.floor?"var(--bad)":null]])}
+    <div class="card">${forecastChart(f)}</div>
+    ${f.below?`<p class="sig">⚠️ Below the floor from ${fmt(f.below.date)}. Cut costs, sell, or bring money in before then.</p>`:`<p class="small soft">Cash stays above the floor on this forecast.</p>`}
+    <h3 class="sh">What makes up the rest of the season</h3><div class="card">${f.lines.map(([l,n_,why])=>`<div class="wf"><span>${esc(l)}${why?`<small class="soft" style="display:block;font-size:11px">${esc(why)}</small>`:""}</span>${mbar(Math.abs(n_),mx,n_<0?"var(--bad)":"var(--good)")}<b style="color:${n_<0?"var(--bad)":"inherit"}">${eur(n_)}</b></div>`).join("")}
+    <p class="small soft">From the engine's season forecast (every home league match still to play, player wages, sponsors, its loans) plus the club's own books: matchday takings at today's crowd, rentals, staff, upkeep, loans and building still to pay. Cup runs, transfers and new deals are not in it.</p></div>`;}
 function roomBody(k,t,R,d){
   const x=()=>C.deptDetail(game,k,P().pres);
   if(k==="firstteam"){
@@ -415,6 +438,7 @@ function roomBody(k,t,R,d){
       <h3 class="sh">Matchday rota (crowd about ${R.crowd})</h3><div class="card">${rows}${n.crew?`<p class="small soft">An organised crew saves ${n.crew} jobs.</p>`:""}</div>
       ${optCard({title:"Volunteers' evening",sub:"€600",prev:C.preview(game,{type:"thanks"}),buttons:doBtn({type:"thanks"},"Hold one","gold")})}`;}
   if(k==="finance"){const m=R.money,w=R.weekly;
+    if(t==="forecast")return forecastView(C.forecast(game));
     if(t==="money"){const lines=[["Pitch hire",w.rent],["Function room",w.hall],["Bar on weekday evenings",w.evening],["Girls' and women's subs",w.fees],["Council pitches",-w.pitchHire],["Upkeep",-w.upkeep],["Department staff",-w.wages]],mx=Math.max(1,...lines.map(l=>Math.abs(l[1]||0)));
       return `${kpis([["In the bank",eur(m.cash),"",m.cash<0?"var(--bad)":null],["Still to pay on works",eur(m.committed),""],["Debt",eur(m.debt),""],["Grant money (restricted)",eur(m.restricted),""]])}
         <h3 class="sh">A normal week between matches</h3><div class="card">${lines.map(([l,n_])=>`<div class="wf"><span>${l}</span>${mbar(Math.abs(n_||0),mx,n_<0?"var(--bad)":"var(--good)")}<b style="color:${n_<0?"var(--bad)":"inherit"}">${eur(n_||0)}</b></div>`).join("")}<p class="small soft">Plus every home match. Player wages and league money run through the engine.</p></div>
@@ -434,7 +458,7 @@ function deptRoomUI(k,tabKey){
 
 // ---------------------------------------------------------------- at work, transfers, the monthly meeting
 function workTab(k,board){
-  const log=P().inbox.feed.filter(f=>f.dept===k).slice(0,12);
+  const log=P().inbox.feed.filter(f=>f.dept===k&&!/scheduled payroll and operating settlement/i.test(f.title)).slice(0,12);
   const col={busy:DCOL[k]||"var(--club)",stuck:"var(--bad)",you:"var(--gold)"};
   return `<h3 class="sh" style="margin-top:0">Working on now</h3>${board.length?`<div class="wboard">${board.map(b=>`<div class="wcard ${b.state}" style="--wc:${col[b.state]||col.busy}"><div class="row"><b style="flex:1">${esc(b.title)}</b><span class="wst">${b.state==="stuck"?"stuck":b.state==="you"?"needs you":"busy"}</span></div><span class="small soft">${esc(b.detail)}</span>${b.progress!=null?mbar(b.progress*100,100,col[b.state]||col.busy):""}</div>`).join("")}</div>`:`<div class="card small soft">Nothing running. Staff up or give them a task to do more.</div>`}
     <h3 class="sh">Logbook</h3>${log.length?`<div class="logb">${log.map(f=>`<div><time>${fmt(f.date)}</time><b>${esc(f.title)}</b>${f.text?`<span class="small soft">${esc(f.text)}</span>`:""}</div>`).join("")}</div>`:`<p class="small soft">Nothing logged yet. Every report this department sends lands here, dated.</p>`}`;
@@ -463,7 +487,7 @@ function dossierSheet(){
   const opts=d.options.map((o,i)=>{const run=o.run||f.options[i]?.run;return `<div class="dopt"><div class="row"><b style="flex:1">${esc(o.label)}</b></div>${chips(o.effects)}${o.next?`<p class="small soft">→ ${esc(o.next)}</p>`:""}${run?`<button class="btn sm${i===0?" gold":""}" data-run="${enc(run)}" data-endcase>Choose</button>`:`<button class="btn sm ghost" data-close>Later</button>`}</div>`;}).join("");
   const last=d.options[d.options.length-1];
   return `<div class="top"><span class="av" style="width:44px;height:44px;background:${col};font-size:22px">${KIND_ICON[d.kind]||"📁"}</span><div style="flex:1"><span class="small soft">Dossier · ${esc(C.DEPTS[d.dept]?.name||"The club")} · from ${esc(d.from||"")}</span><h2 style="margin:2px 0 0">${esc(d.title)}</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
-    <h3 class="sh">The situation</h3><div class="card dsit" style="border-left:5px solid ${col}">${st.verdict?`<span class="dverdict ${st.verdict.startsWith("Not")?"g":"b"}">${esc(st.verdict)}</span>`:""}<p>${esc(st.text||d.summary||"")}</p>${st.kpis?kpis(st.kpis.map(([l,v2,sub])=>[l,esc(v2),sub])):""}${bars}</div>
+    <h3 class="sh">The situation</h3><div class="card dsit" style="border-left:5px solid ${col}">${st.verdict?`<span class="dverdict ${st.verdict.startsWith("Not")?"g":"b"}">${esc(st.verdict)}</span>`:""}<p>${esc(st.text||d.summary||"")}</p>${st.kpis?kpis(st.kpis.map(([l,v2,sub])=>[l,esc(v2),sub])):""}${bars}${st.forecast?forecastChart(st.forecast):""}</div>
     ${people?`<h3 class="sh">Who thinks what</h3><div class="dpeople">${people}</div>`:""}
     <h3 class="sh">Your options</h3><div class="dopts">${opts}</div>
     ${d.chain?.length?`<h3 class="sh">How it came to this</h3><ul class="chain">${d.chain.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}

@@ -161,6 +161,22 @@ The scouts only watch players the technical director asks about. Once his hunt i
 
 Tested: `node --check`; a node run of the work boards in both states. Not tested in the browser.
 
+## Scouting always on, and a cash forecast (20 Dec, owner: "scouting is an always-on concept" and "a projected view based on income")
+- **Scouting never stops.** Every week (`scoutAlwaysOn`), idle scouts get assignments through the engine's own `requestScout`:
+  - the best player at the next two squad-plan needs, in tiers one up or down and better than our weakest player there;
+  - a free agent at a need;
+  - every other fortnight, a young talent (20 or younger).
+
+  The technical director's hunt keeps first call. While it is scouting, one scout stays free for it, and if a hunt candidate has nobody watching, an always-on assignment is handed back. The work board shows why each player is watched ("Next need: defence", "Free agent: attack", "Transfer hunt"). Free agents are named.
+- **Cash forecast to the end of the season.** This is an engine change, deliberately additive: `clubBudget` now also returns its week-by-week `series` (cash, home matches per week), `perGate`, `weeklyIncome` and `weeklyExpense`. Nothing in its existing results changes. Test: `tests/finance-forecast.test.cjs` checks that the lowest point of the series equals `minimumCash` and that home matches are placed in weeks.
+  - The club layer's `forecast(game)` adds its own flows on the same weeks: matchday takings at today's crowd on home weeks, rent/hall/evenings/fees, department wages, upkeep, club loans, and building still to pay.
+  - **Finance room, new "Forecast" tab:** a line chart to season end with the cash floor and home matches marked; cash now, lowest point and date, season end; and a breakdown of the rest of the season (gate money = home matches × gate, bar and kiosk, sponsors, rentals, player wages, staff, upkeep, loans, building).
+  - The finance director's work board shows the forecast in one line.
+  - The money dossier now opens when the forecast goes below the floor within 12 weeks, and shows the chart.
+  - Not in the forecast: cup runs, transfers, new sponsor deals.
+
+Tested: `node --check`; `node tests/finance-forecast.test.cjs` (passes); a node run of 120 days showing scouts busy all summer and the TD's hunt taking over in September; one browser run at 390 px of the forecast tab and the scouting room, with no page errors. Not run: the rest of the suite, the bots.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

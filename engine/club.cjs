@@ -991,9 +991,10 @@ function workBoard(s,key,pres){
     const pend=E.contractPlan(s).pending.length;if(pend)add("Contracts waiting for you",pend+" renewal"+(pend>1?"s":""),null,"you");}
   if(key==="firstteam"){const n=nextMatch(s);if(n)add("Preparing: "+(n.home?"home to ":"away at ")+n.opponent,n.days===0?"today":"in "+n.days+" days",Math.max(0,1-n.days/7));
     const inj=c.players.filter(p=>p.injury>0).length;if(inj)add("Working around injuries",inj+" unavailable",null,"stuck");}
+  if(key==="finance"){try{const f=forecast({world:s});add(f.below?"Forecast: below the floor from "+f.below.date:"Forecast: cash holds",(f.below?"":"lowest "+eur(f.low.cash)+" · ")+"season end "+eur(f.end)+" · "+f.homeLeft+" home matches to come",null,f.below?"stuck":"busy");}catch(e){}}
   if(key==="scouting"&&!Object.values(s.owner.scouting||{}).some(r=>r.due!=null)){const h=huntState(s);add("Nothing to watch",h?h.scoutNote:"No transfer hunt is running. Scouts watch the players the technical director asks about.",null,"idle");}
-  if(key==="scouting")for(const [id,r] of Object.entries(s.owner.scouting||{}).filter(([,r])=>r.due!=null).slice(0,5)){const rep=r.reports?.at(-1);let nm=null;for(const cl of Object.values(s.clubs)){const p=cl.players.find(x=>x.id===id);if(p){nm=p.name+" ("+cl.name+")";break;}}if(!nm){const opening=String(id).match(/allocation:[^:]+:([^:]+)/);nm=opening?"a player at "+opening[1]:r.name||"a target";}
-    add("Watching "+nm,(r.observations||0)+" times seen"+(rep?" · "+rep.confidence+"% sure":""),rep?rep.confidence/100:Math.min(1,(r.observations||0)/3));}
+  if(key==="scouting")for(const [id,r] of Object.entries(s.owner.scouting||{}).filter(([,r])=>r.due!=null).slice(0,5)){const rep=r.reports?.at(-1);let nm=null;for(const cl of Object.values(s.clubs)){const p=cl.players.find(x=>x.id===id);if(p){nm=p.name+" ("+cl.name+")";break;}}if(!nm){const fa=(s.freeAgents||[]).find(x=>x.id===id);if(fa)nm=fa.name+" (free agent)";}if(!nm){const opening=String(id).match(/allocation:[^:]+:([^:]+)/);nm=opening?"a player at "+opening[1]:r.name||"a target";}
+    add("Watching "+nm,(s.ops.scoutWhy?.[id]||(E.recruitmentDesk(s).brief?.targets?.some(t=>t.id===id)?"Transfer hunt":"Assignment"))+" · "+(r.observations||0)+" times seen"+(rep?" · "+rep.confidence+"% sure":""),rep?rep.confidence/100:Math.min(1,(r.observations||0)/3));}
   if(key==="youth"){const a=pres.academy||{};add("Training the under-18s",(c.academyProgramme?.sessions||0)+" sessions this season · focus "+(c.academyProgramme?.focus||"balanced"));const f=(a.fixtures||[])[0];if(f)add("Next U18 match",(f.home||"")+" v "+(f.away||""));}
   if(key==="medical")for(const p of c.players.filter(p=>p.injury>0))add("Treating "+p.name,p.injury+" week"+(p.injury>1?"s":"")+" to go",Math.max(.05,1-p.injury/8));
   if(key==="women"){const w=womenWeek(s);add("Running "+womenTeams(s)+" team"+(womenTeams(s)===1?"":"s"),w.players+" players");if(w.short)add("Short of pitch time",w.short+" hours hired from the council",null,"stuck");}
@@ -1049,7 +1050,7 @@ function headCard(s,k,quote,want){const p=personOf(s,k),h=s.ops.gov?.heads[k];re
 function boardCard(b,quote,want){return {key:"board",name:b.name,role:"Board member · "+(STANCES[b.stance]||"").split(":")[0].toLowerCase(),trust:round(b.support),quote,want};}
 function openCase(s,kind,dept,data,days=10){const o=s.ops,g=o.gov;const id="case:"+kind+":"+o.nextId++;g.cases.push({id,kind,dept,created:o.day,due:o.day+days,data});g.caseLog[kind]=o.day;if(data.key)g.caseLog[kind+":"+data.key]=o.day;
   news(s,{title:caseTitle(s,{kind,data}),text:"A dossier is waiting for you.",kind:"meeting",dept});return id;}
-function caseTitle(s,x){const d=x.data;return ({motion:"Members' motion: "+d.title,council:"The schools ask for pitch time",clash:d.title,storm:"After "+d.what+": the town talks",dissent:d.name+" questions your direction",poach:d.club+" want "+d.name,youth:d.name+" is not getting minutes",bottleneck:d.asset==="bar"?"The bar is too small for the crowd":"Queues at the turnstiles",runway:"Cash runs out in "+Math.max(0,Math.floor((own(s).finance.cash-floorOf(s))/Math.max(1,-d.trend)))+" weeks"})[x.kind]||"A matter for you";}
+function caseTitle(s,x){const d=x.data;return ({motion:"Members' motion: "+d.title,council:"The schools ask for pitch time",clash:d.title,storm:"After "+d.what+": the town talks",dissent:d.name+" questions your direction",poach:d.club+" want "+d.name,youth:d.name+" is not getting minutes",bottleneck:d.asset==="bar"?"The bar is too small for the crowd":"Queues at the turnstiles",runway:"Cash falls below the floor in "+(d.week||"a few")+" weeks"})[x.kind]||"A matter for you";}
 const MOTIONS={
   prices:{title:"cap ticket prices",dept:"commercial",check:(s,c)=>(c.ticketing?.policy||"balanced")!=="accessible"&&E.supporterOverview(c,s.year).sentiment<62,apply:s=>{E.decideTicketing(s,"accessible");},lock:"commercial.tickets",text:"Ticket prices are the members' price of belonging. We move that the club keeps them at the accessible level this season."},
   pitch:{title:"girls' teams first on our pitch",dept:"women",check:(s)=>womenWeek(s).short>0,apply:s=>setPolicy(s,"pitch","community"),lock:"ground.pitch",text:"Our girls train on council pitches while ours is rented out. We move that our own teams come first."},
@@ -1068,7 +1069,7 @@ function govCases(game){
   // A matchday bottleneck: what the crowd cannot get, and what fixing it pays back.
   if(caseCool(g,"bottleneck",42,d)){const b=bottleneck(s);if(b&&b.lost>=250)return void openCase(s,"bottleneck",b.asset==="bar"?"commercial":"ground",{key:b.asset,asset:b.asset},14);}
   // Money running out: the finance director comes with the runway.
-  {const tr=cashTrend(s),room=c.finance.cash-floorOf(s);if(tr!=null&&tr<0&&room< -tr*14&&caseCool(g,"runway",56,d))return void openCase(s,"runway","finance",{trend:tr},10);}
+  if(caseCool(g,"runway",56,d)){let f=null;try{f=forecast(game);}catch(e){}if(f?.below&&f.below.i<=12)return void openCase(s,"runway","finance",{trend:cashTrend(s)||0,week:f.below.i},10);}
   // A members' motion, from what the members actually experience.
   if(d>21&&caseCool(g,"motion",84,d)){const k=Object.keys(MOTIONS).find(m=>MOTIONS[m].check(s,c)&&!(g.locks||{})[MOTIONS[m].lock]);if(k)return void openCase(s,"motion",MOTIONS[k].dept,{key:k,title:MOTIONS[k].title,mover:E.personName("motion:"+k+":"+d,"ENG")},14);}
   // The schools ask for pitch time when the club gives the town little.
@@ -1145,10 +1146,10 @@ function caseDossier(game,x){
         bars:levels.map(x=>[x.q.name+": payback",x.pay,Math.max(...levels.map(y=>y.pay))]),verdict:"Not in his hands"},
       people:[headCard(s,bar?"commercial":"ground",bar?"\"Every match I watch "+(att-round(t.barServe))+" people walk away from the counter. The "+best.q.name.toLowerCase()+" pays for itself fastest.\"":"\"People miss the first ten minutes. They do not come back.\"","Build"),headCard(s,"finance",cash-floorOf(s)>=best.q.cost?"\"We can pay it from cash and stay above the floor.\"":"\"Not from cash. A loan, or wait.\"",cash-floorOf(s)>=best.q.cost?"Build":"Wait"),headCard(s,"volunteers",bar?"\"A bigger bar needs more hands on matchday.\"":"\"More gates, more stewards.\"",null)],
       options:opts};}
-  if(x.kind==="runway"){const tr=cashTrend(s)??d.trend,room=round(c.finance.cash-floorOf(s)),weeks=Math.max(0,Math.floor(room/Math.max(1,-tr))),spend=budgetUse(s);
-    return {...base,from:headLabel(s,"finance"),summary:"The club loses "+eur(-tr)+" a week. "+weeks+" weeks until cash hits the floor.",
-      situation:{text:"Over the last weeks cash fell by "+eur(-tr)+" a week on average: wages, upkeep and building against what comes in.",kpis:[["Cash",eur(c.finance.cash),""],["Per week",eur(tr),"last "+((o.gov.cashLog||[]).length-1)+" weeks"],["Weeks to the floor",String(weeks),"floor "+eur(floorOf(s))],["Department budgets",eur(spend)+"/wk",""]],bars:[["Cash above the floor",Math.max(0,room),Math.max(1,room+(-tr)*20)]]},
-      people:[headCard(s,"finance","\"At this rate we are at the floor in "+weeks+" weeks. Then the bank and the league ask questions.\"","Lean budgets"),headCard(s,"commercial","\"Raise prices and the money is there. The members will notice.\"","Raise prices"),headCard(s,"firstteam","\"Cut my staff and results go.\"","Leave it")],
+  if(x.kind==="runway"){const f=forecast(game),tr=cashTrend(s)??d.trend,spend=budgetUse(s),weeks=f.below?f.below.i:null;
+    return {...base,from:headLabel(s,"finance"),summary:weeks!=null?"On the forecast cash falls below the floor in "+weeks+" weeks (lowest "+eur(f.low.cash)+").":"The forecast recovers; the dip is "+eur(f.low.cash)+".",
+      situation:{text:"The forecast to the end of the season counts every home match still to play, wages, upkeep, loans and building. "+(weeks!=null?"Around "+f.below.date+" cash goes below the floor of "+eur(f.floor)+".":""),kpis:[["Cash now",eur(f.cash),""],["Lowest point",eur(f.low.cash),f.low.date],["Season end",eur(f.end),f.homeLeft+" home matches to come"],["Department budgets",eur(spend)+"/wk",""]],forecast:f},
+      people:[headCard(s,"finance","\""+(weeks!=null?"On these numbers we are under the floor in "+weeks+" weeks. Then the bank and the league ask questions.":"We recover, but the dip is deep.")+"\"","Lean budgets"),headCard(s,"commercial","\"Raise prices and the money is there. The members will notice.\"","Raise prices"),headCard(s,"firstteam","\"Cut my staff and results go.\"","Leave it")],
       options:[{label:"Lean budgets: volunteers run everything",effects:[T_("Department wages to €0",true),T_("Heads with staff lose trust",false)],next:"Paid staff go; the heads cut back within a week."},
         {label:"Raise bar and ticket prices",effects:[T_("More per fan",true),T_("Members' trust down",false)],next:"Prices go up from the next home match."},
         {label:"Accept it for now",effects:[T_("Cash keeps falling",false)],next:"The finance director comes back in eight weeks."}]};}
@@ -1273,6 +1274,59 @@ function huntState(s){
   if(b.status==="monitoring")return {title:"Transfer hunt: "+pos,detail:b.blocker||"Looking for a clear upgrade",progress:.4,state:"busy",scoutNote:"Watching for a clear upgrade at "+pos.toLowerCase()+"."};
   if(b.status==="signed")return {title:"Signed for "+pos,detail:(b.transfer?.name||t?.name||"")+"",progress:1,state:"busy",scoutNote:"The last hunt ended with a signing. The next one starts when the squad plan asks for it."};
   return null;
+}
+
+// The cash forecast to the end of the season: the engine's own projection (player wages,
+// sponsors, overheads, gate money per home match, its loans) week by week, plus the club
+// layer's flows on the same weeks (bar and kiosk on home days, rent, hall, evenings,
+// department wages, upkeep, club loans and building still to pay).
+function forecast(game){
+  const s=game.world,o=s.ops,c=own(s),b=E.clubBudget(s),w=weekly(s),t=takings(s,crowd(s)),floor=floorOf(s);
+  const loanWeek=o.loans.reduce((n,L)=>n+L.balance*L.rate/52+L.principal/(52*L.years),0);
+  const builds=o.projects.filter(p=>p.status==="building").map(p=>({left:Math.max(0,p.cost-(p.grantAmount||0)-p.paid),perWeek:p.cost/Math.max(1,p.days)*7}));
+  let extra=0;const start=new Date(o.date+"T00:00:00Z");
+  const weeks=b.series.map((x,i)=>{let build=0;for(const p of builds){const pay=Math.min(p.left,p.perWeek);p.left-=pay;build+=pay;}
+    const matchday=x.home*t.net,club=w.net-loanWeek-build+matchday;extra+=club;
+    const d=new Date(start.getTime()+(i+1)*7*864e5);
+    return {i:i+1,date:d.toISOString().slice(0,10),home:x.home,cash:round(x.cash+extra),engine:x.cash,gate:round(x.home*b.perGate),matchday:round(matchday),club:round(w.net),build:round(build),loans:round(loanWeek)};});
+  const low=weeks.reduce((m,x)=>x.cash<m.cash?x:m,{cash:round(c.finance.cash),i:0,date:o.date});
+  const below=weeks.find(x=>x.cash<floor)||null;
+  const homeLeft=weeks.reduce((n,x)=>n+x.home,0),n=Math.max(1,weeks.length);
+  const lines=[
+    ["Gate money",round(homeLeft*b.perGate),homeLeft+" home matches × "+eur(b.perGate)],
+    ["Bar, kiosk, shop, programmes",round(homeLeft*t.net),homeLeft+" × "+eur(t.net)+" a match"],
+    ["Sponsors and other club income",round(b.weeklyIncome*n),eur(b.weeklyIncome)+" a week"],
+    ["Rent, function room, evenings, girls' fees",round((w.rent+w.hall+w.evening+w.fees)*n),eur(w.rent+w.hall+w.evening+w.fees)+" a week"],
+    ["Player wages and football costs",-round(b.weeklyExpense*n),eur(b.weeklyExpense)+" a week"],
+    ["Department staff",-round(w.wages*n),eur(w.wages)+" a week"],
+    ["Upkeep and pitch hire",-round((w.upkeep+w.pitchHire)*n),eur(w.upkeep+w.pitchHire)+" a week"],
+    ["Loans",-round(loanWeek*n+Math.max(0,b.remainingCosts-(b.weeklyExpense*n))),""],
+    ["Building still to pay",-round(weeks.reduce((m,x)=>m+x.build,0)),o.projects.filter(p=>p.status==="building").map(p=>p.name).join(", ")]].filter(x=>x[1]);
+  return {cash:round(c.finance.cash),floor,weeks,end:weeks.length?weeks[weeks.length-1].cash:round(c.finance.cash),low,below,lines,homeLeft};
+}
+
+// Scouting never stops: idle scouts watch the next needs, free agents and young talent.
+// The TD's own hunt keeps first call on scouts (one is always left free for it).
+function scoutAlwaysOn(s){
+  const o=s.ops,c=own(s);if(s.owner.boardMandate)return;let net;try{net=E.scoutNetwork(c);}catch(e){return;}
+  const sc=s.owner.scouting=s.owner.scouting||{},busy=()=>Object.values(sc).filter(q=>q.due!=null).length;
+  const why=o.scoutWhy=o.scoutWhy||{},brief=E.recruitmentDesk(s).brief,cap=Math.min(3,net.length);
+  const free=()=>Math.min(net.length,cap)-busy();
+  // The TD's hunt comes first: if it has candidates nobody watches, hand a scout back.
+  if(brief?.status==="scouting"&&brief.targets.some(t=>!sc[t.id]||sc[t.id].due==null&&(sc[t.id].observations||0)<1)&&free()<=0){const mineQ=Object.entries(sc).find(([id,q])=>q.due!=null&&why[id]);if(mineQ){delete mineQ[1].due;delete why[mineQ[0]];}}
+  if(free()<=0)return;
+  if(brief?.status==="scouting"&&free()<=1)return;
+  let needs=[];try{needs=E.squadPlan(s).positions.map(x=>x.pos);}catch(e){}
+  if(brief&&brief.status==="scouting")needs=needs.filter(p=>p!==brief.pos);
+  const mine=new Set(c.players.map(p=>p.id)),weakest=pos=>Math.min(...c.players.filter(p=>p.pos===pos).map(p=>p.rating).concat([99]));
+  const fresh=id=>!mine.has(id)&&(sc[id]?.observations||0)<3&&sc[id]?.due==null;
+  const pick=[];
+  for(const pos of needs.slice(0,2)){const bar=weakest(pos);let best=null;
+    for(const x of E.allPlayers(s)){const p=x.p;if(x.c===c||x.c.reserve||p.pos!==pos||Math.abs((x.c.tier||9)-(c.tier||9))>1||p.rating<bar||!fresh(p.id))continue;const age=E.age?E.age(p):25;if(age>31)continue;const sco=p.rating-age*.3;if(!best||sco>best.sco)best={id:p.id,sco,reason:"Next need: "+(POS_NAME[pos]||pos).toLowerCase()};}
+    if(best)pick.push(best);}
+  for(const p of (s.freeAgents||[])){if(needs.slice(0,3).includes(p.pos)&&fresh(p.id)&&p.rating>=weakest(p.pos)-2){pick.push({id:p.id,reason:"Free agent: "+(POS_NAME[p.pos]||p.pos).toLowerCase()});break;}}
+  if(o.day%14<7){let best=null;for(const x of E.allPlayers(s)){const p=x.p;if(x.c===c||x.c.reserve||Math.abs((x.c.tier||9)-(c.tier||9))>1||!fresh(p.id))continue;const age=E.age?E.age(p):25;if(age>20)continue;if(!best||p.rating>best.r)best={id:p.id,r:p.rating,reason:"Young talent"};}if(best)pick.push(best);}
+  for(const x of pick){if(free()<=0||brief?.status==="scouting"&&free()<=1)break;try{E.requestScout(s,x.id,null,true);why[x.id]=x.reason;}catch(e){}}
 }
 // ---------------------------------------------------------------- bottlenecks, money and the ladder
 function cashTrend(s){const L=s.ops.gov?.cashLog||[];if(L.length<3)return null;const a=L[0],b=L[L.length-1];return round((b.c-a.c)/Math.max(1,(b.d-a.d)/7));}
@@ -1433,6 +1487,7 @@ function govDay(game){
   const s=game.world,o=s.ops;if(!o.gov||s.owner.ended)return;const c=own(s),g=o.gov;
   if(o.day%7!==3)return;
   g.cashLog=(g.cashLog||[]).concat([{d:o.day,c:round(c.finance.cash)}]).slice(-9);
+  try{scoutAlwaysOn(s);}catch(e){}
   // Staffing within the budget, one step at a time; cuts when the budget no longer covers it.
   const st=Object.fromEntries(departments(game,engineView(game)).map(d=>[d.key,d.status]));
   for(const k of Object.keys(DEPTS)){const d=o.depts[k],def=DEPTS[k],b=g.budgets[k]||0,h=g.heads[k];let allowed=0;for(let i=0;i<4;i++)if((def.wages[i]||0)<=b)allowed=i;
@@ -1718,5 +1773,5 @@ function grading(s){
   const c=own(s),est=E.estateSummary(c),o=s.ops;
   return [{label:"Covered accommodation (at least one roofed stand)",ok:est.stands.some(x=>x.roof)},{label:"At least three turnstiles",ok:level(s,"turnstiles").gates>=3},{label:"Floodlights of 180 lux or more",ok:level(s,"floodlights").lux>=180},{label:"Capacity of 1,300 or more",ok:est.capacity>=1300}];
 }
-return {cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

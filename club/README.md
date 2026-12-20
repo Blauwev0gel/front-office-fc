@@ -116,6 +116,24 @@ After the budget plan, a mandate planner arrives in the inbox (also on the club 
 
 Checks: one browser run at 390 px (budget plan, mandates card, a card, the preset, set; an office mandate); no errors, no sideways scroll; screenshot looked at. No test suite.
 
+## Dossiers and people matters (20 Dec, owner: "again only financial items, and no screens with context")
+Every decision that is not routine now opens a **dossier**: the situation (numbers, bars, a verdict), who thinks what (each person with their trust in you, a quote and what they want), your options with what each changes and what happens next, and how it came to this. Inbox and meeting show a short card that opens it.
+
+New matters grow from the club's state (`govCases` in `engine/club.cjs`, stored in `ops.gov.cases`, answered with `{type:"case",id,choice}`; no answer by the deadline means the last option):
+- **Members' motion**: cap ticket prices (supporter sentiment low), girls' teams first on the pitch (girls hire council pitches), lower bar prices (high prices), consult members (members' trust low). Accept binds the policy for a season (mandate locked); oppose goes to a vote; promise to look at it.
+- **The schools ask for pitch time** when community hours are low. Yes adds four community hours and lowers rent, and raises the council relationship.
+- **Clashes**: bar volunteers vs the paid bar manager (volunteer morale low); the groundsman vs the girls (pitch worn, two or more girls' teams). Resting the pitch lowers wear for six weeks.
+- **After a losing run**: back the coach, demand improvement, say nothing.
+- **A board member questions your direction** (support below 45): meet, give a portfolio, confront, ignore (below 30 he resigns).
+- **A bigger club wants your coach** after a good run: give him a say in signings, tell him he is wanted (stays if his trust is 60+), let him go (a successor from the engine's coach market; if the club cannot afford one he stays, unhappy).
+- **A young player behind on his development plan** (engine pathway): ask for the engine's development review, or leave it to the coach.
+
+**Fair accountability.** `diagnose(s,k)` says whether a missed target is in the head's hands: the bar's capacity below the crowd is not the commercial manager's fault (option: approve a bigger bar and back him); no transfer hunt running means scouting has nothing to report on; patch-and-mend maintenance is your mandate; the coach's league position follows the squad strength. A missed target outside his hands does not count towards "missed twice"; warning him for it costs −9 trust instead of −4; replacing him costs members' trust −1.
+
+The "Your staff noticed" building and money advice is gone from the inbox; it stays in the department rooms, with a count and a link in the inbox.
+
+Tested: `node --check` on both files; one browser run at 390 px over about 200 days: schools, losing-run and youth dossiers appeared, the dossier opened and an option was chosen, no page errors, no horizontal scroll. Not seen in that run and not tested: motions, clashes, board dissent, coach poaching, the performance dossier. Not run: the test suite and the three-bot test (owner's instruction).
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

@@ -119,3 +119,7 @@ All in the club layer (`engine/club.cjs`, state in `world.ops.gov`); engine leve
 5. **The board.** Five volunteers (your running mate, plus ambitious / prudent / community / traditional stances) each with a portfolio, judging you monthly by their stance. Talk (+5, +1 within four weeks) or give a portfolio (+8, the head −4). Without a majority for two months the board calls an extraordinary members' meeting in 14 days; below 50% of the vote you are out.
 
 Not tested: the test suite, and the three-bot test above that decides whether this works (owner's instruction: no own test runs). Checked once in the browser at 390 px after 75 days: plan chosen, boardroom, every room and office tab, a mandate or budget click, the meeting; no page errors.
+
+
+## Built (20 Dec, dossiers)
+People and politics matters with a context screen for every decision, and fair accountability. See `club/README.md`, "Dossiers and people matters".

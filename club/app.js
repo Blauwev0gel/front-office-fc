@@ -190,13 +190,10 @@ const lvlPips=(n)=>`<span class="pips">${[0,1,2].map(i=>`<i class="${i<n?"on":""
 // ---------------------------------------------------------------- inbox
 function inbox(){
   const {inbox:ib,loop:lp}=P(),n=v.next;
-  const need=ib.needs.map(x=>x.mandates?`<button class="meetc plan" data-open="${enc({kind:"mandates"})}"><span class="mci">📜</span><div><b>Mandates for the season</b><span>Decide what each head may do alone. Pros, cons and their wishes.</span></div><span class="btn sm gold">Set</span></button>`:x.planner?`<button class="meetc plan" data-open="${enc({kind:"budget"})}"><span class="mci">📊</span><div><b>Budget plan for the season</b><span>${esc(x.from)}: give each department a budget. Advice, pros and cons per department.</span></div><span class="btn sm gold">Plan</span></button>`:x.meeting?`<button class="meetc" data-open="${enc({kind:"meeting"})}"><span class="mci">🗓️</span><div><b>Monthly meeting</b><span>Twelve heads of department report. Then you decide what is on the table.</span></div><span class="btn sm gold">Open</span></button>`:`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}">
+  const need=ib.needs.map(x=>x.dossier?caseCard(x):x.mandates?`<button class="meetc plan" data-open="${enc({kind:"mandates"})}"><span class="mci">📜</span><div><b>Mandates for the season</b><span>Decide what each head may do alone. Pros, cons and their wishes.</span></div><span class="btn sm gold">Set</span></button>`:x.planner?`<button class="meetc plan" data-open="${enc({kind:"budget"})}"><span class="mci">📊</span><div><b>Budget plan for the season</b><span>${esc(x.from)}: give each department a budget. Advice, pros and cons per department.</span></div><span class="btn sm gold">Plan</span></button>`:x.meeting?`<button class="meetc" data-open="${enc({kind:"meeting"})}"><span class="mci">🗓️</span><div><b>Monthly meeting</b><span>Twelve heads of department report. Then you decide what is on the table.</span></div><span class="btn sm gold">Open</span></button>`:`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}">
     <div class="mh">${avatar(x.dept)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}${x.days!=null?` · <span class="due">${x.days<=0?"today":x.days+" days to answer"}</span>`:""}</span></div></div>
     <h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
     <div class="choices">${x.options.map(o=>`<div class="choice"><button class="btn sm" data-run="${enc(o.run)}">${esc(o.label)}</button>${o.detail?`<span class="small soft">${esc(o.detail)}</span>`:""}${o.impact?.length?chips(o.impact):""}</div>`).join("")}</div></div>`).join("");
-  const adv=v.advice.map(a=>{const k={volunteers:"volunteers",bar:"commercial",kiosk:"commercial",gates:"ground",wear:"ground",stand:"ground",cash:"finance",community:"members",idle:"ground",full:"ground",injuries:"medical",pitchhours:"women"}[a.key]||"club";
-    return `<div class="msg tip" style="--dc:${DCOL[k]}"><div class="mh">${avatar(k,34)}<div class="mf"><b>${esc(a.title)}</b><span>${esc(C.DEPTS[k]?.name||"")}</span></div></div><p class="small">${esc(a.text)}</p>
-      <div class="row" style="flex-wrap:wrap">${a.act?`<button class="btn sm" data-open="${enc({kind:"action",act:a.act})}">${esc(a.label)}</button>`:""}${C.DEPTS[k]?`<button class="btn sm ghost" data-dept="${k}">Open ${esc(C.DEPTS[k].name)}</button>`:""}</div></div>`;}).join("");
   const feed=ib.feed.slice(0,moreFeed?60:12).map(f=>`<div class="msg feedm ${f.unread?"unread":""}" style="--dc:${DCOL[f.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[f.dept]?f.dept:"club",32)}<div class="mf"><b>${esc(f.title)}</b><span>${esc(f.from)} · ${fmt(f.date)}</span></div></div>
     ${f.text?`<p class="small soft">${esc(f.text)}</p>`:""}${f.chain?`<ul class="chain">${f.chain.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
     ${f.lines?`<div class="digest">${f.lines.map(([k,t])=>`<button data-dept="${k}">${dIcon(k)} <b>${esc(C.DEPTS[k]?.name||k)}</b><span>${esc(t)}</span></button>`).join("")}</div>`:""}</div>`).join("");
@@ -205,7 +202,7 @@ function inbox(){
     <div class="today">${n?`<div><span class="soft small">${n.friendly?"Pre-season":"Next match"}</span><b>${n.home?"🏠 "+esc(n.opponent):"✈️ at "+esc(n.opponent)}</b><span class="small soft">${n.days===0?"today":"in "+n.days+" days"} · they are ${ordn(n.oppRank)}</span></div>`:""}
       <button data-tab="club"><span class="soft small">Where the club sticks</span><b>${esc(weak.label)}: ${esc(weak.value)}</b><span class="small soft">${esc(lp.tip)}</span></button></div>
     <h2>${ib.needs.length?"Needs your decision":"Nothing waiting for you"}</h2>${need||`<p class="small soft">Your heads of department get on with it. Press ▶ and they report here.</p>`}
-    ${adv?`<h2>Your staff noticed</h2>${adv}`:""}
+    ${v.advice.length?`<p class="small soft" style="margin-top:10px">💡 Your staff have ${v.advice.length} suggestion${v.advice.length===1?"":"s"} about buildings and money. They are in the department rooms; open <button class="linkb" data-tab="club">the club</button>.</p>`:""}
   </div><div><h2>Reports</h2>${feed||`<p class="soft small">No reports yet.</p>`}${ib.feed.length>12&&!moreFeed?`<button class="btn ghost" data-more>Older reports</button>`:""}</div></div>`;
 }
 
@@ -445,6 +442,28 @@ function movesTab(){
       <div><h3 class="sh" style="margin-top:0">Out</h3>${T.outs.map(t=>card(t,false)).join("")}${T.left.map(p=>`<div class="mv out"><span class="mva">👋</span><div><b>${esc(p.player)}</b><span class="small soft">contract ended ${p.since||""} · ${p.pos} · rated ${p.rating}</span></div><b class="mvf">free agent</b></div>`).join("")||(T.outs.length?"":`<p class="small soft">Nobody left.</p>`)}</div></div>
     <h3 class="sh">Around the league</h3>${T.ticker.length?T.ticker.map(t=>`<div class="lrow"><span>${esc(t.player)} <small>${t.age??""} · ${t.rating}</small></span><small>${esc(t.from)} → ${esc(t.to)}</small><b>${t.fee?eur(t.fee):"free"}</b></div>`).join(""):`<p class="small soft">No moves in this league yet.</p>`}`;
 }
+// ---------------------------------------------------------------- dossiers: the context behind every decision
+const KIND_ICON={motion:"✋",council:"🏫",clash:"⚔️",storm:"📰",dissent:"🪑",poach:"🧲",youth:"🌱",perf:"🎯"};
+function caseCard(x,back){const d=x.dossier,col=DCOL[x.dept]||DCOL.club;
+  return `<button class="casec" style="--dc:${col}" data-open="${enc({kind:"case",id:x.id,back:back||null})}"><span class="cico">${KIND_ICON[d.kind]||"📁"}</span><div class="cbody"><span class="ctag">Dossier · ${esc(C.DEPTS[x.dept]?.name||"The club")}${x.days!=null?` · <em>${x.days<=0?"today":x.days+" days"}</em>`:""}</span><b>${esc(x.title)}</b><span>${esc(x.text||"")}</span><span class="cwho">${(d.people||[]).slice(0,4).map(p=>`<i style="background:${p.key==="outside"||p.key==="board"?"#556":DCOL[p.key]||"#556"}" title="${esc(p.name)}">${p.key==="outside"?"👤":p.key==="board"?"🪑":dIcon(p.key)}</i>`).join("")}<small>${(d.people||[]).length} people involved · ${d.options.length} options</small></span></div><span class="btn sm gold">Open</span></button>`;}
+function findDossier(id){
+  const n=P().inbox.needs.find(x=>x.id===id);if(n?.dossier)return {d:n.dossier,options:n.options};
+  const M=C.meetingView(game,P().pres),a=M?.agenda.find(x=>x.id===id);if(a?.dossier)return {d:a.dossier,options:a.options};return null;}
+function dossierSheet(){
+  const f=findDossier(sheet.id);if(!f)return `<div class="top"><h2 style="margin:0">Settled</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="soft">This matter has been decided.</p>`;
+  const d=f.d,col=DCOL[d.dept]||DCOL.club,st=d.situation||{};
+  const bars=(st.bars||[]).map(([l,val,max,low])=>`<div class="dbar"><span>${esc(l)}</span><div><i style="width:${Math.max(2,Math.min(100,(val||0)/Math.max(1,max)*100))}%;background:${col}"></i></div><b>${Math.round(val||0).toLocaleString("en-GB")}</b></div>`).join("");
+  const tr=t=>t==null?"":`<div class="dtrust"><i style="width:${t}%;background:${t>=60?"var(--good)":t>=35?"#d9a21c":"var(--bad)"}"></i></div><small class="soft">trust ${t}/100</small>`;
+  const people=(d.people||[]).map(p=>`<div class="dperson"><span class="av" style="width:40px;height:40px;background:${p.key==="outside"||p.key==="board"?"#556":DCOL[p.key]||"#556"}">${p.key==="outside"?"👤":p.key==="board"?"🪑":dIcon(p.key)}</span><div style="flex:1;min-width:0"><b>${esc(p.name)}</b><span class="small soft">${esc(p.role||"")}</span>${tr(p.trust)}<q>${esc((p.quote||"").replace(/^"|"$/g,""))}</q>${p.want?`<span class="dwant">Wants: ${esc(p.want)}</span>`:""}</div></div>`).join("");
+  const opts=d.options.map((o,i)=>{const run=o.run||f.options[i]?.run;return `<div class="dopt"><div class="row"><b style="flex:1">${esc(o.label)}</b></div>${chips(o.effects)}${o.next?`<p class="small soft">→ ${esc(o.next)}</p>`:""}<button class="btn sm${i===0?" gold":""}" data-run="${enc(run)}" data-endcase>Choose</button></div>`;}).join("");
+  const last=d.options[d.options.length-1];
+  return `<div class="top"><span class="av" style="width:44px;height:44px;background:${col};font-size:22px">${KIND_ICON[d.kind]||"📁"}</span><div style="flex:1"><span class="small soft">Dossier · ${esc(C.DEPTS[d.dept]?.name||"The club")} · from ${esc(d.from||"")}</span><h2 style="margin:2px 0 0">${esc(d.title)}</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
+    <h3 class="sh">The situation</h3><div class="card dsit" style="border-left:5px solid ${col}">${st.verdict?`<span class="dverdict ${st.verdict.startsWith("Not")?"g":"b"}">${esc(st.verdict)}</span>`:""}<p>${esc(st.text||d.summary||"")}</p>${st.kpis?kpis(st.kpis.map(([l,v2,sub])=>[l,esc(v2),sub])):""}${bars}</div>
+    ${people?`<h3 class="sh">Who thinks what</h3><div class="dpeople">${people}</div>`:""}
+    <h3 class="sh">Your options</h3><div class="dopts">${opts}</div>
+    ${d.chain?.length?`<h3 class="sh">How it came to this</h3><ul class="chain">${d.chain.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
+    ${d.days!=null?`<p class="small soft">No answer within ${d.days} days and “${esc(last.label)}” happens.</p>`:""}`;
+}
 function meetingSheet(){
   const M=C.meetingView(game,P().pres);if(!M)return `<p>No meeting.</p>`;
   const n=M.reports.length,seat=(r,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,x=170+Math.cos(a)*128,y=118+Math.sin(a)*86;
@@ -453,7 +472,7 @@ function meetingSheet(){
   const reports=M.reports.map(r=>`<button class="spk" data-dept="${r.dept}">${avatar(r.dept,36)}<div style="flex:1;min-width:0"><div class="row"><b style="flex:1">${esc(r.head)}</b>${r.kpi?`<span class="tl-dot" style="background:${TL[r.kpi.state]}" title="${esc(r.kpi.state)}"></span>`:""}</div><span class="small soft">${esc(r.name)}${r.trust!=null?" · trust "+r.trust:""}</span>
     ${r.kpi?`<div class="kline"><span>${esc(r.kpi.label)}</span><b>${fmtK(r.kpi,r.kpi.value)}</b><small>target ${fmtK(r.kpi,r.kpi.target)}</small></div>`:""}<p>${esc(r.line)}</p>${r.signal?`<p class="sig">⚠️ ${esc(r.signal)}</p>`:""}</div></button>`).join("");
   const greens=M.reports.filter(r=>r.kpi?.state==="green").length,reds=M.reports.filter(r=>r.kpi?.state==="red").length;
-  const agenda=M.agenda.map(x=>x.mandates?`<button class="meetc plan" data-open="${enc({kind:"mandates"})}"><span class="mci">📜</span><div><b>Mandates for the season</b><span>Not set yet.</span></div><span class="btn sm gold">Set</span></button>`:x.planner?`<button class="meetc plan" data-open="${enc({kind:"budget"})}"><span class="mci">📊</span><div><b>Budget plan for the season</b><span>Not set yet.</span></div><span class="btn sm gold">Plan</span></button>`:`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[x.dept]?x.dept:"club",34)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}</span></div></div><h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views?.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
+  const agenda=M.agenda.map(x=>x.dossier?caseCard(x,{kind:"meeting"}):x.mandates?`<button class="meetc plan" data-open="${enc({kind:"mandates"})}"><span class="mci">📜</span><div><b>Mandates for the season</b><span>Not set yet.</span></div><span class="btn sm gold">Set</span></button>`:x.planner?`<button class="meetc plan" data-open="${enc({kind:"budget"})}"><span class="mci">📊</span><div><b>Budget plan for the season</b><span>Not set yet.</span></div><span class="btn sm gold">Plan</span></button>`:`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[x.dept]?x.dept:"club",34)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}</span></div></div><h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views?.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
     <div class="choices">${x.options.map(o=>`<div class="choice"><button class="btn sm" data-run="${enc(o.run)}">${esc(o.label)}</button>${o.impact?.length?chips(o.impact):""}</div>`).join("")}</div></div>`).join("");
   return `<div class="top"><div><span class="small soft">${fmt(M.date)}</span><h2 style="margin:2px 0 0">Monthly meeting</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
     <div class="card" style="padding:6px">${table}</div>
@@ -613,6 +632,7 @@ function renderSheet(){
   if(sheet.kind==="dept"&&sheet.key==="technical"){body=techRoom(sheet.tab);}
   else if(sheet.kind==="player"){body=playerCard(sheet.id);}
   else if(sheet.kind==="meeting"){body=meetingSheet();}
+  else if(sheet.kind==="case"){body=dossierSheet();}
   else if(sheet.kind==="board"){body=boardroom();}
   else if(sheet.kind==="budget"){body=plannerSheet();}
   else if(sheet.kind==="mandates"){body=mandateSheet();}
@@ -644,7 +664,7 @@ function renderSheet(){
       ${p.choices.map(c=>`<div class="opt"><b>${esc(c.label)}</b>${chips(c.impact)}<button class="btn sm" data-act="${enc({type:"answer",id:p.id,key:c.key})}">Choose</button></div>`).join("")}
       <p class="small soft">No answer within ${Math.max(0,p.expires-v.day)} days and “${esc(p.choices[p.choices.length-1].label)}” happens.</p>`;
   }
-  const back=sheet.back?`<button class="backb" data-close>← ${esc(C.DEPTS[sheet.back.key]?.name||"Back")}</button>`:"";
+  const back=sheet.back?`<button class="backb" data-close>← ${esc(sheet.back.kind==="meeting"?"Monthly meeting":C.DEPTS[sheet.back.key]?.name||"Back")}</button>`:"";
   const keepScroll=$("layer").querySelector(".sheet")?.dataset.k===JSON.stringify(sheet)?$("layer").querySelector(".sheet").scrollTop:0;
   $("layer").innerHTML=`<div class="veil" data-veil><div class="sheet${sheet.kind==="dept"||sheet.kind==="player"?" room":""}" role="dialog" aria-modal="true" data-k='${esc(JSON.stringify(sheet))}'>${back}${body}</div></div>`;
   if(keepScroll)$("layer").querySelector(".sheet").scrollTop=keepScroll;
@@ -664,7 +684,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.speed!=null)return setSpeed(+b.dataset.speed);
   if(b.dataset.tab){if(tab==="inbox"&&b.dataset.tab!=="inbox")C.markRead(game);tab=b.dataset.tab;sheet=null;window.scrollTo(0,0);return render();}
   if(b.dataset.dept){sheet={kind:"dept",key:b.dataset.dept};return render();}
-  if(b.dataset.run){respond(JSON.parse(decodeURIComponent(b.dataset.run)));if(b.dataset.endmeet!=null)sheet=null;return render();}
+  if(b.dataset.run){respond(JSON.parse(decodeURIComponent(b.dataset.run)));if(b.dataset.endmeet!=null)sheet=null;if(b.dataset.endcase!=null)sheet=sheet?.back||null;return render();}
   if(b.dataset.open){sheet=JSON.parse(decodeURIComponent(b.dataset.open));if(sheet.kind==="budget")draft=null;if(sheet.kind==="mandates")mdraft=null;return render();}
   if(b.dataset.close!=null||b.dataset.veil!=null){sheet=b.dataset.veil!=null?null:(sheet?.back||null);return render();}
   if(b.dataset.act){const a=JSON.parse(decodeURIComponent(b.dataset.act));act(a);if(a.type==="budget-plan"){draft=null;sheet=null;}if(a.type==="mandate-plan"){mdraft=null;sheet=null;}if(a.type==="answer"||a.type==="build"||a.type==="stand"||a.type==="facility"||(sheet?.kind==="action"&&a.type!=="policy"))sheet=sheet?.back||null;if(a.type==="answer"&&!v.pending.some(p=>p.pause)&&resumeSpeed&&!speed)setSpeed(resumeSpeed);return render();}

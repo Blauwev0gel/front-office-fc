@@ -252,3 +252,11 @@ Ten days after the summer decision the two groups outside the pledge petition th
 The Chronicle follows two threads. One records the pledge, changes in progress (42-day reporting interval, immediate price breach) and final verdict. The other records the letter, negotiations and ballot. The next league edition carries the latest update per thread. Earlier updates remain in the story history. Existing saves with a current pledge start the ten-day timer on the next tick.
 
 Tested with node tests/alliance.test.cjs on synthetic clubs, including a saved negotiation, deadlines, reversal, repair, press and the annual vote. The ballot test holds board support and confidence up to isolate the AGM from early dismissal. Home and dossier templates rendered in Node. No real English dataset balance run, browser layout check or full regression suite in this pass.
+
+## Weekly playtest · play/northwich-politics
+
+Open club/play.html. The Week tab replaces the automatic timer. A saved cursor on world.ops.chairWeek holds the current agenda and pending match records. The opening uses the coach and technical director's requests, the active shortlist and the technical room. Confirm or change recruitment policy, delegate deals, request a review, or settle a conflict. The director can decline a review. The existing engine handles scouting and negotiations. The chairman can inspect the other tabs without consuming time.
+
+Club business advances the daily simulation to midweek, a new case, a football decision or the eve of a fixture. League dates use the engine's roundTarget. The replay is mandatory and uses already simulated events. Full time opens the debrief. The weekly report compares cash and the AGM forecast with the opening. The meeting log records transfer stages, squad arrivals and decisions. New transfer arrivals get a four-appearance story.
+
+Checks: node tests/chair-week.test.cjs (nine weeks, five matches including three friendlies, free week, saved match, policy), node tests/alliance.test.cjs, node --check. Synthetic fixture. Full regression suite and multi-season balancing not run.

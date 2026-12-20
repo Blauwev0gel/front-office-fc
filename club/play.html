@@ -348,6 +348,31 @@ tr.zup td:first-child{box-shadow:inset 4px 0 var(--good)}tr.zpo td:first-child{b
 .deskHead,.deskFoot{flex:none}
 @media(max-height:510px){.sheet.decision{overflow:auto}.deskBody{overflow:visible;flex:none}}
 </style>
+<style>
+.weekBoard{max-width:570px;margin:auto;padding:0 0 24px}
+.wkRail,.wkFacts,.wkLinks{display:flex;gap:5px}
+.wkRail span,.wkFacts span,.wkLinks button{flex:1;text-align:center;min-width:0}
+.wkRail span{padding:8px 0;color:#526459;font-size:13px;border-bottom:3px solid #ccd6cc}
+.wkRail .active{border-color:#c29821;color:#12482c;font-weight:800}
+.weekBoard section{margin:12px 0;background:#fff;border-radius:15px;padding:16px;box-shadow:0 2px 8px #163c2112}
+.weekBoard h2{margin:4px 0 12px;font-size:24px;line-height:1.1}
+.weekBoard small{font-size:12px;font-weight:700;color:#446457}
+.wkVoice{display:flex;align-items:center;gap:10px;border-top:1px solid #e4ebe3;padding:10px 0}
+.wkVoice> :first-child{flex:none}
+.weekBoard p{font-size:15px;line-height:1.35;margin:3px 0 5px}
+.wkFacts{background:#eff4ed;border-radius:10px;padding:10px 2px}
+.wkFacts span{font-size:12px;color:#54695c}
+.wkFacts b{display:block;color:#163326;font-size:15px;margin-top:3px}
+.wkLinks button,.wkAlt,.wkGo{border:0;font:inherit;min-height:46px;color:#174b34;background:none;font-weight:700;font-size:14px}
+.wkAlt,.wkGo{display:block;width:100%;text-align:left;border-radius:10px;padding:12px;background:#eff4ed;margin-top:8px}
+.wkAlt{font-weight:400}.wkAlt b{display:block;margin-bottom:3px}
+.wkGo{background:#104832;color:white;font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wkGo span{color:#ffda70;font-size:22px}
+.weekBoard summary{cursor:pointer;padding:13px 2px;border-top:1px solid #dfe8dd;font-weight:700;font-size:14px}
+.weekBoard details p{padding:6px 0;font-size:14px}
+.weekBoard section>.casec{margin:7px 0}
+#nav button{min-width:0}
+</style>
 </head>
 <body>
 <div class="start" id="start"><div class="in">
@@ -3469,7 +3494,7 @@ function endTenure(s,reason){
 function ensureTenure(s){const o=s.owner;if(!o||o.confidence!=null)return s;const c=s.clubs[o.club];if(!c)return s;o.confidence=60;o.trend=0;o.warned=0;o.objective=objectiveFor(s,c);if(!c.finance.overheadLocked){c.finance.overheadRate=overheadRate(c,s.leagues[c.league]);c.finance.overheadLocked=true;}return s;}
 function newCareer(s){if(!s.owner?.ended)throw Error("Your current tenure is still active");s.pastOwners=s.pastOwners||[];s.pastOwners.unshift({...s.owner.ended,history:s.owner.history||[]});s.pastOwners=s.pastOwners.slice(0,10);const c=s.clubs[s.owner.club];if(c)c.finance.overheadLocked=false;s.owner=null;return s;}
 function growth(s){const c=own(s),supporters=c.supporters||initialDemand(c),value=c.players.reduce((n,p)=>n+p.value,0),base=newFinance(c,s.leagues[c.league]);const f=c.fans;return {supporters,capacity:c.capacity||12000,value,revenue:base.revenue,commercial:base.commercial,gate:base.gateEstimate,available:Math.max(0,c.finance.cash-s.owner.reserve),strength:strength(c),seasonTickets:f?.seasonTickets||0,attendance:f?.homeGames?Math.round(f.attendance/f.homeGames):0,occupancy:f?.seatsOffered?Math.round(100*f.attendance/f.seatsOffered):0,homeGames:f?.homeGames||0,sellouts:f?.sellouts||0,gateIncome:f?.gate||0,lastGate:f?.last||null};}
-const api={shiftConfidence,endTenure,summerDate,dailySummerActive,summerRemaining,calendarDate,calendarTick,calendarNow,prepareSummer,summerFixtures,recruitmentClock,SUMMER_ROUNDS,monthlyStatus,footballConference,footballPlanAction,boardStatus,boardAgreement,initAcademy,academyCost,academyPolicy,academySpecialist,developmentReview,updateDevelopmentReviews,requestSportingReview,operatingInterest,careerPreference,careerFit,recruitmentIdentity,recruitmentFit,developmentDelta,developmentProfile,nationalSquads,nationLabel,AMBITIONS,ambitionOptions,ambitionOpen,setAmbition,ticketingStatus,ticketingOptions,decideTicketing,updateTicketing,ticketPrice,commercialStatus,updateCommercial,decideCommercial,sponsorBase,sportingMeetingStatus,updateSportingMeeting,decideSportingMeeting,sportingStatus,updateSportingReviews,decideSportingReview,loanStatus,updateLoans,decideLoan,activeLoans,pathwayStatus,updatePathways,trainPathways,squadPlan,updateSquadPlan,contractPlan,updateContracts,declineContract,financeForecast,financeActions,decideFinance,updateFinance,agmStatus,approveAGM,capitalAllowance,supporterOverview,annualDepartmentReport,departmentMarket,departmentContractQuote,appointDepartmentLeader,departmentPayroll,departmentStatus,setDepartmentAuthority,decideInfrastructure,updateDepartments,CLUB_STRATEGIES,clubStrategy,clubBudget,strategyStatus,setClubStrategy,strategyReserve,strategyWageRoom,RECRUITMENT_POLICIES,recruitmentPolicy,setRecruitmentPolicy,recruitmentAgePolicy,recruitmentDesk,updateRecruitment,decideRecruitment,setRecruitmentAuthority,benchmarkIndex,moneyballProfile,scoutNetwork,performance,evidenceScore,scoutStatus,requestScout,estateSummary,estateQuote,buildEstate,usableCapacity,stadiumCondition,stadiumUpkeep,infrastructureSummary,weeklyUpkeep,facility,recoveryBonus,analysisBonus,communityGrowth,hospitalityBoost,tacticalPlan,phaseRates,lineProfile,marketWage,modelValue,signingWage,careerFloor,contractQuote,careerAlerts,renewContract,freeAgentOffers,signFreeAgent,marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
+const api={roundTarget,shiftConfidence,endTenure,summerDate,dailySummerActive,summerRemaining,calendarDate,calendarTick,calendarNow,prepareSummer,summerFixtures,recruitmentClock,SUMMER_ROUNDS,monthlyStatus,footballConference,footballPlanAction,boardStatus,boardAgreement,initAcademy,academyCost,academyPolicy,academySpecialist,developmentReview,updateDevelopmentReviews,requestSportingReview,operatingInterest,careerPreference,careerFit,recruitmentIdentity,recruitmentFit,developmentDelta,developmentProfile,nationalSquads,nationLabel,AMBITIONS,ambitionOptions,ambitionOpen,setAmbition,ticketingStatus,ticketingOptions,decideTicketing,updateTicketing,ticketPrice,commercialStatus,updateCommercial,decideCommercial,sponsorBase,sportingMeetingStatus,updateSportingMeeting,decideSportingMeeting,sportingStatus,updateSportingReviews,decideSportingReview,loanStatus,updateLoans,decideLoan,activeLoans,pathwayStatus,updatePathways,trainPathways,squadPlan,updateSquadPlan,contractPlan,updateContracts,declineContract,financeForecast,financeActions,decideFinance,updateFinance,agmStatus,approveAGM,capitalAllowance,supporterOverview,annualDepartmentReport,departmentMarket,departmentContractQuote,appointDepartmentLeader,departmentPayroll,departmentStatus,setDepartmentAuthority,decideInfrastructure,updateDepartments,CLUB_STRATEGIES,clubStrategy,clubBudget,strategyStatus,setClubStrategy,strategyReserve,strategyWageRoom,RECRUITMENT_POLICIES,recruitmentPolicy,setRecruitmentPolicy,recruitmentAgePolicy,recruitmentDesk,updateRecruitment,decideRecruitment,setRecruitmentAuthority,benchmarkIndex,moneyballProfile,scoutNetwork,performance,evidenceScore,scoutStatus,requestScout,estateSummary,estateQuote,buildEstate,usableCapacity,stadiumCondition,stadiumUpkeep,infrastructureSummary,weeklyUpkeep,facility,recoveryBonus,analysisBonus,communityGrowth,hospitalityBoost,tacticalPlan,phaseRates,lineProfile,marketWage,modelValue,signingWage,careerFloor,contractQuote,careerAlerts,renewContract,freeAgentOffers,signFreeAgent,marketTargets,fitFor,wageRoom,budget,releaseQuote,releasePlayer,projectEffect,matchStrength,TRAINING_BONUS,ensureTenure,newCareer,objectiveFor,ownerRank,overheadRate,projectQuote,PROJECTS,migratePlayers,playerProfile,nationLabel,skillNames,reputation,reputationLabel,playerInterest,growth,investmentCost,capacityAdd,reserveFor,create,step,nextSeason,simulateSeason,sortedTable,lineup,strength,staff,payroll,leaderboard,integrity,WEEKS,allPlayers,takeClub,quote,buyPlayer,saleOffers,sellPlayer,coachMarket,hireCoach,invest,inject,windowOpen,squadNeeds};
 api.stakeholders=stakeholders;api.personName=personName;api.decideEvent=decideEvent;api.eventTitle=eventTitle;
 // Owner decisions are judged by the people they affect.
 const react=(name,fn)=>{const base=api[name];api[name]=(s,...a)=>{const pre=s.owner&&!s.owner.ended?fn.before?.(s,...a):null;const out=base(s,...a);if(s.owner&&!s.owner.ended)fn.after(s,pre,...a);return out;};};
@@ -4468,12 +4493,18 @@ function advice(s){
   return out.slice(0,5);
 }
 function nextMatch(s){
+  if(E.dailySummerActive(s)){
+    const f=s.summerSchedule?.find(x=>x.round*7>s.summerDay);
+    if(f){const days=f.round*7-s.summerDay;return {home:f.home,opponent:s.clubs[f.opponent].name,oppId:f.opponent,date:addDays(s.ops.date,days),days,oppRank:null,friendly:true};}
+  }
   const c=own(s),L=c.league,round_=s.playedRounds?.[L]||0,sch=s.schedules?.[L]?.[round_];if(!sch)return null;
+  let due=s.week+1;while(due<=E.WEEKS&&E.roundTarget(s,s.schedules[L],due)<=round_)due++;
+  if(due>E.WEEKS)return null;
   const pair=sch.find(p=>p[0]===c.id||p[1]===c.id);if(!pair)return null;
-  const home=pair[0]===c.id,opp=s.clubs[home?pair[1]:pair[0]],date=E.calendarDate(s.year,E.calendarTick(s)+1);
+  const home=pair[0]===c.id,opp=s.clubs[home?pair[1]:pair[0]],date=E.calendarDate(s.year,E.SUMMER_ROUNDS+due);
   const days=Math.max(0,Math.round((new Date(date+"T12:00:00Z")-new Date(s.ops.date+"T12:00:00Z"))/864e5));
   const row=E.sortedTable(s,L),pos=row.findIndex(r=>r.id===opp.id)+1;
-  return {home,opponent:opp.name,oppId:opp.id,date,days,oppRank:pos,friendly:E.dailySummerActive(s)};
+  return {home,opponent:opp.name,oppId:opp.id,date,days,oppRank:pos,friendly:false};
 }
 
 // ---------------------------------------------------------------- departments
@@ -5950,7 +5981,115 @@ function grading(s){
   const c=own(s),est=E.estateSummary(c),o=s.ops;
   return [{label:"Covered accommodation (at least one roofed stand)",ok:est.stands.some(x=>x.roof)},{label:"At least three turnstiles",ok:level(s,"turnstiles").gates>=3},{label:"Floodlights of 180 lux or more",ok:level(s,"floodlights").lux>=180},{label:"Capacity of 1,300 or more",ok:est.capacity>=1300}];
 }
-return {politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+// The chairman calendar is a cursor over the existing daily simulation.
+function weekState(game){
+  const s=game.world,o=s.ops;
+  return o.chairWeek||(o.chairWeek={number:1,phase:"opening",start:o.day,date:o.date,cash:own(s).finance.cash,
+    vote:factionVote(s).yes,log:[],queue:[],scores:[],seen:[],roster:own(s).players.map(p=>p.id)});
+}
+function minuteNote(game,text){
+  const w=weekState(game),s=game.world;
+  w.log.unshift({date:s.ops.date,text,week:w.number});w.log.length=Math.min(32,w.log.length);
+  news(s,{title:"Football meeting · week "+w.number,text,dept:"technical",kind:"meeting"});
+}
+function weekReport(game){
+  const s=game.world,w=weekState(game),T=technicalRoom(game),b=T.brief;
+  const m=s.owner.sportingMeeting?.current;
+  const line=T.lines.find(l=>l.pos===(b?.pos||m?.tdAsk?.pos))||T.lines.find(l=>l.priority)||T.lines.slice().sort((a,b)=>b.rank-a.rank)[0];
+  const lead=b?.targets.find(x=>x.id===b.recommendation)||b?.targets[0];
+  const change=[b?.pos,b?.status,b?.blocker,lead?.id,lead?.scout?.confidence,lead?.scout?.observations].join("|");
+  const update=b?[b.name||b.pos,b.status,b.blocker||b.reason,lead&&lead.name,
+    lead?.scout?.confidence!=null?lead.scout.confidence+"% scout confidence":lead?.scout?.watching?"Under observation":""].filter(Boolean).join(" · "):"No live shortlist";
+  return {T,m,line,lead,change,update};
+}
+function recordWeek(game){
+  const w=weekState(game),s=game.world,c=own(s),r=weekReport(game);
+  if(r.change!==w.change&&(r.T.brief||w.change))minuteNote(game,r.update);
+  w.change=r.change;
+  w.arrivals=w.arrivals||[];
+  for(const p of c.players)if(!w.roster.includes(p.id)){
+    const transfer=s.transferLog?.slice().reverse().find(t=>t.id===p.id&&t.to===c.id);
+    const note=p.name+" joins the squad · "+p.pos+" · "+eur(p.wage)+"/wk";
+    minuteNote(game,note);
+    if(transfer){
+      w.arrivals.unshift({id:p.id,apps:0,minutes:0,goals:0});
+      w.arrivals.length=Math.min(24,w.arrivals.length);
+      beat(thread(storyState(s),"arrival:"+p.id+":"+s.year,{kind:"newman",player:p.id,title:p.name+" · first four games",sub:r.T.td.name+" · "+eur(transfer.fee||0)}),s.ops.date,note,6);
+    }
+  }
+  for(const id of w.roster)if(!c.players.some(p=>p.id===id)){
+    const t=s.transferLog?.slice().reverse().find(t=>t.id===id&&t.from===c.id);
+    if(t)minuteNote(game,t.player+" leaves for "+(s.clubs[t.to]?.name||"another club")+" · "+eur(t.fee||0));
+  }
+  w.roster=c.players.map(p=>p.id);
+}
+function chairStep(game,command,value){
+  const w=weekState(game),s=game.world,o=s.ops;
+  if(s.owner.ended)throw Error("Tenure ended");
+  if(w.phase==="match"){
+    if(command!=="fulltime")throw Error("Finish the match first");
+    const {m}=w.queue.shift();
+    w.debrief=[];
+    const report=matchReport(game,{date:o.date,phase:s.phase},m);
+    for(const a of w.arrivals||[]){
+      const p=report.marks.find(x=>x.id===a.id);
+      if(!p||a.apps>=4)continue;
+      a.apps++;a.minutes+=p.minutes;a.goals+=p.goals;
+      const line=p.name+" vs "+report.opp+" · "+p.minutes+" min · "+p.mark+"/10 · "+a.goals+" goals in "+a.apps+" games";
+      w.debrief.push(line);
+      const t=o.stories?.find(x=>x.key==="arrival:"+p.id+":"+s.year);
+      if(t){beat(t,o.date,line,6);if(a.apps===4)t.open=false;}
+      if(a.apps===1||a.apps===4)minuteNote(game,line);
+    }
+    w.scores.push(s.clubs[m.h].name+" "+m.hg+"–"+m.ag+" "+s.clubs[m.a].name);
+    w.phase=w.queue.length?"match":"reaction";return;
+  }
+  if(w.phase==="closing"){
+    if(command!=="next")throw Error("Review the week first");
+    Object.assign(w,{number:w.number+1,start:o.day,date:o.date,phase:"opening",cash:own(s).finance.cash,vote:factionVote(s).yes,scores:[],seen:[]});
+    return;
+  }
+  if(w.phase==="opening"){
+    if(command!=="meet")throw Error("Hold the football meeting first");
+    const {T,m,line}=weekReport(game);
+    if(m?.status==="pending")throw Error("Settle the coach and director disagreement first");
+    if(value==="review"){
+      respond(game,{engine:{type:"sporting-review",pos:line.pos}});
+      const r=technicalRoom(game).review;
+      minuteNote(game,T.td.name+" · "+line.name+" review · "+r.reason);
+    }else{
+      const policy=T.policies.find(p=>p.key===value);
+      if(!policy)throw Error("Choose a recruitment direction");
+      if(value!==T.policy)respond(game,{engine:{type:"direction",policy:value}});
+      if(value!==T.policy||w.policy!==value||w.focus!==line.pos)minuteNote(game,T.td.name+" · "+policy.name+" · "+line.name+" ranked "+line.rank+"/"+line.clubs);
+      w.policy=value;
+    }
+    w.focus=line.pos;w.phase="office";recordWeek(game);return;
+  }
+  if(command!=="continue")throw Error("This meeting has closed");
+  const kick=w.phase==="preview";
+  if(w.phase==="reaction"&&o.day-w.start>=7){w.phase="closing";return;}
+  const limit=w.phase==="office"?3:7;
+  w.phase="midweek";
+  while(o.day-w.start<limit){
+    const next=nextMatch(s);
+    if(!kick&&next&&next.days<=1&&s.phase!=="complete"){w.phase="preview";break;}
+    const n=game.history.length,season=s.year;
+    const tickResult=tick(game);
+    for(const h of game.history.slice(n))for(const m of h.matches||[]){
+      if(m.h===s.owner.club||m.a===s.owner.club)w.queue.push({m,friendly:!!m.friendly||m.league==="FRIENDLY"});
+    }
+    if(w.queue.length){w.phase="match";break;}
+    if(s.owner.ended||s.year!==season||tickResult.season){w.phase="closing";break;}
+    const urgent=(o.gov?.cases||[]).find(x=>!w.seen.includes(x.id));
+    if(urgent){w.seen.push(urgent.id);break;}
+    if(s.owner.recruitmentDesk?.brief?.status==="ready"||tickResult.pause||s.owner.sportingMeeting?.current?.status==="pending")break;
+  }
+  if(!s.owner.ended)recordWeek(game);
+  if(w.phase==="midweek"&&o.day-w.start>=7)w.phase="closing";
+}
+
+return {chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });
 
 </script>
@@ -6018,8 +6157,7 @@ root.Faces={face};
 (function(){
 const C=window.FrontOfficeClub,$=id=>document.getElementById(id);
 const CLUB="1874 Northwich",SPEEDS=[0,900,320,80];
-let data=null,game=null,v=null,tab="club",sheet=null,speed=0,timer=null,lastSave=0,busy=false,resumeSpeed=1,replay=null,floats=[],seenPause=new Set();
-let watch=true;try{watch=localStorage.getItem("nc-watch")!=="0";}catch(e){}
+let data=null,game=null,v=null,tab="club",sheet=null,lastSave=0,busy=false,replay=null,floats=[],seenPause=new Set();
 const eur=n=>(n<0?"−€":"€")+Math.abs(Math.round(n)).toLocaleString("en-GB");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc=o=>encodeURIComponent(JSON.stringify(o));
@@ -6046,28 +6184,9 @@ async function boot(){
   $("newBtn").onclick=()=>{$("startStatus").textContent="Building the world…";$("newBtn").disabled=true;
     setTimeout(()=>{const club=data.clubs.find(c=>c.name===CLUB);game=C.newGame(data,club.id,Date.now()%100000);begin();save();},30);};
 }
-function begin(){$("start").hidden=true;["hud","main","nav"].forEach(id=>$(id).hidden=false);refresh();if(v.day===0)toast("Your heads of department report in the inbox. Press ▶ to let time run.");}
+function begin(){$("start").hidden=true;["hud","main","nav"].forEach(id=>$(id).hidden=false);refresh();}
 
 // ---------------------------------------------------------------- clock and matches
-function setSpeed(n){speed=n;if(n)resumeSpeed=n;clearTimeout(timer);if(n&&!replay)loop();renderHud();}
-function loop(){
-  clearTimeout(timer);if(!speed||replay)return;
-  timer=setTimeout(()=>{
-    if(busy)return loop();busy=true;const h0=game.history.length;
-    let r;try{r=C.tick(game);}catch(e){busy=false;speed=0;toast("Error: "+e.message);console.error(e);return refresh();}
-    busy=false;v=C.view(game);v.clubId=game.world.owner.club;
-    if(v.ended){speed=0;save();return render();}
-    const mine=game.history.slice(h0).flatMap(h=>(h.matches||[]).filter(m=>m.h===v.clubId||m.a===v.clubId).map(m=>({m,friendly:!m.league})));
-    if(v.lastMatch&&v.lastMatch.date===v.date&&mine.some(x=>x.m.h===v.clubId&&!x.friendly))floatMoney();
-    const fresh=P().inbox.needs.filter(x=>!seenPause.has(x.id)),pause=fresh.find(x=>x.pause!==false);for(const x of P().inbox.needs)seenPause.add(x.id);
-    if(mine.length&&watch)startReplay(mine[mine.length-1]);
-    if(pause){speed=0;sheet=null;tab="club";toast("New: "+pause.title);save();}
-    else if(r.season){speed=0;save();}
-    else if(v.day-lastSave>=14)save();
-    render();loop();
-  },SPEEDS[speed]);
-}
-function floatMoney(){const m=v.lastMatch,val=l=>m.lines.find(x=>x.label===l)?.value||0;floats=[{k:"bar",t:"+"+eur(val("Bar"))},{k:"kiosk",t:"+"+eur(val("Food kiosk"))},{k:"turnstiles",t:"+"+eur(m.gate)}];setTimeout(()=>{floats=[];},2600);}
 function startReplay({m,friendly}){
   const s=game.world,me=v.clubId,home=m.h===me,events=(m.events||[]).filter(e=>e.type==="goal"||e.type==="injury"||e.type==="red").sort((a,b)=>a.minute-b.minute);
   replay={m,friendly,home,events,minute:0,shown:[],hg:0,ag:0,done:false,ledger:home&&!friendly&&v.lastMatch&&v.lastMatch.date===v.date?v.lastMatch:null,hn:s.clubs[m.h]?.name,an:s.clubs[m.a]?.name};
@@ -6078,7 +6197,7 @@ function startReplay({m,friendly}){
     renderMatch();replay.timer=setTimeout(step,friendly?40:70);};
   renderMatch();replay.timer=setTimeout(step,300);
 }
-function endReplay(){if(replay)clearTimeout(replay.timer);replay=null;$("layer").innerHTML="";render();if(speed)loop();}
+function endReplay(){if(!replay?.done)return;clearTimeout(replay.timer);replay=null;$("layer").innerHTML="";advanceWeek("fulltime");}
 function renderMatch(){
   const r=replay;if(!r)return;const L=r.ledger;
   $("layer").innerHTML=`<div class="match"><div class="box">
@@ -6087,22 +6206,33 @@ function renderMatch(){
     <div class="ev">${r.shown.map((e,i)=>`<div style="${i<r.shown.length-1?"animation:none":""}">${e.minute}′ ${e.type==="goal"?(()=>{const p=game.world.clubs[v.clubId].players.find(x=>x.id===e.id);return p?`<span class="evf">${pface({...p},28)}</span>`:"";})()+"⚽ "+esc(e.player)+(e.assist?` <span style="opacity:.7">(${esc(e.assist)})</span>`:""):e.type==="injury"?"🚑 "+esc(e.player)+" injured":"🟥 "+esc(e.player)} · ${esc(e.club===r.m.h?r.hn:r.an)}</div>`).join("")||(r.done?`<div style="opacity:.6">No goals</div>`:`<div style="opacity:.6">${r.home?"Kick-off at home":"Away at "+esc(r.hn)}</div>`)}</div>
     ${r.done&&L?`<div class="tiles"><div><b>${L.attendance}</b>fans in the ground</div><div><b>${eur(L.gate)}</b>gate money</div><div><b>${eur(L.extra)}</b>bar, food, shop and programmes, after costs</div><div class="miss"><b>${eur(L.lost)}</b>missed: fans who wanted food or a drink and got none</div></div>
       ${v.advice.filter(a=>a.bad&&a.act).slice(0,2).map(a=>`<div style="text-align:left;background:rgba(0,0,0,.3);border-radius:12px;padding:10px;margin:6px 0"><b>${esc(a.title)}</b><div class="small" style="opacity:.85">${esc(a.text)}</div><button class="btn gold sm" data-fix="${enc(a)}">${esc(a.label)}</button></div>`).join("")}`:""}
-    <div style="margin-top:14px">${r.done?`<button class="btn gold" data-endmatch>Continue</button>`:`<button class="btn ghost" data-skip>Skip to full time</button>`}
-    <label style="display:block;margin-top:10px;font-size:13px;opacity:.8"><input type="checkbox" id="watchBox" ${watch?"checked":""}> Show matches as they happen</label></div>
+    ${r.done?'<button class="btn gold" data-endmatch>Post-match briefing →</button>':""}
   </div></div>`;
 }
 
 // ---------------------------------------------------------------- actions
 function act(a){
   try{a.type==="facility"?C.startFacility(game,a.key):C.act(game,a);toast(label(a));}catch(e){toast(e.message);}
-  refresh();
+  refresh();save();
 }
 function label(a){return ({budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
-function respond(run){try{C.respond(game,run);toast("Decided");}catch(e){toast(e.message);}refresh();}
+function respond(run){
+  try{
+    const a=run.engine,td=a&&["authority","meeting","direction","recruitment","sporting-review","renew","decline"].includes(a.type);
+    const before=td?C.weekReport(game):null;
+    C.respond(game,run);
+    if(td&&(a.type!=="authority"||a.role==="technical")){
+      const player=before.T.brief?.targets.find(x=>x.id===a.id)||before.T.pending.find(x=>x.id===a.id);
+      const outcome={authority:a.authority==="ask"?"Chairman approval required":"Authority delegated",meeting:"Backed "+a.choice+" · "+(before.m?.reason||""),direction:"New direction · "+a.policy,recruitment:a.decision==="approve"?"Negotiations authorised":"Shortlist returned",renew:"Renewal offered",decline:"Release at expiry","sporting-review":"Line review · "+a.pos};
+      C.minuteNote(game,[before.T.td.name,outcome[a.type],player?.name].filter(Boolean).join(" · "));
+    }
+    toast("Decided");refresh();save();return true;
+  }catch(e){toast(e.message);return false;}
+}
 function refresh(){v=C.view(game);v.clubId=game.world.owner.club;render();}
 
 // ---------------------------------------------------------------- render
-function render(){if(!v)return;if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:home,depts:clubTab,match:matchTab,league})[tab]();renderSheet();}
+function render(){if(!v)return;if(week().phase==="match"){if(!replay)startReplay(week().queue[0]);return;}if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:home,depts:clubArchive,match:matchTab,league})[tab]();renderSheet();}
 function voteToday(){return v.agmYes;}
 function ring(p,col,size=30){const r=size/2-3,c=2*Math.PI*r;return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})" stroke-linecap="round"/></svg>`;}
 function renderHud(){
@@ -6110,7 +6240,7 @@ function renderHud(){
   $("hud").innerHTML=`<div class="in"><div class="r1">
     <svg class="crest" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 8v12c0 9-7 15-16 18C11 35 4 29 4 20V8z" fill="#fff"/><path d="M20 6 32 10v10c0 7-5 12-12 14C13 32 8 27 8 20V10z" fill="#1d5c38"/><text x="20" y="24" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="10" fill="#fff">1874</text></svg>
     <div class="who"><b>${esc(v.club)}</b><span>${fmt(v.date)} ${v.date.slice(0,4)} · season ${v.seasonNo}</span></div>
-    <div class="clock">${["❚❚","▶","▶▶","▶▶▶"].map((l,i)=>`<button class="${speed===i?"on":""}" data-speed="${i}" aria-label="${i?"speed "+i:"pause"}">${l}</button>`).join("")}</div></div>
+    <b>Week ${week().number}</b></div>
     <div class="meters">
       <button class="meter ${v.money.cash<0?"neg":""}" data-dept="finance">${ring(Math.max(0,Math.min(100,v.money.cash/400)),"#e8b931")}<div><b>${eur(v.money.cash)}</b><small>${v.cashTrend!=null?`<span style="color:${v.cashTrend<0?"#ffb4a8":"#b8f0c4"}">${v.cashTrend<0?"−":"+"}${eur(Math.abs(v.cashTrend)).replace(/^−/,"")}/wk</span>`:"in the bank"}</small></div></button>
       <button class="meter" data-dept="members">${ring(vote,vote>=50?"#5fd38b":"#ff8a78")}<div><b>${vote}%</b><small>would re-elect you</small></div></button>
@@ -6120,8 +6250,8 @@ function renderHud(){
 }
 function renderNav(){
   const ib=P().inbox,n=ib.needs.length,unread=ib.feed.filter(f=>f.unread).length,warn=P().depts.filter(d=>d.status!=="ok").length;
-  const items=[["club","🛡️","Club",n?(n>9?"9+":n):warn?"!":0],["match","⚽","Match",0],["league","🏆","League",0]];
-  $("nav").innerHTML=items.map(([k,i,l,b])=>`<button class="${tab===k||(k==="club"&&(tab==="inbox"||tab==="depts"))?"on":""}" data-tab="${k}"><span style="font-size:20px">${i}</span>${l}${b?`<span class="cnt ${k==="club"&&n?"hot":""}">${b}</span>`:""}</button>`).join("");
+  const items=[["club","◈","Week",0],["inbox","✉","Inbox",n],["depts","🛡️","Club",0],["match","⚽","Match",0],["league","🏆","League",0]];
+  $("nav").innerHTML=items.map(([k,i,l,b])=>`<button class="${tab===k?"on":""}" data-tab="${k}"><span style="font-size:20px">${i}</span>${l}${b?`<span class="cnt ${k==="club"&&n?"hot":""}">${b}</span>`:""}</button>`).join("");
 }
 const chips=c=>`<div class="chips">${(c||[]).map(x=>`<span class="chip ${x.good===true?"g":x.good===false?"b":""}">${esc(x.text)}</span>`).join("")}</div>`;
 const pips=(n,max)=>`<span class="pips">${Array.from({length:max},(_,i)=>`<i class="${i<n?"on":""}"></i>`).join("")}</span>`;
@@ -6220,7 +6350,7 @@ function inbox(){
   return `<div class="cols"><div>
     <div class="today">${n?`<div><span class="soft small">${n.friendly?"Pre-season":"Next match"}</span><b>${n.home?"🏠 "+esc(n.opponent):"✈️ at "+esc(n.opponent)}</b><span class="small soft">${n.days===0?"today":"in "+n.days+" days"} · they are ${ordn(n.oppRank)}</span></div>`:""}
       <button data-tab="club"><span class="soft small">Where the club sticks</span><b>${esc(weak.label)}: ${esc(weak.value)}</b><span class="small soft">${esc(lp.tip)}</span></button></div>
-    <h2>${ib.needs.length?"Needs your decision":"Nothing waiting for you"}</h2>${need||`<p class="small soft">Your heads of department get on with it. Press ▶ and they report here.</p>`}
+    <h2>${ib.needs.length?"Needs your decision":"Nothing waiting for you"}</h2>${need||`<p class="small soft">Your heads of department get on with it. Reports arrive here during the week.</p>`}
     ${v.advice.length?`<p class="small soft" style="margin-top:10px">💡 Your staff have ${v.advice.length} suggestion${v.advice.length===1?"":"s"} about buildings and money. They are in the department rooms; open <button class="linkb" data-tab="club">the club</button>.</p>`:""}
   </div><div><h2>Reports</h2>${feed||`<p class="soft small">No reports yet.</p>`}${feedAll.length>12&&!moreFeed?`<button class="btn ghost" data-more>Older reports</button>`:""}</div></div>`;
 }
@@ -6750,14 +6880,81 @@ function digest(){const ib=P().inbox,ROUTINE=/scheduled payroll and operating se
   f=ib.feed.filter(x=>!ROUTINE.test(x.title)&&x.kind!=="match").slice(0,5);
   return `<div class="card digestc">${f.map(x=>`<div class="dg ${x.unread?"unread":""}">${avatar(C.DEPTS[x.dept]?x.dept:"club",26)}<span><b>${esc(x.title)}</b><small>${esc(x.from)} · ${fmt(x.date)}</small></span></div>`).join("")||`<p class="small soft">Quiet week.</p>`}
     <button class="linkb" data-tab="inbox">All reports ›</button></div>`;}
-function home(){const ib=P().inbox,lp=P().loop;
-  const chipsH=ib.needs.map(chipFor).filter(Boolean).join(""),cards=ib.needs.filter(x=>!chipFor(x)).map(needCard).join("");
-  return `<div class="cols"><div>${identityCard()}${frontPage(C.paper(game),true)}${nextMini()}${promiseCard()}
-    <h2 class="hh">${ib.needs.length?`Your decisions <span class="cnt hot">${ib.needs.length}</span>`:"Nothing waiting for you"}</h2>
-    ${chipsH?`<div class="dchips">${chipsH}</div>`:""}${cards}${!ib.needs.length?`<p class="small soft" style="margin:0 0 8px">Your heads get on with it. Press ▶.</p>`:""}</div>
-    <div>${followingCard()}${climbCard()}<h2 class="hh">The club</h2>${deptGrid()}${govStrip()}
-    <h2 class="hh">This week</h2>${digest()}
-    <details class="card loopd"><summary><b>How your club grows</b> · sticks at ${esc(lp.nodes.find(x=>x.key===lp.weakest)?.label||"")}</summary>${loopSvg(lp)}<p class="small">${esc(lp.tip)}</p></details></div></div>`;}
+const week=()=>C.weekState(game);
+const roomLink=(key,title)=>`<button data-open="${enc({kind:"dept",key:"technical",tab:key})}">${title} ›</button>`;
+function advanceWeek(command,value){
+  if(busy)return;
+  busy=true;
+  try{
+    C.chairStep(game,command,value);sheet=null;tab="club";window.scrollTo(0,0);
+    refresh();save();
+  }catch(e){toast(e.message);console.error(e);}
+  finally{busy=false;}
+}
+function home(){
+  const w=week(),phase=w.phase,{T,line,m,lead,update}=M_("week",()=>C.weekReport(game)),N=mweek().next;
+  const {needs,feed}=P().inbox;
+  const issue=needs.find(x=>x.id==="desk:meeting")||needs.find(x=>x.id==="desk:recruitment")||needs.find(x=>x.days!=null&&x.days<=3&&x.dossier)||needs.find(x=>x.dossier?.kind==="promise"||x.dossier?.kind==="alliance")||needs[0];
+  const important=issue?.id==="desk:meeting"||issue?.id==="desk:recruitment";
+  const rail=["Opening","Club","Match","Review"],current=phase==="opening"?0:phase==="closing"?3:["preview","reaction","match"].includes(phase)?2:1;
+  const button=(cmd,text,value="")=>`<button class="wkGo" data-week="${cmd}" data-value="${esc(value)}">${esc(text)} <span>→</span></button>`;
+  const role=(name,dept,job,text)=>`<div class="wkVoice">${sface(name,dept,46,48)}<div><small>${job} · ${esc(name)}</small><p>${esc(text)}</p></div></div>`;
+  const ask=a=>a?[a.pos,a.reason].filter(Boolean).join(" · "):"";
+  const name=T.td.name,now=T.policies.find(x=>x.key===T.policy);
+  const headline=feed.find(f=>f.kind==="chair"||f.kind==="season"||f.kind==="staff");
+  let body="",cta="";
+  if(phase==="opening"){
+    const offer=!!T.brief&&["scouting","ready","approved"].includes(T.brief.status);
+    body=`<h2>${important?"A decision on recruitment":offer?"The search for "+esc(T.brief.name||T.brief.pos):esc(line.name)+" under review"}</h2>
+      ${role(T.coach.name||"Caretaker","firstteam","Coach",ask(m?.coachAsk)||line.concern||line.starters.length+" starters · "+line.bench.length+" in reserve")}
+      ${role(name,"technical","Director",offer?update:ask(m?.tdAsk)||line.name+" · "+line.depth+" available against a target of "+line.target)}
+      <div class="wkFacts"><span>Line rank<b>${line.rank} / ${line.clubs}</b></span><span>Cover<b>${line.depth} / ${line.target}</b></span><span>Wage room<b>${eur(T.wages.room)}/wk</b></span></div>
+      <div class="wkLinks">${roomLink("squad","Inspect squad")}${roomLink("hunt","Transfer file")}</div>`;
+    if(!important){
+      body+=`<button class="wkAlt" data-run="${enc({engine:{type:"authority",role:"technical",authority:T.authority==="delegate"?"ask":"delegate"}})}"><b>${T.authority==="delegate"?"TD has authority":"You approve signings"}</b>${T.authority==="delegate"?"Require my approval for deals":"Delegate transfers to the TD"} ⇄</button>`;
+      body+=`<details><summary>Change brief · ${esc(now?.name)}</summary><p>Changing direction may cancel scouting and unsigned recommendations.</p>
+      ${T.policies.filter(x=>x.key!==T.policy).map(x=>`<button class="wkAlt" data-week="meet" data-value="${x.key}"><b>${esc(x.name)}</b>${esc(x.text)}</button>`).join("")}
+      ${button("meet","Ask for a "+line.name+" review","review")}</details>`;
+      cta=button("meet","Keep "+now.name+" · open the week",T.policy);
+    }
+  }else if(phase==="preview"&&N){
+    body=`<small>${N.friendly?"Friendly":esc(v.league)} · ${fmt(N.date)}</small><h2>${N.home?"Home to ":"Away at "}${esc(N.opponent)}</h2>
+    ${nextMini()}${role(T.coach.name||"Caretaker","firstteam","Team news",N.out.length?N.out.map(x=>x.name).join(", ")+" unavailable":"No injuries reported.")}
+    <div class="wkLinks"><button data-tab="match">Likely XI ›</button>${roomLink("squad","Squad")}</div>`;
+    cta=button("continue","Kick off");
+  }else if(phase==="reaction"){
+    const r=mweek().last,marks=r?.marks.filter(p=>p.pos===w.focus)||[];
+    body=`<small>Full time</small><h2>${esc(w.scores.at(-1))}</h2>
+    ${r?.motm?`<button class="wkAlt" data-player="${enc(r.motm.id)}"><b>${esc(r.motm.name)} · ${r.motm.mark}/10</b>Player of the match ›</button>`:""}
+    ${(w.debrief||[]).map(x=>`<p><b>New signing</b> · ${esc(x)}</p>`).join("")}
+    ${role(name,"technical","Follow-up",marks.length?w.focus+" · "+marks.map(p=>p.name+" "+p.mark).join(" / "):update)}
+    <div class="wkLinks"><button data-tab="match">Match report ›</button>${roomLink("hunt","Transfer file")}</div>`;
+    cta=button("continue","Review the week");
+  }else if(phase==="closing"){
+    const delta=v.money.cash-w.cash,shift=v.agmYes-w.vote;
+    body=`<h2>${esc(w.scores.at(-1)||"A week off the pitch")}</h2>
+    <div class="wkFacts"><span>Net cash<b>${eur(delta)}</b></span><span>Vote change<b>${shift>0?"+":""}${shift} pts</b></span><span>League<b>#${v.rank}</b></span></div>
+    ${role(name,"technical","Report",w.log.find(x=>x.week===w.number)?.text||update)}
+    ${headline&&headline.date>=w.date?`<p><b>${esc(headline.title)}</b><br>${esc(headline.text)}</p>`:""}
+    <div class="wkLinks"><button data-tab="match">Chronicle ›</button><button data-tab="inbox">Reports ›</button></div>`;
+    cta=button("next","Open week "+(w.number+1));
+  }else{
+    const due=N&&N.days<=7-(v.day-w.start);
+    body=`<small>${phase==="office"?"Club business":"Midweek briefing"}</small><h2>${due?esc(N.opponent)+" · "+fmt(N.date):"No fixture this week"}</h2>
+    ${role(name,"technical",T.window?"Window open":"Window closed",T.brief?update:T.review?.reason||m?.reason||"No live proposal. "+T.pending.length+" contract decisions pending.")}
+    ${lead?`<div class="wkFacts"><span>Fee<b>${lead.free?"Free":eur(lead.fee)}</b></span><span>Wages<b>${eur(lead.wage)}/wk</b></span><span>Scout<b>${lead.scout?.confidence!=null?lead.scout.confidence+"%":"Pending"}</b></span></div>`:""}
+    <div class="wkLinks">${roomLink("hunt","Shortlist")}${roomLink("moves","Deals")}${roomLink("contracts","Contracts")}</div>`;
+    cta=button("continue",phase==="office"?"Meet the staff midweek":due?"Prepare for matchday":"Finish club business");
+  }
+  const show=issue&&(current===1||phase==="opening"&&important);
+  return `<div class="weekBoard"><div class="wkRail">${rail.map((l,i)=>`<span class="${i===current?"active":""}">${l}</span>`).join("")}</div>
+  <section>${body}${show?needCard(issue):""}${important&&show?"":cta}</section>
+  ${w.log.length?`<details><summary>Football meeting minutes</summary>${w.log.map(x=>`<p><small>W${x.week} · ${fmt(x.date)}</small><br>${esc(x.text)}</p>`).join("")}</details>`:""}
+  <div class="wkLinks">${roomLink("squad","Players")}<button data-dept="scouting">Scouts ›</button><button data-tab="depts">Departments ›</button></div></div>`;
+}
+function clubArchive(){
+  return `${identityCard()}${promiseCard()}${followingCard()}${climbCard()}${clubTab()}`;
+}
 // ---------------------------------------------------------------- the paper, stories and honours
 const STORY_ICON={politics:"🗳️",debut:"🌱",servant:"🎖️",newman:"✍️",drought:"🏜️",injury:"🩹",run:"🔥",slump:"🌧️",record:"📈",race:"👟",match:"⚽"};
 function anyFace(id,size){if(!id)return "";const p=wall().find(x=>x.id===id);return p?pface(p,size):Faces.face(id,{size,kit:"#777"});}
@@ -6806,7 +7003,7 @@ function matchTab(){
       <h3 class="sh">Marks</h3><div class="marks">${L.marks.map(x=>`<button data-player="${enc(x.id)}">${x.here?pface(x,40):""}<i style="background:${markCol(x.mark)}">${x.mark}</i><small>${esc(x.name.split(" ").slice(-1)[0])}</small></button>`).join("")}</div>
       <p class="small soft">The mark reads the engine's events: 6, plus goals, assists, a clean sheet for keepers and defenders, and the result.</p>`;}
   return `${frontPage(C.paper(game))}<div class="cols"><div>${next||`<div class="card small soft">No fixture ahead.</div>`}${storiesBlock()}</div><div><h2 style="margin-top:0">Last match</h2>${last||`<div class="card small soft">No match played yet.</div>`}
-    <label class="card small" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="watchBox" ${watch?"checked":""}> Watch our matches live as they happen</label></div></div>`;
+    </div></div>`;
 }
 function miniPitch(xi){const rows={GK:[],DF:[],MF:[],FW:[]};for(const p of xi)(rows[p.pos]||rows.MF).push(p);const Y={GK:262,DF:200,MF:126,FW:54};let t="";
   for(const pos of ["GK","DF","MF","FW"]){const r=rows[pos],n=r.length;r.forEach((p,i)=>{const x=Math.round(160+(i-(n-1)/2)*(n>3?68:n>2?80:100));t+=`<g class="tok" data-player="${enc(p.id)}" transform="translate(${x},${Y[pos]})"><circle r="18" fill="#fff"/>${faceAt(pface(p,34),-17,-17)}<text y="30" text-anchor="middle" class="tl">${esc(p.short)}</text></g>`;});}
@@ -6866,7 +7063,7 @@ function renderEnd(){
 
 // ---------------------------------------------------------------- input
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-preview],[data-brief],[data-speed],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-rtab],[data-player],[data-pstep],[data-preset],[data-mstep],[data-mpreset],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
+  const b=e.target.closest("[data-preview],[data-brief],[data-week],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-rtab],[data-player],[data-pstep],[data-preset],[data-mstep],[data-mpreset],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
   if(b.dataset.preview!=null||b.dataset.brief!=null){
     if(b.dataset.preview!=null)sheet.preview=Number(b.dataset.preview);
     else sheet.brief=!sheet.brief;
@@ -6876,15 +7073,14 @@ document.addEventListener("click",e=>{
     if(b.dataset.preview!=null)$("layer").querySelector(".deskOutcome")?.scrollIntoView({block:"nearest"});
     return;
   }
-  if(b.id==="watchBox"){watch=b.checked;try{localStorage.setItem("nc-watch",watch?"1":"0");}catch(x){}return;}
+  if(b.dataset.week)return advanceWeek(b.dataset.week,b.dataset.value);
   if(b.dataset.veil!=null&&e.target!==b)return;
-  if(b.dataset.speed!=null)return setSpeed(+b.dataset.speed);
   if(b.dataset.tab){if((tab==="inbox"||tab==="club")&&b.dataset.tab!==tab)C.markRead(game);tab=b.dataset.tab;sheet=null;window.scrollTo(0,0);return render();}
   if(b.dataset.dept){sheet={kind:"dept",key:b.dataset.dept};return render();}
-  if(b.dataset.run){respond(JSON.parse(decodeURIComponent(b.dataset.run)));if(b.dataset.endmeet!=null)sheet=null;if(b.dataset.endcase!=null)sheet=sheet?.back||null;return render();}
-  if(b.dataset.open){sheet=JSON.parse(decodeURIComponent(b.dataset.open));if(["case","pending"].includes(sheet.kind)&&speed)setSpeed(0);if(sheet.kind==="budget")draft=null;if(sheet.kind==="mandates")mdraft=null;return render();}
+  if(b.dataset.run){if(!respond(JSON.parse(decodeURIComponent(b.dataset.run))))return;if(b.dataset.endmeet!=null)sheet=null;if(b.dataset.endcase!=null)sheet=sheet?.back||null;return render();}
+  if(b.dataset.open){sheet=JSON.parse(decodeURIComponent(b.dataset.open));if(sheet.kind==="budget")draft=null;if(sheet.kind==="mandates")mdraft=null;return render();}
   if(b.dataset.close!=null||b.dataset.veil!=null){sheet=b.dataset.veil!=null?null:(sheet?.back||null);return render();}
-  if(b.dataset.act){const a=JSON.parse(decodeURIComponent(b.dataset.act));act(a);if(a.type==="budget-plan"){draft=null;sheet=null;}if(a.type==="mandate-plan"){mdraft=null;sheet=null;}if(a.type==="answer"||a.type==="build"||a.type==="stand"||a.type==="facility"||(sheet?.kind==="action"&&a.type!=="policy"))sheet=sheet?.back||null;if(a.type==="answer"&&!v.pending.some(p=>p.pause)&&resumeSpeed&&!speed)setSpeed(resumeSpeed);return render();}
+  if(b.dataset.act){const a=JSON.parse(decodeURIComponent(b.dataset.act));act(a);if(a.type==="budget-plan"){draft=null;sheet=null;}if(a.type==="mandate-plan"){mdraft=null;sheet=null;}if(a.type==="answer"||a.type==="build"||a.type==="stand"||a.type==="facility"||(sheet?.kind==="action"&&a.type!=="policy"))sheet=sheet?.back||null;return render();}
   if(b.dataset.rtab){sheet={...sheet,tab:b.dataset.rtab};const el=$("layer").querySelector(".sheet");render();const n=$("layer").querySelector(".sheet");if(n)n.scrollTop=0;return;}
   if(b.dataset.player){sheet={kind:"player",id:JSON.parse(decodeURIComponent(b.dataset.player)),back:sheet?.kind==="dept"?{...sheet}:sheet?.back||{kind:"dept",key:"technical"}};return render();}
   if(b.dataset.mstep){const x=JSON.parse(decodeURIComponent(b.dataset.mstep));mdraft[x.k+"."+x.key]=x.value;return renderSheet();}
@@ -6892,12 +7088,11 @@ document.addEventListener("click",e=>{
   if(b.dataset.pstep){const [k,amt]=b.dataset.pstep.split(":");draft[k]=+amt;return renderSheet();}
   if(b.dataset.preset){const B=C.budgetPlanner(game,P().pres);draft={...B.presets[b.dataset.preset].budgets};return renderSheet();}
   if(b.dataset.more!=null){moreFeed=true;return render();}
-  if(b.dataset.skip!=null){if(replay)replay.minute=89;return;}
   if(b.dataset.endmatch!=null)return endReplay();
-  if(b.dataset.fix){const a=JSON.parse(decodeURIComponent(b.dataset.fix));endReplay();tab="club";sheet=openFor(a);return render();}
-  if(b.dataset.restart!=null){speed=0;clearTimeout(timer);$("layer").innerHTML=`<div class="veil"><div class="sheet"><h2>Start a new game?</h2><p>Your saved club is replaced.</p><button class="btn" id="yesNew">Yes, start again</button> <button class="btn ghost" data-close>Keep playing</button></div></div>`;$("yesNew").onclick=async()=>{await DB.clear();location.reload();};}
+  if(b.dataset.fix){const a=JSON.parse(decodeURIComponent(b.dataset.fix));endReplay();if(!replay){sheet=openFor(a);render();}return;}
+  if(b.dataset.restart!=null){$("layer").innerHTML=`<div class="veil"><div class="sheet"><h2>Start a new game?</h2><p>Your saved club is replaced.</p><button class="btn" id="yesNew">Yes, start again</button> <button class="btn ghost" data-close>Keep playing</button></div></div>`;$("yesNew").onclick=async()=>{await DB.clear();location.reload();};}
 });
-window.__club={get game(){return game},get view(){return v},get replay(){return replay},tick:()=>{C.tick(game);refresh();}};
+window.__club={get game(){return game},get view(){return v},get replay(){return replay},get week(){return week().phase}};
 boot();
 })();
 

@@ -348,6 +348,31 @@ tr.zup td:first-child{box-shadow:inset 4px 0 var(--good)}tr.zpo td:first-child{b
 .deskHead,.deskFoot{flex:none}
 @media(max-height:510px){.sheet.decision{overflow:auto}.deskBody{overflow:visible;flex:none}}
 </style>
+<style>
+.weekBoard{max-width:570px;margin:auto;padding:0 0 24px}
+.wkRail,.wkFacts,.wkLinks{display:flex;gap:5px}
+.wkRail span,.wkFacts span,.wkLinks button{flex:1;text-align:center;min-width:0}
+.wkRail span{padding:8px 0;color:#526459;font-size:13px;border-bottom:3px solid #ccd6cc}
+.wkRail .active{border-color:#c29821;color:#12482c;font-weight:800}
+.weekBoard section{margin:12px 0;background:#fff;border-radius:15px;padding:16px;box-shadow:0 2px 8px #163c2112}
+.weekBoard h2{margin:4px 0 12px;font-size:24px;line-height:1.1}
+.weekBoard small{font-size:12px;font-weight:700;color:#446457}
+.wkVoice{display:flex;align-items:center;gap:10px;border-top:1px solid #e4ebe3;padding:10px 0}
+.wkVoice> :first-child{flex:none}
+.weekBoard p{font-size:15px;line-height:1.35;margin:3px 0 5px}
+.wkFacts{background:#eff4ed;border-radius:10px;padding:10px 2px}
+.wkFacts span{font-size:12px;color:#54695c}
+.wkFacts b{display:block;color:#163326;font-size:15px;margin-top:3px}
+.wkLinks button,.wkAlt,.wkGo{border:0;font:inherit;min-height:46px;color:#174b34;background:none;font-weight:700;font-size:14px}
+.wkAlt,.wkGo{display:block;width:100%;text-align:left;border-radius:10px;padding:12px;background:#eff4ed;margin-top:8px}
+.wkAlt{font-weight:400}.wkAlt b{display:block;margin-bottom:3px}
+.wkGo{background:#104832;color:white;font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wkGo span{color:#ffda70;font-size:22px}
+.weekBoard summary{cursor:pointer;padding:13px 2px;border-top:1px solid #dfe8dd;font-weight:700;font-size:14px}
+.weekBoard details p{padding:6px 0;font-size:14px}
+.weekBoard section>.casec{margin:7px 0}
+#nav button{min-width:0}
+</style>
 </head>
 <body>
 <div class="start" id="start"><div class="in">

@@ -637,12 +637,18 @@ function advice(s){
   return out.slice(0,5);
 }
 function nextMatch(s){
+  if(E.dailySummerActive(s)){
+    const f=s.summerSchedule?.find(x=>x.round*7>s.summerDay);
+    if(f){const days=f.round*7-s.summerDay;return {home:f.home,opponent:s.clubs[f.opponent].name,oppId:f.opponent,date:addDays(s.ops.date,days),days,oppRank:null,friendly:true};}
+  }
   const c=own(s),L=c.league,round_=s.playedRounds?.[L]||0,sch=s.schedules?.[L]?.[round_];if(!sch)return null;
+  let due=s.week+1;while(due<=E.WEEKS&&E.roundTarget(s,s.schedules[L],due)<=round_)due++;
+  if(due>E.WEEKS)return null;
   const pair=sch.find(p=>p[0]===c.id||p[1]===c.id);if(!pair)return null;
-  const home=pair[0]===c.id,opp=s.clubs[home?pair[1]:pair[0]],date=E.calendarDate(s.year,E.calendarTick(s)+1);
+  const home=pair[0]===c.id,opp=s.clubs[home?pair[1]:pair[0]],date=E.calendarDate(s.year,E.SUMMER_ROUNDS+due);
   const days=Math.max(0,Math.round((new Date(date+"T12:00:00Z")-new Date(s.ops.date+"T12:00:00Z"))/864e5));
   const row=E.sortedTable(s,L),pos=row.findIndex(r=>r.id===opp.id)+1;
-  return {home,opponent:opp.name,oppId:opp.id,date,days,oppRank:pos,friendly:E.dailySummerActive(s)};
+  return {home,opponent:opp.name,oppId:opp.id,date,days,oppRank:pos,friendly:false};
 }
 
 // ---------------------------------------------------------------- departments
@@ -2119,5 +2125,113 @@ function grading(s){
   const c=own(s),est=E.estateSummary(c),o=s.ops;
   return [{label:"Covered accommodation (at least one roofed stand)",ok:est.stands.some(x=>x.roof)},{label:"At least three turnstiles",ok:level(s,"turnstiles").gates>=3},{label:"Floodlights of 180 lux or more",ok:level(s,"floodlights").lux>=180},{label:"Capacity of 1,300 or more",ok:est.capacity>=1300}];
 }
-return {politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+// The chairman calendar is a cursor over the existing daily simulation.
+function weekState(game){
+  const s=game.world,o=s.ops;
+  return o.chairWeek||(o.chairWeek={number:1,phase:"opening",start:o.day,date:o.date,cash:own(s).finance.cash,
+    vote:factionVote(s).yes,log:[],queue:[],scores:[],seen:[],roster:own(s).players.map(p=>p.id)});
+}
+function minuteNote(game,text){
+  const w=weekState(game),s=game.world;
+  w.log.unshift({date:s.ops.date,text,week:w.number});w.log.length=Math.min(32,w.log.length);
+  news(s,{title:"Football meeting · week "+w.number,text,dept:"technical",kind:"meeting"});
+}
+function weekReport(game){
+  const s=game.world,w=weekState(game),T=technicalRoom(game),b=T.brief;
+  const m=s.owner.sportingMeeting?.current;
+  const line=T.lines.find(l=>l.pos===(b?.pos||m?.tdAsk?.pos))||T.lines.find(l=>l.priority)||T.lines.slice().sort((a,b)=>b.rank-a.rank)[0];
+  const lead=b?.targets.find(x=>x.id===b.recommendation)||b?.targets[0];
+  const change=[b?.pos,b?.status,b?.blocker,lead?.id,lead?.scout?.confidence,lead?.scout?.observations].join("|");
+  const update=b?[b.name||b.pos,b.status,b.blocker||b.reason,lead&&lead.name,
+    lead?.scout?.confidence!=null?lead.scout.confidence+"% scout confidence":lead?.scout?.watching?"Under observation":""].filter(Boolean).join(" · "):"No live shortlist";
+  return {T,m,line,lead,change,update};
+}
+function recordWeek(game){
+  const w=weekState(game),s=game.world,c=own(s),r=weekReport(game);
+  if(r.change!==w.change&&(r.T.brief||w.change))minuteNote(game,r.update);
+  w.change=r.change;
+  w.arrivals=w.arrivals||[];
+  for(const p of c.players)if(!w.roster.includes(p.id)){
+    const transfer=s.transferLog?.slice().reverse().find(t=>t.id===p.id&&t.to===c.id);
+    const note=p.name+" joins the squad · "+p.pos+" · "+eur(p.wage)+"/wk";
+    minuteNote(game,note);
+    if(transfer){
+      w.arrivals.unshift({id:p.id,apps:0,minutes:0,goals:0});
+      w.arrivals.length=Math.min(24,w.arrivals.length);
+      beat(thread(storyState(s),"arrival:"+p.id+":"+s.year,{kind:"newman",player:p.id,title:p.name+" · first four games",sub:r.T.td.name+" · "+eur(transfer.fee||0)}),s.ops.date,note,6);
+    }
+  }
+  for(const id of w.roster)if(!c.players.some(p=>p.id===id)){
+    const t=s.transferLog?.slice().reverse().find(t=>t.id===id&&t.from===c.id);
+    if(t)minuteNote(game,t.player+" leaves for "+(s.clubs[t.to]?.name||"another club")+" · "+eur(t.fee||0));
+  }
+  w.roster=c.players.map(p=>p.id);
+}
+function chairStep(game,command,value){
+  const w=weekState(game),s=game.world,o=s.ops;
+  if(s.owner.ended)throw Error("Tenure ended");
+  if(w.phase==="match"){
+    if(command!=="fulltime")throw Error("Finish the match first");
+    const {m}=w.queue.shift();
+    w.debrief=[];
+    const report=matchReport(game,{date:o.date,phase:s.phase},m);
+    for(const a of w.arrivals||[]){
+      const p=report.marks.find(x=>x.id===a.id);
+      if(!p||a.apps>=4)continue;
+      a.apps++;a.minutes+=p.minutes;a.goals+=p.goals;
+      const line=p.name+" vs "+report.opp+" · "+p.minutes+" min · "+p.mark+"/10 · "+a.goals+" goals in "+a.apps+" games";
+      w.debrief.push(line);
+      const t=o.stories?.find(x=>x.key==="arrival:"+p.id+":"+s.year);
+      if(t){beat(t,o.date,line,6);if(a.apps===4)t.open=false;}
+      if(a.apps===1||a.apps===4)minuteNote(game,line);
+    }
+    w.scores.push(s.clubs[m.h].name+" "+m.hg+"–"+m.ag+" "+s.clubs[m.a].name);
+    w.phase=w.queue.length?"match":"reaction";return;
+  }
+  if(w.phase==="closing"){
+    if(command!=="next")throw Error("Review the week first");
+    Object.assign(w,{number:w.number+1,start:o.day,date:o.date,phase:"opening",cash:own(s).finance.cash,vote:factionVote(s).yes,scores:[],seen:[]});
+    return;
+  }
+  if(w.phase==="opening"){
+    if(command!=="meet")throw Error("Hold the football meeting first");
+    const {T,m,line}=weekReport(game);
+    if(m?.status==="pending")throw Error("Settle the coach and director disagreement first");
+    if(value==="review"){
+      respond(game,{engine:{type:"sporting-review",pos:line.pos}});
+      const r=technicalRoom(game).review;
+      minuteNote(game,T.td.name+" · "+line.name+" review · "+r.reason);
+    }else{
+      const policy=T.policies.find(p=>p.key===value);
+      if(!policy)throw Error("Choose a recruitment direction");
+      if(value!==T.policy)respond(game,{engine:{type:"direction",policy:value}});
+      if(value!==T.policy||w.policy!==value||w.focus!==line.pos)minuteNote(game,T.td.name+" · "+policy.name+" · "+line.name+" ranked "+line.rank+"/"+line.clubs);
+      w.policy=value;
+    }
+    w.focus=line.pos;w.phase="office";recordWeek(game);return;
+  }
+  if(command!=="continue")throw Error("This meeting has closed");
+  const kick=w.phase==="preview";
+  if(w.phase==="reaction"&&o.day-w.start>=7){w.phase="closing";return;}
+  const limit=w.phase==="office"?3:7;
+  w.phase="midweek";
+  while(o.day-w.start<limit){
+    const next=nextMatch(s);
+    if(!kick&&next&&next.days<=1&&s.phase!=="complete"){w.phase="preview";break;}
+    const n=game.history.length,season=s.year;
+    const tickResult=tick(game);
+    for(const h of game.history.slice(n))for(const m of h.matches||[]){
+      if(m.h===s.owner.club||m.a===s.owner.club)w.queue.push({m,friendly:!!m.friendly||m.league==="FRIENDLY"});
+    }
+    if(w.queue.length){w.phase="match";break;}
+    if(s.owner.ended||s.year!==season||tickResult.season){w.phase="closing";break;}
+    const urgent=(o.gov?.cases||[]).find(x=>!w.seen.includes(x.id));
+    if(urgent){w.seen.push(urgent.id);break;}
+    if(s.owner.recruitmentDesk?.brief?.status==="ready"||tickResult.pause||s.owner.sportingMeeting?.current?.status==="pending")break;
+  }
+  if(!s.owner.ended)recordWeek(game);
+  if(w.phase==="midweek"&&o.day-w.start>=7)w.phase="closing";
+}
+
+return {chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

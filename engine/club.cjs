@@ -496,27 +496,31 @@ function tick(game){
   if(s.phase!=="summer")for(const r of records)for(const m of r.matches||[])if((m.h===own(s).id||m.a===own(s).id)&&m.league===own(s).league)storyMatch(game,r,m);
   moves(s);
   day(s);
-  govDay(game);govCases(game);govEgm(s);
+  govDay(game);govCases(game);govEgm(s);politicsDay(game);
   const fresh=o.news.filter(n=>n.id>=before);
   return {record:records.length>0,matchday:fresh.some(n=>n.kind==="match"),pause:fresh.some(n=>n.pause),news:fresh,ended:s.owner.ended||null};
 }
 // The members' AGM: the chair stands for re-election every year. Turnout and the
 // vote follow trust; a simple majority keeps you in office.
 function reelection(s){
-  const o=s.ops,t=s.owner.confidence,turnout=round(o.members.count*clamp(.18+Math.abs(t-50)/180,.15,.5)),yes=clamp(round(18+t*.8),0,100);
-  const r={year:s.year,turnout,yes,elected:yes>=50};o.elections=o.elections||[];o.elections.unshift(r);
+  const o=s.ops,t=s.owner.confidence,turnout=round(o.members.count*clamp(.18+Math.abs(t-50)/180,.15,.5)),fv=factionVote(s),yes=fv.yes;
+  const r={year:s.year,turnout,yes,elected:yes>=50,factions:fv.rows};o.elections=o.elections||[];o.elections.unshift(r);
   if(!r.elected&&!s.owner.ended)E.endTenure(s,"Not re-elected at the AGM: "+yes+"% of "+turnout+" voting members");
   return r;
 }
 function seasonEnd(game){
-  const s=game.world,o=s.ops,c=own(s),rank=E.ownerRank(s),vote=s.owner.lastVote,election=s.owner.ended?null:reelection(s);
+  const s=game.world,o=s.ops,c=own(s),rank=E.ownerRank(s),vote=s.owner.lastVote,verdict=promiseVerdict(s),tierBefore=c.tier,target=s.owner.objective?.target;
+  const election=s.owner.ended?null:reelection(s);
+  if(target&&rank<=target)xp(s,50,"Beat the board's target: "+ord(rank)+" (target "+ord(target)+")");
+  if(election?.elected)xp(s,election.yes>=70?50:30,"Re-elected with "+election.yes+"%");
   const R_=storyState(s).records,sc=c.players.slice().sort((x,y)=>(seasonOf(s,y).goals||0)-(seasonOf(s,x).goals||0))[0];
   const sum={scorer:sc&&seasonOf(s,sc).goals?{name:sc.name,goals:seasonOf(s,sc).goals}:null,year:s.year,election,rank,league:s.leagues[c.league].name,attendance:o.season.matches?round(o.season.attendance/o.season.matches):0,cash:round(c.finance.cash),members:o.members.count,volunteers:o.volunteers.count,trust:round(s.owner.confidence),identity:identity(s).label,vote};
   o.seasons=(o.seasons||[]);o.seasons.unshift(sum);
   news(s,{title:"Season "+s.year+"/"+String(s.year+1).slice(2)+" over: #"+rank+" in the "+sum.league,text:"Average crowd "+sum.attendance+" · cash €"+sum.cash.toLocaleString("en-GB")+" · "+sum.members+" members · "+sum.identity,
-    chain:vote?[election?"Re-election: "+election.yes+"% for, "+election.turnout+" members voted"+(election.elected?" (elected)":" (not elected)"):"","AGM: "+vote.result+(vote.against.length?" (against: "+vote.against.join(", ")+")":""),"fans "+vote.fans+" · staff "+vote.staff+" · board/members "+vote.board]:null,kind:"season",pause:true});
+    chain:vote?[verdict?(verdict.met?"Promise kept: ":"Promise broken: ")+verdict.text+" ("+verdict.now+")":"",election?"Re-election: "+election.yes+"% for, "+election.turnout+" members voted"+(election.elected?" (elected)":" (not elected)")+" · "+election.factions.map(f=>f.name.replace("The ","")+" "+f.yes+"%").join(", "):"","AGM: "+vote.result+(vote.against.length?" (against: "+vote.against.join(", ")+")":""),"fans "+vote.fans+" · staff "+vote.staff+" · board/members "+vote.board]:null,kind:"season",pause:true});
   if(s.owner.ended)return;
   W.rollover(game);
+  if(own(s).tier<tierBefore)xp(s,200,"Promoted to the "+s.leagues[own(s).league].name);
   if(o.gov)o.gov.planSet=false;
   o.season={income:0,costs:0,matches:0,attendance:0,startCash:c.finance.cash};o.date=E.calendarNow(s);o.dow=0;
   news(s,{title:"New season: "+s.leagues[own(s).league].name,text:s.owner.objective?.text||"",kind:"season"});
@@ -1053,7 +1057,7 @@ function headCard(s,k,quote,want){const p=personOf(s,k),h=s.ops.gov?.heads[k];re
 function boardCard(b,quote,want){return {key:"board",name:b.name,role:"Board member · "+(STANCES[b.stance]||"").split(":")[0].toLowerCase(),trust:round(b.support),quote,want};}
 function openCase(s,kind,dept,data,days=10){const o=s.ops,g=o.gov;const id="case:"+kind+":"+o.nextId++;g.cases.push({id,kind,dept,created:o.day,due:o.day+days,data});g.caseLog[kind]=o.day;if(data.key)g.caseLog[kind+":"+data.key]=o.day;
   news(s,{title:caseTitle(s,{kind,data}),text:"A dossier is waiting for you.",kind:"meeting",dept});return id;}
-function caseTitle(s,x){const d=x.data;return ({motion:"Members' motion: "+d.title,council:"The schools ask for pitch time",clash:d.title,storm:"After "+d.what+": the town talks",dissent:d.name+" questions your direction",poach:d.club+" want "+d.name,youth:d.name+" is not getting minutes",bottleneck:d.asset==="bar"?"The bar is too small for the crowd":"Queues at the turnstiles",runway:"Cash falls below the floor in "+(d.week||"a few")+" weeks"})[x.kind]||"A matter for you";}
+function caseTitle(s,x){const d=x.data;return ({motion:"Members' motion: "+d.title,council:"The schools ask for pitch time",clash:d.title,storm:"After "+d.what+": the town talks",dissent:d.name+" questions your direction",poach:d.club+" want "+d.name,youth:d.name+" is not getting minutes",bottleneck:d.asset==="bar"?"The bar is too small for the crowd":"Queues at the turnstiles",runway:"Cash falls below the floor in "+(d.week?d.week+(d.week===1?" week":" weeks"):"a few weeks"),promise:"The season promise"})[x.kind]||"A matter for you";}
 const MOTIONS={
   prices:{title:"cap ticket prices",dept:"commercial",check:(s,c)=>(c.ticketing?.policy||"balanced")!=="accessible"&&E.supporterOverview(c,s.year).sentiment<62,apply:s=>{E.decideTicketing(s,"accessible");},lock:"commercial.tickets",text:"Ticket prices are the members' price of belonging. We move that the club keeps them at the accessible level this season."},
   pitch:{title:"girls' teams first on our pitch",dept:"women",check:(s)=>womenWeek(s).short>0,apply:s=>setPolicy(s,"pitch","community"),lock:"ground.pitch",text:"Our girls train on council pitches while ours is rented out. We move that our own teams come first."},
@@ -1068,6 +1072,8 @@ function govCases(game){
   const form=(c.form||[]).slice(-5),last3=form.slice(-3);
   // A losing run: the media head, the coach and the members all want something different.
   if((last3.length===3&&last3.every(f=>f==="L")||form.filter(f=>f==="L").length>=4)&&caseCool(g,"storm",35,d))openCase(s,"storm","media",{what:last3.every(f=>f==="L")?"three defeats in a row":"four defeats in five",form:form.join(" ")},7);
+  // The season promise: in the summer, before the league starts.
+  if(s.phase==="summer"&&!promiseState(s)&&!g.cases.some(x=>x.kind==="promise")&&d>=3)return void openCase(s,"promise","members",{year:s.year},21);
   if(d%7!==3)return;
   // A matchday bottleneck: what the crowd cannot get, and what fixing it pays back.
   if(caseCool(g,"bottleneck",42,d)){const b=bottleneck(s);if(b&&b.lost>=250)return void openCase(s,"bottleneck",b.asset==="bar"?"commercial":"ground",{key:b.asset,asset:b.asset},14);}
@@ -1149,6 +1155,12 @@ function caseDossier(game,x){
         bars:levels.map(x=>[x.q.name+": payback",x.pay,Math.max(...levels.map(y=>y.pay))]),verdict:"Not in his hands"},
       people:[headCard(s,bar?"commercial":"ground",bar?"\"Every match I watch "+(att-round(t.barServe))+" people walk away from the counter. The "+best.q.name.toLowerCase()+" pays for itself fastest.\"":"\"People miss the first ten minutes. They do not come back.\"","Build"),headCard(s,"finance",cash-floorOf(s)>=best.q.cost?"\"We can pay it from cash and stay above the floor.\"":"\"Not from cash. A loan, or wait.\"",cash-floorOf(s)>=best.q.cost?"Build":"Wait"),headCard(s,"volunteers",bar?"\"A bigger bar needs more hands on matchday.\"":"\"More gates, more stewards.\"",null)],
       options:opts};}
+  if(x.kind==="promise"){const P=politics(game),opts=promiseOptions(s);
+    return {...base,from:personOf(s,"members").name+", club secretary",summary:"Before the season starts, the members expect the chairman to promise something. It is judged at the AGM: kept, the factions you promised gain a lot of trust and you earn XP; broken, they turn against you.",
+      situation:{text:"Each faction has a share of the AGM vote. What you promise tells them who you are working for.",kpis:P.factions.map(f=>[f.short,f.mood+"/100",f.share+"% of the vote"])},
+      people:P.factions.map(f=>({key:"outside",name:f.name,role:f.share+"% of the vote · wants "+f.wants.toLowerCase(),trust:f.mood,quote:"\""+({oldguard:"Keep it affordable and keep it ours.",families:"Something for our kids, at a price we can pay.",young:"Go for it. We want to go up.",business:"A club that can pay its bills is a club we can sponsor."})[f.key]+"\"",want:opts.filter(o=>o.to[0]===f.key).map(o=>o.text)[0]||""})),
+      options:[...opts.map(p=>({label:p.text,effects:[...p.to.map(k=>T_(FACTIONS[k].short+" +6 now, +15 if kept, −20 if broken",true)),T_("Others −2 now",false),T_("+100 XP if kept",true)],next:"Judged at the AGM.",key:p.key})),
+        {label:"Promise nothing",effects:[T_("All factions −4",false)],next:"Nobody can hold you to anything, and nobody feels addressed.",key:"none"}]};}
   if(x.kind==="runway"){const f=forecast(game),tr=cashTrend(s)??d.trend,spend=budgetUse(s),weeks=f.below?f.below.i:null;
     return {...base,from:headLabel(s,"finance"),summary:weeks!=null?"On the forecast cash falls below the floor in "+weeks+" weeks (lowest "+eur(f.low.cash)+").":"The forecast recovers; the dip is "+eur(f.low.cash)+".",
       situation:{text:"The forecast to the end of the season counts every home match still to play, wages, upkeep, loans and building. "+(weeks!=null?"Around "+f.below.date+" cash goes below the floor of "+eur(f.floor)+".":""),kpis:[["Cash now",eur(f.cash),""],["Lowest point",eur(f.low.cash),f.low.date],["Season end",eur(f.end),f.homeLeft+" home matches to come"],["Department budgets",eur(spend)+"/wk",""]],forecast:f},
@@ -1196,6 +1208,7 @@ function caseResolve(game,id,choice,auto=false){
     if(choice===1){if(h.trust>=60)mem("firstteam",3,"You told me I am wanted");else leave();}
     if(choice===2)leave();}
   if(x.kind==="bottleneck"){if(op.act)act(game,op.act);else mem(d.asset==="bar"?"commercial":"ground",-3,"You left the "+(d.asset==="bar"?"bar":"gates")+" as they are");}
+  if(x.kind==="promise"){promiseMake(s,op.key);}
   if(x.kind==="runway"){if(choice===0)govAct(game,{type:"budget-plan",plan:"lean"});if(choice===1){setPolicy(s,"bar","high");try{E.decideTicketing(s,"premium");}catch(e){}trustShift(s,-1,"Prices raised to stop the losses");}}
   if(x.kind==="youth"){if(choice===0){try{W.apply(game,{type:"development-review",id:d.id});}catch(e){news(s,{title:"The review could not start",text:e.message,kind:"staff",dept:"youth"});}mem("youth",4,"You asked for a review of "+d.name);mem("firstteam",-3,"You asked me to play "+d.name);}
     if(choice===1){mem("youth",-4,"You left "+d.name+" on the bench");mem("firstteam",2,"You left selection to me");}}
@@ -1455,6 +1468,8 @@ function storyMatch(game,h,m){
   // the scoring race: our man among the league's top three
   const all=Object.values(s.clubs).filter(x=>x.league===c.league).flatMap(x=>x.players.map(p=>({id:p.id,name:p.name,club:x.id,g:seasonOf(s,p).goals||0}))).sort((a,b)=>b.g-a.g).slice(0,3);
   const mine=all.find(x=>x.club===c.id&&x.g>=4);if(mine&&ours.some(g=>g.id===mine.id)){const lead=all[0];add(thread(o,"race:"+s.year,{kind:"race",player:mine.id,title:"The scoring race",sub:"Our man among the league's best"}),mine.name+" on "+mine.g+(lead.id===mine.id?", top of the league's scorers":", "+(lead.g-mine.g)+" behind "+lead.name),6);}
+  politicsMatch(s,rep,beats.filter(t=>t.kind==="debut"&&/League debut/.test(t.beats[t.beats.length-1].text)).map(t=>R.names[t.player]||"A youngster"));
+  if((s.ops.seasons||[]).length&&beats.some(t=>t.key.startsWith("rec:crowd")))xp(s,10,"Record crowd: "+rep.attendance);
   // the front page: the strongest beat, else the match itself
   const top=beats.sort((a,b)=>b.weight-a.weight)[0];
   const motm=rep.motm,nm_=c.name.replace(/^\d+\s*/,""),mood=rep.res==="W"?[nm_+" win "+where+" "+opp,"Three points "+where+" "+opp]:rep.res==="L"?["Beaten "+where+" "+opp,"No way through "+where+" "+opp]:["Honours even "+where+" "+opp,"A point "+where+" "+opp];
@@ -1470,6 +1485,95 @@ function honours(game){const s=game.world,o=storyState(s),R=o.records,c=own(s);
   const top=(m,n=5)=>Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([id,v])=>({id,name:R.names[id]||"?",n:v,here:c.players.some(p=>p.id===id)}));
   return {seasons:(o.seasons||[]).map(x=>({year:x.year,league:x.league,rank:x.rank,crowd:x.attendance,members:x.members,identity:x.identity,scorer:x.scorer||null,moved:x.moved||null})),
     scorers:top(R.goals),apps:top(R.apps),win:R.win,loss:R.loss,crowd:R.crowd,unbeaten:R.unbeaten||0,identity:identity(s)};}
+// ---------------------------------------------------------------- the following, the promise and the chairman
+// See docs/proposals/MAKING_IT_A_GAME.md §6.3, §6.5 and §6.7 step 1. The members and
+// supporters split into four factions. Each has a share of the vote and a mood that
+// drifts weekly toward what the club actually does (prices, results, money, community,
+// signings, the ground). In the summer you make one season promise to some of them; at
+// the end of the season it is judged, and each faction votes at the AGM. The chairman
+// earns XP from outcomes only: promises kept, promotion, the board's target, re-election,
+// a faction won over, a kid's league debut, a record crowd.
+const FACTIONS={
+  oldguard:{name:"The Old Guard",short:"Old Guard",age:66,wants:"Tradition, the ground, fair prices, no debt",id:"prudence"},
+  families:{name:"The Families",short:"Families",age:38,wants:"Fair prices, girls' and boys' football, the town",id:"community"},
+  young:{name:"The Young Fans",short:"Young Fans",age:21,wants:"Ambition, wins, signings, a full ground",id:"football"},
+  business:{name:"Town Business",short:"Business",age:52,wants:"A sound club, sponsors, the bar and function room",id:"commercial"}};
+const CHAIR_LEVEL=xp=>{let L=1;while(xp>=50*L*(L+1))L++;return L;};
+function chairState(s){const o=s.ops;if(!o.chair)o.chair={xp:0,log:[],won:{}};return o.chair;}
+function xp(s,n,text){const ch=chairState(s),before=CHAIR_LEVEL(ch.xp);ch.xp+=n;ch.log.unshift({date:s.ops.date,xp:n,text});ch.log=ch.log.slice(0,40);const after=CHAIR_LEVEL(ch.xp);
+  if(after>before)news(s,{title:"Chairman level "+after,text:text+". You earn a trait point.",kind:"chair",dept:"members"});}
+function factionState(s){const o=s.ops;if(!o.factions){const t=s.owner.confidence;o.factions=Object.fromEntries(Object.keys(FACTIONS).map(k=>[k,{mood:t,why:[]}]));}return o.factions;}
+function factionShares(s){const t=s.ops.identity||{},base={oldguard:.32,families:.24,young:.24,business:.2},w={};
+  for(const k in base)w[k]=base[k]*(1+.06*(t[FACTIONS[k].id]||0));const sum=Object.values(w).reduce((a,b)=>a+b,0);return Object.fromEntries(Object.entries(w).map(([k,v])=>[k,v/sum]));}
+// What each faction sees in the club right now: named reasons, each worth points of mood.
+function factionWhy(s){
+  const o=s.ops,c=own(s),pol=c.ticketing?.policy||"balanced",form=(c.form||[]).slice(-5),w=form.filter(x=>x==="W").length,l=form.filter(x=>x==="L").length;
+  const target=s.owner.objective?.target||10,played=(s.tables[c.league]?.[c.id]?.p)||0,rank=E.ownerRank(s),cash=c.finance.cash,floor=floorOf(s),debt=debtTotal(s);
+  const signed=(s.transferLog||[]).filter(t=>t.to===c.id&&t.year===s.year).length,wk=weekly(s),girls=womenTeams(s),cl=o.depts.commercial?.level||0;
+  const full=c.fans?.homeGames?crowd(s)/Math.max(1,E.estateSummary(c).capacity):null,pitch=o.assets.pitch?.condition??70;
+  const P=pol==="accessible"?["Tickets at the supporter price",8]:pol==="premium"?["Tickets at the revenue price",-10]:null;
+  const R=played>=3?(rank<=target?["Above the board's target ("+ord(rank)+")",rank<=Math.max(1,target-4)?10:5]:["Below the board's target ("+ord(rank)+")",-Math.min(12,(rank-target)*2)]):null;
+  const F=form.length>=3?(w>=3?["Winning ("+form.join("")+")",6]:l>=3?["Losing ("+form.join("")+")",-7]:null):null;
+  const M=cash<floor?["Cash below the floor",-10]:debt>0?["The club owes "+eur(debt),-5]:["Money in order",4];
+  const out={
+    oldguard:[P&&[P[0],P[1]*.8],M,pitch<55?["The pitch is in poor shape",-5]:pitch>=75?["A good pitch",3]:null,F&&[F[0],F[1]*.5]],
+    families:[P&&[P[0],P[1]*1.2],wk.community>=200?["Lots of community football ("+wk.community+" h)",7]:wk.community<80?["Little for the town's children",-5]:null,girls>=2?["Girls' teams ("+girls+")",6]:girls===0?["No girls' football",-4]:null],
+    young:[R,F,signed>=2?["New signings ("+signed+")",6]:s.phase!=="summer"&&signed===0?["No new signings",-4]:null,full!=null?(full>=.8?["A full ground",5]:full<.4?["Half-empty terraces",-4]:null):null],
+    business:[M&&[M[0],M[1]*1.3],cl>=2?["A professional commercial side",5]:cl===0?["Volunteers run the commercial side",-3]:null,R&&[R[0],R[1]*.4],P&&P[1]<0?["Sensible prices",4]:null]};
+  for(const k in out)out[k]=out[k].filter(Boolean).map(([t,n])=>({text:t,n:Math.round(n)}));return out;}
+function promiseState(s){const o=s.ops;return o.promise&&o.promise.year===s.year?o.promise:null;}
+function promiseOptions(s){
+  const c=own(s),L=ladder(s),target=s.owner.objective?.target||10,top=L.playoff?L.playoff[1]:Math.max(1,target-4),members=s.ops.members.count;
+  return [
+    {key:"top",text:L.playoff?"Reach the play-offs ("+ord(top)+" or better)":"Finish "+ord(top)+" or better",to:["young","business"],n:top,kind:"rank"},
+    {key:"prices",text:"Keep tickets at the supporter price all season",to:["oldguard","families"],kind:"prices"},
+    {key:"members",text:"Grow the membership to "+round(members*1.2),to:["families","oldguard"],n:round(members*1.2),kind:"members"},
+    {key:"cash",text:"End the season with more cash than now ("+eur(c.finance.cash)+")",to:["business","oldguard"],n:round(c.finance.cash),kind:"cash"},
+    {key:"kids",text:"Give "+kidsTarget(s)+" players aged 19 or under league minutes this season",to:["families","young"],n:kidsTarget(s),kind:"kids"}];}
+function kidsTarget(s){const xi=E.lineup(own(s)).filter(p=>p.age<=19).length;return Math.min(6,xi+2);}
+function kidsDebuted(s){const c=own(s);return c.players.filter(p=>p.age<=19&&(seasonOf(s,p).apps||0)>0).length;}
+function promiseProgress(s,p){const c=own(s);if(!p)return null;
+  if(p.kind==="rank"){const r=E.ownerRank(s),pl=(s.tables[c.league]?.[c.id]?.p)||0;return {now:pl?ord(r):"—",ok:pl>0&&r<=p.n,pct:pl?Math.max(5,Math.min(100,100-(r-p.n)*12)):0};}
+  if(p.kind==="prices"){const ok=!p.broken&&(c.ticketing?.policy||"balanced")==="accessible";return {now:p.broken?"Broken on "+p.broken:ok?"Kept so far":"Not at the supporter price",ok,pct:ok?100:0};}
+  if(p.kind==="members"){const m=s.ops.members.count;return {now:m+" of "+p.n,ok:m>=p.n,pct:Math.min(100,m/p.n*100)};}
+  if(p.kind==="cash"){const x=c.finance.cash;return {now:eur(x)+" (need "+eur(p.n)+")",ok:x>=p.n,pct:Math.max(0,Math.min(100,x/Math.max(1,p.n)*100))};}
+  if(p.kind==="kids"){const k=kidsDebuted(s);return {now:k+" of "+p.n,ok:k>=p.n,pct:Math.min(100,k/p.n*100)};}
+  return null;}
+function promiseMake(s,key){const o=s.ops,F=factionState(s);if(promiseState(s))throw Error("You have already made this season's promise");
+  if(key==="none"){o.promise={year:s.year,key:"none",text:"No promise",to:[]};for(const k in F)F[k].mood=clamp(F[k].mood-4,0,100);return;}
+  const p=promiseOptions(s).find(x=>x.key===key);if(!p)throw Error("Unknown promise");
+  o.promise={...p,year:s.year,made:o.date};if(p.kind==="prices")try{E.decideTicketing(s,"accessible");}catch(e){}
+  for(const k in F)F[k].mood=clamp(F[k].mood+(p.to.includes(k)?6:-2),0,100);
+  news(s,{title:"The chairman's promise: "+p.text,text:"Made to "+p.to.map(k=>FACTIONS[k].name).join(" and ")+". Judged at the AGM.",kind:"chair",dept:"members"});}
+function politicsDay(game){const s=game.world,o=s.ops;if(s.owner.ended)return;const F=factionState(s),ch=chairState(s);
+  const p=promiseState(s);if(p?.kind==="prices"&&!p.broken&&(own(s).ticketing?.policy||"balanced")!=="accessible"){p.broken=o.date;for(const k of p.to)F[k].mood=clamp(F[k].mood-10,0,100);news(s,{title:"Promise broken: ticket prices went up",text:FACTIONS[p.to[0]].name+" and "+FACTIONS[p.to[1]].name+" will remember it at the AGM.",kind:"chair",dept:"members",pause:true});}
+  if(o.day%7!==0)return;const why=factionWhy(s),key="y"+s.year;
+  for(const k in F){const sum=why[k].reduce((a,b)=>a+b.n,0),target=clamp(50+sum*1.6,5,95),before=F[k].mood;F[k].mood=Math.round((before+(target-before)*.15)*10)/10;F[k].why=why[k];
+    if(before<70&&F[k].mood>=70&&!ch.won[key+k]){ch.won[key+k]=1;xp(s,25,FACTIONS[k].name+" are behind you");}}}
+function politicsMatch(s,rep,debut){const F=factionState(s),d=rep.res==="W"?1:rep.res==="L"?-1:0;
+  F.young.mood=clamp(F.young.mood+d*2,0,100);F.oldguard.mood=clamp(F.oldguard.mood+d,0,100);
+  for(const name of debut)xp(s,15,name+"'s league debut");}
+// Season end: the promise is judged, then each faction votes.
+function promiseVerdict(s){const o=s.ops,p=promiseState(s),F=factionState(s);if(!p||p.key==="none"||p.judged)return null;
+  const pr=promiseProgress(s,p),met=!!pr?.ok;p.judged=true;p.met=met;
+  for(const k in F)F[k].mood=clamp(F[k].mood+(p.to.includes(k)?(met?15:-20):(met?5:-8)),0,100);
+  if(met)xp(s,100,"Promise kept: "+p.text);
+  (o.promises=o.promises||[]).unshift({year:s.year,text:p.text,met,to:p.to});
+  return {text:p.text,met,now:pr?.now};}
+function factionVote(s){const F=factionState(s),sh=factionShares(s),t=s.owner.confidence;
+  const rows=Object.keys(FACTIONS).map(k=>({key:k,name:FACTIONS[k].name,share:Math.round(sh[k]*100),yes:clamp(round(18+(t*.5+F[k].mood*.5)*.8),0,100)}));
+  return {rows,yes:clamp(round(rows.reduce((a,r)=>a+r.yes*r.share/100,0)),0,100)};}
+function politics(game){const s=game.world,F=factionState(s),sh=factionShares(s),ch=chairState(s),L=CHAIR_LEVEL(ch.xp),p=promiseState(s);
+  return {factions:Object.keys(FACTIONS).map(k=>({key:k,...FACTIONS[k],share:Math.round(sh[k]*100),mood:Math.round(F[k].mood),why:(F[k].why||[]).slice().sort((a,b)=>Math.abs(b.n)-Math.abs(a.n)),promised:!!p?.to?.includes(k)})),
+    vote:factionVote(s),promise:p?{...p,progress:promiseProgress(s,p),to:p.to.map(k=>({key:k,name:FACTIONS[k].name}))}:null,history:s.ops.promises||[],
+    chair:{xp:ch.xp,level:L,from:50*(L-1)*L,to:50*L*(L+1),points:L-1,log:ch.log.slice(0,20)},pyramid:pyramid(s)};}
+// The pyramid above and just below us, from the engine's leagues.
+function pyramid(s){const c=own(s),me=s.leagues[c.league],word=me.name.split(" ")[0],L=ladder(s),rows=[];
+  const byTier={};for(const l of Object.values(s.leagues))if(l.country===me.country)(byTier[l.tier]=byTier[l.tier]||[]).push(l.name);
+  const tiers=Object.keys(byTier).map(Number).sort((a,b)=>a-b),pick=t=>t===me.tier?me.name:(byTier[t].find(n=>n.split(" ")[0]===word)||byTier[t][0]);
+  const pro=tiers.filter(t=>t<=4);if(pro.length)rows.push({tier:pro[0]+"–"+pro[pro.length-1],name:"The Football League",league:true});
+  for(const t of tiers)if(t>4&&t<=me.tier+1)rows.push({tier:t,name:t>me.tier?byTier[t].length+" regional leagues":pick(t),me:t===me.tier,below:t>me.tier,count:byTier[t].length});
+  return {rows,ladder:L,step:me.tier};}
 // ---------------------------------------------------------------- bottlenecks, money and the ladder
 function cashTrend(s){const L=s.ops.gov?.cashLog||[];if(L.length<3)return null;const a=L[0],b=L[L.length-1];return round((b.c-a.c)/Math.max(1,(b.d-a.d)/7));}
 function bottleneck(s){
@@ -1915,5 +2019,5 @@ function grading(s){
   const c=own(s),est=E.estateSummary(c),o=s.ops;
   return [{label:"Covered accommodation (at least one roofed stand)",ok:est.stands.some(x=>x.roof)},{label:"At least three turnstiles",ok:level(s,"turnstiles").gates>=3},{label:"Floodlights of 180 lux or more",ok:level(s,"floodlights").lux>=180},{label:"Capacity of 1,300 or more",ok:est.capacity>=1300}];
 }
-return {paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

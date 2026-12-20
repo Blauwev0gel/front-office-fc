@@ -188,6 +188,50 @@ Tested: `node --check`; `node tests/finance-forecast.test.cjs` (passes); a node 
 
 Tested: `node --check` after each step; node runs of `matchWeek` (80 days) and of stories/paper/honours (220 days); one browser run at 390 px per step (Match tab, League tab with honours, Club home), no page errors. Not run: the test suite, the bots. Not done: stories about the chairman's own decisions; the identity crest does not yet change shape, only its label and bars.
 
+## The climb, the promise, the factions and chairman XP (20 Dec, owner: "Spel voortgang"; step 1 of `docs/proposals/MAKING_IT_A_GAME.md` §6.7)
+- **Four factions** (`world.ops.factions`): the Old Guard, the Families, the Young Fans, Town Business.
+  - **Vote share.** Each holds a share of the AGM vote: a base share, shifted by the club's identity tallies (prudence → Old Guard, community → Families, football → Young Fans, commercial → Business).
+  - **Mood.** Each week a faction's mood moves 15% toward what it sees in the club. Every reason is named and scored (`factionWhy`):
+    - ticket policy;
+    - rank against the board's target;
+    - form;
+    - cash against the floor, and debt;
+    - community hours and girls' teams;
+    - signings;
+    - how full the ground is;
+    - the pitch;
+    - how professional the commercial side is.
+  - Match results nudge the Young Fans (±2) and the Old Guard (±1).
+- **The season promise.** In the summer the club secretary brings a dossier. You promise one of five things, each to two factions; the default is no promise.
+  - **The five promises:**
+    - play-offs or a top place;
+    - supporter-price tickets all season;
+    - +20% members;
+    - more cash at season end;
+    - league minutes for N players aged 19 or under, where N = under-19s in the current eleven + 2.
+  - **Making it:** the factions you address gain +6 at once; the others lose 2. Promising nothing costs everyone 4.
+  - **The tracker** sits on the Club screen. Raising ticket prices during a price promise breaks it at once.
+  - **At the AGM:** a kept promise gives the addressed factions +15 and the others +5. A broken one costs them −20 and the others −8.
+- **The AGM vote is now per faction.** Each faction's yes share = 18 + 0.8 × (half members' trust + half that faction's mood). Re-election is the vote-weighted sum; before, it was 18 + 0.8 × trust. The engine's own stakeholder vote (fans, staff, board) is unchanged. The season-end report lists each faction's vote.
+- **Chairman XP** (`world.ops.chair`) comes from outcomes only:
+  - promise kept: 100;
+  - promotion: 200;
+  - beating the board's target: 50;
+  - re-election: 30, or 50 with 70% or more;
+  - a faction's mood crossing 70: 25, once per season;
+  - a player aged 19 or under making his league debut: 15;
+  - a record crowd after the first season: 10.
+
+  Level L is reached at 50·L·(L+1) XP. Each level gives a trait point. Traits are step 2 and not built: the points are kept, not spent.
+- **The climb.** A pyramid card shows the Football League, the National League, the tiers up to ours, and the tier below, with our place and the gap to the play-offs or promotion. It is built from the engine's leagues.
+- **On the Club screen:**
+  - the chairman level ring is on the identity card; tap it for the chairman page (XP log, promises, what each faction sees);
+  - the promise tracker;
+  - the following, with the AGM vote today;
+  - the climb.
+
+Tested: `node --check`; a node run of 420 days. In that run the promise case opened on day 2; the kids promise was kept; there were level-ups; re-election came at 74% with the per-faction votes; the second summer's case closed by default. One browser run at 390 px. Not run: the test suite, the bots, the skill test. Balance is first-pass: in the node run, the Young Fans fell to 24 in a losing autumn and recovered to 74.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

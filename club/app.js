@@ -675,12 +675,36 @@ function league(){
     <p class="small soft">The board's football target: ${esc(v.objective)}. Missing it costs trust at the end of the season.</p>${honoursBoard()}</div></div>`;
 }
 
+// ---------------------------------------------------------------- the climb, the following and the chairman
+const pol=()=>M_("pol",()=>C.politics(game));
+const FAC_FACE={oldguard:{age:68},families:{age:36},young:{age:20},business:{age:52}};
+const facFace=(k,size=40)=>Faces.face("faction:"+k,{size,age:FAC_FACE[k]?.age||40,role:k==="business"?"staff":"fan",kit:k==="business"?"#2b2f36":KIT,kit2:k==="business"?"#e8b931":"#fff",label:C.FACTIONS[k]?.name});
+const moodCol=m=>m>=65?"#1f8a4c":m>=45?"#c9a227":"#c8402f";
+function chairBadge(){const ch=pol().chair,pct=(ch.xp-ch.from)/Math.max(1,ch.to-ch.from)*100;
+  return `<button class="chairb" data-open="${enc({kind:"chair"})}" aria-label="Chairman level ${ch.level}"><svg width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="#e6e3da" stroke-width="5"/><circle cx="23" cy="23" r="19" fill="none" stroke="#e8b931" stroke-width="5" stroke-dasharray="${(pct/100*119.4).toFixed(1)} 200" transform="rotate(-90 23 23)" stroke-linecap="round"/><text x="23" y="28" text-anchor="middle" font-size="16" font-weight="800" font-family="Barlow Condensed,system-ui" fill="#1c1a16">${ch.level}</text></svg><small>Chair lv</small></button>`;}
+function climbCard(){const Y=pol().pyramid,L=Y.ladder;
+  const gap=L.toPromotion===0?"In a promotion place":L.toPlayoff===0?"In the play-off places":L.toPlayoff!=null?L.toPlayoff+" pts off the play-offs":L.toPromotion!=null?L.toPromotion+" pts off promotion":"";
+  return `<div class="card climb"><span class="kick dk">The climb</span><ol>${Y.rows.map(r=>`<li class="${r.me?"me":""} ${r.below?"below":""}"><span class="tn">${r.tier}</span><b>${esc(r.name)}</b>${r.me?`<em>${L.played?ordn(L.rank):"—"}${gap?" · "+esc(gap):""}</em>`:""}</li>`).join("")}</ol></div>`;}
+function promiseCard(){const p=pol().promise;if(!p||p.key==="none")return p?`<div class="card promise none"><span class="kick dk">Season promise</span><b>No promise this season</b></div>`:"";const pr=p.progress||{};
+  return `<div class="card promise ${pr.ok?"ok":""}"><span class="kick dk">Your promise to ${p.to.map(x=>esc(x.name)).join(" and ")}</span><div class="prw"><span class="pfaces">${p.to.map(x=>facFace(x.key,34)).join("")}</span><b>${esc(p.text)}</b></div>
+    <div class="pbar"><i style="width:${pr.pct||0}%;background:${pr.ok?"#1f8a4c":"#c9a227"}"></i></div><small>${esc(pr.now||"")} · judged at the AGM${p.broken?" · <b style='color:var(--bad)'>broken</b>":""}</small></div>`;}
+function followingCard(){const Q=pol();
+  return `<div class="card following"><div class="row" style="justify-content:space-between"><span class="kick dk">The following</span><span class="small">AGM today: <b style="color:${Q.vote.yes>=50?"var(--good)":"var(--bad)"}">${Q.vote.yes}% yes</b></span></div>
+    <div class="facs">${Q.factions.map(f=>`<div class="fac ${f.promised?"prom":""}">${facFace(f.key,46)}<b>${esc(f.short)}</b><small>${f.share}% of the vote</small><div class="mbar2"><i style="width:${f.mood}%;background:${moodCol(f.mood)}"></i></div><small class="fwhy">${f.why[0]?(f.why[0].n>0?"▲ ":"▼ ")+esc(f.why[0].text):esc(f.wants)}</small></div>`).join("")}</div></div>`;}
+function chairSheet(){const Q=pol(),ch=Q.chair,pct=(ch.xp-ch.from)/Math.max(1,ch.to-ch.from)*100;
+  return `<div class="top"><div><span class="small soft">Elected by the members</span><h2 style="margin:2px 0 0">You, the chairman</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
+    <div class="card"><div class="row"><b style="font:800 34px 'Barlow Condensed'">Level ${ch.level}</b><span class="small soft" style="margin-left:auto">${ch.xp} XP · next level at ${ch.to}</span></div><div class="pbar"><i style="width:${pct}%;background:#e8b931"></i></div>
+    <p class="small">Trait points: <b>${ch.points}</b>. Traits (negotiator, orator, builder, networker, football mind, leader) are the next part to be built; the points are kept.</p></div>
+    <h3 class="sh">How you earn XP</h3><div class="card small">Only from outcomes: a promise kept (100), promotion (200), beating the board's target (50), re-election (30, or 50 with 70% or more), a faction won over (25), a kid's league debut (15), a club record crowd after your first season (10).</div>
+    <h3 class="sh">What you earned</h3><div class="card">${ch.log.length?ch.log.map(x=>`<div class="xpl"><b>+${x.xp}</b><span>${esc(x.text)}</span><small>${fmt(x.date)}</small></div>`).join(""):`<p class="small soft">Nothing yet.</p>`}</div>
+    <h3 class="sh">Promises</h3><div class="card">${Q.history.length?Q.history.map(p=>`<div class="xpl"><b>${p.met?"✔":"✘"}</b><span>${p.year}/${String(p.year+1).slice(2)}: ${esc(p.text)}</span></div>`).join(""):`<p class="small soft">No promise judged yet.</p>`}</div>
+    <h3 class="sh">What each faction sees</h3>${Q.factions.map(f=>`<div class="card fsee">${facFace(f.key,40)}<div><b>${esc(f.name)}</b> <small>${f.mood}/100 · ${f.share}% of the vote</small><ul>${f.why.map(w=>`<li class="${w.n>0?"g":"b"}">${w.n>0?"+":""}${w.n} ${esc(w.text)}</li>`).join("")||"<li>Nothing stands out</li>"}</ul><small class="soft">Wants: ${esc(f.wants)}</small></div></div>`).join("")}`;}
 // ---------------------------------------------------------------- home: the compact club screen
 const ID_ICON={community:"🏘️",commercial:"💷",football:"⚽",prudence:"🏦",benefactor:"🎩"};
 function identityCard(){const I=C.identity(game),T=I.tallies||{},max=Math.max(1,...Object.values(T));
-  return `<div class="idcard">${crest(v.club,52,true)}<div class="idt"><span class="kick">Who we are becoming</span><b>${esc(I.label)}</b>${I.key?"":`<small class="soft" style="font-size:11px">Your choices decide it: community, money, football, prudence or a benefactor.</small>`}
+  return `<div class="idcard">${crest(v.club,52,true)}<div class="idt"><span class="kick">Who we are becoming</span><b>${esc(I.label)}</b>${I.key?"":`<small class="soft" style="font-size:11px;display:block">Your choices decide it.</small>`}
     <div class="idbars">${Object.entries(T).map(([k,n])=>`<span title="${esc(k)}">${ID_ICON[k]||"•"}<i><em style="width:${n/max*100}%"></em></i></span>`).join("")}</div></div>
-    <div class="idrank"><b>${(v.table.find(r=>r.me)?.p)?ordn(v.rank):"—"}</b><small>${esc(v.league)}</small></div></div>`;}
+    ${chairBadge()}<div class="idrank"><b>${(v.table.find(r=>r.me)?.p)?ordn(v.rank):"—"}</b><small>${esc(v.league)}</small></div></div>`;}
 function nextMini(){const N=mweek().next;if(!N)return "";
   return `<button class="nextmini" data-tab="match"><span class="kick dk">${N.friendly?"Friendly":"Next match"} · ${N.days===0?"today":N.days===1?"tomorrow":"in "+N.days+" days"}</span>
     <div class="nmrow">${crest(N.opponent,34)}<div><b>${N.home?"":"at "}${esc(N.opponent)}</b><small>${N.oppRank?ordn(N.oppRank)+" · ":""}${formPills(N.oppForm)}</small></div>${N.danger?`<div class="nmd">${oface(N.danger,34)}<small>${esc(N.danger.name.split(" ").slice(-1)[0])}<br>${N.danger.goals} goals</small></div>`:""}<span class="go">›</span></div></button>`;}
@@ -695,10 +719,10 @@ function digest(){const ib=P().inbox,ROUTINE=/scheduled payroll and operating se
     <button class="linkb" data-tab="inbox">All reports ›</button></div>`;}
 function home(){const ib=P().inbox,lp=P().loop;
   const chipsH=ib.needs.map(chipFor).filter(Boolean).join(""),cards=ib.needs.filter(x=>!chipFor(x)).map(needCard).join("");
-  return `<div class="cols"><div>${identityCard()}${frontPage(C.paper(game),true)}${nextMini()}
+  return `<div class="cols"><div>${identityCard()}${frontPage(C.paper(game),true)}${nextMini()}${promiseCard()}
     <h2 class="hh">${ib.needs.length?`Your decisions <span class="cnt hot">${ib.needs.length}</span>`:"Nothing waiting for you"}</h2>
     ${chipsH?`<div class="dchips">${chipsH}</div>`:""}${cards}${!ib.needs.length?`<p class="small soft" style="margin:0 0 8px">Your heads get on with it. Press ▶.</p>`:""}</div>
-    <div><h2 class="hh">The club</h2>${deptGrid()}${govStrip()}
+    <div>${followingCard()}${climbCard()}<h2 class="hh">The club</h2>${deptGrid()}${govStrip()}
     <h2 class="hh">This week</h2>${digest()}
     <details class="card loopd"><summary><b>How your club grows</b> · sticks at ${esc(lp.nodes.find(x=>x.key===lp.weakest)?.label||"")}</summary>${loopSvg(lp)}<p class="small">${esc(lp.tip)}</p></details></div></div>`;}
 // ---------------------------------------------------------------- the paper, stories and honours
@@ -763,6 +787,7 @@ function renderSheet(){
   else if(sheet.kind==="player"){body=playerCard(sheet.id);}
   else if(sheet.kind==="meeting"){body=meetingSheet();}
   else if(sheet.kind==="case"){body=dossierSheet();}
+  else if(sheet.kind==="chair"){body=chairSheet();}
   else if(sheet.kind==="board"){body=boardroom();}
   else if(sheet.kind==="budget"){body=plannerSheet();}
   else if(sheet.kind==="mandates"){body=mandateSheet();}

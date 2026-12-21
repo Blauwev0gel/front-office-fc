@@ -65,7 +65,7 @@ function act(a){
   refresh();save();
 
 }
-function label(a){return ({"ground-plan":"Work commissioned · members will review three home games","ground-crew":a.on?"Relief crew booked":"Paid cover cancelled",budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
+function label(a){return ({"youth-priority":"Eight-week block started","watch-player":"Following list updated","ground-plan":"Work commissioned · members will review three home games","ground-crew":a.on?"Relief crew booked":"Paid cover cancelled",budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
 function respond(run){
   try{
     const a=run.engine,td=a&&["authority","meeting","direction","recruitment","sporting-review","renew","decline"].includes(a.type);
@@ -351,6 +351,7 @@ function techRoom(tabKey){
       ${f.stage==="signed"?`<button class="btn sm ghost" data-player="${enc(f.id)}">Player record ›</button>`:""}</details>`).join("")||'<p class="small">No negotiations yet. The director needs an approved target.</p>'}
       <details><summary style="min-height:44px">Recruitment direction</summary><h3 class="sh" style="margin-top:0">Club direction</h3><div class="dirs">${T.policies.map(p=>`<button class="dir ${T.policy===p.key?"on":""}" data-run="${enc({engine:{type:"direction",policy:p.key}})}"><span style="font-size:26px">${dirs[p.key]||"•"}</span><b>${esc(p.name)}</b><small>${esc(p.text)}</small></button>`).join("")}</div>
 </details>
+      ${youthDesk()?`<button class="wkAlt" data-open="${enc({...youthReturn,back:{kind:"dept",key:"technical",tab:"hunt"}})}"><b>Internal options${b?.pos?" · "+b.pos:""} ›</b>${b?.pos?(youthDesk().lines.find(l=>l.pos===b.pos)?.pool||0)+" youth registrations ending on this line":"Check next season’s squad depth"} · ${youthDesk().priority||"No"} summer priority</button>`:""}
       <h3 class="sh">Current search</h3>${stepper}
       ${b?`<div class="card"><div class="row" style="flex-wrap:wrap"><b style="flex:1;font:800 22px 'Barlow Condensed'">${esc(b.name||b.pos)}: ${esc(b.reason)}</b>${b.blocker?`<span class="chip b">${esc(b.blocker)}</span>`:""}</div>
         <p class="small soft">${{scouting:"The scouts are watching the shortlist. When the reports are in, the technical director brings you a proposal.",ready:"Your decision: sign one of them, or none.",approved:"You chose. The technical director negotiates when the transfer window allows.",signed:"Done.",blocked:"Stuck. Free wage room, change direction or pick another line.",rejected:"You said no. He looks again in a few weeks.",expired:"He is looking again."}[b.status]||""}</p>
@@ -392,6 +393,38 @@ function playerProgress(p){
  <p class="small">Focus · ${esc(x.skill)} · ${x.trainingWeeks} training weeks</p>
  ${r?.year===d.year?`<p>${esc(r.outcome||r.reason)}</p>`:""}
  ${x.status==="Behind target"&&!Object.values(d.reviews).some(y=>y.status==="active")&&!(r?.year===d.year&&v.week-r.week<4)?runB({engine:{type:"development-review",id:p.id}},"Ask coach for a four-week review"):""}`:""}</div>`;
+}
+const youthDesk=()=>M_("youthDesk",()=>C.academyRead(game));
+const youthReturn={kind:"dept",key:"youth",tab:"academy"};
+function youthPath(){
+ const d=youthDesk();if(!d)return "";
+ const b=d.block,busy=b?.left>0;
+ const senior=x=>d.senior.some(y=>y.id===x.id)?`<button class="wkAlt" data-player="${enc(x.id)}"><b>${esc(x.name)} ›</b>${x.pos} · ${eur(x.wage)}/wk · two years</button>`:`<p>${esc(x.name)} · ${esc(x.reason||"Signed, since moved")}</p>`;
+ return `<div class="card"><small>${esc(d.td)} · Technical director</small>
+ <h3 style="margin:5px 0">${busy?POS_LONG[b.pos]+" focus · "+b.left+" weeks left":"Who can step up?"}</h3>
+ <details><summary style="min-height:44px;padding-top:8px">${d.senior.length} club graduates · ${d.senior.reduce((sum,x)=>sum+x.minutes,0)} observed senior minutes</summary>
+ ${d.senior.map(x=>`<button class="wkAlt" data-player="${enc(x.id)}"><b>${esc(x.name)} ›</b>${x.minutes} minutes this season</button>`).join("")||"<p>No graduates currently in the senior squad.</p>"}
+ ${d.history.map(y=>`<details><summary style="padding:12px 0">${y.year} · ${y.decisions.filter(x=>!x.reason).length} signed / ${y.decisions.length} reviewed</summary>${y.decisions.map(senior).join("")}</details>`).join("")}</details>
+ <p class="small">${d.priority?POS_LONG[d.priority]+" group first for summer contracts.":"No line has priority for summer contracts."} Players still need to meet the senior standard and fit the wage bill and squad.</p>
+ ${b?.results?`<details><summary>Latest review · ${b.pos}</summary>${b.results.map(x=>`<p>${esc(x.name)} · rating ${x.delta>=0?"+":""}${x.delta}</p>`).join("")}</details>`:""}
+ <p class="small">${busy?"Group coaching is committed until review.":d.timeLeft?"Choose one line for eight training weeks or keep equal coaching. The last completed block sets summer priority.":"Too few weeks left for another block."}</p>
+ ${d.lines.map(l=>`<details><summary style="padding:13px 0;border-top:1px solid #8884;cursor:pointer"><b>${l.pos} · ${l.projected}/${l.target} senior places projected</b><br><small>${l.pool} U18s due to leave · ${l.need?l.need+" short":l.successors?"Succession risk":"Covered"}</small></summary>
+ ${l.closest?`<button class="wkAlt" data-open="${enc({kind:"junior",id:l.closest.id,back:youthReturn})}"><b>${esc(l.closest.name)} ›</b>Top-rated final-year player · ${l.closest.minutes} U18 min</button>`:""}
+ ${(!busy&&d.timeLeft)||b?.pos===l.pos?`<p class="small">Group coaching per player · +${l.boost}% here, −${l.cost}% on other lines.</p>`:""}
+ ${!busy&&d.timeLeft?doBtn({type:"youth-priority",pos:l.pos},"Prioritise "+l.pos+" for 8 weeks"):""}</details>`).join("")}
+ </div>
+ ${d.intake?`<details class="card"><summary>Summer decisions · ${d.intake.year}</summary>${d.intake.decisions.map(senior).join("")}</details>`:""}
+ <button class="wkAlt" data-open="${enc({kind:"facility",only:"academy",back:youthReturn})}"><b>Academy facilities · ${d.level}/5 ›</b>Training efficiency +${5*d.level}%</button>`;
+}
+function juniorSheet(id){
+ const d=youthDesk(),p=d?.players.find(x=>x.id===id);
+ if(!p)return "<p>Registration ended.</p>";
+ return `<h2>${esc(p.name)}</h2><p>${esc(p.nation)} · ${p.pos} · ${p.age} yrs · ${p.age>=17?"Senior review this summer":"U18 registration"}${p.injury?" · Injured":""}</p>
+ ${kpis([["U18 minutes",p.minutes,""],["Goals",p.goals,""],["Rating",p.rating,"From "+p.start.rating]])}
+ ${doBtn({type:"watch-player",id},seasonData().watch.includes(id)?"Stop following":"Follow into first team","ghost")}
+ <h3 class="sh">Development since ${fmt(p.start.date)}</h3>
+ ${Object.entries(p.skills).map(([k,n])=>`<div class="wf"><span>${esc(k)}</span><b>${p.start.skills[k]} → ${n}</b></div>`).join("")}
+ <h3 class="sh">Recent U18 games</h3>${p.history.map(x=>`<p>W${x.week} · ${esc(x.opponent)} · ${esc(x.score)}<br>${x.minutes} min · ${x.goals} goals</p>`).join("")||"<p>No appearances yet.</p>"}`;
 }
 function playerList(academy){
   const {paths,watch}=seasonData(),players=wall();
@@ -495,9 +528,9 @@ function roomBody(k,t,R,d){
   }
   if(k==="youth"){
     if(t==="academy"){const X=x(),icons={balanced:"⚖️",technical:"🎯",physical:"💪"};
-      return `${playerList(true)}${kpis([["Under-18s",R.players.length,""],["Sessions this season",R.sessions,""],["Individual coach",R.specialist?"yes":"no",R.specialist?esc(R.specialist.name||""):"part-time staff adds one"]])}
+      return `${youthPath()}${playerList(true)}${kpis([["Under-18s",R.players.length,""],["Sessions this season",R.sessions,""],["Individual coach",R.specialist?"yes":"no",R.specialist?esc(R.specialist.name||""):"part-time staff adds one"]])}
         <h3 class="sh">What they train</h3><div class="dirs">${(X.focuses||[]).map(([fk,tx])=>`<button class="dir ${R.focus===fk?"on":""}" data-run="${enc({engine:{type:"academy-policy",focus:fk}})}"><span style="font-size:26px">${icons[fk]||"•"}</span><b>${esc(tx.split(":")[0])}</b><small>${esc(tx.split(":")[1]||"")}</small></button>`).join("")}</div>
-        <h3 class="sh">The players</h3><div class="ygrid">${R.players.map(p=>`<div class="ycard" style="--pc:${POSC[p.pos]}"><i>${esc(p.pos)}</i><b>${esc(p.name)}</b><span>${p.age} yrs${p.injured?" · ✚":""}</span><small>${p.minutes}′ · ${p.goals} goals</small></div>`).join("")}</div>`;}
+        <h3 class="sh">The players</h3><div class="ygrid">${[...R.players].sort((a,b)=>Number(seasonData().watch.includes(b.id))-Number(seasonData().watch.includes(a.id))).map(p=>`<button data-open="${enc({kind:"junior",id:p.id,back:youthReturn})}" class="ycard" style="--pc:${POSC[p.pos]}"><i>${esc(p.pos)}</i><b>${seasonData().watch.includes(p.id)?"★ ":""}${esc(p.name)}</b><span>${p.age} yrs${p.injured?" · ✚":""}</span><small>${p.minutes}′ · ${p.goals} goals</small></button>`).join("")}</div>`;}
     if(t==="league")return `<div class="card" style="padding:6px">${teamTable(R.table)}</div><h3 class="sh">Recent results</h3>${R.results.map(r=>`<div class="lrow"><span>${esc(r.home)}</span><b>${r.hg}–${r.ag}</b><span>${esc(r.away)}</span></div>`).join("")||`<p class="small soft">No matches yet.</p>`}
       ${R.stories.length?`<h3 class="sh">From the academy</h3>${R.stories.map(s_=>`<div class="post"><b>${esc(s_.title)}</b><span class="small soft">${esc(s_.detail)}</span></div>`).join("")}`:""}`;
   }
@@ -1000,6 +1033,7 @@ function renderSheet(){
   if(!sheet){$("layer").innerHTML="";return;}
   let body="";
   if(sheet.kind==="dept"&&sheet.key==="technical"){body=techRoom(sheet.tab);}
+  else if(sheet.kind==="junior"){body=juniorSheet(sheet.id);}
   else if(sheet.kind==="player"){body=playerCard(sheet.id);}
   else if(sheet.kind==="meeting"){body=meetingSheet();}
   else if(sheet.kind==="case"){body=dossierSheet();}
@@ -1071,7 +1105,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.week)return advanceWeek(b.dataset.week,b.dataset.value);
   if(b.dataset.veil!=null&&e.target!==b)return;
   if(b.dataset.tab){if((tab==="inbox"||tab==="club")&&b.dataset.tab!==tab)C.markRead(game);tab=b.dataset.tab;sheet=null;window.scrollTo(0,0);return render();}
-  if(b.dataset.dept){sheet=b.dataset.dept==="ground"?{...grounds}:{kind:"dept",key:b.dataset.dept};return render();}
+  if(b.dataset.dept){sheet=b.dataset.dept==="youth"?{...youthReturn}:b.dataset.dept==="ground"?{...grounds}:{kind:"dept",key:b.dataset.dept};return render();}
   if(b.dataset.run){if(!respond(JSON.parse(decodeURIComponent(b.dataset.run))))return;if(b.dataset.endmeet!=null)sheet=null;if(b.dataset.endcase!=null)sheet=sheet?.back||null;return render();}
   if(b.dataset.open){const prev=sheet;sheet=JSON.parse(decodeURIComponent(b.dataset.open));if(prev?.key==="ground"&&!sheet.back&&["stand","asset","facility"].includes(sheet.kind))sheet.back=grounds;if(sheet.kind==="budget")draft=null;if(sheet.kind==="mandates")mdraft=null;return render();}
   if(b.dataset.close!=null||b.dataset.veil!=null){sheet=b.dataset.veil!=null?null:(sheet?.back||null);return render();}

@@ -61,7 +61,7 @@ function renderMatch(){
 
 // ---------------------------------------------------------------- actions
 function act(a){
-  try{a.type==="facility"?C.startFacility(game,a.key):C.act(game,a);toast(label(a));}catch(e){toast(e.message);}
+  try{a.type==="facility"?C.startFacility(game,a.key):C.act(game,a);toast(label(a));}catch(e){toast(e.message);return false;}
   refresh();save();
 
 }
@@ -108,6 +108,64 @@ const pips=(n,max)=>`<span class="pips">${Array.from({length:max},(_,i)=>`<i cla
 const condBar=c=>`<div class="bar ${c<45?"x":c<65?"w":""}"><i style="width:${Math.max(0,Math.min(100,c))}%"></i></div>`;
 
 // ---------------------------------------------------------------- the ground (illustration)
+// Estate plan. Plots represent the engine's land units, not map coordinates.
+const grounds={kind:"dept",key:"ground",tab:"ground"};
+function plotArt(f){
+  const key=f.key,n=f.level,active=f.active;
+  const pitch=key==="training"||key==="academy",health=key==="medical"||key==="recovery";
+  const roof=pitch?"#277253":health?"#337990":key==="community"?"#b36340":"#374e65";
+  const tree=(x,y)=>`<g transform="translate(${x} ${y})"><ellipse cy="6" rx="7" ry="3" fill="#52785a"/><path d="M0 6V-5" stroke="#6c573c" stroke-width="2"/><circle cy="-3" r="6" fill="#245d42"/><circle cx="-2" cy="-5" r="4" fill="#448454"/></g>`;
+  const block=(x,y,w,h)=>`<g transform="translate(${x} ${y})">
+    <path d="M0 0h${w}l17 -9h-${w}Z" fill="#476653" opacity=".55"/>
+    <rect y="-${h}" width="${w}" height="${h}" fill="#f4ebcf"/>
+    <path d="M${w} 0l12 -8v-${h}l-12 8Z" fill="#abae9f"/>
+    <path d="M-2 -${h}l13 -9h${w+3}l-13 9Z" fill="${roof}"/>
+    ${Array.from({length:Math.floor(h/7)},(_,j)=>`<path d="M4 -${4+j*7}h${w-7}" stroke="#366174" stroke-width="4" stroke-dasharray="5 2"/>`).join("")}
+    <rect x="4" y="-7" width="6" height="7" fill="#253e44"/></g>`;
+  const blueprint={
+    training:'M44 22h72v34H44zM80 22v34M44 30h12v18H44M116 30h-12v18h12M87 39a7 7 0 1 1-14 0a7 7 0 1 1 14 0',
+    academy:'M48 33l32-12 32 12-32 12zM61 39v10q19 11 38 0V39M110 34v17',
+    medical:'M74 22h12v11h12v12H86v11H74V45H62V33h12z',
+    recovery:'M46 40h18l7-11 8 22 9-29 6 18h20',
+    analysis:'M52 49V26h56v23zM72 55h16M80 49v6M60 43l11-8 9 5 18-10',
+    community:'M52 51q4-15 16-9M66 53q14-26 28 0M92 42q12-6 16 9M86 30a6 6 0 1 1-12 0a6 6 0 1 1 12 0M64 34a4 4 0 1 1-8 0a4 4 0 1 1 8 0M104 34a4 4 0 1 1-8 0a4 4 0 1 1 8 0',
+    commercial:'M56 36l7-12h34l7 12zM60 36v17h40V36M73 53V42h14v11M75 24l-3 12M85 24l3 12',
+    hospitality:'M54 46h52M59 46a21 21 0 0 1 42 0M80 25v-4M62 52h36'
+  };
+  return `<svg viewBox="0 0 160 80" width="160" height="80" style="width:100%;height:auto;display:block" aria-hidden="true">
+    <rect width="160" height="80" fill="#96bf82"/><path d="M0 73H160M79 74L105 49" stroke="#ddd4b7" stroke-width="10"/>
+    <path d="M0 78H160" stroke="#85877a" stroke-width="3"/>
+    ${tree(12,20)}${tree(24,14)}${tree(145,55)}${tree(151,42)}
+    ${!n?`<rect x="29" y="18" width="104" height="42" rx="3" fill="#7da56c" stroke="#f5f0ce" stroke-width="2" stroke-dasharray="5 3"/>
+    <path d="${blueprint[key]}" stroke="#fff" fill="none" stroke-width="2"/>`:
+    (pitch?`<g transform="translate(36 19) skewX(-25)"><rect width="63" height="41" fill="#318253" stroke="#eff8cf"/><path d="M31 0v41M0 10h10v21H0M63 10H53v21h10" fill="none" stroke="white"/><circle cx="31" cy="20" r="7" fill="none" stroke="white"/></g>`:block(25,54,42,10+n*3))+
+    block(pitch?94:73,60,pitch?34:50,11+n*5)+
+    (key==="medical"?'<path d="M37 34h14M44 27v14" stroke="#bf433b" stroke-width="5"/>':"")+
+    (key==="recovery"?'<rect x="10" y="49" width="46" height="15" rx="6" fill="#4dabc1" stroke="#ffffff" stroke-width="2"/><path d="M15 56h36" stroke="white" stroke-dasharray="5 2"/>':"")+
+    (key==="commercial"?'<path d="M24 43h43l-6 6H18z" fill="#bc5131"/><path d="M26 43l-6 6m16-6-6 6m16-6-6 6m16-6-6 6" stroke="white" stroke-width="5"/>':"")+
+    (key==="hospitality"?'<circle cx="36" cy="60" r="7" fill="#e3b755"/><circle cx="56" cy="60" r="7" fill="#e3b755"/>':"")+
+    (key==="analysis"?'<path d="M43 34V9m-9 4q9 14 18 0" fill="none" stroke="#f1eedc" stroke-width="3"/>':"")+
+    (n>=3?block(106,23,23,10):"")}
+    ${active?`<path d="M24 66V8h78M24 22L56 8M88 8V27" fill="none" stroke="#89541c" stroke-width="4"/><path d="M24 66V8h78M24 22L56 8" stroke="#ffbe32" fill="none" stroke-width="2"/><rect x="81" y="26" width="14" height="6" fill="#e4972a"/>`:""}
+  </svg>`;
+}
+function fundingGap(cost,annual=0){
+  const e=v.estate;
+  return Math.max(0,Math.ceil(cost-e.cashRoom),e.forecastRoom==null?0:Math.ceil(cost+annual-e.forecastRoom));
+}
+function estatePlan(){
+  const e=v.estate,free=Math.max(0,e.land-e.committed),reserved=e.committed-e.used;
+  const name={training:"Training",academy:"Academy",medical:"Medical",recovery:"Recovery",analysis:"Analysis",community:"Community",commercial:"Commercial",hospitality:"Hospitality"};
+  return `<div class="card scene">${scene()}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0">${v.stands.map(s=>`<button class="wkAlt" style="margin:0;min-width:0;padding:9px" data-open="${enc({kind:"stand",i:s.index,back:grounds})}"><b>${esc(s.name)} · ${s.seats}</b>${s.project?s.project.remaining+" wk left":s.condition+"% · "+(s.roof?"Roof":"Open")}</button>`).join("")}</div>
+  <p class="small">${v.usable} of ${v.capacity} places usable${v.lastMatch?" · Last gate "+v.lastMatch.attendance:""}</p>
+  <button class="wkAlt" data-open="${enc({kind:"land",back:grounds})}"><b>${free} of ${e.land} land units free · Land purchase ›</b>
+  <span style="display:flex;height:9px;background:#cedbc7;border-radius:5px;overflow:hidden;margin:7px 0"><i style="background:#20573b;width:${100*e.used/e.land}%"></i><i style="background:#d09a27;width:${100*reserved/e.land}%"></i></span>
+  ${e.used} in use · ${reserved} committed${e.purchase?" · +"+e.purchase.land+" in "+e.purchase.remaining+" wk":""}</button>
+  <h3 class="sh">Training ground & facilities</h3>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${v.facilities.map(f=>`<button data-open="${enc({kind:"facility",only:f.key,back:grounds})}" style="padding:0;background:#193d31;color:white;border:0;border-radius:9px;overflow:hidden;text-align:left;font:inherit">${plotArt(f)}<span style="display:block;padding:7px;font-size:13px"><b>${name[f.key]} · ${f.level}/5</b><br>${f.active?f.active.remaining+" wk left":f.level>=5?"Complete":esc(f.quote.prerequisite||eur(f.quote.cost))}</span></button>`).join("")}</div>
+  ${groundChoice()}${capitalControls()}`;
+}
 function scene(){
   const A=Object.fromEntries(v.assets.map(a=>[a.key,a])),S=v.stands,last=v.lastMatch,warn=new Set(v.advice.filter(a=>a.bad).map(a=>a.sel).filter(Boolean));
   const perStand=(last?last.attendance:0)/4;
@@ -474,7 +532,7 @@ function roomBody(k,t,R,d){
     if(t==="news"){const ic={match:"⚽",engine:"📋",digest:"🗞️",building:"🏗️"};return R.headlines.map(n=>`<div class="post"><span class="pi">${ic[n.kind]||"📣"}</span><div><b>${esc(n.title)}</b><small class="soft">${fmt(n.date)}</small></div></div>`).join("")||`<p class="small soft">Nothing posted yet.</p>`;}
   }
   if(k==="ground"){
-    if(t==="ground")return `<button class="wkAlt" data-open="${enc({kind:"facility",back:{kind:"dept",key:"ground",tab:"ground"}})}"><b>Training ground & club facilities ›</b>${v.facilities.filter(f=>f.active).length} upgrades in progress</button>${groundChoice()}${capitalControls()}<div class="card scene">${scene()}<div class="hint">Tap any building</div></div><h3 class="sh">Condition</h3><div class="card">${R.assets.map(a=>`<button class="wf lnk" data-open="${enc({kind:"asset",key:a.key,back:{kind:"dept",key:"ground",tab:"ground"}})}"><span>${ICON[a.key]||""} ${esc(a.name)}</span>${mbar(a.condition,100,a.condition<45?"var(--bad)":a.condition<65?"#c9a227":"var(--good)")}<b>${a.condition}%</b></button>`).join("")}</div>`;
+    if(t==="ground")return `${estatePlan()}<h3 class="sh">Condition</h3><div class="card">${R.assets.map(a=>`<button class="wf lnk" data-open="${enc({kind:"asset",key:a.key,back:{kind:"dept",key:"ground",tab:"ground"}})}"><span>${ICON[a.key]||""} ${esc(a.name)}</span>${mbar(a.condition,100,a.condition<45?"var(--bad)":a.condition<65?"#c9a227":"var(--good)")}<b>${a.condition}%</b></button>`).join("")}</div>`;
     if(t==="grading"){const ok=R.grading.filter(g=>g.ok).length;return `<div class="card" style="text-align:center">${gauge(ok/Math.max(1,R.grading.length)*100,DCOL.ground,ok+"/"+R.grading.length,"ground grading met")}</div>${R.grading.map(g=>`<div class="check ${g.ok?"ok":""}"><span>${g.ok?"✅":"⬜"}</span>${esc(g.label)}</div>`).join("")}<p class="small soft">The league checks these before a club may go up.</p>`;}
   }
   if(k==="members"){
@@ -959,14 +1017,23 @@ function renderSheet(){
       <p>${esc(PURPOSE[a.key])}</p><div class="cmp"><div><span class="soft small">Now</span><b>${esc(a.now)}</b>${esc(a.service)}</div><div></div><div><span class="soft small">Condition</span><b>${a.condition}%</b>${condBar(a.condition)}</div></div>
       ${a.project?`<div class="opt"><b>🔨 ${esc(a.project.name)}</b><p class="small">${a.project.status==="awaiting-grant"?"Waiting for the grant decision.":a.project.status==="paused"?"Stopped: the club ran out of money. It restarts when there is cash.":a.project.left+" of "+a.project.days+" days to go."}</p></div>`:""}
       ${opts||(!a.project?`<p class="soft">Fully built.</p>`:"")}${ref}`;
+  }else if(sheet.kind==="land"){
+    const e=v.estate,q=e.quote,p=e.purchase;
+    const buy=finance=>{const cost=q.cost-(finance?q.loan:0),gap=fundingGap(cost,q.annualDebt);
+      return `<p>${doBtn({type:"stand",kind:"land",index:-1,finance},finance?"Borrow "+eur(q.loan)+" · pay "+eur(cost):"Pay "+eur(cost),finance?"ghost":"",!!gap||!q.available)}
+        ${gap?"<br>Short by "+eur(gap)+" after reserves":""}${finance?"<br>First year debt service "+eur(q.annualDebt):""}</p>`;};
+    body=`<h2>Adjacent land</h2><p>${e.used} units used · ${e.committed-e.used} reserved for projects.</p>
+    ${p?`<b>+ ${p.land} units in ${p.remaining} weeks</b>`:`<b>${e.land} → ${e.land+q.land} units · ${q.weeks} weeks</b>
+    <p>Each facility level needs one unit. Expanding a stand also reserves land. You can use new land once the purchase completes.</p>
+    ${esc(q.reason)}${buy(false)}${q.loan?buy(true):""}`}`;
   }else if(sheet.kind==="stand"){
     const s=v.stands[sheet.i],q=[["renovate","Renovate",s.renovate],["expand","Extend",s.expand],["roof","Put a roof on",s.roofQuote]].filter(x=>x[2]);
     body=`<div class="top"><div class="ico" style="font-size:26px">🏟️</div><div><h2 style="margin:0">${esc(s.name)} stand</h2><span class="small soft">${s.seats} places · ${s.roof?"covered":"open to the rain"}</span></div><button class="x" data-close aria-label="Close">✕</button></div>
       <p>Where your fans stand and sit. Below 45% condition the safety officer closes a quarter of it.</p><div class="cmp"><div><span class="soft small">Places</span><b>${s.seats}</b></div><div></div><div><span class="soft small">Condition</span><b>${s.condition}%</b>${condBar(s.condition)}</div></div>
-      ${s.project?`<div class="opt"><b>🔨 ${esc(s.project.name)}</b><p class="small">${s.project.remaining} weeks to go.</p></div>`:q.map(([k,l,x])=>optCard({title:l,sub:eur(x.cost)+" · "+x.weeks+" weeks",prev:C.preview(game,{type:"stand",kind:k,index:s.index}),buttons:doBtn({type:"stand",kind:k,index:s.index},"Pay from cash","",!x.available)+(x.loan?" "+doBtn({type:"stand",kind:k,index:s.index,finance:true},"Borrow "+eur(x.loan),"ghost",!x.available):"")})).join("")}`;
+      ${s.project?`<div class="opt"><b>🔨 ${esc(s.project.name)}</b><p class="small">${s.project.remaining} weeks to go.</p></div>`:q.map(([k,l,x])=>optCard({title:l,sub:(x.seats?Math.ceil(x.seats/1000)+" land · ":"")+eur(x.cost)+" · "+x.weeks+" weeks",prev:C.preview(game,{type:"stand",kind:k,index:s.index}),buttons:doBtn({type:"stand",kind:k,index:s.index},"Pay from cash","",!x.available)+(x.loan?" "+doBtn({type:"stand",kind:k,index:s.index,finance:true},"Borrow "+eur(x.loan),"ghost",!x.available):"")})).join("")}`;
   }else if(sheet.kind==="facility"){
     body=`<div class="top"><div class="ico" style="font-size:26px">🏋️</div><div><h2 style="margin:0">Training ground &amp; club buildings</h2><span class="small soft">These change the football itself</span></div><button class="x" data-close aria-label="Close">✕</button></div>
-      ${v.facilities.filter(f=>!sheet.only||f.key===sheet.only).map(f=>f.active?optCard({title:f.name,sub:"🔨 "+f.active.remaining+" weeks to go"}):f.quote.level>=5?optCard({title:f.name,sub:"maximum level"}):optCard({title:f.name+" · level "+f.level+" → "+(f.level+1),sub:eur(f.quote.cost)+" · "+f.quote.weeks+" weeks",prev:C.preview(game,{type:"facility",key:f.key}),buttons:doBtn({type:"facility",key:f.key},"Build","",!f.quote.available)})).join("")}`;
+      ${v.facilities.filter(f=>!sheet.only||f.key===sheet.only).map(f=>f.active?optCard({title:f.name,sub:"🔨 "+f.active.remaining+" weeks to go"}):f.quote.level>=5?optCard({title:f.name,sub:"maximum level"}):optCard({title:f.name+" · level "+f.level+" → "+(f.level+1),sub:eur(f.quote.cost)+" · "+f.quote.weeks+" weeks · 1 land unit",prev:C.preview(game,{type:"facility",key:f.key}),buttons:(f.quote.prerequisite==="Not enough land"?`<button class="wkAlt" data-open="${enc({kind:"land",back:sheet})}">Review land purchase ›</button>`:f.quote.available&&fundingGap(f.quote.cost)?`<p>Short by ${eur(fundingGap(f.quote.cost))} after reserves</p>`:doBtn({type:"facility",key:f.key},"Build","",!f.quote.available))})).join("")}`;
   }else if(sheet.kind==="action"){
     const a=sheet.act,p=C.preview(game,a);
     body=`<div class="top"><h2 style="margin:0">${a.type==="thanks"?"Volunteers' evening":a.type==="shares"?"Community share issue":"Change how the club runs"}</h2><button class="x" data-close aria-label="Close">✕</button></div>${optCard({title:a.type==="policy"?v.policyOptions[a.key].options[a.value]:a.type==="thanks"?"€600: food, a quiz and a thank-you":"Members buy shares in their own club",prev:p,buttons:doBtn(a,"Do it","gold")})}`;
@@ -1004,11 +1071,11 @@ document.addEventListener("click",e=>{
   if(b.dataset.week)return advanceWeek(b.dataset.week,b.dataset.value);
   if(b.dataset.veil!=null&&e.target!==b)return;
   if(b.dataset.tab){if((tab==="inbox"||tab==="club")&&b.dataset.tab!==tab)C.markRead(game);tab=b.dataset.tab;sheet=null;window.scrollTo(0,0);return render();}
-  if(b.dataset.dept){sheet={kind:"dept",key:b.dataset.dept};return render();}
+  if(b.dataset.dept){sheet=b.dataset.dept==="ground"?{...grounds}:{kind:"dept",key:b.dataset.dept};return render();}
   if(b.dataset.run){if(!respond(JSON.parse(decodeURIComponent(b.dataset.run))))return;if(b.dataset.endmeet!=null)sheet=null;if(b.dataset.endcase!=null)sheet=sheet?.back||null;return render();}
-  if(b.dataset.open){sheet=JSON.parse(decodeURIComponent(b.dataset.open));if(sheet.kind==="budget")draft=null;if(sheet.kind==="mandates")mdraft=null;return render();}
+  if(b.dataset.open){const prev=sheet;sheet=JSON.parse(decodeURIComponent(b.dataset.open));if(prev?.key==="ground"&&!sheet.back&&["stand","asset","facility"].includes(sheet.kind))sheet.back=grounds;if(sheet.kind==="budget")draft=null;if(sheet.kind==="mandates")mdraft=null;return render();}
   if(b.dataset.close!=null||b.dataset.veil!=null){sheet=b.dataset.veil!=null?null:(sheet?.back||null);return render();}
-  if(b.dataset.act){const a=JSON.parse(decodeURIComponent(b.dataset.act));act(a);if(["capital","ground-plan","ground-crew"].includes(a.type)){const box=document.getElementById(a.type==="capital"?"capital":"groundWorks");if(box)box.open=true;return;}if(a.type==="budget-plan"){draft=null;sheet=null;}if(a.type==="mandate-plan"){mdraft=null;sheet=null;}if(a.type==="answer"||a.type==="build"||a.type==="stand"||a.type==="facility"||(sheet?.kind==="action"&&a.type!=="policy"))sheet=sheet?.back||null;return render();}
+  if(b.dataset.act){const a=JSON.parse(decodeURIComponent(b.dataset.act));if(act(a)===false)return;if(["capital","ground-plan","ground-crew"].includes(a.type)){const box=document.getElementById(a.type==="capital"?"capital":"groundWorks");if(box)box.open=true;return;}if(a.type==="budget-plan"){draft=null;sheet=null;}if(a.type==="mandate-plan"){mdraft=null;sheet=null;}if(a.type==="answer"||a.type==="build"||a.type==="stand"||a.type==="facility"||(sheet?.kind==="action"&&a.type!=="policy"))sheet=sheet?.back||null;return render();}
   if(b.dataset.rtab){sheet={...sheet,tab:b.dataset.rtab};const el=$("layer").querySelector(".sheet");render();const n=$("layer").querySelector(".sheet");if(n)n.scrollTop=0;return;}
   if(b.dataset.player){sheet={kind:"player",id:JSON.parse(decodeURIComponent(b.dataset.player)),back:sheet?.kind==="dept"?{...sheet}:sheet?.back||{kind:"dept",key:"technical"}};return render();}
   if(b.dataset.mstep){const x=JSON.parse(decodeURIComponent(b.dataset.mstep));mdraft[x.k+"."+x.key]=x.value;return renderSheet();}

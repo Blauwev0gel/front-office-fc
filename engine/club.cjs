@@ -474,6 +474,7 @@ function startFacility(game,key){
 // season it steps once a week, on the seventh day: that is matchday.
 function tick(game){
   const s=game.world;if(!s.ops)init(game);const o=s.ops;initDepts(s);
+  youthCredit(game);
   if(s.owner.ended)return {ended:s.owner.ended};
   const before=o.nextId,records=[];let record=null;
   if(s.phase==="complete"){seasonEnd(game);return {season:true,pause:true,news:o.news.filter(n=>n.id>=before)};}
@@ -1445,6 +1446,7 @@ function thread(o,key,init){let t=o.stories.find(x=>x.key===key&&x.open);if(!t){
 function beat(t,date,text,weight,extra){t.beats.push({date,text,weight,...(extra||{})});t.last=date;t.weight=weight;return t;}
 function storyMatch(game,h,m){
   const s=game.world,c=own(s),o=storyState(s),R=o.records,rep=matchReport(game,h,m);if(!rep.league)return;
+  if(!m.friendly)creditMinutes(youthCredit(game),rep);
   const d=rep.date,opp=rep.opp,score=rep.us+"–"+rep.them,where=rep.home?"v":"at",ours=rep.goals.filter(g=>g.ours),beats=[];
   const P=id=>c.players.find(p=>p.id===id),pl=(m.matchStats?.[rep.home?"home":"away"]?.players||[]).filter(x=>x.minutes>0);
   const add=(t,text,w,extra)=>{beat(t,d,text,w,extra);beats.push(t);};
@@ -1549,13 +1551,27 @@ function promiseOptions(s){
     {key:"cash",text:"End the season with more cash than now ("+eur(c.finance.cash)+")",to:["business","oldguard"],n:round(c.finance.cash),kind:"cash"},
     {key:"kids",text:"Give "+kidsTarget(s)+" players aged 19 or under league minutes this season",to:["families","young"],n:kidsTarget(s),kind:"kids"}];}
 function kidsTarget(s){const xi=E.lineup(own(s)).filter(p=>p.age<=19).length;return Math.min(6,xi+2);}
-function kidsDebuted(s){const c=own(s);return c.players.filter(p=>p.age<=19&&(seasonOf(s,p).apps||0)>0).length;}
+function youthCredit(game){
+  const s=game.world,c=own(s),o=s.ops;
+  if(o.youthCredit?.year===s.year&&o.youthCredit.club===c.id)return o.youthCredit.rows;
+  const rows=[];
+  o.youthCredit={year:s.year,club:c.id,rows};
+  // Older saves only have reliable ages for players still at the club.
+  for(const h of game.history||[])if(h.year===s.year&&h.phase!=="summer")
+    for(const m of h.matches||[])if(m.league===c.league&&!m.friendly&&(m.h===c.id||m.a===c.id))
+      creditMinutes(rows,matchReport(game,h,m));
+  return rows;
+}
+function creditMinutes(rows,rep){
+  for(const x of rep.marks)if(x.age!=null&&x.age<=19&&x.minutes>0&&!rows.some(r=>r.id===x.id))
+    rows.push({id:x.id,name:x.name,date:rep.date,opp:rep.opp,minutes:x.minutes});
+}
 function promiseProgress(s,p){const c=own(s);if(!p)return null;
   if(p.kind==="rank"){const r=E.ownerRank(s),pl=(s.tables[c.league]?.[c.id]?.p)||0;return {now:pl?ord(r):"—",ok:pl>0&&r<=p.n,pct:pl?Math.max(5,Math.min(100,100-(r-p.n)*12)):0};}
   if(p.kind==="prices"){const ok=!p.broken&&(c.ticketing?.policy||"balanced")==="accessible";return {now:p.broken?"Broken on "+p.broken:ok?"Kept so far":"Not at the supporter price",ok,pct:ok?100:0};}
   if(p.kind==="members"){const m=s.ops.members.count;return {now:m+" of "+p.n,ok:m>=p.n,pct:Math.min(100,m/p.n*100)};}
   if(p.kind==="cash"){const x=c.finance.cash;return {now:eur(x)+" (need "+eur(p.n)+")",ok:x>=p.n,pct:Math.max(0,Math.min(100,x/Math.max(1,p.n)*100))};}
-  if(p.kind==="kids"){const k=kidsDebuted(s);return {now:k+" of "+p.n,ok:k>=p.n,pct:Math.min(100,k/p.n*100)};}
+  if(p.kind==="kids"){const rows=s.ops.youthCredit?.year===s.year?s.ops.youthCredit.rows:[],k=rows.length;return {rows,now:k+" of "+p.n,ok:k>=p.n,pct:Math.min(100,k/p.n*100)};}
   return null;}
 function promiseMake(s,key){const o=s.ops,F=factionState(s);if(promiseState(s))throw Error("You have already made this season's promise");
   if(key==="none"){o.promise={year:s.year,key:"none",text:"No promise",to:[]};for(const k in F)F[k].mood=clamp(F[k].mood-4,0,100);return;}
@@ -1669,7 +1685,7 @@ function signDeal(s,k){
 function factionVote(s){const F=factionState(s),sh=factionShares(s),t=s.owner.confidence;
   const rows=Object.keys(FACTIONS).map(k=>({key:k,name:FACTIONS[k].name,share:Math.round(sh[k]*100),swing:alliance(s)?.delta[k]||0,yes:clamp(round(18+(t*.5+F[k].mood*.5)*.8)+(alliance(s)?.delta[k]||0),0,100)}));
   return {rows,yes:clamp(round(rows.reduce((a,r)=>a+r.yes*sh[r.key],0)),0,100)};}
-function politics(game){const s=game.world,F=factionState(s),sh=factionShares(s),ch=chairState(s),L=CHAIR_LEVEL(ch.xp),p=promiseState(s);
+function politics(game){youthCredit(game);const s=game.world,F=factionState(s),sh=factionShares(s),ch=chairState(s),L=CHAIR_LEVEL(ch.xp),p=promiseState(s);
   return {factions:Object.keys(FACTIONS).map(k=>({key:k,...FACTIONS[k],share:Math.round(sh[k]*100),mood:Math.round(F[k].mood),why:(F[k].why||[]).slice().sort((a,b)=>Math.abs(b.n)-Math.abs(a.n)),promised:!!p?.to?.includes(k)})),
     alliance:alliance(s),vote:factionVote(s),promise:p?{...p,progress:promiseProgress(s,p),to:p.to.map(k=>({key:k,name:FACTIONS[k].name}))}:null,history:s.ops.promises||[],
     chair:{xp:ch.xp,level:L,from:50*(L-1)*L,to:50*L*(L+1),points:L-1,log:ch.log.slice(0,20)},pyramid:pyramid(s)};}
@@ -2211,7 +2227,10 @@ function sundayIn(s){return 7-new Date(s.ops.date+"T12:00:00Z").getUTCDay();}
 function publishWeek(game){
   const w=weekState(game),s=game.world,o=s.ops;
   if(w.lastEdition===o.date)return;
-  const stories=o.news.filter(n=>n.day>w.start&&["chair","staff","decision","season","meeting"].includes(n.kind)).slice(0,4).map(n=>n.title);
+  const recent=o.news.filter(n=>n.day>w.start);
+  const works=recent.filter(n=>n.kind==="build"&&/^Work (stopped|resumes):/.test(n.title))
+    .map(n=>n.title+(n.chain?.length?" · "+n.chain.join(" · "):""));
+  const stories=works.concat(recent.filter(n=>["chair","staff","decision","season","meeting"].includes(n.kind)).map(n=>n.title)).slice(0,4);
   const edition={day:o.date,scores:[...w.scores],cash:own(s).finance.cash-w.cash,vote:factionVote(s).yes-w.vote,stories};
   w.editions=[edition,...(w.editions||[])].slice(0,12);
   Object.assign(w,{lastEdition:o.date,number:w.number+1,start:o.day,date:o.date,cash:own(s).finance.cash,vote:factionVote(s).yes,scores:[],phase:"home"});

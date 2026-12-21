@@ -2227,10 +2227,13 @@ function view(game){
   const est=E.estateSummary(c),st=E.stakeholders(s),last=o.ledger.find(x=>!x.week);
   const assets=Object.entries(ASSETS).map(([k,a])=>{const st_=o.assets[k],L=a.levels[st_.level];return {key:k,name:a.name,level:st_.level,max:a.levels.length-1,now:L.name,condition:round(st_.condition),next:quote(s,k),options:options(s,k),refurb:refurbQuote(s,k),project:o.projects.find(p=>p.asset===k)||null,service:serviceText(s,k,last)};});
   const facilities=Object.keys(FACILITIES).map(k=>{const q=E.projectQuote(c,k,Infinity);return {key:k,name:E.PROJECTS[k].name,level:c.facilities?.[k]||0,quote:q,active:(c.projects||[]).find(p=>p.type===k)||null};});
-  const stands=est.stands.map((x,i)=>({...x,index:i,renovate:E.estateQuote(s,c,"renovate",i),expand:E.estateQuote(s,c,"expand",i),roofQuote:x.roof?null:E.estateQuote(s,c,"roof",i),project:(c.projects||[]).find(p=>p.estateKind&&p.stand===i)||null}));
+  const stands=est.stands.map((x,i)=>({...x,index:i,renovate:E.estateQuote(s,c,"renovate",i),expand:E.estateQuote(s,c,"expand",i),roofQuote:x.roof?null:E.estateQuote(s,c,"roof",i),project:(c.projects||[]).find(p=>p.estateKind&&p.estateKind!=="land"&&p.stand===i)||null}));
   return {agmYes:factionVote(s).yes,ladder:ladder(s),cashTrend:cashTrend(s),date:o.date,day:o.day,phase:s.phase,year:s.year,week:s.week,club:c.name,league:l.name,tier:c.tier,rank,size:table.length,
     table:table.map((r,i)=>({pos:i+1,name:s.clubs[r.id].name,p:r.p,pts:r.pts,gd:r.gf-r.ga,me:r.id===c.id})),
     trust:round(s.owner.confidence),objective:s.owner.objective?.text||"",stakeholders:{fans:st.fans,staff:st.staff,board:st.board},lastVote:s.owner.lastVote||null,warned:s.owner.agmWarned||null,
+    estate:{land:est.land,used:est.used,committed:est.committed,quote:E.estateQuote(s,c,"land",-1),
+      purchase:(c.projects||[]).find(p=>p.estateKind==="land")||null,
+      cashRoom:c.finance.cash-E.strategyReserve(s,c),forecastRoom:s.owner.strategy?E.clubBudget(s).available:null},
     money:money(s),capacity:est.capacity,usable:est.usable,stands,assets,facilities,policies:{...o.policies},policyOptions:POLICIES,staff:Object.entries(STAFF).map(([k,x])=>({key:k,...x,hired:!!o.staff[k]})),
     ticketing:{current:c.ticketing?.policy||"balanced",options:E.ticketingOptions(s)},
     volunteers:{count:o.volunteers.count,morale:round(o.volunteers.morale),available:available(s),need:needs(s,last?.attendance||c.fans?.last?.attendance||500).total},

@@ -1271,9 +1271,19 @@ function updateTicketing(s,opening=false){
  if(d.authority==="delegate"&&x.sentimentChange>=0&&x.factor<=(c.ticketing?.factor||1)&&x.remainingGate>=options.find(o=>o.key===current).remainingGate*.90)decideTicketing(s,key);
  else {departmentEvent(s,"commercial","ticket-proposal",d.ticketProposal.reason);logOwner(s,"Commercial proposes "+x.name+" ticket policy.");}
 }
+// Multi-year inventory is priced from delivered facilities and participation.
+function partnerTerms(s,c,p,old){
+ const ops=s.ops,local=p.slot==="local";
+ const building=local?(ops?.assets?.hall?.level||0)*3:(c.facilities?.commercial||0)*2;
+ const community=Math.min(5,Math.floor((ops?.members?.count||0)/250));
+ const youth=ops?.youthCredit;
+ const minutes=local&&youth?.year===s.year&&youth.club===c.id?Math.min(5,youth.rows.length):0;
+ const pct=Math.min(15,building+community+minutes),start=Math.max(s.year,old?.end||s.year);
+ return {start,years:p.exclusive?3:2,building,community,minutes,pct,annual:Math.round(p.annual*(100+pct)/100)};
+}
 function commercialStatus(s){
  const c=own(s),d=departmentDesk(s).commercial,sp=c.sponsorship,base=sponsorBase(c,s.leagues[c.league]);
- return {director:ensureDepartmentLeaders(c).commercial.name,authority:d.authority,contracts:sp?Object.values(sp.contracts):[],annual:sp?Object.values(sp.contracts).reduce((n,x)=>n+x.annual,0):base,baseline:base,received:sp?.receivedYear===s.year?sp.received:0,proposal:d.proposal||null,last:d.last||null,history:(sp?.history||[]).slice(0,20)};
+ return {terms:d.proposal?.status==="ready"?partnerTerms(s,c,d.proposal,sp?.contracts[d.proposal.slot]):null,director:ensureDepartmentLeaders(c).commercial.name,authority:d.authority,contracts:sp?Object.values(sp.contracts):[],annual:sp?Object.values(sp.contracts).reduce((n,x)=>n+x.annual,0):base,baseline:base,received:sp?.receivedYear===s.year?sp.received:0,proposal:d.proposal||null,last:d.last||null,history:(sp?.history||[]).slice(0,20)};
 }
 function updateCommercial(s){
  if(!s.owner||s.owner.ended||s.phase==="complete")return;
@@ -1297,10 +1307,13 @@ function decideCommercial(s,decision){
  live(s);const c=own(s),sp=ensureSponsorship(s,c),d=departmentDesk(s).commercial,p=d.proposal,now=recruitmentClock(s);
  if(!p||p.year!==s.year||p.status!=="ready"||now>p.expires)throw Error("No active sponsor offer");
  if(decision==="decline"){p.status="declined";d.next=now+8;departmentEvent(s,"commercial","sponsor-declined",p.name);return;}
- if(decision!=="approve")throw Error("Unknown decision");
+ if(!["approve","partner"].includes(decision))throw Error("Unknown decision");
  const old=sp.contracts[p.slot];if(old&&!old.legacy&&old.end>s.year+1)throw Error("Slot already contracted");
  // Renewal starts after incumbent term, not by booking overlapping income.
- const start=old?Math.max(s.year,old.end):s.year,contract={slot:p.slot,name:p.name,annual:p.annual,start,end:start+(p.exclusive?3:2),exclusive:p.exclusive};
+ const terms=partnerTerms(s,c,p,old),extended=decision==="partner";
+ if(extended&&!terms.pct)throw Error("No premium available");
+ const start=terms.start,contract={slot:p.slot,name:p.name,annual:extended?terms.annual:p.annual,start,end:start+terms.years+Number(extended),exclusive:p.exclusive};
+ if(extended){p.originalAnnual=p.annual;p.annual=contract.annual;p.partnerPremium=terms.pct;}
  if(old&&old.end>s.year){old.renewal=contract;}else sp.contracts[p.slot]=contract;
  p.status="signed";p.start=start;p.end=contract.end;d.next=now+2;sp.history.unshift({...contract,signedYear:s.year,signedWeek:s.week});
  departmentEvent(s,"commercial","sponsor-signed",p.name+" · "+euro(p.annual)+"/year",p.annual);logOwner(s,"Commercial signed "+p.name+" from "+start+" · "+euro(p.annual)+"/year.");

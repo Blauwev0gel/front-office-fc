@@ -63,6 +63,7 @@ function renderMatch(){
 function act(a){
   try{a.type==="facility"?C.startFacility(game,a.key):C.act(game,a);toast(label(a));}catch(e){toast(e.message);}
   refresh();save();
+  if(a.type==="capital"){const box=document.getElementById("capital");if(box)box.open=true;}
 }
 function label(a){return ({"ground-plan":"Work commissioned · members will review three home games","ground-crew":a.on?"Relief crew booked":"Paid cover cancelled",budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
 function respond(run){
@@ -752,6 +753,19 @@ function advanceWeek(command,value){
   }catch(e){toast(e.message);console.error(e);}
   finally{busy=false;}
 }
+function capitalControls(){
+  if(!C.capital||!game.world.ops.projects.length)return "";
+  const b=C.capital(game);
+  if(!b.rows.length)return "";
+  return `<details id="capital"><summary style="padding:14px 0"><b>Ground or squad? · ${eur(b.available)} available</b><br>Protected from recruitment · ${eur(b.protected)}</summary>
+  <p>Recruitment headroom after reserves. Wage and deal limits still apply. Payroll and other bills can still use cash.</p>
+  ${b.rows.map(p=>`<div style="border-top:1px solid #8886;padding:12px 0"><b>${esc(p.name)} · ${eur(p.remaining)} left</b>
+  <p>${p.left} work days · ${eur(p.daily)} a day${p.paused?" · waiting for cash":""}</p>
+  ${[["protect","Fund first","Pay first each day. Keep the unpaid balance out of recruitment."],["daily","Pay as you go","Keep building. The TD can use the same money."],["hold","Suspend work","Stop payments and delay opening. Loan costs continue."]].map(([mode,title,hint])=>{
+    const selected=p.mode===mode;
+    return `<button class="wkAlt" style="display:block;text-align:left;width:100%;min-height:52px;white-space:normal;padding:10px;margin:5px 0;opacity:1;${selected?"border:2px solid currentColor":""}" ${selected?"disabled":`data-act="${enc({type:"capital",id:p.id,mode})}"`}><b>${selected?"✓ ":""}${title}</b><br>${hint}</button>`;
+  }).join("")}</div>`).join("")}</details>`;
+}
 function groundChoice(){
   if(!C.groundPlan)return "";
   const {att,short,cash,floor,choices,plan:p,build}=C.groundPlan(game);
@@ -767,7 +781,7 @@ function groundChoice(){
   ${action({type:"ground-plan",asset:q.asset,cost:q.cost},"Start work · "+eur(q.cost))}</details>`).join("")}</details>`;
   if(!p)return "";
   const last=p.results.at(-1),hits=p.results.filter(x=>x.ok).length;
-  return `<details><summary style="padding:14px 0"><b>${esc(p.name)} · ${build?(build.status==="paused"?"Work halted":build.left+" days left"):p.done?(p.met?"Pledge kept":"Pledge missed"):hits+"/2 targets met"}</b><br>${esc(p.group)} · ${last?last.served+" of "+last.att+" covered last time":"Awaiting first crowd"}</summary>
+  return `<details><summary style="padding:14px 0"><b>${esc(p.name)} · ${build?(build.status==="held"?"On hold":build.status==="paused"?"Work halted":build.left+" days left"):p.done?(p.met?"Pledge kept":"Pledge missed"):hits+"/2 targets met"}</b><br>${esc(p.group)} · ${last?last.served+" of "+last.att+" covered last time":"Awaiting first crowd"}</summary>
   <p>${p.done?(p.met?"Members cite your work in support of you.":"Your backers now count the queues against you."):terms}</p>
   ${p.results.map(x=>`<p>${fmt(x.date)} · ${x.served}/${x.att} · ${x.ok?"Met":"Missed"} · crew ${eur(x.paid)}</p>`).join("")}
   ${p.done?"":`<p>${3-p.results.length} games left. At ${att} fans we are ${short} helpers short. Relief staff cover up to four vacancies at €75 each per home game until review. They cannot expand capacity.</p>
@@ -825,7 +839,7 @@ function home(){
   if(!meeting)cta=important?"":stop?button("continue","Allow default · "+(issue?.options.at(-1)?.label||"No response"),stop.id):button("continue",target);
   return `<div class="weekBoard"><section>${body}${issue?needCard(issue):""}${cta}</section>
   ${meeting?"":'<div class="wkLinks"><button data-tab="football">Meet the TD ›</button><button data-tab="inbox">Inbox ('+needs.length+') ›</button></div>'}
-  ${meeting?"":groundChoice()}
+  ${meeting?"":capitalControls()+groundChoice()}
   ${w.log.length?`<details><summary>Football meeting minutes</summary>${w.log.map(x=>`<p><small>W${x.week} · ${fmt(x.date)}</small><br>${esc(x.text)}</p>`).join("")}</details>`:""}
   ${w.editions?.length?`<details><summary>Weekly editions</summary>${w.editions.map(e=>`<p><b>${fmt(e.day)} · ${eur(e.cash)} · ${e.vote} pts</b><br>${esc([...e.scores,...e.stories].join(" · "))}</p>`).join("")}</details>`:""}
   <div class="wkLinks">${roomLink("hunt","Transfers")}<button data-dept="scouting">Scouts ›</button><button data-tab="depts">Departments ›</button></div></div>`;

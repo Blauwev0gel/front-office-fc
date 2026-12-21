@@ -2638,7 +2638,9 @@ function clubBudget(s){
   series.push({week,home,cash:Math.round(projected)});
  }
  const end=f.cash+recurring-operating-debt,reserve=strategyReserve(s,c),annualOperating=weekly.income*periods+base.gateEstimate-(weekly.expense+academy)*periods-e.annualDebt;
- return {series,perGate:Math.round(perGate),weeklyIncome:Math.round(weekly.income),weeklyExpense:Math.round(weekly.expense+academy),revenue:base.revenue,remainingIncome:Math.round(recurring),remainingCosts:Math.round(operating+debt),endCash:Math.round(end),minimumCash:Math.round(lowest),firstNegativeWeek:firstNegative,reserve,wageRoom:strategyWageRoom(s,c),available:Math.max(0,Math.floor(lowest-reserve)),annualOperating:Math.round(annualOperating),years:[0,1,2].map(i=>({year:s.year+i,cash:Math.round(end+i*annualOperating)})),wageTarget:p?.wages||.78};
+ // Only the unpaid club share competes with recruitment. No cash moves here.
+ const worksReserve=Math.ceil((s.ops?.projects||[]).reduce((n,x)=>n+(x.protectedFunds&&x.status!=="awaiting-grant"&&x.status!=="held"?Math.max(0,x.cost-(x.grantAmount||0)-x.paid):0),0));
+ return {worksReserve,series,perGate:Math.round(perGate),weeklyIncome:Math.round(weekly.income),weeklyExpense:Math.round(weekly.expense+academy),revenue:base.revenue,remainingIncome:Math.round(recurring),remainingCosts:Math.round(operating+debt),endCash:Math.round(end),minimumCash:Math.round(lowest),firstNegativeWeek:firstNegative,reserve,wageRoom:strategyWageRoom(s,c),available:Math.max(0,Math.floor(lowest-reserve-worksReserve)),annualOperating:Math.round(annualOperating),years:[0,1,2].map(i=>({year:s.year+i,cash:Math.round(end+i*annualOperating)})),wageTarget:p?.wages||.78};
 }
 function strategyStatus(s){
  const plan=clubStrategy(s);if(!plan)return null;const c=own(s),p=CLUB_STRATEGIES[plan.key],m=strategyMetrics(s,c),b=plan.baseline;

@@ -312,12 +312,59 @@ function techRoom(tabKey){
 
   return hero+`<div class="rbody">${body}</div>`;
 }
+const seasonData=()=>M_("seasonData",()=>C.seasonRoom(game));
+const seasonBack={kind:"season"};
+function seasonLink(target,title,note){
+  return `<button style="display:block;text-align:left;width:100%;background:transparent;color:inherit;border:0;border-bottom:1px solid #8884;padding:13px 3px;min-height:50px;white-space:normal" data-open="${enc({...target,back:seasonBack})}"><b>${esc(title)} ›</b><br><span class="small soft">${esc(note)}</span></button>`;
+}
+function partnerUI(){
+ const {partners:d}=seasonData(),p=d.proposal,t=d.terms;
+ const ask=d.authority==="ask",choose=(decision,label)=>runB({engine:{type:"commercial",decision}},label);
+ return `<div class="opt"><b>${esc(d.director)}</b><p>${ask?"You sign off on offers.":"The director can sign qualifying offers."}</p>
+ ${runB({engine:{type:"authority",role:"commercial",authority:ask?"delegate":"ask"}},ask?"Delegate offers":"Ask me before signing","ghost")}
+ ${t?`<h3>${esc(p.name)} · ${esc(p.slot)}</h3><p>From ${t.start} · Current ${eur(p.oldAnnual)}/yr${p.exclusive?" · exclusive":""}</p>
+ <p>${choose("approve",t.years+" years · "+eur(p.annual)+"/yr")}</p>
+ ${t.pct?`<p>${choose("partner",(t.years+1)+" years · "+eur(t.annual)+"/yr")}</p><small>+${t.pct}% for another year locked in. A promotion could leave you underpriced.</small>`:""}
+ <p class="small">${p.slot==="local"?"Hall":"Commercial facilities"} +${t.building}% · Members +${t.community}%${p.slot==="local"?" · U20 league players +"+t.minutes+"%":""} · capped at 15%</p>
+ ${choose("decline","Decline and wait")}`:`<p class="small">${esc(d.last?.report||"The director looks for openings as existing deals approach renewal.")}</p>`}</div>`;
+}
+function playerProgress(p){
+ const d=seasonData(),x=d.paths.plans.find(q=>q.id===p.id),r=d.reviews[p.id],base=d.base.players[p.id];
+ const changes=Object.entries(base?.skills||{}).filter(([k,n])=>Number.isFinite(p.skills?.[k])&&p.skills[k]!==n).map(([k,n])=>k+" "+n+" → "+p.skills[k]);
+ return `<div class="opt">${doBtn({type:"watch-player",id:p.id},d.watch.includes(p.id)?"Remove from season list":"Follow this player","ghost")}
+ ${base?`<p class="small">Since ${fmt(base.date)} · Rating ${base.rating} → ${p.rating}<br>${esc(changes.join(" · ")||"No skill changes recorded yet")}</p>`:""}
+ ${x?`<b>${esc(x.route)} · ${esc(x.status)}</b><p>${x.minutes} / ${x.target} min · expected by now ${x.expected}</p>${mbar(x.minutes,x.target)}
+ <p class="small">Focus · ${esc(x.skill)} · ${x.trainingWeeks} training weeks</p>
+ ${r?.year===d.year?`<p>${esc(r.outcome||r.reason)}</p>`:""}
+ ${x.status==="Behind target"&&!Object.values(d.reviews).some(y=>y.status==="active")&&!(r?.year===d.year&&v.week-r.week<4)?runB({engine:{type:"development-review",id:p.id}},"Ask coach for a four-week review"):""}`:""}</div>`;
+}
+function seasonUI(){
+ const d=seasonData(),b=d.base,sp=d.partners,paths=d.paths.plans,heads=d.heads;
+ const dept=(key,tab,title,note)=>seasonLink({kind:"dept",key,tab},title,note);
+ const followed=wall().filter(p=>d.watch.includes(p.id)||paths.some(x=>x.id===p.id));
+ const rows=followed.map(p=>{const x=paths.find(a=>a.id===p.id);return seasonLink({kind:"player",id:p.id},p.name+" · "+p.age+" · "+p.pos,x?x.status+" · "+x.minutes+"/"+x.target+" min · "+x.skill:p.minutes+" min · rating "+p.rating)}).join("");
+ const staff=h=>dept(h.key,"office",h.name+" · "+h.department,"Trust "+h.trust+"/100 · "+(h.red?h.red+" months below target":h.measure)+(h.last?" · "+h.last:""));
+ return `<div style="padding:16px"><button class="x" data-close style="float:right">✕</button><small>${esc(v.club)} · ${d.year}</small><h2>Build the club</h2>
+ <p class="small">Since ${fmt(b.date)} · Members ${b.members} → ${d.members}<br>Cash ${eur(b.cash)} → ${eur(d.cash)}</p>
+ ${dept("commercial","sponsors",sp.terms?"Review "+sp.proposal.name:"Sponsorship",eur(b.annual)+" → "+eur(sp.annual)+" per year · "+sp.authority)}
+ ${seasonLink({kind:"facility"},"Upgrade facilities",v.facilities.map(f=>f.name+" "+f.level+(f.active?" · "+f.active.remaining+" wk left":"")).join(" / "))}
+ ${dept("ground","ground","Matchday facilities",v.capacity+" places · "+v.assets.filter(a=>a.project).length+" projects")}
+ ${dept("technical","hunt","Transfers",eur(C.capital(game).available)+" recruitment headroom")}
+ <h3 class="sh">Player development</h3>
+ ${dept("youth","academy","Academy",paths.length+" senior plans · "+paths.filter(x=>x.status==="Behind target").length+" behind")}
+ ${rows}${paths.filter(x=>x.loan).map(x=>`<p>${esc(x.name)} · loan · ${x.minutes}/${x.target} min</p>`).join("")}
+ ${dept("firstteam","squad","Follow more players","Open a profile to track skills and minutes")}
+ <h3 class="sh">People</h3>
+ ${seasonLink({kind:"board"},"Board support",d.backing+" of 5 directors · "+v.agmYes+"% member vote")}
+ ${heads.filter(h=>h.trust<40||h.state==="red").map(staff).join("")}
+ <details><summary style="padding:14px 0">Other department heads</summary>${heads.filter(h=>h.trust>=40&&h.state!=="red").map(staff).join("")}</details></div>`;
+}
 function playerCard(id){
   const T=C.technicalRoom(game,P().pres),p=T.lines.flatMap(l=>[...l.starters,...l.bench]).find(x=>x.id===id),S=C.playerStory(game,id);if(!p||!S)return `<p>Player has left.</p>`;
   const SK=["pace","finishing","passing","dribbling","defending","physical","goalkeeping","stamina"],ico={goal:"⚽",assist:"🅰️",injury:"🚑",debut:"🌟",signed:"✍️"};
   return `<div class="pchero" style="background:linear-gradient(160deg,${POSC[p.pos]},#0f3a22)">${pface(S,96)}<div style="flex:1"><span class="pnum">${S.number}</span><b>${esc(S.name)}</b><span>${esc(S.role)}</span><span class="small" style="opacity:.8">${S.role.startsWith(POS_LONG[S.pos])?"":esc(POS_LONG[S.pos]||S.pos)+" · "+S.age+" · "}${esc(S.nation||"")}${S.foot?" · "+esc(S.foot)+" foot":""}</span></div><div class="pc-big">${p.rating}<small>rating</small></div><button class="x" data-close aria-label="Close" style="background:rgba(255,255,255,.15);color:#fff">✕</button></div>
     ${kpis([["Matches",String(S.apps),S.starts+" starts"],["Goals",String(S.goals),""],["Assists",String(S.assists),""],["Minutes",String(S.minutes),""]])}
-    <h3 class="sh">His season</h3>${S.items.length?`<div class="logb">${S.items.map(x=>`<div><time>${x.date?fmt(x.date):""}</time><b>${ico[x.kind]||"•"} ${esc(x.text)}</b></div>`).join("")}</div>`:`<p class="small soft">Nothing yet this season.</p>`}
+    ${playerProgress(p)}<h3 class="sh">His season</h3>${S.items.length?`<div class="logb">${S.items.map(x=>`<div><time>${x.date?fmt(x.date):""}</time><b>${ico[x.kind]||"•"} ${esc(x.text)}</b></div>`).join("")}</div>`:`<p class="small soft">Nothing yet this season.</p>`}
     <div class="facts"><div><span class="soft">Contract until</span><b>${p.end}${p.expiring?" ⚠️":""}</b></div><div><span class="soft">Wage</span><b>€${p.wage}/wk</b></div><div><span class="soft">Value</span><b>${eur(p.value)}</b></div><div><span class="soft">Could become</span><b>${p.potential}</b></div></div>
     <h3 class="sh">Skills</h3>${SK.filter(k=>p.skills[k]!=null).map(k=>`<div class="role"><span>${k}</span><div class="mbar"><i style="width:${p.skills[k]}%;background:${rCol(p.skills[k])}"></i></div><b>${p.skills[k]}</b></div>`).join("")}
     ${p.contract?`<div class="opt"><b>${esc(p.contract.reason)}</b><p class="small">Asks €${p.contract.requested}/wk.</p></div>`:""}
@@ -424,7 +471,7 @@ function roomBody(k,t,R,d){
     if(t==="money"){const m=R.match;if(!m)return `<div class="card small soft">No home match yet. After the first one you see what every outlet took.</div>`;const mx=Math.max(...m.lines.map(l=>Math.abs(l.value)),1);
       return `<h3 class="sh" style="margin-top:0">Last home match: v ${esc(m.opponent)}</h3><div class="card">${m.lines.map(l=>`<div class="wf"><span>${esc(l.label.replace(" (tickets, engine)",""))}<small>${esc(l.note||"")}</small></span>${mbar(Math.abs(l.value),mx,l.value<0?"var(--bad)":DCOL.commercial)}<b style="color:${l.value<0?"var(--bad)":"inherit"}">${eur(l.value)}</b></div>`).join("")}</div>
         ${kpis([["Sales missed",eur(R.lost),"too few served",R.lost>150?"var(--bad)":null],["Service",R.service+"%",R.queue?"queues at the gates":"no queues"],["Fans' mood",Math.round(R.fans.sentiment)+"/100",R.fans.seasonTickets+" season tickets"]])}`;}
-    if(t==="sponsors")return `${kpis([["Sponsorship a year",eur(R.annual),""]])}<div class="pcards">${R.sponsors.map(sp=>`<div class="pcard"><div class="pc-top" style="background:${DCOL.commercial}"><span class="pc-r" style="font-size:22px">${sp.slot==="shirt"?"👕":"🤝"}</span><span class="pc-pos">${esc(sp.slot)}</span></div><div class="pc-b"><b>${esc(sp.name)}</b><div class="pc-st"><div><small>A year</small><b>${eur(sp.annual)}</b></div><div><small>Until</small><b>${sp.end}</b></div></div>${sp.renewal?`<span class="small" style="color:var(--good)">Signed next: ${esc(sp.renewal.name)}, ${eur(sp.renewal.annual)} a year to ${sp.renewal.end}</span>`:""}</div></div>`).join("")||`<p class="small soft">No sponsor contracts.</p>`}</div><p class="small soft">The commercial director negotiates partners himself; results, crowd and reach raise what they pay.</p>`;
+    if(t==="sponsors")return `${partnerUI()}${kpis([["Sponsorship a year",eur(R.annual),""]])}<div class="pcards">${R.sponsors.map(sp=>`<div class="pcard"><div class="pc-top" style="background:${DCOL.commercial}"><span class="pc-r" style="font-size:22px">${sp.slot==="shirt"?"👕":"🤝"}</span><span class="pc-pos">${esc(sp.slot)}</span></div><div class="pc-b"><b>${esc(sp.name)}</b><div class="pc-st"><div><small>A year</small><b>${eur(sp.annual)}</b></div><div><small>Until</small><b>${sp.end}</b></div></div>${sp.renewal?`<span class="small" style="color:var(--good)">Signed next: ${esc(sp.renewal.name)}, ${eur(sp.renewal.annual)} a year to ${sp.renewal.end}</span>`:""}</div></div>`).join("")||`<p class="small soft">No sponsor contracts.</p>`}</div><p class="small soft">Renewals start after the current contract.</p>`;
     if(t==="prices"){const T=v.ticketing,Po=v.policyOptions.bar;
       return `<h3 class="sh" style="margin-top:0">Ticket prices</h3><div class="dirs">${T.options.map(o_=>{const cur=T.current===o_.key;return `<button class="dir ${cur?"on":""}" ${cur?"":`data-act="${enc({type:"ticketing",key:o_.key})}"`}><span style="font-size:24px">🎟️</span><b>${esc(o_.name)} · €${o_.price}</b><small>crowd about ${o_.crowd}</small></button>`;}).join("")}</div>
         <h3 class="sh">${esc(Po.label)}</h3><div class="dirs">${Object.entries(Po.options).map(([pk,l])=>{const cur=v.policies.bar===pk,pv=cur?null:C.preview(game,{type:"policy",key:"bar",value:pk});return `<button class="dir ${cur?"on":""}" ${cur?"":`data-act="${enc({type:"policy",key:"bar",value:pk})}"`}><span style="font-size:24px">🍺</span><b>${esc(l)}</b>${pv?chips(pv.chips):`<small>now</small>`}</button>`;}).join("")}</div>`;}
@@ -559,7 +606,7 @@ function govOffice(k){
     <div class="role" style="text-transform:none"><span>Trust in you</span>${mbar(h.trust,100,tcol)}<b>${h.trust}</b></div>
     <p class="small" style="margin:6px 0">He ${esc(h.agenda)}.</p>
     ${h.memory.length?`<div class="mem">${h.memory.slice(0,5).map(m=>`<div><b style="color:${m.d>0?"var(--good)":m.d<0?"var(--bad)":"var(--soft)"}">${m.d>0?"+":""}${m.d||"·"}</b><span>${esc(m.text)}</span><small>${fmt(m.date)}</small></div>`).join("")}</div>`:`<p class="small soft">He remembers what you do: backing, overruling, cuts and promises.</p>`}
-    <div class="row" style="flex-wrap:wrap;margin-top:8px">${doBtn({type:"back",dept:k},"Back him","ghost")}${doBtn({type:"warn",dept:k},"Warn him","ghost")}${h.canReplace?doBtn({type:"replace-head",dept:k},"Replace him","ghost"):""}${k==="firstteam"?`<button class="btn sm ghost" data-rtab="coach">Change the coach</button>`:""}</div>${cands}</div>`;
+    <div class="row" style="flex-wrap:wrap;margin-top:8px">${h.assessment?`<p class="small">Review in ${Math.max(0,h.assessment.due-v.day)} days · ${esc(h.assessment.label||"Performance")} · ${h.assessment.action==="back"?"Backed":"Warned"}</p>`:`<p class="small">Review in four weeks. Backing an underperforming head risks members’ trust. A warning strains your relationship and pushes hiring within budget.</p>${doBtn({type:"back",dept:k},"Back him","ghost")}${doBtn({type:"warn",dept:k},"Warn him","ghost")}`}${h.canReplace?doBtn({type:"replace-head",dept:k},"Replace him","ghost"):""}${k==="firstteam"?`<button class="btn sm ghost" data-rtab="coach">Change the coach</button>`:""}</div>${cands}</div>`;
   const x=h.kpi,target=`<div class="card gcard"><div class="row"><span class="tl-dot" style="background:${TL[x.state]}"></span><b style="flex:1">${esc(x.label)}</b><b style="font:800 22px 'Barlow Condensed'">${fmtK(x,x.value)}</b></div><span class="small soft">Target ${fmtK(x,x.target)} · ${x.state==="green"?"on target":x.state==="amber"?"close":x.state==="red"?"missing it"+(h.red>=2?" for "+h.red+" months":""):"no data yet"}</span>${h.signal?`<p class="small" style="margin:6px 0 0">⚠️ ${esc(h.signal)}</p>`:""}</div>`;
   const budget=`<div class="card gcard"><div class="row"><b style="flex:1">Budget</b><span class="small soft">spends €${h.spend} of €${h.budget} a week</span></div>
     <div class="steps">${h.steps.map(st=>`<button class="${st.amount===h.budget?"on":""}" ${st.amount===h.budget?"":`data-act="${enc({type:"budget",dept:k,amount:st.amount})}"`}><b>€${st.amount}</b><small>${esc(st.label)}</small></button>`).join("")}</div>
@@ -839,7 +886,7 @@ function home(){
   if(!meeting)cta=important?"":stop?button("continue","Allow default · "+(issue?.options.at(-1)?.label||"No response"),stop.id):button("continue",target);
   return `<div class="weekBoard"><section>${body}${issue?needCard(issue):""}${cta}</section>
   ${meeting?"":'<div class="wkLinks"><button data-tab="football">Meet the TD ›</button><button data-tab="inbox">Inbox ('+needs.length+') ›</button></div>'}
-  ${meeting?"":capitalControls()+groundChoice()}
+  ${meeting?"":`<div class="wkLinks"><button style="grid-column:1/-1;min-height:46px" data-open="${enc(seasonBack)}">Build the club · ${seasonData().partners.terms?"Sponsor offer":seasonData().paths.plans.length+" development plans"} ›</button></div>`+capitalControls()+groundChoice()}
   ${w.log.length?`<details><summary>Football meeting minutes</summary>${w.log.map(x=>`<p><small>W${x.week} · ${fmt(x.date)}</small><br>${esc(x.text)}</p>`).join("")}</details>`:""}
   ${w.editions?.length?`<details><summary>Weekly editions</summary>${w.editions.map(e=>`<p><b>${fmt(e.day)} · ${eur(e.cash)} · ${e.vote} pts</b><br>${esc([...e.scores,...e.stories].join(" · "))}</p>`).join("")}</details>`:""}
   <div class="wkLinks">${roomLink("hunt","Transfers")}<button data-dept="scouting">Scouts ›</button><button data-tab="depts">Departments ›</button></div></div>`;
@@ -905,7 +952,8 @@ function renderSheet(){
   if(replay)return;
   if(!sheet){$("layer").innerHTML="";return;}
   let body="";
-  if(sheet.kind==="dept"&&sheet.key==="technical"){body=techRoom(sheet.tab);}
+  if(sheet.kind==="season")body=seasonUI();
+  else if(sheet.kind==="dept"&&sheet.key==="technical"){body=techRoom(sheet.tab);}
   else if(sheet.kind==="player"){body=playerCard(sheet.id);}
   else if(sheet.kind==="meeting"){body=meetingSheet();}
   else if(sheet.kind==="case"){body=dossierSheet();}

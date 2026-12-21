@@ -136,8 +136,41 @@ function dlv(s,k){return s.ops.depts?.[k]?.level||0;}
 
 // What a crowd of `att` brings in around the gate, with today's ground, people and prices.
 // Used by the matchday itself and by every preview, so a preview is the same sum.
-function takings(s,att){
-  const need=needs(s,att),have=available(s),staffing=clamp(have/need.total,0,1);
+const groundGroups={kiosk:"families",bar:"business",turnstiles:"oldguard"};
+function groundPlan(game){
+  const s=game.world,o=s.ops,c=own(s),plan=o.groundPlan,att=Math.max(1,crowd(s)),t=takings(s,att);
+  const choices=[];
+  if(!plan||(plan.done&&plan.year!==s.year))for(const asset of Object.keys(groundGroups)){
+    const q=quote(s,asset);
+    if(!q||q.max||q.active)continue;
+    const cap=x=>x.gates?x.gates*260:x.serves;
+    choices.push({...q,group:FACTIONS[groundGroups[asset]].name,before:cap(level(s,asset)),after:cap(ASSETS[asset].levels[q.level])});
+  }
+  return {att,short:Math.max(0,t.need.total-available(s)),cash:c.finance.cash,floor:floorOf(s),choices,plan,
+    build:o.projects.find(x=>x.id===plan?.id)};
+}
+function launchGround(game,a){
+  const s=game.world,q=groundPlan(game).choices.find(x=>x.asset===a.asset);
+  if(!q||q.cost!==a.cost)throw Error("Review the latest quote");
+  const p=startProject(s,{asset:q.asset});
+  s.ops.groundPlan={id:p.id,asset:q.asset,name:p.name,group:q.group,year:s.year,results:[],crew:false};
+  news(s,{kind:"chair",title:q.group+" back "+p.name,text:"After opening, serve at least 90% at two of the first three home games."});
+}
+function judgeGround(s,t,paid){
+  const o=s.ops,p=o.groundPlan;
+  if(!p||!p.open||p.done||!t.att)return;
+  const served=p.asset==="turnstiles"?Math.min(t.att,t.gates*260)*t.staffing:p.asset==="bar"?t.barServe:t.kioskServe;
+  const ok=Math.floor(served)>=.9*t.att;
+  p.results.push({date:o.date,att:t.att,served:Math.floor(served),ok,paid});
+  if(p.results.length===3){
+    p.done=true;p.year=s.year;p.met=p.results.filter(x=>x.ok).length>=2;
+    const group=factionState(s)[groundGroups[p.asset]];
+    group.mood=clamp(group.mood+(p.met?6:-6),0,100);
+    news(s,{kind:"chair",title:p.group+(p.met?" applaud ":" question ")+p.name,text:p.met?"The matchday pledge was kept.":"We paid for the work. The queues are still here."});
+  }
+}
+function takings(s,att,extra=0){
+  const need=needs(s,att),have=available(s)+extra,staffing=clamp(have/need.total,0,1);
   const bar=level(s,"bar"),kiosk=level(s,"kiosk"),shop=level(s,"shop");
   const barServe=Math.min(att,bar.serves*(worn(s,"bar")?.75:1))*staffing,kioskServe=Math.min(att,kiosk.serves*(worn(s,"kiosk")?.75:1))*staffing;
   const pf=priceFactor(s),vf=volumeFactor(s),mgr=hasStaff(s,"barManager")?1.1:1;
@@ -153,11 +186,14 @@ function takings(s,att){
 function matchday(s,record){
   const o=s.ops,c=own(s),f=c.fans.last;if(!f)return null;
   const att=f.attendance,line=(label,value,note)=>({label,value:round(value),note});
-  const t=takings(s,att),{need,have,staffing,bar,kiosk,shop,barServe,kioskServe,barTake,kioskTake,shopTake,gates,queue,programme,costs}=t;
+  const plan=o.groundPlan,extra=plan?.open&&!plan.done&&plan.crew&&att?Math.min(4,Math.max(0,needs(s,att).total-available(s))):0;
+  const t=takings(s,att,extra),{need,have,staffing,bar,kiosk,shop,barServe,kioskServe,shopTake,gates,queue,programme,costs,barTake,kioskTake}=t;
+  judgeGround(s,t,extra*75);
   const lines=[line("Gate (tickets, engine)",f.gate,att+" of "+f.capacity+" places"),line("Bar",barTake,round(barServe)+" served"),line("Food kiosk",kioskTake,round(kioskServe)+" served")];
   if(shop.spend)lines.push(line("Shop",shopTake));
   lines.push(line("Programmes",programme),line("Matchday costs",-costs,"referee, officials, cleaning, stock"));
-  const net=t.net,lost=t.lost,service=t.service;
+  const net=t.net-extra*75,lost=t.lost,service=t.service;
+  if(extra)lines.push(line("Matchday relief crew",-extra*75));
   c.finance.cash+=net;c.finance.income+=Math.max(0,net);
   o.month.service.push(service);o.season.matches++;o.season.attendance+=att;o.season.income+=net+f.gate;
   // Volunteers: overload wears them down, a well-staffed day lifts them.
@@ -336,6 +372,7 @@ function builds(s){
   }
   for(const p of o.projects.filter(p=>p.left<=0)){
     const a=o.assets[p.asset];if(!p.refurb)a.level=p.level;a.condition=100;
+    if(o.groundPlan?.id===p.id)o.groundPlan.open=o.date;
     o.projects=o.projects.filter(x=>x!==p);o.month.opened.push(p.name);
     news(s,{title:"Opened: "+p.name,text:p.refurb?"As good as new.":ASSETS[p.asset].name+" now: "+ASSETS[p.asset].levels[a.level].name+".",kind:"open",chain:["Members' trust +1.5"]});
     trustShift(s,1.5,"Opened: "+p.name);
@@ -454,6 +491,11 @@ function act(game,a){
     case "team":addTeam(s,a.team);break;
     case "campaign":campaign(s);break;
     case "shares":r=shareIssue(s);break;
+    case "ground-plan":r=launchGround(game,a);break;
+    case "ground-crew":{
+      const p=s.ops.groundPlan;if(!p||p.done||p.id!==a.id)throw Error("Project closed");
+      p.crew=!!a.on;break;
+    }
     case "thanks":thanks(s);break;
     case "answer":r=answer(s,a.id,a.key);break;
     default:throw Error("Unknown action "+a.type);
@@ -1540,6 +1582,8 @@ function factionWhy(s){
     families:[P&&[P[0],P[1]*1.2],wk.community>=200?["Lots of community football ("+wk.community+" h)",7]:wk.community<80?["Little for the town's children",-5]:null,girls>=2?["Girls' teams ("+girls+")",6]:girls===0?["No girls' football",-4]:null],
     young:[R,F,signed>=2?["New signings ("+signed+")",6]:s.phase!=="summer"&&signed===0?["No new signings",-4]:null,full!=null?(full>=.8?["A full ground",5]:full<.4?["Half-empty terraces",-4]:null):null],
     business:[M&&[M[0],M[1]*1.3],cl>=2?["A professional commercial side",5]:cl===0?["Volunteers run the commercial side",-3]:null,R&&[R[0],R[1]*.4],P&&P[1]<0?["Sensible prices",4]:null]};
+  const gp=o.groundPlan;
+  if(gp?.done&&gp.year===s.year)out[groundGroups[gp.asset]].push([gp.name+(gp.met?" delivered":" missed its service target"),gp.met?7:-7]);
   for(const k in out)out[k]=out[k].filter(Boolean).map(([t,n])=>({text:t,n:Math.round(n)}));return out;}
 function promiseState(s){const o=s.ops;return o.promise&&o.promise.year===s.year?o.promise:null;}
 function promiseOptions(s){
@@ -2303,5 +2347,5 @@ function chairStep(game,command,value){
   }
 }
 
-return {calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

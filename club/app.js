@@ -707,7 +707,10 @@ function climbCard(){const Y=pol().pyramid,L=Y.ladder;
   return `<div class="card climb"><span class="kick dk">The climb</span><ol>${Y.rows.map(r=>`<li class="${r.me?"me":""} ${r.below?"below":""}"><span class="tn">${r.tier}</span><b>${esc(r.name)}</b>${r.me?`<em>${L.played?ordn(L.rank):"—"}${gap?" · "+esc(gap):""}</em>`:""}</li>`).join("")}</ol></div>`;}
 function promiseCard(){const p=pol().promise;if(!p||p.key==="none")return p?`<div class="card promise none"><span class="kick dk">Season promise</span><b>No promise this season</b></div>`:"";const pr=p.progress||{};
   return `<div class="card promise ${pr.ok?"ok":""}"><span class="kick dk">Your promise to ${p.to.map(x=>esc(x.name)).join(" and ")}</span><div class="prw"><span class="pfaces">${p.to.map(x=>facFace(x.key,34)).join("")}</span><b>${esc(p.text)}</b></div>
-    <div class="pbar"><i style="width:${pr.pct||0}%;background:${pr.ok?"#1f8a4c":"#c9a227"}"></i></div><small>${esc(pr.now||"")} · judged at the AGM${p.broken?" · <b style='color:var(--bad)'>broken</b>":""}</small></div>`;}
+    <div class="pbar"><i style="width:${pr.pct||0}%;background:${pr.ok?"#1f8a4c":"#c9a227"}"></i></div><small>${esc(pr.now||"")} · judged at the AGM${p.broken?" · <b style='color:var(--bad)'>broken</b>":""}</small>
+    ${pr.rows?.length?`<details><summary style="padding:14px 0;cursor:pointer">Who counted? · ${pr.rows.length}</summary>
+    <small>First qualifying league appearance. Players still count after a transfer.</small>
+    ${pr.rows.map(r=>`<p><b>${esc(r.name)}</b><br><small>${fmt(r.date)} · vs ${esc(r.opp)} · ${r.minutes} min</small></p>`).join("")}</details>`:""}</div>`;}
 function followingCard(){const Q=pol();
   return `<div class="card following"><div class="row" style="justify-content:space-between"><span class="kick dk">The following</span><span class="small">AGM today: <b style="color:${Q.vote.yes>=50?"var(--good)":"var(--bad)"}">${Q.vote.yes}% yes</b></span></div>
     ${Q.alliance?`<div class="small" style="margin:8px 0"><b>${esc(Q.alliance.headline)}</b><br>${esc(Q.alliance.detail)}${Q.alliance.stage==="trial"&&!Q.alliance.closed?` · <b>${Math.max(0,Q.alliance.until-v.day)} days left</b>`:""}<br>${Q.vote.rows.filter(r=>r.swing).map(r=>esc(r.name)+" "+(r.swing>0?"+":"")+r.swing+" pts").join(" · ")}</div>`:""}

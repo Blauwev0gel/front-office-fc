@@ -507,6 +507,12 @@ function act(game,a){
     case "team":addTeam(s,a.team);break;
     case "campaign":campaign(s);break;
     case "shares":r=shareIssue(s);break;
+    case "watch-player":{
+      const o=s.ops;if(!own(s).players.some(p=>p.id===a.id))throw Error("Player has moved");
+      const ids=new Set(o.watchPlayers||[]);
+      if(ids.has(a.id))ids.delete(a.id);else ids.add(a.id);
+      o.watchPlayers=[...ids];break;
+    }
     case "capital":setCapital(s,a);break;
     case "ground-plan":r=launchGround(game,a);break;
     case "ground-crew":{
@@ -531,11 +537,36 @@ function startFacility(game,key){
 // ---------------------------------------------------------------- the clock
 // One tick is one day. In the daily summer the engine steps every day; in the
 // season it steps once a week, on the seventh day: that is matchday.
+function seasonStart(s){
+  const o=s.ops,c=own(s);
+  if(o.baseline?.year!==s.year){
+    const commercial=E.commercialStatus(s);
+    o.baseline={year:s.year,date:o.date,cash:c.finance.cash,members:o.members.count,
+      annual:commercial.annual,players:{},buildings:{...c.facilities}};
+  }
+  for(const p of c.players)if(!o.baseline.players[p.id])
+    o.baseline.players[p.id]={date:o.date,rating:p.rating,value:p.value,skills:{...p.skills}};
+  return o.baseline;
+}
+function seasonRoom(game){
+  const s=game.world,o=s.ops,c=own(s);
+  initDepts(s);
+  const base=seasonStart(s),paths=E.pathwayStatus(s),partners=E.commercialStatus(s);
+  const heads=Object.keys(DEPTS).map(k=>{
+    const h=o.gov.heads[k],x=kpiOf(s,k);
+    return {key:k,name:personOf(s,k).name,department:DEPTS[k].name,trust:round(h.trust),
+      last:h.memory[0]?.text,red:h.red,state:kpiState(x),measure:x?.label||"No current target"};
+  }).sort((a,b)=>Number(b.state==="red")-Number(a.state==="red")||a.trust-b.trust);
+  return {base,heads,paths,partners,cash:c.finance.cash,members:o.members.count,year:s.year,
+    reviews:s.owner.developmentReviews||{},watch:o.watchPlayers||[],backing:o.gov.board.filter(b=>b.support>=50).length};
+}
 function tick(game){
   const s=game.world;if(!s.ops)init(game);const o=s.ops;initDepts(s);
-  youthCredit(game);
+  seasonStart(s);youthCredit(game);
   if(s.owner.ended)return {ended:s.owner.ended};
-  const before=o.nextId,records=[];let record=null;
+  const before=o.nextId,records=[];
+  reviewHeads(s);
+  let record=null;
   if(s.phase==="complete"){seasonEnd(game);return {season:true,pause:true,news:o.news.filter(n=>n.id>=before)};}
   const daily=E.dailySummerActive(s);
   if(daily){W.step(game,{check:false});record=game.history[game.history.length-1];o.date=E.calendarNow(s);}
@@ -1107,7 +1138,7 @@ function meetingView(game,pres=engineView(game)){
     agenda.push({id:"col:money",dept:"finance",from:name("finance")+" and "+name(top),title:"Cash is below the floor: cut "+DEPTS[top].name.toLowerCase()+"?",text:"Cash €"+round(c.finance.cash).toLocaleString("en-GB")+" against a floor of €"+round(floorOf(s)).toLocaleString("en-GB")+". Staff cost €"+spend+" a week.",views:["Finance: \"We cannot keep paying this.\"",DEPTS[top].name+": \"Cut us and it shows on the pitch.\""],source:"collision",
       options:[{label:"Cut "+DEPTS[top].name.toLowerCase()+" a step",run:{club:{type:"collide",id:"money",issue:"the budget",winner:"finance",loser:top,apply:{type:"budget",dept:top,amount:DEPTS[top].wages[Math.max(0,o.depts[top].level-1)]}}}},{label:"Keep the budget",run:{club:{type:"collide",id:"money",issue:"the budget",winner:top,loser:"finance"}}}]});}
   // Accountability: a head who misses his number twice.
-  for(const k of Object.keys(DEPTS)){const h=g.heads[k];if(h.red<2||settled.has("perf:"+k))continue;
+  for(const k of Object.keys(DEPTS)){const h=g.heads[k];if(h.assessment||h.red<2||settled.has("perf:"+k))continue;
     const dz=perfDossier(game,k,gv);agenda.push({id:dz.id,dept:k,from:dz.from,title:dz.title,text:dz.summary,views:[],dossier:dz,options:dz.options.map(op=>({label:op.label,run:op.run}))});
     if(agenda.length>6)break;}
   // A head asks for more money once a season quarter, with his argument.
@@ -1314,8 +1345,8 @@ function perfDossier(game,k,gv){
   const warnCost=fair?-4:-9;
   const options=[];
   if(dg.fix)options.push({label:dg.fix.label+" and back him",effects:[T_("Removes the cause",true),T_(p.name+" +8 trust",true)],next:"The fix goes ahead; he gets a fair chance.",run:{club:{type:"perf-fix",dept:k}}});
-  options.push({label:"Back him",effects:[T_(p.name+" +6 trust",true),T_(fair?"Nothing changes on the pitch":"The cause stays",null)],next:"He keeps his job and knows it.",run:{club:{type:"back",dept:k}}});
-  options.push({label:"Warn him",effects:[T_(p.name+" "+warnCost+" trust",false),...(fair?[T_("He uses every euro of his budget",true)]:[T_("Unfair: the cause is not his",false)])],next:fair?"He has a month.":"He knows it was not his fault, and so do the others.",run:{club:{type:"warn",dept:k}}});
+  if(!o.gov.heads[k].assessment)options.push({label:"Back him",effects:[T_(p.name+" +6 trust",true),T_(fair?"Nothing changes on the pitch":"The cause stays",null)],next:"He keeps his job and knows it.",run:{club:{type:"back",dept:k}}});
+  if(!o.gov.heads[k].assessment)options.push({label:"Warn him",effects:[T_(p.name+" "+warnCost+" trust",false),...(fair?[T_("He uses every euro of his budget",true)]:[T_("Unfair: the cause is not his",false)])],next:fair?"He has a month.":"He knows it was not his fault, and so do the others.",run:{club:{type:"warn",dept:k}}});
   if(x.canReplace)options.push({label:"Replace him",effects:[T_("A new head with fresh trust",null),T_(fair?"Members' trust ±0":"Members' trust −1: the cause stays",fair?null:false)],next:"The successor starts next week.",run:{club:{type:"replace-head",dept:k}}});
   const kp=x.kpi,mx=Math.max(1,kp.value||0,kp.target||0);
   return {id:"perf:"+k,kind:"perf",dept:k,title:p.name+" missed his target "+(o.gov.heads[k].red>2?o.gov.heads[k].red+" months running":"twice"),from:"You, to "+p.name,
@@ -1961,6 +1992,24 @@ function govEgm(s){
   news(s,{title:"The members back you: "+yes+"%",text:"The board accepts the vote. For now.",kind:"members",dept:"members"});trustShift(s,1,"Survived an extraordinary meeting");
 }
 // The chairman's verbs.
+function reviewHeads(s){
+  const o=s.ops,g=o.gov;
+  for(const [k,h] of Object.entries(g.heads)){
+    const r=h.assessment;if(!r||o.day<r.due)continue;
+    delete h.assessment;
+    if(r.name!==personOf(s,k).name)continue;
+    const x=kpiOf(s,k);
+    if(!x||x.label!==r.label||kpiState(x)==="none")continue;
+    const improved=x.low?x.value<r.start:x.value>r.start;
+    const met=kpiState(x)==="green",fair=diagnose(s,k).own!==false;
+    const result=met?"target met":improved?"improving":fair?"target missed":"blocked elsewhere";
+    const note=r.label+" · "+round(r.start)+" → "+round(x.value)+" · "+result;
+    const change=met?4:improved?2:fair?-4:0;
+    if(r.action==="back"&&r.wasRed&&(met||(!improved&&fair)))trustShift(s,met?1:-1,"Backed "+r.name+" · "+result);
+    govMemory(s,k,change,note);
+    news(s,{kind:"staff",dept:k,title:r.name+" · "+result,text:note});
+  }
+}
 function govAct(game,a){
   const s=game.world,o=s.ops,g=o.gov,c=own(s);
   if(a.type==="budget"){const k=a.dept,old=g.budgets[k]||0,amt=Math.max(0,Math.round(a.amount));if(!DEPTS[k])throw Error("Unknown department");g.budgets[k]=amt;
@@ -1984,7 +2033,12 @@ function govAct(game,a){
     const h=g.heads[a.dept],pref=h?.prefs?.[a.key],label=(mandateOptions(s,a.dept,m).find(x=>x[0]===a.value)||[a.value,a.value])[1];
     if(pref)govMemory(s,a.dept,pref===a.value?3:-3,(pref===a.value?"You agreed: ":"You overruled me: ")+m.label.toLowerCase()+" is now \""+label+"\"");
     news(s,{title:DEPTS[a.dept].name+" mandate: "+m.label.toLowerCase(),text:label,kind:"policy",dept:a.dept});return null;}
-  if(a.type==="back"){const h=g.heads[a.dept],fresh=o.day-h.backed>=21;h.backed=o.day;govMemory(s,a.dept,fresh?6:1,fresh?"You backed me":"You backed me again (it means less each time)");news(s,{title:"You back "+personOf(s,a.dept).name,kind:"staff",dept:a.dept});return null;}
+  if(a.type==="back"||a.type==="warn"){
+    const h=g.heads[a.dept],x=kpiOf(s,a.dept);
+    if(h.assessment)throw Error("A four-week review is already underway");
+    h.assessment={name:personOf(s,a.dept).name,due:o.day+28,action:a.type,label:x?.label,start:x?.value,wasRed:kpiState(x)==="red"};
+  }
+  if(a.type==="back"){const h=g.heads[a.dept];h.backed=o.day;govMemory(s,a.dept,6,"You backed me for four weeks");news(s,{title:"You back "+personOf(s,a.dept).name,kind:"staff",dept:a.dept});return null;}
   if(a.type==="warn"){const h=g.heads[a.dept],fair=diagnose(s,a.dept).own!==false;h.pushed=o.day;govMemory(s,a.dept,fair?-4:-9,fair?"You warned me":"You warned me for something that was not my fault");news(s,{title:"You warn "+personOf(s,a.dept).name,text:"He will use every euro of his budget to turn it round.",kind:"staff",dept:a.dept});return null;}
   if(a.type==="replace-head"){const k=a.dept;if(LEADER_ROLE[k]||k==="firstteam")throw Error("Appoint a successor from the candidates");const old=personOf(s,k).name,unfair=diagnose(s,k).own===false;freshHead(s,k);if(unfair)trustShift(s,-1,"Replaced "+old+" for something outside his control");
     const ag=AGENDAS[k]||["wants to be left to do the job"];g.heads[k]={...g.heads[k],trust:55,red:0,memory:[{date:o.date,d:0,text:"Appointed after you replaced "+old}],agenda:ag[Math.floor(hashN(s,k+":a"+o.day)*ag.length)]};
@@ -2002,7 +2056,7 @@ function govAct(game,a){
 // What the chairman sees: per head and for the board.
 function govView(game,pres=engineView(game)){
   const s=game.world,o=s.ops;if(!o.gov&&o.depts)initGov(s);const g=o.gov;if(!g)return null;
-  const heads=Object.fromEntries(Object.keys(DEPTS).map(k=>{const h=g.heads[k],x=kpiOf(s,k);return [k,{trust:round(h.trust),agenda:h.agenda,memory:h.memory,red:h.red,prefs:h.prefs,kpi:{...x,state:kpiState(x)},signal:signalOf(s,k,pres),budget:g.budgets[k]||0,spend:DEPTS[k].wages[o.depts[k].level]||0,
+  const heads=Object.fromEntries(Object.keys(DEPTS).map(k=>{const h=g.heads[k],x=kpiOf(s,k);return [k,{trust:round(h.trust),assessment:h.assessment,agenda:h.agenda,memory:h.memory,red:h.red,prefs:h.prefs,kpi:{...x,state:kpiState(x)},signal:signalOf(s,k,pres),budget:g.budgets[k]||0,spend:DEPTS[k].wages[o.depts[k].level]||0,
     mandates:(MANDATES[k]||[]).map(m=>({key:m.key,label:m.label,value:mandateValue(s,k,m),pref:h.prefs[m.key]||null,options:mandateOptions(s,k,m)})),
     steps:DEPTS[k].wages.map((w,i)=>({amount:w,label:DEPTS[k].staff[i]})).filter((x,i,a)=>i===0||x.amount!==a[i-1].amount),canReplace:!LEADER_ROLE[k]&&k!=="firstteam"}];}));
   const backing=g.board.filter(b=>b.support>=50).length;
@@ -2364,5 +2418,5 @@ function chairStep(game,command,value){
   }
 }
 
-return {capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {seasonRoom,capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

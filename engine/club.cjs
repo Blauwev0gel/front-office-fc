@@ -360,10 +360,26 @@ function bankDecision(s,amount){
   if(service>weekly*line)return {ok:false,reason:"The bank says no: repayments would take "+round(service/weekly*100)+"% of weekly income (their line is "+round(line*100)+"%)"};
   return {ok:true};
 }
+function capital(game){
+  const s=game.world,b=E.clubBudget(s);
+  const rows=s.ops.projects.filter(p=>p.status!=="awaiting-grant").map(p=>{
+    const daily=(p.cost-(p.grantAmount||0))/p.days,remaining=Math.max(0,p.cost-(p.grantAmount||0)-p.paid);
+    const mode=p.status==="held"?"hold":p.protectedFunds?"protect":"daily";
+    return {id:p.id,name:p.name,remaining,daily,left:p.left,mode,paused:p.status==="paused"};
+  });
+  return {rows,available:b.available,protected:b.worksReserve||0,minimum:b.minimumCash,reserve:b.reserve};
+}
+function setCapital(s,a){
+  const p=s.ops.projects.find(x=>x.id===a.id);
+  if(!p||p.status==="awaiting-grant"||!["hold","daily","protect"].includes(a.mode))throw Error("Check the project again");
+  if(a.mode==="hold")p.status="held";
+  else if(p.status==="held")p.status="building";
+  p.protectedFunds=a.mode==="protect";
+}
 function builds(s){
   const o=s.ops,c=own(s);
-  for(const p of o.projects){
-    if(p.status==="awaiting-grant")continue;
+  for(const p of [...o.projects].sort((a,b)=>Number(!!b.protectedFunds)-Number(!!a.protectedFunds))){
+    if(p.status==="awaiting-grant"||p.status==="held")continue;
     const daily=(p.cost-(p.grantAmount||0))/p.days,from=p.restricted||0;
     if(p.status==="paused"){if(c.finance.cash>daily*7){p.status="building";news(s,{title:"Work resumes: "+p.name,kind:"build"});}else continue;}
     let pay=daily;if(from>0){const r=Math.min(from,(p.grantAmount||0)/p.days);p.restricted-=r;}
@@ -491,6 +507,7 @@ function act(game,a){
     case "team":addTeam(s,a.team);break;
     case "campaign":campaign(s);break;
     case "shares":r=shareIssue(s);break;
+    case "capital":setCapital(s,a);break;
     case "ground-plan":r=launchGround(game,a);break;
     case "ground-crew":{
       const p=s.ops.groundPlan;if(!p||p.done||p.id!==a.id)throw Error("Project closed");
@@ -1065,7 +1082,7 @@ function workBoard(s,key,pres){
   if(key==="commercial"){for(const x of E.commercialStatus(s).contracts.filter(x=>x.end<=s.year))add("Sponsor renewal: "+x.name,x.renewal?"agreed with "+x.renewal.name:"negotiating",x.renewal?1:.4);
     const t=takings(s,crowd(s));if(t.lost>150)add("Losing sales at the bar and kiosk","€"+round(t.lost)+" a match not served",null,"stuck");}
   if(key==="media"){for(const d0 of (o.media.campaigns||[]).filter(d0=>o.day-d0<7))add("Membership campaign",(7-(o.day-d0))+" days of the push left",(o.day-d0)/7);add("Growing reach",o.media.reach.toLocaleString("en-GB")+" people");}
-  if(key==="ground"){for(const p of o.projects)add("Building: "+p.name,p.status==="awaiting-grant"?"waiting for the grant":p.status==="paused"?"stopped: no cash":p.left+" of "+p.days+" days to go",p.days?1-p.left/p.days:null,p.status==="paused"?"stuck":"busy");
+  if(key==="ground"){for(const p of o.projects)add("Building: "+p.name,p.status==="awaiting-grant"?"waiting for the grant":p.status==="held"?"on hold by chairman":p.status==="paused"?"stopped: no cash":p.left+" of "+p.days+" days to go",p.days?1-p.left/p.days:null,p.status==="paused"?"stuck":"busy");
     for(const p of (c.projects||[]))add("Works: "+(p.name||p.key||"project"),(p.remaining!=null?p.remaining+" weeks to go":"under way"),p.weeks&&p.remaining!=null?1-p.remaining/p.weeks:null);
     const worst=Object.entries(o.assets).sort((a,b)=>a[1].condition-b[1].condition)[0];if(worst&&worst[1].condition<55)add("Worn: "+ASSETS[worst[0]].name,round(worst[1].condition)+"% condition",null,"stuck");}
   if(key==="members"){add("Keeping "+o.members.count+" members on side","trust "+round(s.owner.confidence)+"/100");}
@@ -1358,7 +1375,7 @@ function huntState(s){
 function forecast(game){
   const s=game.world,o=s.ops,c=own(s),b=E.clubBudget(s),w=weekly(s),t=takings(s,crowd(s)),floor=floorOf(s);
   const loanWeek=o.loans.reduce((n,L)=>n+L.balance*L.rate/52+L.principal/(52*L.years),0);
-  const builds=o.projects.filter(p=>p.status==="building").map(p=>({left:Math.max(0,p.cost-(p.grantAmount||0)-p.paid),perWeek:p.cost/Math.max(1,p.days)*7}));
+  const builds=o.projects.filter(p=>p.status==="building").map(p=>({left:Math.max(0,p.cost-(p.grantAmount||0)-p.paid),perWeek:(p.cost-(p.grantAmount||0))/Math.max(1,p.days)*7}));
   let extra=0;const start=new Date(o.date+"T00:00:00Z");
   const weeks=b.series.map((x,i)=>{let build=0;for(const p of builds){const pay=Math.min(p.left,p.perWeek);p.left-=pay;build+=pay;}
     const matchday=x.home*t.net,club=w.net-loanWeek-build+matchday;extra+=club;
@@ -2347,5 +2364,5 @@ function chairStep(game,command,value){
   }
 }
 
-return {groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

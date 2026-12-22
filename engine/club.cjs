@@ -331,7 +331,7 @@ function quote(s,asset,to){
   const a=ASSETS[asset];if(!a)return null;const lv=s.ops.assets[asset].level,target=to??lv+1,next=a.levels[target];
   if(!next||target<=lv)return {asset,name:a.name,max:!a.levels[lv+1]};
   const active=s.ops.projects.find(p=>p.asset===asset);
-  return {asset,name:next.name,level:target,cost:next.cost,days:(dlv(s,"ground")>=3?Math.ceil(next.days*.85):next.days)+(s.ops.gov?.mandates?.members?.consult==="consult"?14:0),grant:next.grant||0,active:!!active};
+  return {asset,name:next.name,level:target,cost:next.cost,days:Math.ceil(next.days*(dlv(s,"ground")>=3?.85:1)*(1-(own(s).departmentLeaders?.infrastructure?.skills?.delivery||0)/1000))+(s.ops.gov?.mandates?.members?.consult==="consult"?14:0),grant:next.grant||0,active:!!active};
 }
 function options(s,asset){const a=ASSETS[asset],lv=s.ops.assets[asset].level;return a.levels.map((_,i)=>i).filter(i=>i>lv).map(i=>quote(s,asset,i));}
 function refurbQuote(s,asset){const a=ASSETS[asset],lv=s.ops.assets[asset].level,cond=s.ops.assets[asset].condition;const base=(a.levels[lv].cost||a.levels[1]?.cost||6000)*.22;return {asset,name:a.name+" overhaul",cost:Math.max(800,round(base*(1-cond/120)*(dlv(s,"ground")>=3?.8:1))),days:10,refurb:true};}
@@ -401,7 +401,7 @@ function grants(s){
   for(const g of o.grants){
     if(g.status!=="pending"||o.day<g.decision)continue;
     const p=o.projects.find(x=>x.id===g.project);
-    const chance=(o.policies.pitch==="community"?.55:.1)+Math.min(.3,o.members.count/6000)+(o.month.community>30?.1:0)+[0,0,.05,.1][dlv(s,"finance")]+Math.min(.1,womenTeams(s)*.03);
+    const chance=(o.policies.pitch==="community"?.55:.1)+Math.min(.3,o.members.count/6000)+(o.month.community>30?.1:0)+[0,0,.05,.1][dlv(s,"finance")]+Math.min(.1,womenTeams(s)*.03)+(own(s).departmentLeaders?.finance?.skills?.funding||0)/1000;
     const yes=hash01(s.seed+":grant:"+g.id)<chance;
     g.status=yes?"approved":"refused";
     if(!p)continue;
@@ -515,6 +515,7 @@ function act(game,a){
       news(s,{kind:"decision",dept:"youth",title:"U18 coaching priority · "+a.pos,text:"Eight training weeks. The last completed group gets first consideration for senior places."});
       break;
     }
+    case "fund-assistant":case "director-course":startOfficeWork(game,a);break;
     case "watch-player":{
       const o=s.ops;if(!own(s).players.some(p=>p.id===a.id)&&!own(s).academyProgramme?.players.some(p=>p.id===a.id))throw Error("Player has moved");
       const ids=new Set(o.watchPlayers||[]);
@@ -610,6 +611,7 @@ function tick(game){
     news(s,{kind:"staff",dept:"youth",title:"U18 review · "+block.pos+" first in line this summer",
       text:block.results.map(x=>x.name+" "+(x.delta>=0?"+":"")+x.delta).join(" · ")});
   }
+  courseDay(s);
   if(record)records.push(record);
   o.day++;
   for(const record of records){
@@ -652,7 +654,11 @@ function seasonEnd(game){
   news(s,{title:"Season "+s.year+"/"+String(s.year+1).slice(2)+" over: #"+rank+" in the "+sum.league,text:"Average crowd "+sum.attendance+" · cash €"+sum.cash.toLocaleString("en-GB")+" · "+sum.members+" members · "+sum.identity,
     chain:vote?[verdict?(verdict.met?"Promise kept: ":"Promise broken: ")+verdict.text+" ("+verdict.now+")":"",election?"Re-election: "+election.yes+"% for, "+election.turnout+" members voted"+(election.elected?" (elected)":" (not elected)")+" · "+election.factions.map(f=>f.name.replace("The ","")+" "+f.yes+"%"+(f.swing?" ("+(f.swing>0?"+":"")+f.swing+" deal)":"")).join(", "):"","AGM: "+vote.result+(vote.against.length?" (against: "+vote.against.join(", ")+")":""),"fans "+vote.fans+" · staff "+vote.staff+" · board/members "+vote.board]:null,kind:"season",pause:true});
   if(s.owner.ended)return;
+  const oldRep=E.reputation(c),profile=E.footballRecord(c),year=s.year;
   W.rollover(game);
+  const rep=E.reputation(own(s));
+  o.repHistory=[{year,oldRep,rep,profile,rank,tierBefore},...(o.repHistory||[])].slice(0,10);
+  news(s,{kind:"season",dept:"technical",title:"Reputation "+oldRep+" → "+rep+" · "+profile.label,text:"League finish "+ord(rank)+" · "+profile.home+"% academy minutes over "+profile.games+" recorded league games."});
   const intake=own(s).academyProgramme?.lastIntake;
   if(intake?.decisions.length){
     const signed=intake.decisions.filter(x=>!x.reason);
@@ -1038,7 +1044,7 @@ const ROLE_OF={technical:"technical",commercial:"commercial",ground:"infrastruct
 function deptDetail(game,key,pres=engineView(game)){
   const s=game.world,c=own(s),out={};
   const role=ROLE_OF[key];
-  if(role){try{out.candidates=E.departmentMarket(s,role).map(p=>{let q={};try{q=E.departmentContractQuote(s,role,p.id);}catch(e){}return {id:p.id,name:p.name,employment:p.employment,quality:QWORD(p.quality),q:p.quality,wage:p.wage||0,philosophy:p.philosophy,previous:p.previousRole,willing:p.willing,fee:q.fee||0,affordable:!!q.affordable};});}catch(e){out.candidates=[];}}
+  if(role){try{out.candidates=E.departmentMarket(s,role).map(p=>{let q={};try{q=E.departmentContractQuote(s,role,p.id);}catch(e){}return {id:p.id,name:p.name,employment:p.employment,quality:QWORD(p.quality),q:p.quality,wage:p.wage||0,philosophy:p.philosophy,previous:p.previousRole,skills:p.skills,reason:p.reason,specialist:p.specialist,delta:q.weeklyChange,compensation:q.compensation,willing:p.willing,fee:q.fee||0,affordable:!!q.affordable};});}catch(e){out.candidates=[];}}
   if(key==="firstteam"){try{out.coaches=E.coachMarket(s).map(p=>({id:p.id,name:p.name,style:p.style,quality:QWORD(p.quality),q:p.quality,wage:p.wage||0}));}catch(e){out.coaches=[];}out.coach={name:c.coach?.name,style:c.coach?.style,quality:QWORD(c.coach?.quality),q:c.coach?.quality};
     out.injured=c.players.filter(p=>p.injury>0).map(p=>({name:p.name,weeks:p.injury}));out.form=(c.form||[]).slice(-5);}
   if(key==="technical"){out.positions=(pres.sporting?.positions||[]);out.priority=pres.sporting?.priority||null;out.review=pres.sporting?.review||null;out.brief=pres.sporting?.brief||null;
@@ -1576,7 +1582,17 @@ function thread(o,key,init){let t=o.stories.find(x=>x.key===key&&x.open);if(!t){
 function beat(t,date,text,weight,extra){t.beats.push({date,text,weight,...(extra||{})});t.last=date;t.weight=weight;return t;}
 function storyMatch(game,h,m){
   const s=game.world,c=own(s),o=storyState(s),R=o.records,rep=matchReport(game,h,m);if(!rep.league)return;
-  if(!m.friendly)creditMinutes(youthCredit(game),rep);
+  if(!m.friendly){
+    creditMinutes(youthCredit(game),rep);
+    const prior=E.footballRecord(c);
+    E.recordLeagueProfile(c,rep.marks);
+    const current=E.footballRecord(c);
+    if(current.fit&&current.fit!==prior.fit&&E.departmentMarket(s,"technical").some(x=>x.specialist)&&(!o.lastProfileAlert||o.day-o.lastProfileAlert>=28)){
+      o.lastProfileAlert=o.day;
+      news(s,{kind:"staff",dept:"technical",title:current.label+" · new director candidate",
+        text:"After "+current.games+" league games, a "+current.fit.toLowerCase()+" specialist is on the technical shortlist. Check analyst cover and club reputation before offering terms."});
+    }
+  }
   const d=rep.date,opp=rep.opp,score=rep.us+"–"+rep.them,where=rep.home?"v":"at",ours=rep.goals.filter(g=>g.ours),beats=[];
   const P=id=>c.players.find(p=>p.id===id),pl=(m.matchStats?.[rep.home?"home":"away"]?.players||[]).filter(x=>x.minutes>0);
   const add=(t,text,w,extra)=>{beat(t,d,text,w,extra);beats.push(t);};
@@ -1918,6 +1934,52 @@ function mandateValue(s,k,m){
   if(m.src==="policy")return o.policies[m.key];
   return o.gov.mandates[k]?.[m.key];
 }
+const COURSE={
+ technical:["development","Senior prospects benefit from better coaching alongside the head coach."],
+ commercial:["sales","Stronger sales improve the next sponsor quote. Signed deals stay fixed."],
+ ground:["delivery","Better delivery shortens new local building projects. Existing dates stay fixed."],
+ finance:["funding","Better applications improve the chances of a pitch grant."]
+};
+function lead(s,k){return E.departmentStatus(s)[LEADER_ROLE[k]].person;}
+function officeDevelopment(game,k){
+ const s=game.world,c=own(s),o=s.ops,g=o.gov;
+ if(!Object.hasOwn(COURSE,k))return null;
+ const h=lead(s,k),[skill,effect]=COURSE[k],lv=dlv(s,k),value=h.skills[skill];
+ const fee=Math.max(150,round((h.wage||0)*5+DEPTS[k].wages[1]*4)),course=g.course;
+ const pay=DEPTS[k].wages[1],hire=o.hiring.find(x=>x.dept===k);
+ const reason=course?"Training place taken by "+course.name:h.courseYear===s.year?"Already trained this season":value>=99?"Skill at maximum":!lv?"Needs paid support in post":
+   c.finance.cash-fee<floorOf(s)||fee>E.clubBudget(s).available?"Insufficient headroom":"";
+ return {skill,value,effect,fee,reason,course,lv,pay,hire,skills:h.skills,name:h.name,id:h.id,wage:h.wage||0,rep:E.reputation(c),label:E.reputationLabel(c),profile:E.footballRecord(c),
+   team:DEPTS[k].staff[lv],next:DEPTS[k].staff[1],gain:Math.min(99-value,4+lv*2),previous:o.repHistory?.[0]};
+}
+function startOfficeWork(game,a){
+ const s=game.world,o=s.ops,g=o.gov,c=own(s),k=a.dept,x=officeDevelopment(game,k);
+ if(!x||x.id!==a.id||s.phase==="complete")throw Error("Review the current office");
+ if(a.type==="fund-assistant"){
+   if(x.lv||x.hire)throw Error("Staff already in place or recruiting");
+   const cost=x.pay*2;
+   if(c.finance.cash-cost<floorOf(s)||cost+4*x.pay>E.clubBudget(s).available)throw Error("Cannot cover recruitment and four weeks of pay");
+   g.budgets[k]=Math.max(g.budgets[k]||0,x.pay);
+   setStaffing(s,k,1);return;
+ }
+ if(x.reason)throw Error(x.reason);
+ c.finance.cash-=x.fee;c.finance.expenses+=x.fee;o.season.costs+=x.fee;
+ g.course={dept:k,id:x.id,name:x.name,skill:x.skill,gain:x.gain,left:42};
+ news(s,{kind:"staff",dept:k,title:x.name+" starts professional training",text:eur(x.fee)+" paid. Six weeks of support cover required."});
+}
+function courseDay(s,advance=true){
+ const g=s.ops.gov,x=g?.course;if(!x)return;
+ const h=lead(s,x.dept);
+ if(h.id!==x.id){
+   delete g.course;
+   news(s,{kind:"staff",dept:x.dept,title:x.name+" leaves the course",text:"The enrolment fee cannot be recovered."});return;
+ }
+ if(!advance||dlv(s,x.dept)<1||--x.left>0)return;
+ h.skills[x.skill]=Math.min(99,h.skills[x.skill]+x.gain);
+ h.courseYear=s.year;delete g.course;
+ govMemory(s,x.dept,4,"The club invested in my development");
+ news(s,{kind:"staff",dept:x.dept,title:x.name+" completes training",text:x.skill+" +"+x.gain+" · "+COURSE[x.dept][1]});
+}
 function govMemory(s,k,d,text){
   const o=s.ops,h=o.gov.heads[k];if(!h)return;h.trust=clamp(h.trust+d,0,100);h.memory.unshift({date:o.date,d,text});h.memory=h.memory.slice(0,12);
   if(h.trust<=8)resignHead(s,k);
@@ -1936,7 +1998,7 @@ function resignHead(s,k){
   if(!role&&k!=="firstteam")done=freshHead(s,k);
   o.gov.resigned.push({date:o.date,dept:k,name:who.name});
   const ag=AGENDAS[k]||["wants to be left to do the job"];
-  o.gov.heads[k]={...h,trust:55,memory:[{date:o.date,d:0,text:done?"Took over after "+who.name+" resigned":"Caretaker after "+who.name+" resigned"}],red:0,agenda:ag[Math.floor(hashN(s,k+":a"+o.day)*ag.length)]};
+  o.gov.heads[k]={...h,assessment:null,backed:-999,pushed:-999,trust:55,memory:[{date:o.date,d:0,text:done?"Took over after "+who.name+" resigned":"Caretaker after "+who.name+" resigned"}],red:0,agenda:ag[Math.floor(hashN(s,k+":a"+o.day)*ag.length)]};
   for(const b of o.gov.board)b.support=clamp(b.support-4,0,100);
   trustShift(s,-1.5,who.name+" resigned");
 }
@@ -2245,6 +2307,23 @@ function inbox(game,pres=engineView(game)){
 // One entry point for every answer the inbox offers.
 function respond(game,run){
   if(run.engine?.type==="recruitment"&&run.engine.decision==="approve"){const br=E.recruitmentDesk(game.world).brief;if(br?.recommendation&&run.engine.id!==br.recommendation)govMemory(game.world,"technical",-5,"You signed a player against my advice");}
+  if(run.engine?.type==="appoint"){
+    const a=run.engine,k=Object.keys(LEADER_ROLE).find(key=>LEADER_ROLE[key]===a.role);
+    if(k){
+      const s=game.world;initDepts(s);
+      const old=lead(s,k).name;
+      W.apply(game,a);
+      const o=game.world.ops,newHead=lead(game.world,k),h=o.gov.heads[k],ag=AGENDAS[k]||["wants autonomy"];
+      Object.assign(h,{trust:55,memory:[{date:o.date,d:0,text:"Took over from "+old}],red:0,assessment:null,backed:-999,pushed:-999,asked:-999,
+        agenda:ag[Math.floor(hashN(game.world,newHead.id+":agenda")*ag.length)],prefs:{}});
+      for(const m of MANDATES[k]||[]){
+        const opts=mandateOptions(game.world,k,m);if(opts.length)h.prefs[m.key]=opts[Math.floor(hashN(game.world,newHead.id+m.key)*opts.length)][0];
+      }
+      courseDay(game.world,false);
+      news(game.world,{title:newHead.name+" replaces "+old,kind:"staff",dept:k,text:newHead.philosophy+" · "+eur(newHead.wage||0)+"/wk"});
+      return;
+    }
+  }
   if(run.engine){W.apply(game,run.engine);news(game.world,{title:"Decision recorded",text:describe(run.engine),kind:"decision",dept:"club"});return;}
   if(run.club)return act(game,run.club);
   throw Error("Nothing to do");
@@ -2461,5 +2540,5 @@ function chairStep(game,command,value){
   }
 }
 
-return {academyRead,seasonRoom,capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {officeDevelopment,academyRead,seasonRoom,capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

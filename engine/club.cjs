@@ -183,8 +183,8 @@ function takings(s,att,extra=0){
   return {att,need,have,staffing,bar,kiosk,shop,barServe,kioskServe,barTake,kioskTake,shopTake,lostBar,lostKiosk,lost:lostBar+lostKiosk,gates,queue,programme,costs,net,service};
 }
 // One home match: the engine settled the gate; this settles the rest of the day.
-function matchday(s,record){
-  const o=s.ops,c=own(s),f=c.fans.last;if(!f)return null;
+function matchday(s,record,m){
+  const o=s.ops,c=own(s),f={...m,opponent:m.a};
   const att=f.attendance,line=(label,value,note)=>({label,value:round(value),note});
   const plan=o.groundPlan,extra=plan?.open&&!plan.done&&plan.crew&&att?Math.min(4,Math.max(0,needs(s,att).total-available(s))):0;
   const t=takings(s,att,extra),{need,have,staffing,bar,kiosk,shop,barServe,kioskServe,shopTake,gates,queue,programme,costs,barTake,kioskTake}=t;
@@ -199,7 +199,8 @@ function matchday(s,record){
   // Volunteers: overload wears them down, a well-staffed day lifts them.
   const load=need.total/Math.max(1,have),v=o.volunteers;
   if(load>1.05){v.morale=clamp(v.morale-(load-1)*9,0,100);v.overloaded++;}else{v.morale=clamp(v.morale+1.2,0,100);v.overloaded=0;}
-  const opponent=s.clubs[f.opponent]?.name||"visitors",m=record.matches.find(x=>x.h===c.id);
+  const opponent=s.clubs[f.opponent]?.name||"visitors";
+  settleAudience(s,m,service);
   const score=m?m.hg+"–"+m.ag:"";
   const entry={day:o.day,date:o.date,opponent,score,home:true,goals:m?.goals||[],hg:m?.hg,ag:m?.ag,attendance:att,capacity:f.capacity,gate:f.gate,lines,extra:round(net),net:round(net)+f.gate,lost:round(lost),lostBar:round(t.lostBar),lostKiosk:round(t.lostKiosk),queue,service:round(service*100),served:{bar:round(barServe),kiosk:round(kioskServe)},volunteers:{need:need.total,have,need_:need}};
   o.ledger.unshift(entry);o.ledger=o.ledger.slice(0,40);
@@ -505,7 +506,7 @@ function act(game,a){
     case "fire":setStaffing(s,ROLE_DEPT[a.role],0);break;
     case "staffing":r=setStaffing(s,a.dept,a.level);break;
     case "team":addTeam(s,a.team);break;
-    case "campaign":campaign(s);break;
+    case "outreach":launchOutreach(game,a);break;
     case "shares":r=shareIssue(s);break;
     case "youth-priority":{
       const c=own(s),academy=c.academyProgramme;
@@ -548,6 +549,7 @@ function startFacility(game,key){
 // season it steps once a week, on the seventh day: that is matchday.
 function seasonStart(s){
   const o=s.ops,c=own(s);
+  if(o.audienceStart?.year!==s.year)o.audienceStart={year:s.year,fans:E.supporterOverview(c,s.year).fanbase,members:o.members.count,reach:o.media.reach};
   if(o.baseline?.year!==s.year){
     const commercial=E.commercialStatus(s);
     o.baseline={year:s.year,date:o.date,cash:c.finance.cash,members:o.members.count,
@@ -616,7 +618,7 @@ function tick(game){
   o.day++;
   for(const record of records){
     const c=own(s);
-    for(const m of record.matches){if(m.h===c.id&&c.fans.last&&c.fans.last.week===s.week&&!daily)matchday(s,record);
+    for(const m of record.matches){if(m.h===c.id&&m.league===c.league&&m.gate!=null&&!m.friendly&&!daily)matchday(s,record,m);
       else if(m.a===c.id||daily){const opp=s.clubs[m.h===c.id?m.a:m.h]?.name||"";news(s,{title:(m.h===c.id?"Home":"Away")+": "+s.clubs[m.h]?.name+" "+m.hg+"–"+m.ag+" "+s.clubs[m.a]?.name,text:daily?"Pre-season friendly":"League",kind:"match"});}}
     for(const r of (record.clubReports||[]).slice(0,3)){const t=typeof r==="string"?r:(r.text||r.message||JSON.stringify(r));news(s,{title:t.replace(/\s*Confidence -?\d+\/100\.?/g,""),kind:"engine",dept:engineDept(t)});}
   }
@@ -645,6 +647,8 @@ function reelection(s){
 }
 function seasonEnd(game){
   const s=game.world,o=s.ops,c=own(s),rank=E.ownerRank(s),vote=s.owner.lastVote,verdict=promiseVerdict(s),tierBefore=c.tier,target=s.owner.objective?.target;
+  const market=E.audienceMarket(s);
+  o.audienceYears=[{year:s.year,fans:E.supporterOverview(c,s.year).fanbase,members:o.members.count,reach:market.reach,label:market.label},...(o.audienceYears||[])].slice(0,10);
   const election=s.owner.ended?null:reelection(s);
   if(target&&rank<=target)xp(s,50,"Beat the board's target: "+ord(rank)+" (target "+ord(target)+")");
   if(election?.elected)xp(s,election.yes>=70?50:30,"Re-elected with "+election.yes+"%");
@@ -726,7 +730,7 @@ function preview(s,opt){
     if(opt.dept==="finance")r.chips.push({text:"Bank line "+[18,22,25,25][lv]+"% of income",good:lv>cur});}
   else if(opt.type==="team"){const before=womenWeek(s),after=trial(s,x=>{if(opt.team==="women"){x.women.women=true;x.women.players+=8;}else{x.women.girls++;x.women.players+=6;}},()=>womenWeek(s));cost=opt.team==="women"?2500:400;
     r={chips:[{text:"+"+(after.demand-before.demand)+" pitch hours a week needed",good:null},after.short>before.short?{text:"Council pitch hire +€"+round(after.hire-before.hire)+" a week",good:false}:{text:"Fits on our own pitch",good:true},{text:"+€"+round(after.fees-before.fees)+" subs a week",good:true},{text:"About +"+(opt.team==="women"?12:12)+" members over the season",good:true},{text:"One volunteer becomes the coach",good:false},tagChip("community")],season:round((after.fees-before.fees-(after.hire-before.hire))*52)};}
-  else if(opt.type==="campaign"){cost=400;const n=o.media.campaigns.filter(d=>o.day-d<28).length;r={chips:[{text:"About +"+round((o.media.reach/60+20)/(1+n))+" members now",good:true},{text:"Reach +"+round(300/(1+n)),good:true}],season:0};}
+
   else if(opt.type==="thanks"){cost=600;const n=thanksThisMonth(s);r=chipsFrom(base,trial(s,x=>{x.volunteers.morale=clamp(x.volunteers.morale+15/(1+n),0,100);},()=>measure(s,A)),A);r.chips.unshift({text:"Volunteer morale +"+round(15/(1+n)),good:true});}
   else if(opt.type==="shares"){const t=shareTarget(s);r={chips:[{text:"Raises about "+eur(t)+" over four weeks",good:true},{text:"Equity: nothing to repay",good:true},tagChip("community")],season:0};time="4 weeks";}
   else if(opt.type==="ticketing"){const opts=E.ticketingOptions(s),cur=opts.find(x=>x.key===((c.ticketing?.policy)||"balanced")),n=opts.find(x=>x.key===opt.key);if(!n)return null;
@@ -935,11 +939,65 @@ function mediaWeek(s){
   const growth=6+lv*22+(form==="W"?25:0)+(last?last.attendance/60:0)+s.ops.media.campaigns.filter(d=>s.ops.day-d<7).length*90;
   const voice=s.ops.gov?.mandates?.media?.voice;m.reach=round(m.reach*.995+growth*(voice==="open"?1.25:voice==="closed"?.75:1));
 }
-function campaign(s){
-  const o=s.ops,c=own(s),n=o.media.campaigns.filter(d=>o.day-d<28).length;
-  c.finance.cash-=400;c.finance.expenses+=400;o.media.campaigns.push(o.day);
-  const join=round((o.media.reach/60+20)/(1+n));o.members.count+=join;o.media.reach+=round(300/(1+n));
-  news(s,{title:"Membership campaign",text:"Posters in town, posts online, a stall in the market square: "+join+" new members.",chain:n?["the "+(n+1)+"th campaign this month: fewer people listen"]:null,kind:"members",dept:"media"});
+function audiencePlan(game){
+ const s=game.world,o=s.ops,c=own(s),fans=E.supporterOverview(c,s.year),market=E.audienceMarket(s);
+ const base=Math.max(24,Math.min(180,Math.round(market.reach/55)))+dlv(s,"media")*6;
+ const price=E.ticketPrice(c,s.leagues[c.league]);
+ const recent=(o.outreachHistory||[]).slice(0,2);
+ const options=[
+  {key:"schools",name:"Schools and families",invites:base+20+10*(c.facilities?.community||0),priceShare:.5,cost:300+base*4},
+  {key:"regional",name:"Regional coach service",invites:Math.min(100,base+10),priceShare:1,cost:500+base*4},
+  {key:"members",name:"Membership desk",invites:0,priceShare:0,cost:240}
+ ].map(x=>{
+   const repeat=recent.filter(y=>y.key===x.key).length;
+   const factor=1/(1+repeat*.5);
+   const cash=Math.min(c.finance.cash-floorOf(s),E.clubBudget(s).available);
+   return {...x,invites:round(x.invites*factor),factor,repeat,short:Math.max(0,Math.ceil(x.cost-cash))};
+ });
+ const next=(s.schedules[c.league]||[]).slice(s.playedRounds?.[c.league]||0).flatMap(r=>r.filter(([h])=>h===c.id).map(([,a])=>s.clubs[a].name)).slice(0,3);
+ const spare=E.usableCapacity(c)-(E.ticketingOptions(s).find(t=>t.key===(c.ticketing?.policy||"balanced"))?.crowd??crowd(s));
+ return {fans,market,price,spare,options,next,active:o.outreach,history:o.outreachHistory||[],members:o.members.count,
+   first:o.audienceStart||{fans:fans.fanbase,members:o.members.count,reach:market.reach},archives:o.audienceYears||[]};
+}
+function launchOutreach(game,a){
+ const s=game.world,c=own(s),o=s.ops;
+ if(o.outreach||s.phase==="complete")throw Error("Wait until this programme finishes");
+ const x=audiencePlan(game).options.find(x=>x.key===a.key);
+ if(!x||x.cost!==a.cost)throw Error("Review the current proposal");
+ if(x.short)throw Error("Insufficient cash after reserves");
+ c.finance.cash-=x.cost;c.finance.expenses+=x.cost;o.season.costs+=x.cost;
+ o.outreach={...x,id:o.nextId++,started:o.date,results:[]};
+ o.media.campaigns.push(o.day);
+ news(s,{title:x.name+" · three home league games",text:eur(x.cost)+" paid. The first results follow the next home league match.",kind:"decision",dept:"members"});
+}
+function audienceResult(plan,gate,att,service,sentiment,staff){
+ const quality=clamp(service,0,1)*(.55+sentiment/200);
+ const desk=plan.key==="members";
+ const retained=desk?0:Math.round(gate.added*quality*(plan.key==="schools"?.25:.14));
+ const prospects=desk?Math.min(att,200+staff*75)*plan.factor:gate.added;
+ const joined=Math.round(prospects*quality*(desk?.085:.045)*(1+staff*.15));
+ return {...gate,retained,joined,service:round(service*100)};
+}
+function settleAudience(s,m,service){
+ const o=s.ops,c=own(s),plan=o.outreach,g=m.outreach;
+ const before=E.audienceMarket(s);
+ const eligible=g&&plan&&g.id===plan.id&&plan.results.length<3;
+ o.audienceGates=[{regional:eligible&&plan.key==="regional"?g.added:0},...(o.audienceGates||[])].slice(0,12);
+ if(eligible){
+   const fans=E.supporterOverview(c,s.year);
+   const x={...audienceResult(plan,g,m.attendance,service,fans.sentiment,dlv(s,"members")),opponent:s.clubs[m.a].name,date:o.date};
+   plan.results.push(x);m.audienceResult=x;
+   c.supporters=fans.fanbase+x.retained;o.members.count+=x.joined;
+   o.media.reach+=x.added*(plan.key==="regional"?5:2)+x.joined;
+   if(plan.results.length===3){
+     const sum=k=>plan.results.reduce((n,r)=>n+r[k],0);
+     o.outreachHistory=[plan,...(o.outreachHistory||[])].slice(0,12);
+     delete o.outreach;
+     news(s,{title:plan.name+" · final report",text:sum("retained")+" new supporters · "+sum("joined")+" new members · "+eur(sum("gate")-plan.cost)+" ticket income after programme costs.",kind:"staff",dept:"members"});
+   }
+ }
+ const after=E.audienceMarket(s);
+ if(before.label!==after.label)news(s,{title:after.label+" shirt sponsor market",text:"Future shirt bids reflect the current audience. Existing contracts stay fixed.",kind:"staff",dept:"commercial"});
 }
 
 // The monthly digest: one message in which each head says what the department did.
@@ -1158,7 +1216,7 @@ function workBoard(s,key,pres){
   if(key==="women"){const w=womenWeek(s);add("Running "+womenTeams(s)+" team"+(womenTeams(s)===1?"":"s"),w.players+" players");if(w.short)add("Short of pitch time",w.short+" hours hired from the council",null,"stuck");}
   if(key==="commercial"){for(const x of E.commercialStatus(s).contracts.filter(x=>x.end<=s.year))add("Sponsor renewal: "+x.name,x.renewal?"agreed with "+x.renewal.name:"negotiating",x.renewal?1:.4);
     const t=takings(s,crowd(s));if(t.lost>150)add("Losing sales at the bar and kiosk","€"+round(t.lost)+" a match not served",null,"stuck");}
-  if(key==="media"){for(const d0 of (o.media.campaigns||[]).filter(d0=>o.day-d0<7))add("Membership campaign",(7-(o.day-d0))+" days of the push left",(o.day-d0)/7);add("Growing reach",o.media.reach.toLocaleString("en-GB")+" people");}
+  if(key==="media"){for(const d0 of (o.media.campaigns||[]).filter(d0=>o.day-d0<7))add("Supporter outreach",(7-(o.day-d0))+" days of the push left",(o.day-d0)/7);add("Growing reach",o.media.reach.toLocaleString("en-GB")+" people");}
   if(key==="ground"){for(const p of o.projects)add("Building: "+p.name,p.status==="awaiting-grant"?"waiting for the grant":p.status==="held"?"on hold by chairman":p.status==="paused"?"stopped: no cash":p.left+" of "+p.days+" days to go",p.days?1-p.left/p.days:null,p.status==="paused"?"stuck":"busy");
     for(const p of (c.projects||[]))add("Works: "+(p.name||p.key||"project"),(p.remaining!=null?p.remaining+" weeks to go":"under way"),p.weeks&&p.remaining!=null?1-p.remaining/p.weeks:null);
     const worst=Object.entries(o.assets).sort((a,b)=>a[1].condition-b[1].condition)[0];if(worst&&worst[1].condition<55)add("Worn: "+ASSETS[worst[0]].name,round(worst[1].condition)+"% condition",null,"stuck");}
@@ -1550,7 +1608,7 @@ function matchReport(game,h,m){
   const motm=marks.slice().sort((a,b)=>b.mark-a.mark||b.goals-a.goals||b.minutes-a.minutes)[0]||null;
   const ledger=home?s.ops.ledger.find(x=>!x.week&&x.date===h.date)||null:null;
   const lg=m.league===c.league&&h.phase!=="summer",log=s.ops.rankLog||[],li=log.findIndex(x=>x.date>=h.date);
-  return {date:h.date,home,league:lg,opp:opp?.name||"",oppId,us,them,res,attendance:m.attendance||null,gate:m.gate||null,
+  return {audienceResult:m.audienceResult,date:h.date,home,league:lg,opp:opp?.name||"",oppId,us,them,res,attendance:m.attendance||null,gate:m.gate||null,
     goals:(m.goals||[]).map(g=>({minute:g.minute,player:g.player,id:g.id,assist:g.assist,ours:g.club===c.id})).sort((a,b)=>a.minute-b.minute),
     injuries:(m.injuries||[]).filter(x=>x.club===c.id).map(x=>({player:x.player,id:x.id,weeks:x.weeks})),
     stats:{us:m.matchStats?.[side]||null,them:m.matchStats?.[home?"away":"home"]||null},marks,motm,
@@ -2540,5 +2598,5 @@ function chairStep(game,command,value){
   }
 }
 
-return {officeDevelopment,academyRead,seasonRoom,capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {audiencePlan,audienceResult,officeDevelopment,academyRead,seasonRoom,capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

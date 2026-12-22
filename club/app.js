@@ -65,7 +65,7 @@ function act(a){
   refresh();save();
 
 }
-function label(a){return ({"youth-priority":"Eight-week block started","watch-player":"Following list updated","ground-plan":"Work commissioned · members will review three home games","ground-crew":a.on?"Relief crew booked":"Paid cover cancelled",budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
+function label(a){return ({"fund-assistant":"Recruitment started","director-course":"Course booked","youth-priority":"Eight-week block started","watch-player":"Following list updated","ground-plan":"Work commissioned · members will review three home games","ground-crew":a.on?"Relief crew booked":"Paid cover cancelled",budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
 function respond(run){
   try{
     const a=run.engine,td=a&&["authority","meeting","direction","recruitment","sporting-review","renew","decline"].includes(a.type);
@@ -678,23 +678,52 @@ function meetingSheet(){
 // ---------------------------------------------------------------- running the club: office, boardroom
 const TL={green:"var(--good)",amber:"#d9a21c",red:"var(--bad)",none:"var(--soft)"};
 const fmtK=(x,val)=>val==null?"—":x.fmt==="ord"?ordn(val):x.fmt==="eur"?eur(val):x.fmt==="pct"?val+"%":String(val);
+function footballStanding(){
+ const x=C.officeDevelopment(game,"technical"),r=x.profile,h=game.world.ops.repHistory||[];
+ return `<details class="card"><summary style="padding:12px 0;min-height:44px"><b>${esc(r.label)} · ${esc(x.label)} ${x.rep}/100</b><br><small>${r.games} league matches · ${r.home}% academy minutes</small></summary>
+ <p class="small">Minutes in the last 12 recorded league games. Academy graduates can also be in either age group.</p>
+ ${[["Club graduates",r.home],["23 or under",r.youth],["27 or older",r.senior]].map(([label,n])=>`<div class="role"><span>${label}</span>${mbar(n)}<b>${n}%</b></div>`).join("")}
+ <p>${r.fit?esc(r.fit)+" specialists can now be approached. They require an analyst and sufficient club reputation.":"After six games the playing record attracts a specialist candidate for the technical director post."}</p>
+ <p class="small">Academy graduates at 20% or young players at 35% attract development specialists. Otherwise, 60% older players attracts results specialists. A mixed side attracts generalists.</p>
+ ${h.map(y=>`<p class="small">${y.year} · #${y.rank} · ${esc(y.profile.label)} · Reputation ${y.oldRep} → ${y.rep}</p>`).join("")}
+ </details>`;
+}
+function directorPanel(k,x,candidates){
+ if(!x)return "";
+ const c=x.course,own=c?.dept===k;
+ const skills=Object.entries(x.skills).map(([name,value])=>`<div class="role"><span>${esc(name)}</span>${mbar(value)}<b>${value}</b></div>`).join("");
+ const hire=!x.lv&&!x.hire?doBtn({type:"fund-assistant",dept:k,id:x.id},"Hire · "+eur(x.pay*2)+" now + "+eur(x.pay)+"/wk","ghost"):"";
+ return `<div class="card gcard"><b>${esc(x.name)} · ${eur(x.wage)}/wk</b>${skills}
+ <p class="small">${esc(x.team)}${x.hire?" · New staff in "+(x.hire.starts-v.day)+" days":""}</p>
+ ${hire?`<p class="small">Add a ${esc(x.next.toLowerCase())} in ten days. Raises the department budget if needed.</p>${hire}`:""}
+ <p><b>${!x.lv&&!own?"With paid support · ":""}${esc(x.skill)} · ${x.value} → ${x.value+(own?c.gain:x.lv?x.gain:Math.min(6,99-x.value))}</b></p><p class="small">${esc(x.effect)}</p>
+ ${own?`<b>${x.lv?"Training · "+c.left+" days left":"Training paused · restore paid support"}</b>`:x.reason?`<small>${esc(x.reason)}</small>`:`<p class="small">One course at a time. Six weeks of staff cover. Replacing the director forfeits the fee.</p>${doBtn({type:"director-course",dept:k,id:x.id},"Train director · "+eur(x.fee))}`}
+ <details><summary style="padding:14px 0;min-height:44px">Compare replacements · ${x.label} reputation ${x.rep}</summary>
+ ${own?"<p>Changing director ends the current course without a refund.</p>":""}
+ ${candidates.map(y=>`<div style="border-top:1px solid #8885;padding:12px 0"><b>${esc(y.name)} · ${esc(y.philosophy)}</b>
+ <p class="small">${esc(y.previous)} · ${esc(y.employment)}${y.specialist?" · Attracted by your playing record":""}</p>
+ ${Object.entries(y.skills).map(([name,value])=>`<div class="wf"><span>${esc(name)}</span><b>${x.skills[name]} → ${value}</b></div>`).join("")}
+ <p class="small">${eur(y.wage)}/wk (${y.delta>0?"+":""}${eur(y.delta)}) · ${eur(y.fee)} upfront incl. ${eur(y.compensation)} severance</p>
+ ${!y.willing?esc(y.reason||"Not interested at this reputation"):!y.affordable?"Outside the current budget":runB({engine:{type:"appoint",role:k==="ground"?"infrastructure":k,id:y.id}},"Appoint "+y.name,"ghost")}
+ </div>`).join("")}</details></div>`;
+}
 function govOffice(k){
   const G=P().gov,h=G.heads[k],d=P().depts.find(x=>x.key===k),R=C.deptRoom(game,k,P().pres),p=R.person;
   const tcol=h.trust>=60?"var(--good)":h.trust>=35?"#d9a21c":"var(--bad)";
   const X=(C.DEPTS[k].engine||k==="ground"||k==="finance"||k==="commercial")?C.deptDetail(game,k,P().pres):{};
-  const cands=(X.candidates||[]).length?`<details class="small"><summary>Appoint a successor</summary><div class="pcards" style="margin-top:8px">${X.candidates.map(cn=>`<div class="pcard"><div class="pc-top" style="background:${DCOL[k]}"><span class="pc-r">${cn.q}</span><span class="pc-pos">${esc(cn.philosophy||"")}</span></div><div class="pc-b"><b>${esc(cn.name)}</b><span class="small soft">${esc(cn.employment)} · was ${esc(cn.previous)}</span><div class="pc-st"><div><small>Wage</small><b>${cn.wage?"€"+cn.wage+"/wk":"unpaid"}</b></div><div><small>To appoint</small><b>${cn.fee?"€"+cn.fee:"—"}</b></div></div>${cn.willing?runB({engine:{type:"appoint",role:{ground:"infrastructure"}[k]||k,id:cn.id}},"Appoint","ghost",!cn.affordable):`<span class="small soft">Not interested</span>`}</div></div>`).join("")}</div></details>`:"";
+  const xDev=C.officeDevelopment(game,k);
   const head=`<div class="card gcard"><div class="row"><span class="av" style="width:44px;height:44px;background:${DCOL[k]}">${initials(p.name)}</span><div style="flex:1"><b>${esc(p.name)}</b><div class="small soft">${esc(p.role||d.head.role)}${p.quality?" · "+esc(p.quality):""}</div></div></div>
     <div class="role" style="text-transform:none"><span>Trust in you</span>${mbar(h.trust,100,tcol)}<b>${h.trust}</b></div>
     <p class="small" style="margin:6px 0">He ${esc(h.agenda)}.</p>
     ${h.memory.length?`<div class="mem">${h.memory.slice(0,5).map(m=>`<div><b style="color:${m.d>0?"var(--good)":m.d<0?"var(--bad)":"var(--soft)"}">${m.d>0?"+":""}${m.d||"·"}</b><span>${esc(m.text)}</span><small>${fmt(m.date)}</small></div>`).join("")}</div>`:`<p class="small soft">He remembers what you do: backing, overruling, cuts and promises.</p>`}
-    <div class="row" style="flex-wrap:wrap;margin-top:8px">${h.assessment?`<p class="small">Review in ${Math.max(0,h.assessment.due-v.day)} days · ${esc(h.assessment.label||"Performance")} · ${h.assessment.action==="back"?"Backed":"Warned"}</p>`:`<p class="small">Review in four weeks. Backing an underperforming head risks members’ trust. A warning strains your relationship and pushes hiring within budget.</p>${doBtn({type:"back",dept:k},"Back him","ghost")}${doBtn({type:"warn",dept:k},"Warn him","ghost")}`}${h.canReplace?doBtn({type:"replace-head",dept:k},"Replace him","ghost"):""}${k==="firstteam"?`<button class="btn sm ghost" data-rtab="coach">Change the coach</button>`:""}</div>${cands}</div>`;
+    <div class="row" style="flex-wrap:wrap;margin-top:8px">${h.assessment?`<p class="small">Review in ${Math.max(0,h.assessment.due-v.day)} days · ${esc(h.assessment.label||"Performance")} · ${h.assessment.action==="back"?"Backed":"Warned"}</p>`:`<p class="small">Review in four weeks. Backing an underperforming head risks members’ trust. A warning strains your relationship and pushes hiring within budget.</p>${doBtn({type:"back",dept:k},"Back him","ghost")}${doBtn({type:"warn",dept:k},"Warn him","ghost")}`}${h.canReplace?doBtn({type:"replace-head",dept:k},"Replace him","ghost"):""}${k==="firstteam"?`<button class="btn sm ghost" data-rtab="coach">Change the coach</button>`:""}</div></div>`;
   const x=h.kpi,target=`<div class="card gcard"><div class="row"><span class="tl-dot" style="background:${TL[x.state]}"></span><b style="flex:1">${esc(x.label)}</b><b style="font:800 22px 'Barlow Condensed'">${fmtK(x,x.value)}</b></div><span class="small soft">Target ${fmtK(x,x.target)} · ${x.state==="green"?"on target":x.state==="amber"?"close":x.state==="red"?"missing it"+(h.red>=2?" for "+h.red+" months":""):"no data yet"}</span>${h.signal?`<p class="small" style="margin:6px 0 0">⚠️ ${esc(h.signal)}</p>`:""}</div>`;
   const budget=`<div class="card gcard"><div class="row"><b style="flex:1">Budget</b><span class="small soft">spends €${h.spend} of €${h.budget} a week</span></div>
     <div class="steps">${h.steps.map(st=>`<button class="${st.amount===h.budget?"on":""}" ${st.amount===h.budget?"":`data-act="${enc({type:"budget",dept:k,amount:st.amount})}"`}><b>€${st.amount}</b><small>${esc(st.label)}</small></button>`).join("")}</div>
     <p class="small soft">He takes on staff within this himself when the department needs it, and cuts back if you lower it. You are not asked again.</p></div>`;
   const MR=h.mandates.length?C.mandatePlanner(game,P().pres).find(r=>r.key===k):null;
   const mand=MR?`<h3 class="sh">His mandate</h3><div class="card gcard">${MR.items.map(it=>mandateCards(k,it,it.value,true)).join("")}</div><p class="small soft">Within the mandate he acts alone. Going against his preference costs trust. <button class="linkb" data-open="${enc({kind:"mandates"})}">All mandates at once</button></p>`:"";
-  return `<div class="duo">${head}<div>${target}${budget}</div></div>${mand}${deptSheet(k,{bare:true,skip:["authority","policy","tickets","direction","need","curriculum","appoint","coach","team","campaign","thanks"]})}`;
+  return `${k==="technical"?footballStanding():""}<div class="duo"><div>${head}${directorPanel(k,xDev,X.candidates||[])}</div><div>${target}${budget}</div></div>${mand}${deptSheet(k,{bare:true,skip:["authority","policy","tickets","direction","need","curriculum","appoint","coach","team","campaign","thanks"]})}`;
 }
 function boardroom(){
   const G=P().gov;
@@ -972,7 +1001,7 @@ function home(){
   <div class="wkLinks">${roomLink("hunt","Transfers")}<button data-dept="scouting">Scouts ›</button><button data-tab="depts">Departments ›</button></div></div>`;
 }
 function clubArchive(){
-  return `${clubTab()}${identityCard()}${promiseCard()}${followingCard()}${climbCard()}`;
+  return `${clubTab()}${footballStanding()}${identityCard()}${promiseCard()}${followingCard()}${climbCard()}`;
 }
 // ---------------------------------------------------------------- the paper, stories and honours
 const STORY_ICON={politics:"🗳️",debut:"🌱",servant:"🎖️",newman:"✍️",drought:"🏜️",injury:"🩹",run:"🔥",slump:"🌧️",record:"📈",race:"👟",match:"⚽"};

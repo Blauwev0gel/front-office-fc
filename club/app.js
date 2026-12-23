@@ -5,7 +5,9 @@
 // FrontOfficeClub.act() or FrontOfficeClub.respond(), which applies engine decisions via world.apply.
 // Match replays use the engine's own match events.
 (function(){
-const C=window.FrontOfficeClub,$=id=>document.getElementById(id);
+let C=window.FrontOfficeClub;
+const checkStart=window.location?.search==="?checkStart";
+const $=id=>document.getElementById(id);
 const CLUB="1874 Northwich",SPEEDS=[0,900,320,80];
 let data=null,game=null,v=null,tab="club",sheet=null,lastSave=0,busy=false,replay=null,floats=[],seenPause=new Set();
 const eur=n=>(n<0?"−€":"€")+Math.abs(Math.round(n)).toLocaleString("en-GB");
@@ -19,20 +21,60 @@ const ICON={bar:"🍺",kiosk:"🍔",shop:"👕",turnstiles:"🎟️",floodlights
 
 // ---------------------------------------------------------------- save (IndexedDB)
 const DB={open(){return new Promise((ok,no)=>{const r=indexedDB.open("northwich-chairman",1);r.onupgradeneeded=()=>r.result.createObjectStore("saves");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
-  async put(g){try{const db=await this.open();await new Promise((ok,no)=>{const t=db.transaction("saves","readwrite");t.objectStore("saves").put(g,"current");t.oncomplete=ok;t.onerror=()=>no(t.error);});}catch(e){console.warn("save failed",e);}},
+  async put(g){if(checkStart)return;try{const db=await this.open();await new Promise((ok,no)=>{const t=db.transaction("saves","readwrite");t.objectStore("saves").put(g,"current");t.oncomplete=ok;t.onerror=()=>no(t.error);});}catch(e){console.warn("save failed",e);}},
   async get(){try{const db=await this.open();return await new Promise((ok,no)=>{const r=db.transaction("saves").objectStore("saves").get("current");r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error);});}catch(e){return null;}},
-  async clear(){try{const db=await this.open();db.transaction("saves","readwrite").objectStore("saves").delete("current");}catch(e){}}};
-function save(){lastSave=v?.day||0;return DB.put(game);}
+  async clear(){if(checkStart)return;try{const db=await this.open();db.transaction("saves","readwrite").objectStore("saves").delete("current");}catch(e){}}};
+function save(){if(checkStart)return Promise.resolve();lastSave=v?.day||0;return DB.put(game);}
 
 // ---------------------------------------------------------------- start
 async function boot(){
   try{const inline=$("world-data");data=inline?JSON.parse(inline.textContent):await (await fetch("../play/england.json")).json();}
   catch(e){$("startStatus").textContent="Could not load the football data: "+e.message;return;}
-  $("startStatus").textContent="Ready.";$("newBtn").disabled=false;
-  const saved=await DB.get();
-  if(saved?.world?.ops?.version){$("contBtn").hidden=false;$("contBtn").onclick=()=>{game=saved;begin();};}
-  $("newBtn").onclick=()=>{$("startStatus").textContent="Building the world…";$("newBtn").disabled=true;
-    setTimeout(()=>{const club=data.clubs.find(c=>c.name===CLUB);game=C.newGame(data,club.id,Date.now()%100000);begin();save();},30);};
+  const status=$("startStatus"),start=$("newBtn"),resume=$("contBtn");
+  try{
+    if(!window.FootballSim)throw Error("Football engine missing");
+    // Some static hosts serve CommonJS files as text. Load the same local source as JS.
+    const reloadClub=!window.FrontOfficeWorld;
+    for(const [name,file] of [["FrontOfficeWorld","world"],["FrontOfficeClub","club"]]){
+      if(window[name]&&(file==="world"||!reloadClub))continue;
+      const response=await fetch("../engine/"+file+".cjs");
+      if(!response.ok)throw Error(file+" HTTP "+response.status);
+      const src=URL.createObjectURL(new Blob([await response.text()],{type:"text/javascript"}));
+      try{await new Promise((resolve,reject)=>{
+        const tag=document.createElement("script");tag.onload=resolve;tag.onerror=()=>reject(Error(file+" failed to load"));
+        tag.src=src;document.head.appendChild(tag);
+      });}finally{URL.revokeObjectURL(src);}
+      if(!window[name])throw Error(file+" unavailable");
+    }
+    C=window.FrontOfficeClub;
+    if(!C?.audiencePlan)throw Error("Club version mismatch");
+  }catch(e){status.textContent="Reload the game. "+e.message;return;}
+  const saved=checkStart?null:await DB.get();
+  function launch(existing){
+    status.textContent=existing?"Opening career…":"Building the world…";
+    start.disabled=resume.disabled=true;
+    setTimeout(()=>{
+      try{
+        if(existing)game=existing;
+        else{
+          const club=data.clubs.find(c=>c.name===CLUB);
+          if(!club)throw Error(CLUB+" missing from football data");
+          game=C.newGame(data,club.id,Date.now()%100000);
+        }
+        begin();
+        if(!existing&&!checkStart)save();
+      }catch(e){
+        $("start").hidden=false;
+        for(const id of ["hud","main","nav"])$(id).hidden=true;
+        status.textContent="Could not start. "+e.message;
+        start.disabled=resume.disabled=false;console.error(e);
+      }
+    },30);
+  }
+  if(saved?.world?.ops?.version){resume.hidden=false;resume.onclick=()=>launch(saved);}
+  start.onclick=()=>launch(null);
+  status.textContent=checkStart?"Startup check · saving off":"Ready.";
+  start.disabled=false;
 }
 function begin(){$("start").hidden=true;["hud","main","nav"].forEach(id=>$(id).hidden=false);refresh();}
 

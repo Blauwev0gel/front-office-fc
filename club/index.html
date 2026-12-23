@@ -434,7 +434,19 @@ main{padding:12px 12px calc(78px + env(safe-area-inset-bottom))}
 .weekBoard .wkLinks button{color:var(--ink)}
 #main button:active{filter:brightness(.92)}
 @media(max-width:360px){.directory button{padding:9px;font-size:14px}.hud .meter b{font-size:12px}.hud .meter{padding:4px}.dates i{font-size:9px}.playWeek section{padding:10px}}
-@media(max-height:550px){.hud{position:static}}
+@media(max-height:650px){
+ .hud{position:static;padding-block:5px}.hud .meters{margin-top:4px}
+ main{padding-top:7px}.playWeek .agenda{padding:5px 8px}
+ .playWeek .agenda>div:first-child{display:none}
+ .playWeek section{margin-top:6px;padding:10px}
+ .decisionRow{gap:3px}.decisionRow b{font-size:19px}
+ .fixtureRow{margin-top:8px;padding:6px 0 0;min-height:46px}
+ .fixtureRow b{font-size:15px}.fixtureRow small{font-size:10px}
+ .playWeek .wkGo{margin-top:5px;min-height:46px;padding:7px 10px}
+ .directory button{padding:7px;min-height:60px}
+ .directory{gap:6px;margin:6px 0}
+ .tdRoom{padding:8px}.tdRoom small{font-size:10px}
+}
 </style>
 </head>
 <body>

@@ -372,6 +372,25 @@ tr.zup td:first-child{box-shadow:inset 4px 0 var(--good)}tr.zpo td:first-child{b
 .weekBoard details p{padding:6px 0;font-size:14px}
 .weekBoard section>.casec{margin:7px 0}
 #nav button{min-width:0}
+.routeBar,.shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-width:570px;margin:0 auto 12px}
+.routeBar:has(button:last-child:nth-child(2)){grid-template-columns:1fr 1fr}
+.routeBar button,.shortcuts button,.agenda button{font:inherit;font-size:13px;font-weight:700;min-height:44px;color:#104832;background:white;border:1px solid #d4e3d9;border-radius:10px;padding:4px;overflow-wrap:anywhere}
+.routeBar [aria-pressed=true]{background:#104832;color:white}
+.shortcuts{margin-top:6px}.shortcuts button{background:#e1ede4}
+.agenda{background:#123e30;color:white;border-radius:14px;padding:0 12px 10px}
+.agenda>div{display:flex;justify-content:space-between;align-items:center}
+.agenda button{background:transparent;color:#ffdf8b;border:none}
+.dates span{flex:1;text-align:center;font-size:12px;color:#d0e4db;padding:5px 0 0}
+.dates b,.dates i{display:block;font-size:16px}.dates i{font-size:11px;height:16px;font-style:normal}
+.dates .todayDate{background:#f7d47a;color:#123e30;border-radius:8px}
+.priority{margin-top:12px;border-top:1px solid #dee7e2;padding-top:8px}
+.weekBoard .igrid{margin-top:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.weekBoard .itile small{font-size:12px;overflow-wrap:anywhere}
+.sheet .rtabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));overflow:visible}
+.sheet .rtabs button{min-height:44px;white-space:normal;padding:4px;overflow-wrap:anywhere;border-radius:9px}
+.sheet{overscroll-behavior:contain}
+@media(max-width:520px){.sheet .rtabs{grid-template-columns:repeat(3,minmax(0,1fr))}.weekBoard section{padding:12px}.weekBoard .wkLinks{flex-wrap:wrap}.wkLinks button{overflow-wrap:anywhere}}
+@media(max-height:520px){.sheet .rtabs{position:static}}
 </style>
 </head>
 <body>

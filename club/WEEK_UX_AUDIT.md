@@ -39,3 +39,9 @@ Opening a room, a report or the TD meeting consumes no time. The engine owns the
 Build 47b9dcb8. In Chrome with saving disabled and the repository football data, opened week 1, Club, Transfers, TD meeting, Match, Inbox and Reports. Confirmed normal launch offers Start and Continue. No saved career was replaced.
 
 Run node tests/chair-routes.test.cjs for the fixed day-zero fixture. Rendered 53 department views, navigated via the click handler and checked deadline deferral, Sunday review and match locks. No advancing simulation, full-season regression run or physical iPhone test. Still to verify in play: crowded deadline weeks, match-to-Sunday handoff and narrow-screen scrolling in long dossiers.
+
+## Mobile navigation revision f97399f
+
+Week shows the active decision, calendar and fixture. Deadlines offer an explicit delay only where permitted. Inbox owns decisions, reports and weekly editions. Club owns facilities, finance, commercial and member operations. Football owns the TD meeting, minutes, squad and recruitment. World owns the league, fixtures, match reports and news.
+
+The chair-routes test passed on fixed day-zero inputs including 53 department views. Checked the no-save opening week with real game data via tests/chair-mobile.html in Chrome at 320×568, 390×780 and 430×850. At 320 the action originally ended at y545 under navigation starting at y508. After compacting it ended at y414. Opened the TD meeting, Inbox and budget planner. The regular link reached Ready. No physical iOS, full week or season run.

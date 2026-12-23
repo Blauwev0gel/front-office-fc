@@ -2387,7 +2387,7 @@ function respond(game,run){
   throw Error("Nothing to do");
 }
 function describe(a){return ({infrastructure:"Infrastructure proposal: "+a.decision,commercial:"Sponsor offer: "+a.decision,ticketing:"Ticket policy changed",finance:"Finance proposal: "+a.decision,recruitment:a.decision==="approve"?"Signing approved; the technical director negotiates":"Proposal rejected",loan:"Loan: "+a.decision,meeting:"You backed: "+a.choice,review:"Kept for eight weeks",renew:"Contract renewal offered",decline:"Player released at contract end",event:"Answered",ambition:"Season target set",agm:"Direction for the annual meeting",authority:a.role+": "+(a.authority==="delegate"?"may decide alone":"asks you first"),appoint:"New head appointed",coach:"New head coach",direction:"Recruitment direction changed","sporting-review":"Squad need set","academy-policy":"Youth curriculum changed"}[a.type]||a.type);}
-function markRead(game){const o=game.world.ops;o.inboxSeen=o.nextId;}
+function markRead(game){const o=game.world.ops;o.inboxSeen=o.nextId-1;}
 
 // ---------------------------------------------------------------- reading
 function debtTotal(s){const c=own(s);return round(s.ops.loans.reduce((n,L)=>n+L.balance,0)+(c.estate?.loans||[]).reduce((n,L)=>n+L.balance,0));}
@@ -2569,6 +2569,15 @@ function chairStep(game,command,value){
       w.policy=value;
     }
     w.focus=line.pos;recordWeek(game);return;
+  }
+  if(command==="review"){
+    if(w.phase!=="reaction"||w.editions?.[0]?.day!==o.date||calendarStop(game))throw Error("Review unavailable");
+    w.phase="home";return;
+  }
+  if(command==="defer"){
+    const pending=calendarStop(game);
+    if(!pending||pending.required||pending.id!==value)throw Error("Review the current deadline");
+    w.seen.push(value);return;
   }
   if(command!=="continue")throw Error("This meeting has closed");
   const kick=w.phase==="preview";

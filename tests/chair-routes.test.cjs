@@ -8,7 +8,7 @@ const fs=require("fs"),vm=require("vm");
 vm.runInThisContext(fs.readFileSync(__dirname+'/../club/people.js','utf8'));
 vm.runInThisContext(fs.readFileSync(__dirname+'/../club/app.js','utf8').replace('\nboot();',`
 window.test=g=>{game=g;begin();let count=0;
-for(tab of ['club','depts','football','league','match','inbox']){try{render()}catch(e){console.error(tab,e.message);process.exitCode=1}}
+for(tab of ['club','depts','team','football','league','match','inbox']){try{render()}catch(e){console.error(tab,e.message);process.exitCode=1}}
 for(clubMode of ['rooms','board','growth'])clubArchive();
 for(matchMode of ['next','report','paper'])matchTab();
 reportMode=true;inbox();
@@ -21,6 +21,11 @@ for(const d of P().depts){
 test(g);assert.equal(g.world.ops.day,0);
 const go=dataset=>click({target:{closest:()=>({dataset})}});
 assert.match(nodes.main.innerHTML,/class="agenda"/);
+assert.doesNotMatch(nodes.main.innerHTML,/Meet the TD|Leave pending|Weekly editions|Football meeting minutes|Departments ›/);
+assert.equal((nodes.nav.innerHTML.match(/data-tab=/g)||[]).length,5);
+go({tab:"team"});assert.match(nodes.main.innerHTML,/Meet the director/);
+go({tab:"football",view:"minutes"});assert.match(nodes.main.innerHTML,/Meeting minutes/);
+go({tab:"inbox",view:"editions"});assert.match(nodes.main.innerHTML,/Weekly editions/);
 go({tab:"depts"});assert.match(nodes.main.innerHTML,/All departments/);
 go({dept:"technical"});assert.match(nodes.layer.innerHTML,/Meet the technical director/);
 go({rtab:"contracts"});assert.match(nodes.layer.innerHTML,/class="on" data-rtab="contracts"/);

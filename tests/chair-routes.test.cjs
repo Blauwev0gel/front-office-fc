@@ -1,0 +1,38 @@
+const C=require('../engine/club.cjs'),assert=require('node:assert/strict');
+global.scrollTo=()=>{};let click;
+const ids=Array.from({length:12},(_,i)=>'club'+i);
+const data={meta:{},leagues:[{id:'eng8',name:'England North',country:'ENG',tier:8,size:ids.length,clubs:ids}],clubs:ids.map(id=>({id,name:id,country:'ENG',league:'eng8',tier:8,rating:50,capacity:2000,coach:{name:'Coach'},players:Array.from({length:22},(_,i)=>({id:id+'p'+i,name:'Player '+i,age:18+i%14,pos:['GK','DF','MF','FW'][i%4],rating:50,wage:50,value:3000}))}))};
+const g=C.newGame(data,ids[0]);
+global.window=global;global.location={search:"?checkStart"};global.FrontOfficeClub=C;const nodes={};global.document={getElementById:k=>nodes[k]||=( {querySelector:()=>null}),addEventListener:(name,fn)=>{if(name==="click")click=fn}};
+const fs=require("fs"),vm=require("vm");
+vm.runInThisContext(fs.readFileSync(__dirname+'/../club/people.js','utf8'));
+vm.runInThisContext(fs.readFileSync(__dirname+'/../club/app.js','utf8').replace('\nboot();',`
+window.test=g=>{game=g;begin();let count=0;
+for(tab of ['club','depts','football','league','match','inbox']){try{render()}catch(e){console.error(tab,e.message);process.exitCode=1}}
+for(clubMode of ['rooms','board','growth'])clubArchive();
+for(matchMode of ['next','report','paper'])matchTab();
+reportMode=true;inbox();
+for(const d of P().depts){
+ for(const [t] of [...(d.key==='technical'?['hunt','contracts','squad','moves'].map(x=>[x]):ROOM_TABS[d.key]||[]),['office'],['work']]){
+ sheet={kind:'dept',key:d.key,tab:t};try{renderSheet();count++}catch(e){console.error(d.key,t,e.message);process.exitCode=1}
+ }}
+ sheet=null;tab="club";reportMode=false;render();console.log(count,"department tabs");};
+`));
+test(g);assert.equal(g.world.ops.day,0);
+const go=dataset=>click({target:{closest:()=>({dataset})}});
+assert.match(nodes.main.innerHTML,/class="agenda"/);
+go({tab:"depts"});assert.match(nodes.main.innerHTML,/All departments/);
+go({dept:"technical"});assert.match(nodes.layer.innerHTML,/Meet the technical director/);
+go({rtab:"contracts"});assert.match(nodes.layer.innerHTML,/class="on" data-rtab="contracts"/);
+go({close:""});go({tab:"match",view:"report"});assert.match(nodes.main.innerHTML,/No result yet/);
+go({tab:"inbox",view:"reports"});assert.match(nodes.main.innerHTML,/Reports/);
+go({tab:"club"});assert.equal(g.world.ops.day,0);
+const o=g.world.ops,w=C.weekState(g);
+o.pending.push({id:998,expires:o.day+1});
+assert.throws(()=>C.chairStep(g,"defer","wrong"));
+C.chairStep(g,"defer","ops:998");
+assert.equal(o.day,0);assert.ok(w.seen.includes("ops:998"));o.pending.pop();
+w.phase="reaction";w.editions=[{day:o.date}];
+C.chairStep(g,"review");assert.equal(w.phase,"home");assert.equal(o.day,0);
+w.phase="match";assert.throws(()=>C.chairStep(g,"review"));assert.throws(()=>C.chairStep(g,"defer","ops:998"));
+console.log("Route and calendar guards passed");

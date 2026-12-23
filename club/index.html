@@ -392,6 +392,50 @@ tr.zup td:first-child{box-shadow:inset 4px 0 var(--good)}tr.zpo td:first-child{b
 @media(max-width:520px){.sheet .rtabs{grid-template-columns:repeat(3,minmax(0,1fr))}.weekBoard section{padding:12px}.weekBoard .wkLinks{flex-wrap:wrap}.wkLinks button{overflow-wrap:anywhere}}
 @media(max-height:520px){.sheet .rtabs{position:static}}
 </style>
+<style>
+/* Chairman shell */
+.hud{background:#0a332d;padding:10px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+.hud .in,.routeBar,.weekBoard{max-width:600px}
+.hud .meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:8px}
+.hud .meter{display:grid;gap:0;padding:4px 9px;background:#16473f;border-radius:0;min-height:44px}
+.hud .meter:first-child{border-radius:8px 0 0 8px}.hud .meter:last-child{border-radius:0 8px 8px 0}
+.hud .meter small{font-size:11px;color:#cbe6de}.hud .meter b{font:700 14px/1.2 system-ui;overflow-wrap:anywhere}
+.hud .r1>b{font-size:13px;color:#ffdb80}.hud .who span{font-size:12px}
+main{padding:12px 12px calc(78px + env(safe-area-inset-bottom))}
+#nav{background:#0a332d;border:none;box-shadow:0 -3px 12px #092f2414}
+#nav button{color:#bfd7d0;min-height:60px;font:600 12px system-ui;gap:4px;padding:8px 1px}
+#nav button.on{color:#ffda7b;box-shadow:inset 0 3px #ffda7b;background:#123f37}
+#nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#nav .cnt{background:#f8c862;color:#112e2a;right:calc(50% - 25px)}
+.weekBoard{padding-bottom:0}.weekBoard section{background:var(--card);color:var(--ink)}
+.weekBoard small{color:var(--soft)}.playWeek .agenda{background:#12463e;border-radius:12px;padding:10px}
+.playWeek .agenda>div:first-child{font-size:14px;margin:0 4px 8px}.agenda>div:first-child>span{color:#c7ded7;font-size:12px}
+.dates i{font:600 10px system-ui;height:15px}.dates span{padding:4px 0}
+.playWeek section{margin:10px 0 0;padding:14px}
+.decisionRow,.fixtureRow,.tdRoom,.directory button,.later{width:100%;border:none;text-align:left;background:transparent;color:inherit}
+.decisionRow{display:grid;padding:0;gap:6px}.decisionRow small,.fixtureRow small,.tdRoom small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.decisionRow b{font:750 22px/1.18 system-ui;letter-spacing:-.025em;overflow-wrap:anywhere}
+.decisionRow span,.tdRoom span{font-size:14px;color:var(--soft)}
+.decisionRow strong,.later{font-size:15px;line-height:1.25;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:8px}
+.decisionRow strong{background:#ffda7b;color:#122f27;margin-top:5px}
+.fixtureRow,.tdRoom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fixtureRow{border-top:1px solid var(--line);margin:14px 0 0;padding:12px 0 6px}.fixtureRow strong{font-size:13px;flex:none}
+.fixtureRow b,.tdRoom b{display:block;font-size:17px;line-height:1.3;margin-top:3px}
+.later{background:var(--chip);margin-top:8px;font-weight:650}.playWeek .risk{text-align:center;font-size:13px;color:var(--soft);margin:6px 0}
+.playWeek .wkGo{background:#105247;min-height:50px}
+.directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.directory button,.tdRoom{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px}
+.directory button{display:grid;align-content:center;gap:4px;min-height:76px}
+.directory span{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.directory span:after{content:"›";color:var(--soft)}.directory button small{font-weight:400;overflow-wrap:anywhere}
+.tdRoom{justify-content:flex-start;border-left:4px solid #d9aa3b}.tdRoom>svg{flex:none}
+.worldTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.routeBar{display:flex}.routeBar button{flex:1}
+.weekBoard .wkLinks button{color:var(--ink)}
+#main button:active{filter:brightness(.92)}
+@media(max-width:360px){.directory button{padding:9px;font-size:14px}.hud .meter b{font-size:12px}.hud .meter{padding:4px}.dates i{font-size:9px}.playWeek section{padding:10px}}
+@media(max-height:550px){.hud{position:static}}
+</style>
 </head>
 <body>
 <div class="start" id="start"><div class="in">

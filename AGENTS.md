@@ -16,3 +16,6 @@ No interface, gameplay loop, menu structure, onboarding or earlier design obliga
 - Work on a branch; the owner merges to `main`.
 - Documents in English; talk to the owner in Dutch.
 - Record what was tested and what was not.
+
+## Chairman interface research
+For work on the chairman client, consult [the design review](design/README.md) and its visual QA notes. The concepts remain proposals pending owner selection.

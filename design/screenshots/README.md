@@ -1,0 +1,2 @@
+# Baseline and future captures
+[Client test record](../../club/WEEK_UX_AUDIT.md) and [source observations](../UX_AUDIT.md). The supplied captures show an earlier navigation scheme. External frames are linked in [reference index](../VISUAL_REFERENCE_INDEX.md). No new implementation captures in this design-only revision. Capture the same dates before and after implementation with viewport, commit and phase.

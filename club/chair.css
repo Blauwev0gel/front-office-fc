@@ -165,3 +165,23 @@ body{background:linear-gradient(125deg,#102f28,#081f1d 62%);min-height:100svh}
  #main .dates span{padding:2px 0}
  #main .dates b{font-size:14px}
 }
+.portrait,#main .directory span.portrait,.tdRoom span.portrait{display:block;flex:none;background-image:url(staff.webp);background-size:400% 400%;background-repeat:no-repeat;border-radius:1px}
+#main .decisionRow .asker{align-self:center;border:0;background:none}
+#main .decisionRow b{text-transform:uppercase;font:800 25px/1 var(--display)}
+#hud .who b{text-transform:uppercase}
+#main .decisionRow span:not(.asker){font:600 14px/1.2 Barlow,system-ui}
+#main .decisionRow .asker .portrait{height:72px}
+#main .routeBar button.on{background:var(--lime);color:var(--pine)}
+.sheet .planHead .x{background:none;color:white;border:1px solid #628177}
+.sheet .presets,.sheet .ptrack{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.sheet .presets button,.sheet .ptrack button{min-height:44px}
+.sheet .ptrack small{font-size:13px}
+.sheet .ptrack button{padding:10px 7px}
+.sheet .ppc span{font-size:14px}
+@media(max-height:680px){
+ #main .decisionRow b{font-size:20px}
+ #main .playWeek .decisionRow .portrait{width:54px!important;height:54px!important}
+ #main .decisionRow span:not(.asker){font-size:12px}
+ #main .also{display:none}
+ #main .playWeek section{padding-block:7px}
+}

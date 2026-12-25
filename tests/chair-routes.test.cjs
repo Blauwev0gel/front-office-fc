@@ -16,9 +16,29 @@ for(const d of P().depts){
  for(const [t] of [...(d.key==='technical'?['hunt','contracts','squad','moves'].map(x=>[x]):ROOM_TABS[d.key]||[]),['office'],['work']]){
  sheet={kind:'dept',key:d.key,tab:t};try{renderSheet();count++}catch(e){console.error(d.key,t,e.message);process.exitCode=1}
  }}
- sheet=null;tab="club";reportMode=false;render();console.log(count,"department tabs");};
+ sheet=null;tab="club";reportMode=false;render();
+window.sampleScoreboard=()=>{
+ replay={m:{h:"home",a:"away"},friendly:true,home:true,hn:"Our club",an:"Visitors",minute:64,hg:1,ag:0,shown:[{type:"goal",minute:45,player:"Example",club:"home"}]};
+ renderMatch();
+ const playing=$("layer").innerHTML;
+ replay.done=true;replay.minute=90;renderMatch();
+ const result=$("layer").innerHTML;
+ replay=null;render();
+ return {playing,result};
+};
+window.compareOffers=comparison;
+console.log(count,"department tabs");};
 `));
-test(g);assert.equal(g.world.ops.day,0);
+test(g);
+const sample=sampleScoreboard();
+assert.match(sample.playing,/Live match/);
+assert.match(sample.playing,/Example/);
+assert.doesNotMatch(sample.playing,/data-endmatch/);
+assert.match(sample.result,/data-endmatch/);
+assert.match(sample.result,/celebrate/);
+assert.match(compareOffers({pos:"DF",targets:[{name:"One",fee:0,wage:90,annual:4680,scout:{confidence:73}},{name:"Two",fee:0,wage:120,annual:6240}]}),/73%/);
+assert.match(nodes.main.innerHTML,/panorama crowd/);
+assert.equal(g.world.ops.day,0);
 const go=dataset=>click({target:{closest:()=>({dataset})}});
 assert.match(nodes.main.innerHTML,/class="agenda"/);
 assert.doesNotMatch(nodes.main.innerHTML,/Meet the TD|Leave pending|Weekly editions|Football meeting minutes|Departments ›/);
@@ -34,6 +54,8 @@ go({tab:"team"});assert.match(nodes.main.innerHTML,/Meet the director/);
 go({tab:"football",view:"minutes"});assert.match(nodes.main.innerHTML,/Meeting minutes/);
 go({tab:"inbox",view:"editions"});assert.match(nodes.main.innerHTML,/Weekly editions/);
 go({tab:"depts"});assert.match(nodes.main.innerHTML,/All departments/);
+assert.match(nodes.main.innerHTML,/estateMap/);
+assert.match(nodes.main.innerHTML,/Academy ›/);
 go({dept:"technical"});assert.match(nodes.layer.innerHTML,/Meet the technical director/);
 go({rtab:"contracts"});assert.match(nodes.layer.innerHTML,/class="on" data-rtab="contracts"/);
 go({close:""});go({tab:"match",view:"report"});assert.match(nodes.main.innerHTML,/No result yet/);

@@ -36,3 +36,8 @@ The owner selected B for daily operations, A for sport and C for the club enviro
 Hosted Chrome via tests/chair-mobile.html with saving off, opening day. Bottom of Review week / top of navigation in CSS pixels: 320×568 422/508, 375×667 461/607, 390×844 509/784, 430×932 511/872, 768×1024 513/964, 1440×900 413/840. Checked Football → director → expanded brief. Regular club/index.html reached Ready with Start and Continue. On febaaad also opened the ground and budget → forecast → budget. The final chair-routes test passed 53 department views, forecast draft retention and calendar guards.
 
 No physical iOS, save migration, live fixture, extended season or full suite test. Screenshot capture timed out. Position measurements alone do not establish visual fidelity across all screens. Earlier illustrative boards remain design studies.
+
+## Programme and estate revision
+Replaced the old single entrance banner with a ground scene containing links to stands, land, youth and sponsors. The illustrated grounds and sports pictures are original generated atmosphere. The interactive ground plan still owns actual works. Portraits are illustrative by department, so a successor may inherit the same picture. Senior players still have generated illustrated likenesses.
+
+Inspected rendered week, budget, estate and TD screens in hosted Chrome on 9339c26 with saving off. At 320×568 the secondary action partly overlapped navigation. The follow-up reduces the headline area and removes the duplicate Inbox reminder on short displays. Added static rendering checks for live vs final scoreboard and shortlist comparison to the 53 department route test. No match simulation or physical device test.

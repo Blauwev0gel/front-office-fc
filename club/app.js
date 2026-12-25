@@ -143,7 +143,7 @@ function renderHud(){
   if(!v)return;const vote=voteToday(),n=v.next;
   $("hud").innerHTML=`<div class="in"><div class="r1">
     ${clubShield(49)}
-    <div class="who"><b>${esc(v.club)}</b><span>Season ${v.seasonNo} &nbsp; / &nbsp; Week ${week().number}</span></div>
+    <div class="who"><b>${esc(v.club)}</b><span>Season ${v.seasonNo} &nbsp; / &nbsp; ${tab==="club"?"Chairman":"Week "+week().number}</span></div>
     <time>${fmt(v.date)}<br>${v.date.slice(0,4)}</time></div>
     <div class="meters">
       <button class="meter" data-dept="finance"><small>Cash</small><b>${eur(v.money.cash)}</b></button>
@@ -357,7 +357,14 @@ function clubTab(){
 // ---------------------------------------------------------------- faces
 const KIT="#1d5c38";
 const pface=(p,size=48)=>Faces.face(p.id,{size,age:p.age,number:p.number,nation:p.nation,kit:KIT,kit2:"#fff",label:p.name});
-const sface=(name,k,size=40,age=46)=>Faces.face(name||k,{size,age,role:"staff",kit:"#2b2f36",kit2:DCOL[k]||"#e8b931",label:name});
+// Use the same likeness on an incoming request, in the directory and in the meeting.
+function sface(name,k,size=40){
+ const roles=["finance","technical","firstteam","scouting","ground","commercial","members","youth","medical","media","volunteers","women"];
+ const staff=P().depts.find(d=>d.head.name===name);
+ const role=roles.indexOf(staff?.key||k);
+ const slot=staff&&role>=0?role:12+Array.from(String(name||k)).reduce((n,c)=>(n*31+c.charCodeAt(0))%4,0);
+ return `<span class="portrait" role="img" aria-label="${esc(name||k)}" style="width:${size}px;height:${size}px;background-position:${slot%4*100/3}% ${Math.floor(slot/4)*100/3}%"></span>`;
+}
 const fanface=(name,size=40)=>Faces.face(name||"fan",{size,age:40,role:"fan",kit:KIT,kit2:"#fff",label:name});
 const faceAt=(svg,x,y)=>svg.replace('<svg class="face"',`<svg class="face" x="${x}" y="${y}"`);
 function wallCard(p){return `<button class="wcardp ${p.injury?"inj":""} ${p.starter?"xi":""}" data-player="${enc(p.id)}">${pface(p,58)}<span class="wnum">${p.number}</span><b>${esc(p.first[0])}. ${esc(p.short)}</b><small>${esc(p.role)}</small></button>`;}
@@ -852,9 +859,9 @@ function plannerSheet(){
   const below=B.rows.filter(r=>r.rec>0&&(draft[r.key]||0)<r.rec),scale=Math.max(M.free,total,1);
   const stack=`<div class="pstack" title="Department budgets against what the club earns">${B.rows.filter(r=>draft[r.key]).map(r=>`<i style="width:${draft[r.key]/scale*100}%;background:${DCOL[r.key]}" title="${esc(r.name)} €${draft[r.key]}"></i>`).join("")}<b style="left:${Math.min(100,Math.max(0,M.free/scale*100))}%"></b></div>`;
   const row=r=>{const sel=draft[r.key]||0,st=r.steps.find(x=>x.amount===sel)||r.steps[0],uniq=r.steps.filter((x,i,a)=>i===0||x.amount!==a[i-1].amount);
-    return `<div class="prow" style="--dc:${DCOL[r.key]}"><div class="row">${avatar(r.key,38)}<div style="flex:1;min-width:0"><b>${esc(r.name)}</b><div class="small soft">${esc(r.head)} · trust ${r.trust}</div></div><b class="pamt">€${sel}<small>/wk</small></b></div>
+    return `<div class="prow" style="--dc:${DCOL[r.key]}"><div class="row">${sface(r.head,r.key,38)}<div style="flex:1;min-width:0"><b>${esc(r.name)}</b><div class="small soft">${esc(r.head)} · trust ${r.trust}</div></div><b class="pamt">€${sel}<small>/wk</small></b></div>
       <div class="ptrack">${uniq.map(x=>`<button class="${x.amount===sel?"on":""}" aria-pressed="${x.amount===sel}" data-pstep="${r.key}:${x.amount}"><b>€${x.amount}</b><small>${esc(x.label)}</small>${x.amount===r.rec?`<span class="prec">★ advice</span>`:""}${x.level===r.level?`<span class="pnow">now</span>`:""}</button>`).join("")}</div>
-      <div class="ppc"><span class="pro">✅ ${esc(st.pro)}</span><span class="con">Risk · ${esc(st.con)}</span></div>
+      <div class="ppc"><span class="pro">Benefit · ${esc(st.pro)}</span><span class="con">Risk · ${esc(st.con)}</span></div>
       <div class="padv"><span><b>${esc(r.head.split(" ")[0])}:</b> "I'd go for €${r.rec} a week. ${esc(r.why)}."${sel<r.rec?` <i class="soft">Less than he asks: trust −2.</i>`:""}</span></div></div>`;};
   return `<div class="top planHead">${sface(P().depts.find(d=>d.key==="finance").head.name,"finance",56)}<div><span>${esc(P().depts.find(d=>d.key==="finance").head.name)} · Finance</span><h2>Season budget</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
     <div class="psum card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><small class="soft">Plan</small><b>€${total}/wk</b></div><div><small class="soft">Free each week (estimate)</small><b>€${M.free}</b></div><div><small class="soft">${margin>=0?"Left over":"Short"}</small><b style="color:${margin>=0?"var(--good)":"var(--bad)"}">€${Math.abs(margin)}</b></div></div>
@@ -876,7 +883,7 @@ function mandateSheet(){
   const rows=C.mandatePlanner(game,P().pres);if(!mdraft)mdraft=Object.fromEntries(rows.flatMap(r=>r.items.map(it=>[r.key+"."+it.key,it.value])));
   let changes=[],plus=0,minus=0;for(const r of rows)for(const it of r.items){const v_=mdraft[r.key+"."+it.key];if(v_!==it.value){changes.push({dept:r.key,key:it.key,value:v_});if(it.pref)(v_===it.pref?plus++:minus++);}}
   const row=r=>{const against=r.items.filter(it=>it.pref&&mdraft[r.key+"."+it.key]!==it.pref).length;
-    return `<div class="prow" style="--dc:${DCOL[r.key]}"><div class="row">${avatar(r.key,38)}<div style="flex:1;min-width:0"><b>${esc(r.name)}</b><div class="small soft">${esc(r.head)} · trust ${r.trust}</div></div>${against?`<span class="chip b">${against} against his wish</span>`:`<span class="chip g">as he wants</span>`}</div>
+    return `<div class="prow" style="--dc:${DCOL[r.key]}"><div class="row">${sface(r.head,r.key,38)}<div style="flex:1;min-width:0"><b>${esc(r.name)}</b><div class="small soft">${esc(r.head)} · trust ${r.trust}</div></div>${against?`<span class="chip b">${against} against his wish</span>`:`<span class="chip g">as he wants</span>`}</div>
       ${r.items.map(it=>mandateCards(r.key,it,mdraft[r.key+"."+it.key],false)).join("")}
       <div class="padv"><span><b>${esc(r.head.split(" ")[0])}:</b> "I ${esc(r.agenda.replace(/^wants/,"want"))}. Give me a frame and I will work within it."</span></div></div>`;};
   return `<div class="top"><div><span class="small soft">What each head may decide alone</span><h2 style="margin:2px 0 0">Mandates</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
@@ -1092,7 +1099,7 @@ function weekDecision(x,required){
  const dest=x.dossier?{kind:"case",id:x.id}:x.planner?{kind:"budget"}:x.mandates?{kind:"mandates"}:x.meeting?{kind:"meeting"}:null;
  if(!dest)return needCard(x);
  const due=x.days==null?"":x.days<=0?" · Today":" · "+x.days+"d left";
- return `<button class="decisionRow" data-open="${enc(dest)}"><span class="asker" aria-hidden="true">${sface(x.from?.split(",")[0]||"Board",x.dept||"finance",68)}</span><small>${required?"Decision required":"For your review"}${due}</small><b>${esc(x.title)}</b><span>${esc(x.from||"Board")}</span><strong>${x.planner?"Review budget":x.mandates?"Set mandates":x.meeting?"Join meeting":"Review options"} ›</strong></button>`;
+ return `<button class="decisionRow" data-open="${enc(dest)}"><span class="asker" aria-hidden="true">${sface(x.from?.split(",")[0]||"Board",x.dept||"club",68)}</span><small>${required?"Decision required":"For your review"}${due}</small><b>${esc(x.title)}</b><span>${esc(x.from||"Board")}</span><strong>${x.planner?"Review budget":x.mandates?"Set mandates":x.meeting?"Join meeting":"Review options"} ›</strong></button>`;
 }
 function agenda(w,N,needs,stop){
  const d=new Date(v.date+"T12:00:00Z"),start=d.getUTCDate()-((d.getUTCDay()+6)%7);
@@ -1103,7 +1110,7 @@ function agenda(w,N,needs,stop){
    const due=needs.filter(x=>x.days!=null&&x.days===gap).length;
    return `<span class="${iso===v.date?"todayDate":""}">${["Mo","Tu","We","Th","Fr","Sa","Su"][i]}<b>${date.getUTCDate()}</b><i>${N?.date===iso?(due?"⚑ +"+due:"Match"):due?due+" due":i===6?"Review":""}</i></span>`;
  }).join("");
- const state=stop?"Decision due":w.phase==="preview"?"Match preview":w.phase==="reaction"?"Full time":w.editions?.[0]?.day===v.date?"Sunday review":"Chairman’s office";
+ 
  return `<div class="agenda"><div class="dates">${dates}</div></div>`;
 }
 function home(){
@@ -1168,9 +1175,9 @@ function home(){
     else cta=button("continue",target);
   }
   if(meeting)return `<div class="weekBoard">${panorama("training","Technical director",name)}
-    <div class="depthLine">${T.lines.map(l=>`<button data-open="${enc({kind:"dept",key:"technical",tab:"squad"})}" class="${l.depth<l.target?"short":""}">${esc(l.pos)}<b>${l.depth} / ${l.target}</b></button>`).join("")}</div><div class="wkLinks"><button data-tab="team">← Football</button><button data-tab="football" data-view="minutes">Minutes ›</button></div><section>${body}${issue?.dept==="technical"?needCard(issue):""}</section></div>`;
+    <div class="depthLine" aria-label="Available players against target">${T.lines.map(l=>`<button data-open="${enc({kind:"dept",key:"technical",tab:"squad"})}" class="${l.depth<l.target?"short":""}">${esc(l.pos)}<b>${l.depth} / ${l.target}</b></button>`).join("")}</div><div class="wkLinks"><button data-tab="team">← Football</button><button data-tab="football" data-view="minutes">Minutes ›</button></div><section>${body}${issue?.dept==="technical"?needCard(issue):""}</section></div>`;
   const matchDay=phase==="preview"||phase==="reaction";
-  const title=phase==="preview"?"Matchday":phase==="reaction"?"Full time":edition?.day===v.date?"Sunday review":"Week "+w.number;
+  const title=stop?"Decision due":phase==="preview"?"Matchday":phase==="reaction"?"Full time":edition?.day===v.date?"Sunday review":"Week "+w.number;
   const banner=panorama(matchDay?"floodlights":"crowd",matchDay?fmt(v.date):"Chairman’s office",title);
   return `<div class="weekBoard playWeek ${optional?"optional":""} ${phase==="preview"||phase==="reaction"?"gameDay":""}"><div class="weekTop">${banner}${agenda(w,N,needs,stop)}</div><section>${issue?weekDecision(issue,important):""}${body}${cta}</section></div>`;
 }

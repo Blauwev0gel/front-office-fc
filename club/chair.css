@@ -5,7 +5,6 @@ button:focus-visible{outline:3px solid #ed9021;outline-offset:-3px}
 #hud,#nav{background:var(--pine)}
 #hud .meter{background:#143d36;border-radius:0}
 #hud .r1>b,#nav button.on{color:var(--lime)}
-#hud .who b,.estateTitle,.decisionRow b,.groundEntry span,.playWeek .wkGo,.decisionRow strong,.match .minute,.start h1{font:800 23px/1.06 var(--display);text-transform:uppercase;letter-spacing:-.025em}
 #hud .who b{font-size:clamp(17px,5vw,23px)}
 #nav button.on{background:#143d36;box-shadow:inset 0 3px var(--lime)}
 #nav button{font-size:12px}
@@ -38,11 +37,6 @@ button:focus-visible{outline:3px solid #ed9021;outline-offset:-3px}
 .tdRoom b{color:var(--lime)}
 .estateTitle{display:flex;justify-content:space-between;align-items:center;font-size:20px;padding:12px;background:var(--pine);color:white}
 .estateTitle span{font:600 12px system-ui;color:#def0df;letter-spacing:0;text-transform:none}
-.standArt{background:url(ground.webp) center 48%/cover;min-height:108px}
-.groundEntry{width:100%;border:0;padding:14px;min-height:164px;display:flex;flex-direction:column;align-items:start;justify-content:end;box-shadow:inset 0 -94px 50px -35px #041b18}
-.groundEntry span{color:#fff}
-.weekBoard .groundEntry small{color:var(--lime);margin-top:5px}
-.gameDay .standArt{margin:-16px -16px 14px}
 .match{background:var(--pine)}
 .match .minute{background:var(--lime);color:var(--pine);font-size:18px;padding:8px}
 .match .board .score{color:var(--lime)}
@@ -61,8 +55,113 @@ button:focus-visible{outline:3px solid #ed9021;outline-offset:-3px}
 }
 @media(min-width:850px){
  #main .playWeek{display:grid;grid-template-columns:300px 1fr;max-width:920px;align-items:start;gap:14px;margin:15px auto}
- #main .playWeek .agenda:before{content:"";display:block;background:url(ground.webp) center/cover;height:160px;margin:-10px -10px 12px}
  #hud .in{max-width:920px}
  #main .weekBoard:not(.playWeek),#main .routeBar{max-width:740px;margin-inline:auto}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Match programme, sporting photography and the estate */
+body{background:linear-gradient(125deg,#102f28,#081f1d 62%);min-height:100svh}
+#main{max-width:950px;background:var(--bg);min-height:calc(100svh - 100px)}
+#hud{border-bottom:2px solid #1c7753;padding:8px 12px 0}
+#hud .r1{gap:9px}
+#hud .who b{font-size:clamp(19px,6vw,28px);font-style:italic}
+#hud .who span,#hud time{font:700 14px/1.1 var(--display);letter-spacing:.055em;text-transform:uppercase}
+#hud .who span{color:#c7dbcd}
+#hud time{border-left:2px solid var(--lime);padding:4px 0 4px 12px;text-align:right;color:var(--lime);font-size:16px}
+#hud .meter{border-top:1px solid #376252;background:transparent;padding:3px 6px}
+#hud .meter+.meter{border-left:1px solid #376252}
+#hud .meter b{font:700 17px/1.05 var(--display);text-transform:uppercase}
+#hud .meter small{font:600 11px/1.1 system-ui}
+#nav button{font:700 15px/1 var(--display);text-transform:uppercase}
+#nav button.on{background:var(--lime);color:var(--pine);clip-path:polygon(9% 0,100% 0,91% 100%,0 100%)}
+#nav .cnt{font:700 11px system-ui;background:white;color:#103c30}
+.crowd{--art:url(crowd.webp)}
+.training{--art:url(training.webp)}
+.floodlights{--art:url(floodlights.webp)}
+.celebrate{--art:url(celebrate.webp)}
+.panorama,.pchero.training{background:linear-gradient(90deg,#041d19e6,transparent 85%),linear-gradient(0deg,#06191499,transparent 55%),var(--art) center/cover,#10332b;color:white}
+.panorama{display:flex;align-items:flex-start;justify-content:end;flex-direction:column;min-height:clamp(100px,31vw,170px);padding:14px;position:relative;isolation:isolate}
+.panorama:after{content:"";width:22%;height:4px;position:absolute;left:0;bottom:0;background:var(--lime);transform:skew(-23deg)}
+#main .panorama small,.panorama small{color:var(--lime);text-transform:uppercase;letter-spacing:.09em;font:700 14px/1.3 var(--display)}
+#main .panorama h2,.panorama h2{color:white;text-transform:uppercase;max-width:90%;font:italic 800 clamp(30px,9vw,44px)/.96 var(--display);letter-spacing:-.015em;margin:2px 0}
+#main .playWeek .agenda{border:0;border-radius:0;background:var(--pine);padding:4px 6px}
+#main .agenda .dates{display:flex;margin:0;align-items:stretch;font-family:var(--display)}
+#main .dates span{font-weight:700;text-transform:uppercase;line-height:1.1;border-right:1px solid #2c4d44}
+#main .dates b{font-size:18px}
+#main .dates i{height:auto;font:600 11px/1.1 var(--display);letter-spacing:.03em}
+#main .playWeek section{background:#fbf8e9;border-bottom:3px solid #12352f}
+#main .playWeek .decisionRow small{background:#124737;color:#fff;padding:3px 7px;width:fit-content;font:700 14px/1.1 var(--display)}
+#main .decisionRow b{font-size:clamp(20px,6.2vw,28px);letter-spacing:0}
+#main .decisionRow span:not(.asker){font:600 14px/1.2 system-ui}
+#main .decisionRow .asker{background:linear-gradient(145deg,#cbd8bb,#94a48c);align-self:stretch}
+#main .decisionRow strong,.playWeek:not(.optional) .wkGo,.match .btn.gold{font:italic 800 21px/1 var(--display);border:0;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);background:var(--lime);color:var(--pine);text-transform:uppercase}
+.also,.mapInfo,.depthLine button{border:0;background:none;color:inherit;font:inherit}
+.also,.mapInfo{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;min-height:44px;gap:8px}
+.also{font-size:14px;padding:8px 0;border-bottom:1px solid #c4c5ae}
+.also span{color:#486755;flex:none}
+.also b{text-align:right}
+#main .playWeek .fixtureRow{margin:0;padding:10px 0;justify-content:start;border-top:none}
+.fixtureRow>span{flex:1}
+#main .optional .wkGo{margin:0;border-radius:0;background:transparent;border:1px solid #9fac93}
+#main .optional .wkGo span{color:var(--pine)}
+.estateMap{background:url(ground.webp) center/cover;min-height:225px;aspect-ratio:1.65;position:relative}
+.estateMap button{position:absolute;min-height:44px;padding:0 9px;background:linear-gradient(transparent 12%,#fff8da 12% 88%,transparent 88%);border:0;filter:drop-shadow(0 2px 3px #05171899);color:#0b3122;text-transform:uppercase;font:800 16px var(--display)}
+.estateMap button:after{content:"";position:absolute;top:86%;left:50%;border:7px solid transparent;border-top-color:#fff8da}
+.estateMap button:first-child{left:15%;top:9%}
+.estateMap button:nth-child(2){right:10%;top:16%}
+.estateMap button:nth-child(3){right:14%;top:56%}
+.estateMap button:nth-child(4){left:8%;top:61%}
+.mapInfo{background:var(--pine);color:white;font-size:13px;padding:10px}
+.mapInfo b{font:700 18px var(--display);text-transform:uppercase;color:var(--lime)}
+.depthLine{display:flex;background:#12352f;gap:1px}
+.depthLine button{flex:1;padding:8px 2px;background:#0a2620;color:white;font:700 15px var(--display)}
+.depthLine b{display:block;font-size:20px}
+.depthLine .short{color:#ffca63}
+.sheet .planHead{background:var(--pine);color:white;padding:10px;font-size:13px}
+.planHead h2{font:italic 800 24px var(--display);text-transform:uppercase;color:var(--lime);margin:0}
+.planHead .x{margin-left:auto}
+.sheet .psum{position:static;margin:0;border:none;border-bottom:2px solid var(--pine)}
+.sheet .ptrack button.on{background:var(--lime);border-color:var(--pine);color:var(--pine)}
+.sheet .ptrack button.on small{color:var(--pine)}
+.sheet .rtabs{gap:1px;padding:1px;background:#234d42}
+.sheet .rtabs button,.routeBar button{border:0;border-radius:0;background:#10352d;color:white;font:700 15px var(--display);text-transform:uppercase}
+.sheet .rtabs button.on,.routeBar button.on{background:var(--lime);color:var(--pine)}
+.shortlist{overflow:auto}
+.shortlist table{border-collapse:collapse;width:100%;font-size:14px}
+.shortlist td,.shortlist th{padding:8px;text-align:left;min-width:91px;border-bottom:1px solid #b7cabc}
+.shortlist thead{background:#10352d;color:white}
+.shortlist tr:last-child td{font-weight:bold;color:#146442}
+.match{align-items:flex-start;padding:0;background:#071c1a}
+.match .box{margin:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.match .minute{margin:0}
+.match .board{border-radius:0;background:#10362f}
+.match .board .t{display:grid;justify-items:center;gap:6px;overflow-wrap:anywhere}
+.match .score{font-size:clamp(36px,12vw,60px)}
+.matchClock{height:5px;background:#34574e;position:relative}
+.matchClock i{display:block;height:100%;background:var(--lime)}
+.matchClock span{position:absolute;width:5px;height:10px;top:-3px;background:white}
+.eventTitle,.match .ev div{display:flex;align-items:center;text-align:left;padding:10px 14px;border-bottom:1px solid #2e4a42}
+.eventTitle{justify-content:space-between;text-transform:uppercase;font:700 18px var(--display);color:var(--lime)}
+.match .ev div{display:block;font-size:15px;margin:0}
+.match .btn.gold{width:94%;min-height:50px}
+.mwnext{background:var(--pine);border-radius:0}
+@media(max-width:849px){
+ #main{padding:0 0 calc(76px + env(safe-area-inset-bottom))}
+ #main>.weekBoard:not(.playWeek){padding-inline:8px}
+ #main .routeBar{margin:0;gap:1px;padding:0}
+ #main .weekTop .panorama{min-height:clamp(102px,31vw,158px)}
+}
+@media(max-height:680px){
+ #hud .r1>svg{height:36px;width:36px}
+ #hud .who span{font-size:11px}
+ #hud .meter b{font-size:14px}
+ #main .weekTop .panorama{min-height:67px;padding:9px 12px}
+ #main .weekTop .panorama h2{font-size:26px}
+ #main .decisionRow .asker svg{width:48px;height:48px}
+ #main .decisionRow b{font-size:18px}
+ #main .decisionRow strong{min-height:44px;margin-top:4px}
+ #main .decisionRow span:not(.asker){font-size:12px}
+ #main .playWeek .fixtureRow{padding:5px 0}
+ #main .dates span{padding:2px 0}
+ #main .dates b{font-size:14px}
+}

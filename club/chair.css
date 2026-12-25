@@ -194,7 +194,7 @@ body{background:linear-gradient(125deg,#102f28,#081f1d 62%);min-height:100svh}
 .dirList{max-width:740px;margin:auto}
 .dirList h3{font:700 17px/24px var(--display);text-transform:uppercase;padding:10px 14px;margin:0}
 .dirList button,.dirPlan{background:#fff;color:#102f27;border-bottom:1px solid #ccd9d1}
-.dirList button>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.dirList button>span:not(.portrait){flex:1;min-width:0;overflow-wrap:anywhere}
 .dirList button>b{font-size:14px;color:#186649}
 .dirList small,.dirPlan small{display:block;color:#486258;font:500 14px/1.35 system-ui}
 .dirPlan{padding:0 12px 12px;margin-bottom:16px}

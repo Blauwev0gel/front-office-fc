@@ -6,3 +6,5 @@ The existing governance day reviews staffing in order of departmental distress. 
 Default to existing delegated authority. Approval raises a short ceiling only to the displayed wage and starts one search. A pause prevents new automatic searches for 28 calendar days. Approval-only persists across reviews. Neither cancels an advert or changes transfer or sponsor authority. Mandatory budget cuts still apply. Existing saves initialise the rules lazily.
 
 Tests run: node tests/ceo.test.cjs (three-day fixtures through governance, reserve, duplicate order, persistence, pause, approval and delegation) and node tests/chair-routes.test.cjs (department routes and calendar guards). No full season or device Safari test. This iteration covers staffing. Multi-week departmental projects and political follow-up remain separate.
+
+Hosted Chrome mobile check before portrait width correction: Week → Department heads → Commercial → pause → resume → raise ceiling and recruit. Confirmed 28 days remaining, then €110 deducted, €55/week and a ten-day start. Tested with saving disabled.

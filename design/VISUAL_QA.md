@@ -29,3 +29,10 @@ A repeats the case title and buries the sender. B has the clearest ordering and 
 |1440×900|Evidence remains near the selected case|
 
 Check cold start, failed load, continue, no orders, deadlines on fixture date, two matches, blank week, Sunday fixture, lost election, stale offer and saved return. Record actual captures and test results after approval. No simulation, physical iOS, implementation tests or usability study claimed.
+
+## Implementation check • a1d7605
+The owner selected B for daily operations, A for sport and C for the club environment. This supersedes the earlier pending status. The new ground illustration provides atmosphere. The interactive ground plan and capacity figures remain state-driven.
+
+Hosted Chrome via tests/chair-mobile.html with saving off, opening day. Bottom of Review week / top of navigation in CSS pixels: 320×568 422/508, 375×667 461/607, 390×844 509/784, 430×932 511/872, 768×1024 513/964, 1440×900 413/840. Checked Football → director → expanded brief. Regular club/index.html reached Ready with Start and Continue. On febaaad also opened the ground and budget → forecast → budget. The final chair-routes test passed 53 department views, forecast draft retention and calendar guards.
+
+No physical iOS, save migration, live fixture, extended season or full suite test. Screenshot capture timed out. Position measurements alone do not establish visual fidelity across all screens. Earlier illustrative boards remain design studies.

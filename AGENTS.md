@@ -18,4 +18,4 @@ No interface, gameplay loop, menu structure, onboarding or earlier design obliga
 - Record what was tested and what was not.
 
 ## Chairman interface research
-For work on the chairman client, consult [the design review](design/README.md) and its visual QA notes. The concepts remain proposals pending owner selection.
+For work on the chairman client, consult [the design review](design/README.md) and its visual QA notes. The owner approved B for everyday management, A for match presentation and C for the club environment. Preserve the single calendar and use actual game data.

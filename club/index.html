@@ -448,18 +448,19 @@ main{padding:12px 12px calc(78px + env(safe-area-inset-bottom))}
  .tdRoom{padding:8px}.tdRoom small{font-size:10px}
 }
 </style>
+<link rel="stylesheet" href="chair.css">
 </head>
 <body>
 <div class="start" id="start"><div class="in">
   <svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 8v12c0 9-7 15-16 18C11 35 4 29 4 20V8z" fill="#fff"/><path d="M20 6 32 10v10c0 7-5 12-12 14C13 32 8 27 8 20V10z" fill="#1d5c38"/><text x="20" y="24" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="10" fill="#fff">1874</text></svg>
-  <h1>You are the chairman.</h1>
-  <p>The members of 1874 Northwich elected you: a thousand members, a few dozen volunteers, a small ground and a team in the eighth tier of English football.</p>
-  <p><b>Lead the club.</b> Twelve departments run it: first team, scouting, youth, medical, women and girls, commercial, media, the ground, members, volunteers, finance and a technical director. Their heads report to your inbox and ask you when it matters. Staff them up, build what they need, sign the players they find. Nothing is limited; everything has consequences.</p>
-  <p><b>Win the vote.</b> Every summer the members vote on you. Below 50% and you are out.</p>
-  <p id="startStatus" style="opacity:.8">Loading the football world…</p>
+  <div class="introLabel">Front Office FC · England / Tier 8</div>
+  <h1>1874 Northwich</h1>
+  <p>You’ve been elected chairman. Set the budget, back your technical director and develop the ground.</p>
+  <p>Every summer the members vote. Win at least half their support to stay.</p>
+  <p id="startStatus" role="status" style="opacity:.8">Loading the football world…</p>
   <button class="btn gold" id="newBtn" disabled>Start as chairman</button>
   <button class="btn ghost" id="contBtn" hidden style="margin-left:6px">Continue</button>
-  <p style="font-size:12px;opacity:.7;margin-top:28px">Football data: OpenFootballBase (CC BY-SA / CC0), English pyramid. Matches, crowds, gate money, stands, facilities and the board's confidence come from the Front Office engine. Money in euros, as the engine keeps it.</p>
+  <p style="font-size:12px;opacity:.7;margin-top:28px">OpenFootballBase (CC BY-SA / CC0) · English pyramid · EUR</p>
 </div></div>
 <header class="hud" id="hud" hidden></header>
 <main id="main" hidden></main>

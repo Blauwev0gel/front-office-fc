@@ -56,6 +56,8 @@ go({tab:"inbox",view:"editions"});assert.match(nodes.main.innerHTML,/Weekly edit
 go({tab:"depts"});assert.match(nodes.main.innerHTML,/All departments/);
 assert.match(nodes.main.innerHTML,/estateMap/);
 assert.match(nodes.main.innerHTML,/Academy ›/);
+go({tab:"depts",view:"directors"});assert.match(nodes.main.innerHTML,/For review/);
+go({open:encodeURIComponent(JSON.stringify({kind:"dept",key:"volunteers",tab:"work"}))});assert.match(nodes.layer.innerHTML,/Pause hiring/);go({close:""});
 go({dept:"technical"});assert.match(nodes.layer.innerHTML,/Meet the technical director/);
 go({rtab:"contracts"});assert.match(nodes.layer.innerHTML,/class="on" data-rtab="contracts"/);
 go({close:""});go({tab:"match",view:"report"});assert.match(nodes.main.innerHTML,/No result yet/);

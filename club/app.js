@@ -116,7 +116,7 @@ function act(a){
   refresh();save();
 
 }
-function label(a){return ({outreach:"Booked for three home games","fund-assistant":"Recruitment started","director-course":"Course booked","youth-priority":"Eight-week block started","watch-player":"Following list updated","ground-plan":"Work commissioned · members will review three home games","ground-crew":a.on?"Relief crew booked":"Paid cover cancelled",budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
+function label(a){return ({"head-order":({approve:"Recruitment started",hold:"Hiring paused",resume:"Hiring resumed",ask:"Approval required",delegate:"Hiring delegated"})[a.order],outreach:"Booked for three home games","fund-assistant":"Recruitment started","director-course":"Course booked","youth-priority":"Eight-week block started","watch-player":"Following list updated","ground-plan":"Work commissioned · members will review three home games","ground-crew":a.on?"Relief crew booked":"Paid cover cancelled",budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
 function respond(run){
   try{
     const a=run.engine,td=a&&["authority","meeting","direction","recruitment","sporting-review","renew","decline"].includes(a.type);
@@ -713,10 +713,40 @@ function deptRoomUI(k,tabKey){
 }
 
 // ---------------------------------------------------------------- at work, transfers, the monthly meeting
+const staffPlans=()=>M_("directors",()=>C.executivePlans(game,P().pres,P().depts));
+const staffState={request:"Your call",hiring:"Recruiting",hold:"Paused",reserve:"Cash limit",ready:"Delegated",monitor:"Monitoring",cut:"Budget cut"};
+function directorsLink(){
+ const a=staffPlans(),n=a.filter(p=>p.state==="request").length;
+ return `<button class="directorLink" data-tab="depts" data-view="directors">Department heads <b>${n?n+(n===1?" hiring request":" hiring requests"):"Weekly review"} ›</b></button>`;
+}
+function directors(){
+ const rows=staffPlans();
+ return '<div class="dirList">'+[[["request","cut","reserve"],"For review"],[["ready","hiring","hold"],"Staff plans"],[["monitor"],"Around the club"]].map(([states,title])=>{
+   const group=rows.filter(p=>states.includes(p.state));
+   return group.length?`<h3>${title}</h3>`+group.map(p=>`<button data-open="${enc({kind:"dept",key:p.key,tab:"work"})}">${sface(p.head,p.key,42)}<span><strong>${esc(p.name)}</strong> · ${esc(p.head)}<small>${esc(p.action||(["request","ready","hiring"].includes(p.state)?p.post:p.reason))}</small></span><b>${staffState[p.state]} ›</b></button>`).join(""):"";
+ }).join("")+'</div>';
+}
+function staffPlan(k){
+ const p=staffPlans().find(x=>x.key===k);if(!p)return "";
+ const order=(id,label)=>`<button data-act="${enc({type:"head-order",dept:k,order:id,stamp:p.stamp})}">${esc(label)}</button>`;
+ const offer=["request","reserve","ready"].includes(p.state);
+ return `<div class="dirPlan"><header>Staffing · ${staffState[p.state]}<b>Limit €${p.budget}/wk</b></header>
+ <p>${esc(p.reason)}</p><small>${esc(p.metric)} · ${p.previous?esc(p.previous)+" → ":""}<b>${esc(p.now)}</b> · Target ${esc(p.goal)}</small>
+ ${p.action?`<p>${fmt(p.review)} · ${esc(p.action)}</p>`:""}
+ ${offer||p.state==="hiring"?`<p><strong>${esc(p.post)}</strong><br>${esc(p.effect)}</p>`:""}
+ ${offer?`<small>€${p.fee} recruitment · €${p.wage}/wk total staff pay</small>
+ ${p.gap?`<p>€${p.gap} short of the reserve plus four weeks’ pay.</p>`:p.state==="ready"?"<p>Advert goes out at the next weekly review if funds allow.</p>":""}
+ ${!p.gap?order("approve",p.wage>p.budget?"Raise limit to €"+p.wage+"/wk & recruit":"Recruit now"):""}${order("hold","Pause hiring for 4 weeks")}`:""}
+ ${p.state==="hold"?order("resume","Resume hiring · "+p.days+" days left"):""}
+ ${p.state==="hiring"?`<p>Due in ${p.starts} days · €${p.wage}/wk</p>`:""}
+ ${p.state==="cut"?"<p>Pay exceeds the limit. Staff will be cut at the next review.</p>":""}
+ <small>Future hires · ${p.ask?"Your approval":"Delegated within budget"}</small>
+ ${p.ask?order("delegate","Delegate within budget"):order("ask","Require my approval")}</div>`;
+}
 function workTab(k,board){
   const log=P().inbox.feed.filter(f=>f.dept===k&&!/scheduled payroll and operating settlement/i.test(f.title)).slice(0,12);
   const col={busy:DCOL[k]||"var(--club)",stuck:"var(--bad)",you:"var(--gold)"};
-  return `<h3 class="sh" style="margin-top:0">Working on now</h3>${board.length?`<div class="wboard">${board.map(b=>`<div class="wcard ${b.state}" style="--wc:${col[b.state]||col.busy}"><div class="row"><b style="flex:1">${esc(b.title)}</b><span class="wst">${b.state==="stuck"?"stuck":b.state==="you"?"needs you":"busy"}</span></div><span class="small soft">${esc(b.detail)}</span>${b.progress!=null?mbar(b.progress*100,100,col[b.state]||col.busy):""}</div>`).join("")}</div>`:`<div class="card small soft">Nothing running. Staff up or give them a task to do more.</div>`}
+  return staffPlan(k)+`<h3 class="sh" style="margin-top:0">Working on now</h3>${board.length?`<div class="wboard">${board.map(b=>`<div class="wcard ${b.state}" style="--wc:${col[b.state]||col.busy}"><div class="row"><b style="flex:1">${esc(b.title)}</b><span class="wst">${b.state==="stuck"?"stuck":b.state==="you"?"needs you":"busy"}</span></div><span class="small soft">${esc(b.detail)}</span>${b.progress!=null?mbar(b.progress*100,100,col[b.state]||col.busy):""}</div>`).join("")}</div>`:`<div class="card small soft">Nothing running. Staff up or give them a task to do more.</div>`}
     <h3 class="sh">Logbook</h3>${log.length?`<div class="logb">${log.map(f=>`<div><time>${fmt(f.date)}</time><b>${esc(f.title)}</b>${f.text?`<span class="small soft">${esc(f.text)}</span>`:""}</div>`).join("")}</div>`:`<p class="small soft">Nothing logged yet. Every report this department sends lands here, dated.</p>`}`;
 }
 function movesTab(){
@@ -1179,10 +1209,11 @@ function home(){
   const matchDay=phase==="preview"||phase==="reaction";
   const title=stop?"Decision due":phase==="preview"?"Matchday":phase==="reaction"?"Full time":edition?.day===v.date?"Sunday review":"Week "+w.number;
   const banner=panorama(matchDay?"floodlights":"crowd",matchDay?fmt(v.date):"Chairman’s office",title);
-  return `<div class="weekBoard playWeek ${optional?"optional":""} ${phase==="preview"||phase==="reaction"?"gameDay":""}"><div class="weekTop">${banner}${agenda(w,N,needs,stop)}</div><section>${issue?weekDecision(issue,important):""}${body}${cta}</section></div>`;
+  return `<div class="weekBoard playWeek ${optional?"optional":""} ${phase==="preview"||phase==="reaction"?"gameDay":""}"><div class="weekTop">${banner}${agenda(w,N,needs,stop)}</div><section>${issue?weekDecision(issue,important):""}${body}${cta}${directorsLink()}</section></div>`;
 }
 function clubArchive(){
- const bar=routeBar("depts",clubMode,[["rooms","Club"],["board","Board"],["growth","Progress"]]);
+ const bar=routeBar("depts",clubMode,[["rooms","Club"],["directors","Directors"],["board","Board"],["growth","Progress"]]);
+ if(clubMode==="directors")return bar+directors();
  if(clubMode==="board")return bar+govStrip()+chairBadge()+promiseCard()+identityCard();
  if(clubMode==="growth")return bar+growthSummary()+footballStanding()+followingCard()+climbCard();
  return bar+`<div class="weekBoard">${estateMap()}${directory([["finance","forecast","Finance"],["commercial","prices","Tickets"],["members","support","Supporters"],["members","vote","Members"],["media","reach","Media"],["volunteers","rota","Volunteers"]])}<details><summary>All departments · staff and trust</summary>${clubTab()}</details></div>`;

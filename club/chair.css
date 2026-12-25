@@ -185,3 +185,20 @@ body{background:linear-gradient(125deg,#102f28,#081f1d 62%);min-height:100svh}
  #main .also{display:none}
  #main .playWeek section{padding-block:7px}
 }
+
+#main .routeBar button[aria-pressed=true]{background:var(--lime);color:var(--pine)}
+.directorLink,.dirList button,.dirPlan header{display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;border:0;padding:10px 12px;text-align:left;font:600 15px/1.25 var(--display)}
+.directorLink,.dirPlan header,.dirList h3{background:#10352d;color:white;min-height:44px}
+.directorLink{margin-top:10px}
+.directorLink b,.dirPlan header b{color:var(--lime)}
+.dirList{max-width:740px;margin:auto}
+.dirList h3{font:700 17px/24px var(--display);text-transform:uppercase;padding:10px 14px;margin:0}
+.dirList button,.dirPlan{background:#fff;color:#102f27;border-bottom:1px solid #ccd9d1}
+.dirList button>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.dirList button>b{font-size:14px;color:#186649}
+.dirList small,.dirPlan small{display:block;color:#486258;font:500 14px/1.35 system-ui}
+.dirPlan{padding:0 12px 12px;margin-bottom:16px}
+.dirPlan header{margin:0 -12px;width:calc(100% + 24px);box-sizing:border-box}
+.dirPlan p,.dirPlan small{margin:9px 0}
+.dirPlan button{background:#e7efe9;color:#10352d;border:0;width:100%;min-height:44px;margin:3px 0;font:700 16px var(--display)}
+.dirPlan button:first-of-type:not(:last-child){background:var(--lime)}

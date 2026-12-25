@@ -492,6 +492,7 @@ function act(game,a){
   const s=game.world;if(s.owner.ended)throw Error("Tenure ended");if(!s.ops)init(game);initDepts(s);
   let r=null;
   switch(a.type){
+    case "head-order":return headOrder(game,a);
     case "budget":case "budget-plan":case "mandate":case "back":case "warn":case "replace-head":case "collide":case "request":case "board-talk":case "board-portfolio":case "egm-now":case "mandate-plan":return govAct(game,a);
     case "meeting-defer":{const m=s.ops.meeting;if(m&&!m.deferred.includes(a.dept))m.deferred.push(a.dept);news(s,{title:"Request put off at the monthly meeting",text:(DEPTS[a.dept]?.name||"")+": not this month.",kind:"meeting",dept:a.dept});return null;}
     case "case":caseResolve(game,a.id,a.choice);break;
@@ -2103,18 +2104,72 @@ function signalOf(s,k,pres){
 function budgetUse(s){return Object.keys(DEPTS).reduce((n,k)=>n+(DEPTS[k].wages[s.ops.depts[k].level]||0),0);}
 function floorOf(s){return s.owner.reserve||0;}
 // Daily: heads act within their budget and mandate. Needs the game for engine decisions.
+function executivePlans(game,pres=engineView(game),rows=departments(game,pres)){
+  const s=game.world,o=s.ops,g=o.gov;
+  return rows.map(d=>{
+    const k=d.key,def=DEPTS[k],level=o.depts[k].level,h=g.heads[k],budget=g.budgets[k]||0;
+    const rule=g.hiringRules?.[k]||{},pending=o.hiring.find(x=>x.dept===k);
+    const metric=kpiOf(s,k),last=g.headReview?.[k],alert=signalOf(s,k,pres);
+    const next=pending?.level??Math.min(3,level+1),wage=def.wages[next],fee=2*wage;
+    const days=Math.max(0,(rule.until||0)-o.day),ask=!!rule.ask;
+    const queueOnly=k==="ground"&&d.status==="warn"&&!alert;
+    const wants=(d.status!=="ok"&&!queueOnly)||o.day-h.pushed<28||/paid|budget|training staff|eyes/.test(h.agenda);
+    const gap=Math.max(0,Math.ceil(floorOf(s)+4*wage-own(s).finance.cash));
+    const state=def.wages[level]>budget?"cut":pending?"hiring":days?"hold":
+      level===3||!wants||(!alert&&d.status==="ok"&&wage>budget)?"monitor":
+      gap?"reserve":wage>budget||ask?"request":"ready";
+    const stamp=[o.day,level,budget,state,rule.rev||0,d.head.name].join("/");
+    return {key:k,name:def.name,head:d.head.name,state,stamp,ask,days,budget,
+      reason:queueOnly?"Queues expected. Check turnstile capacity before adding staff.":k==="commercial"&&d.status==="warn"?"Estimated lost sales per home game: "+fmtK(metric,metric.value)+". Check volunteer cover and serving capacity.":alert||d.doing,agenda:h.agenda,post:def.staff[next],effect:def.effects[next],
+      wage,fee,gap,starts:pending?pending.starts-o.day:null,priority:{bad:0,warn:1,ok:2}[d.status],
+      metric:metric.label,now:fmtK(metric,metric.value),goal:fmtK(metric,metric.target),
+      previous:last?.date===o.date?last.previous:last?.now,review:last?.date,action:last?.action};
+  }).sort((a,b)=>a.priority-b.priority);
+}
+function headOrder(game,a){
+  const s=game.world,g=s.ops.gov,k=a.dept,p=executivePlans(game).find(x=>x.key===k);
+  if(!p||a.stamp!==p.stamp)throw Error("Plan changed. Reopen the department.");
+  const rule={...g.hiringRules?.[k]},active=["ready","request","reserve"].includes(p.state);
+  let title;
+  if(a.order==="approve"&&active&&!p.gap){
+    if(p.budget<p.wage)govAct(game,{type:"budget",dept:k,amount:p.wage});
+    setStaffing(s,k,s.ops.depts[k].level+1);
+  }else if(a.order==="hold"&&active){rule.until=s.ops.day+28;title="Hiring paused for four weeks";}
+  else if(a.order==="resume"&&p.days){rule.until=0;title="Hiring pause lifted";}
+  else if(a.order==="ask"||a.order==="delegate"){rule.ask=a.order==="ask";title=rule.ask?"New hires need your approval":"Hiring delegated within budget";}
+  else throw Error("This order is unavailable.");
+  rule.rev=(rule.rev||0)+1;
+  (g.hiringRules??={})[k]=rule;
+  if(title)news(s,{title:p.name+" · "+title,text:p.head,kind:"staff",dept:k});
+}
+function reviewStaffPlans(game){
+  const s=game.world,o=s.ops,g=o.gov;
+  if(g.lastHeadDay===o.day)return;
+  const reports=g.headReview??={};
+  for(const p of executivePlans(game)){
+    const k=p.key,def=DEPTS[k],level=o.depts[k].level;
+    let action;
+    if(p.state==="cut"){
+      let target=level;
+      while(target>0&&def.wages[target]>p.budget)target--;
+      setStaffing(s,k,target);
+      action="Reduced staffing to "+def.staff[target];
+    }else if(p.state==="ready"){
+      if(own(s).finance.cash>=floorOf(s)+4*p.wage){
+        setStaffing(s,k,level+1);
+        action="Advert placed for "+p.post+" · €"+p.fee;
+      }else action="Hiring blocked by the cash reserve";
+    }
+    reports[k]={date:o.date,previous:reports[k]?.now,now:p.now,action};
+  }
+  g.lastHeadDay=o.day;
+}
 function govDay(game){
   const s=game.world,o=s.ops;if(!o.gov||s.owner.ended)return;const c=own(s),g=o.gov;
   if(o.day%7!==3)return;
   g.cashLog=(g.cashLog||[]).concat([{d:o.day,c:round(c.finance.cash)}]).slice(-9);
   try{scoutAlwaysOn(s);}catch(e){}
-  // Staffing within the budget, one step at a time; cuts when the budget no longer covers it.
-  const st=Object.fromEntries(departments(game,engineView(game)).map(d=>[d.key,d.status]));
-  for(const k of Object.keys(DEPTS)){const d=o.depts[k],def=DEPTS[k],b=g.budgets[k]||0,h=g.heads[k];let allowed=0;for(let i=0;i<4;i++)if((def.wages[i]||0)<=b)allowed=i;
-    if(d.level>allowed){setStaffing(s,k,allowed);news(s,{title:personOf(s,k).name+": staff cut to fit the budget",text:"The budget of €"+b+" a week no longer pays for "+def.staff[d.level+1>3?3:d.level].toLowerCase()+".",kind:"staff",dept:k});continue;}
-    const hiring=o.hiring.some(x=>x.dept===k),wants=st[k]!=="ok"||o.day-h.pushed<28||/paid|budget|training staff|eyes/.test(h.agenda);
-    if(d.level<allowed&&!hiring&&wants&&c.finance.cash>floorOf(s)+def.wages[d.level+1]*4){setStaffing(s,k,d.level+1);}
-  }
+  reviewStaffPlans(game);
   // Contract line: the technical director renews or lets go himself.
   const line=g.mandates.technical?.contracts;
   if(line&&line!=="ask"){const xi=new Set(E.lineup(c).map(p=>p.id));
@@ -2607,5 +2662,5 @@ function chairStep(game,command,value){
   }
 }
 
-return {audiencePlan,audienceResult,officeDevelopment,academyRead,seasonRoom,capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {executivePlans,audiencePlan,audienceResult,officeDevelopment,academyRead,seasonRoom,capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

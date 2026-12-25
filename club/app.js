@@ -365,11 +365,11 @@ function techRoom(tabKey){
   const T=C.technicalRoom(game,P().pres),tabs=[["work","🛠️","At work"],["squad","⚽","Squad"],["hunt","🔎","Deals"],["moves","🔁","In & out"],["contracts","📝","Contracts"],["office","🏢","Office"]],t=tabKey||"work";
   const run=(r,text,cls="",dis=false)=>`<button class="btn sm ${cls}" data-run="${enc(r)}" ${dis?"disabled":""}>${esc(text)}</button>`;
   const bar=(v,max=100,col="var(--good)")=>`<div class="mbar"><i style="width:${Math.max(2,Math.min(100,v/max*100))}%;background:${col}"></i></div>`;
-  const hero=`<div class="hero"><div class="hbadge hface">${sface(T.td.name,"technical",74,T.td.age||48)}<span class="hdept" style="background:${DCOL.technical}">${dIcon("technical")}</span></div><div class="hinfo"><span class="kick">Technical director</span><b>${esc(T.td.name)}</b>
+  const hero=`<div class="hero"><div class="hbadge hface">${sface(T.td.name,"technical",74,T.td.age||48)}</div><div class="hinfo"><span class="kick">Technical director</span><b>${esc(T.td.name)}</b>
       <span class="small">${esc(T.td.employment)} · ${esc(T.td.quality)} · ${esc(T.td.philosophy)}</span>
       <div class="hskills">${Object.entries(T.td.skills).map(([k,v])=>`<div><span>${esc(k)}</span>${bar(v,100,"#e8b931")}<b>${v}</b></div>`).join("")}</div></div>
     <button class="x" data-close aria-label="Close" style="background:rgba(255,255,255,.15);color:#fff">✕</button></div>
-    <div class="rtabs">${tabs.map(([k,i,l])=>`<button class="${t===k?"on":""}" data-rtab="${k}">${i} ${l}</button>`).join("")}</div>`;
+    <div class="rtabs">${tabs.map(([k,i,l])=>`<button class="${t===k?"on":""}" data-rtab="${k}">${l}</button>`).join("")}</div>`;
   let body="";
   if(t==="work")body=workTab("technical",C.workBoard(game,"technical",P().pres));
   if(t==="moves")body=movesTab();
@@ -567,7 +567,7 @@ const ROOM_TABS={
 const OFFICE_SKIP={firstteam:["coach"],youth:["curriculum"],women:["team"],commercial:["tickets","policy"],media:["campaign"],volunteers:["thanks"]};
 function roomHero(k,R,d){const p=R.person,col=DCOL[k];
   const sk=p.skills?`<div class="hskills">${Object.entries(p.skills).slice(0,3).map(([n,x])=>`<div><span>${esc(n)}</span>${mbar(x,100,"#e8b931")}<b>${x}</b></div>`).join("")}</div>`:`<div class="hstat">${(d.facts||[]).slice(0,2).map(([a,b])=>`<span><small>${esc(a)}</small><b>${esc(b)}</b></span>`).join("")}</div>`;
-  return `<div class="hero" style="background:linear-gradient(135deg,#0f2a1c,${col})"><div class="hbadge hface">${sface(p.name,k,74,p.age||46)}<span class="hdept" style="background:${col}">${dIcon(k)}</span></div><div class="hinfo"><span class="kick">${esc(d.name)} · ${esc(p.role||d.head.role)}</span><b>${esc(p.name)}</b>
+  return `<div class="hero" style="background:linear-gradient(135deg,#0f2a1c,${col})"><div class="hbadge hface">${sface(p.name,k,74,p.age||46)}</div><div class="hinfo"><span class="kick">${esc(d.name)} · ${esc(p.role||d.head.role)}</span><b>${esc(p.name)}</b>
     <span class="small">${esc([p.employment,p.quality,p.philosophy].filter(Boolean).join(" · "))}${R.level?" · staff level "+R.level:""}</span>${sk}</div>
     <button class="x" data-close aria-label="Close" style="background:rgba(255,255,255,.15);color:#fff">✕</button></div>`;}
 function teamTable(rows,target){return `<table class="ltab"><tr><th></th><th>Club</th><th class="n">P</th><th class="n">GD</th><th class="n">Pts</th></tr>${rows.map(r=>`<tr class="${r.us?"me":""}${target&&r.pos===target?" cut":""}"><td class="n">${r.pos}</td><td>${esc(r.name)}</td><td class="n">${r.p}</td><td class="n">${r.gd>0?"+":""}${r.gd}</td><td class="n"><b>${r.pts}</b></td></tr>`).join("")}</table>`;}
@@ -690,7 +690,7 @@ function deptRoomUI(k,tabKey){
   const {depts,pres}=P(),d=depts.find(x=>x.key===k),R=C.deptRoom(game,k,pres),tabs=[["work","🛠️","At work"],...(ROOM_TABS[k]||[]),["office","🏢","Office"]],t=tabKey&&tabs.some(x=>x[0]===tabKey)?tabKey:tabs[0][0];
   const adv=d.advice.length?`<div class="rbody" style="padding-bottom:0">${d.advice.map(a=>`<div class="adv bad"><div class="txt"><b>${esc(a.title)}</b><div class="small soft">${esc(a.text)}</div>${a.act?doBtn(a.act,a.label):""}</div></div>`).join("")}</div>`:"";
   const body=t==="work"?workTab(k,R.board):t==="office"?`<p class="small" style="margin-top:0">${esc(d.doing)}</p>${govOffice(k)}`:roomBody(k,t,R,d);
-  return roomHero(k,R,d)+`<div class="rtabs">${tabs.map(([tk,i,l])=>`<button class="${t===tk?"on":""}" data-rtab="${tk}">${i} ${l}</button>`).join("")}</div>`+(t==="office"?"":adv)+`<div class="rbody">${body}</div>`;
+  return roomHero(k,R,d)+`<div class="rtabs">${tabs.map(([tk,i,l])=>`<button class="${t===tk?"on":""}" data-rtab="${tk}">${l}</button>`).join("")}</div>`+(t==="office"?"":adv)+`<div class="rbody">${body}</div>`;
 }
 
 // ---------------------------------------------------------------- at work, transfers, the monthly meeting
@@ -1056,7 +1056,7 @@ function directory(rows){
  const d=P().depts.find(x=>x.key===key);
  const pending=P().inbox.needs.filter(x=>x.dept===key).length;
  const detail=({ground:v.usable+" usable",forecast:eur(v.money.cash),vote:voteToday()+"% re-election",support:v.members+" members",rota:v.volunteers.count+" volunteers",hunt:tab==="hunt"?eur(M_("week",()=>C.weekReport(game)).T.wages.room)+"/wk room":""})[tab];
- return `<button data-open="${enc({kind:"dept",key,tab})}">${sface(d.head.name,key,38)}<span>${esc(label)}<small>${esc(d.head.name)}</small></span><em>${pending?pending+" pending":detail||""}</em><b aria-hidden="true">›</b></button>`;
+ return `<button data-open="${enc({kind:"dept",key,tab})}"><span aria-hidden="true">${sface(d.head.name,key,38)}</span><span>${esc(label)}<small>${esc(d.head.name)}</small></span><em>${pending?pending+" pending":detail||""}</em><b aria-hidden="true">›</b></button>`;
  }).join("")}</div>`;
 }
 function footballHub(){
@@ -1068,7 +1068,7 @@ function weekDecision(x,required){
  const dest=x.dossier?{kind:"case",id:x.id}:x.planner?{kind:"budget"}:x.mandates?{kind:"mandates"}:x.meeting?{kind:"meeting"}:null;
  if(!dest)return needCard(x);
  const due=x.days==null?"":x.days<=0?" · Today":" · "+x.days+"d left";
- return `<button class="decisionRow" data-open="${enc(dest)}"><span class="asker">${sface(x.from||"Board",x.dept||"finance",52)}</span><small>${required?"Decision required":"For your review"}${due}</small><b>${esc(x.title)}</b><span>${esc(x.from||"Board")}</span><strong>${x.planner?"Review budget":x.mandates?"Set mandates":x.meeting?"Join meeting":"Review options"} ›</strong></button>`;
+ return `<button class="decisionRow" data-open="${enc(dest)}"><span class="asker" aria-hidden="true">${sface(x.from||"Board",x.dept||"finance",52)}</span><small>${required?"Decision required":"For your review"}${due}</small><b>${esc(x.title)}</b><span>${esc(x.from||"Board")}</span><strong>${x.planner?"Review budget":x.mandates?"Set mandates":x.meeting?"Join meeting":"Review options"} ›</strong></button>`;
 }
 function agenda(w,N,needs,stop){
  const d=new Date(v.date+"T12:00:00Z"),start=d.getUTCDate()-((d.getUTCDay()+6)%7);
@@ -1145,7 +1145,7 @@ function clubArchive(){
  const bar=routeBar("depts",clubMode,[["rooms","Club"],["board","Board"],["growth","Progress"]]);
  if(clubMode==="board")return bar+govStrip()+chairBadge()+promiseCard()+identityCard();
  if(clubMode==="growth")return bar+growthSummary()+footballStanding()+followingCard()+climbCard();
- return bar+`<div class="weekBoard"><button class="groundEntry standArt" data-dept="ground"><span>Explore the ground ›</span><small>${v.usable} usable · ${v.estate.land-v.estate.committed} land units free</small></button>${directory([["ground","ground","Ground"],["finance","forecast","Finance"],["commercial","sponsors","Sponsors"],["commercial","prices","Tickets"],["members","support","Supporters"],["members","vote","Members"],["media","reach","Media"],["volunteers","rota","Volunteers"]])}<details><summary>All departments · staff and trust</summary>${clubTab()}</details></div>`;
+ return bar+`<div class="weekBoard"><button class="groundEntry standArt" data-dept="ground"><span>Explore the ground ›</span><small>${v.usable} usable · ${v.estate.land-v.estate.committed} land units free</small></button>${directory([["finance","forecast","Finance"],["commercial","sponsors","Sponsors"],["commercial","prices","Tickets"],["members","support","Supporters"],["members","vote","Members"],["media","reach","Media"],["volunteers","rota","Volunteers"]])}<details><summary>All departments · staff and trust</summary>${clubTab()}</details></div>`;
 }
 // ---------------------------------------------------------------- the paper, stories and honours
 const STORY_ICON={politics:"🗳️",debut:"🌱",servant:"🎖️",newman:"✍️",drought:"🏜️",injury:"🩹",run:"🔥",slump:"🌧️",record:"📈",race:"👟",match:"⚽"};

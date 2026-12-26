@@ -87,20 +87,57 @@ const PROGS=[
  {k:"vets",name:"Old players' evening",cost:250,text:"The retired remember why they loved it",fx:p=>p.age===3?.1:0},
  {k:"biz",name:"Business breakfast",cost:300,text:"Higher earners notice; sponsors follow",fx:p=>p.inc>.6?.08:0},
  {k:"door",name:"Door-to-door ticket drive",cost:150,text:"A nudge for people who were almost coming",fx:p=>p.aff>.35&&p.aff<.55?.07:0}];
+const ROLES={
+ manager:{name:"Manager",does:"Picks and coaches the first team, and asks for the players he wants",vac:"You pick the team yourself: it plays below its strength",fx:s=>`Team plays ${s>=2?"+":""}${((s-2)*1.2).toFixed(1)} on matchday`},
+ coach:{name:"Coach",does:"Trains the players; the young ones improve faster",vac:"Players barely improve",fx:s=>`Training ×${(1+s*.3).toFixed(1)}`},
+ scout:{name:"Scout",does:"Finds players, and brings you the best one when the manager can't",vac:"You hear of only a few players, and not good ones",fx:s=>`${4+s} players in view, ${s>=2?"+":""}${(s-2)*2} rating`},
+ commercial:{name:"Commercial manager",does:"Sponsors, the shop and the bar; tells you when there's money to be made",vac:"Sponsors pay the minimum",fx:s=>`Sponsors and shop +${s*15}%`},
+ ground:{name:"Groundsman",does:"Looks after the ground and runs building work; tells you when people are turned away",vac:"Upkeep runs high, building is slow",fx:s=>`Upkeep −${s*8}% · builds ${Math.floor(s/2)} week(s) faster`},
+ community:{name:"Community officer",does:"Brings the town to the club; proposes where to reach out",vac:"Nobody reaches out to the town",fx:s=>`The whole town warms a little every week (+${s})`},
+ youth:{name:"Youth coach",does:"Runs the youth teams and spots local talent",vac:"The summer youth intake is weak",fx:s=>`Youth intake +${s*2} rating`}};
+const sk=k=>S.staff[k]?S.staff[k].skill:0,stars=n=>"★".repeat(n)+"☆".repeat(5-n);
+const staffWages=()=>Object.values(S.staff).reduce((t,h)=>t+(h?h.wage:0),0);
+const upkeep=()=>Math.round(Object.keys(FAC).reduce((t,k)=>t+FAC[k].up[S.fac[k]],0)*(1-.08*sk("ground")));
+const OFFICE={x:-21,z:19};
+function candidates(k){const taken=new Set(Object.values(S.staff).map(h=>h?.pid));const pool=people.filter(p=>p.age>=1&&!taken.has(p.id));const out=[];
+ while(out.length<3){const p=pick(pool);if(out.some(c=>c.pid===p.id))continue;const skill=clamp(Math.round(.6+rnd()*3.4+(k==="commercial"?p.inc*1.2:0)+(k==="manager"&&p.age===3?.7:0)+(k==="youth"&&p.age===2?.4:0)),1,5);
+  out.push({pid:p.id,skill,wage:Math.round((skill*skill*26+30)*(1.3-p.aff*.6)/5)*5});}return out;}
+function hire(k,i){const c=S.cands[k].list[i],p=people[c.pid];if(p.aff<.2){S.cands[k].list.splice(i,1);return toast(p.name+": \"Work for that lot? No thanks.\"");}
+ const old=S.staff[k];if(old){people[old.pid].job=null;}S.staff[k]={pid:c.pid,skill:c.skill,wage:c.wage,since:S.week};p.job=k;p.aff=clamp(p.aff+.2,0,1);p.path=[];p.wait=0;
+ for(const q of people)if(q.d===p.d&&q!==p)q.aff=clamp(q.aff+.02,0,1);S.cands[k].list.splice(i,1);news(p.name+" from "+DISTRICTS[p.d].name+" is the new "+ROLES[k].name.toLowerCase());paintPeople();toast(p.name+" hired");}
+function fire(k){const h=S.staff[k],p=people[h.pid],c=h.wage*4;S.cash-=c;S.ledgerO-=c;p.job=null;p.aff=clamp(p.aff-.3,0,1);p.path=[];p.wait=0;delete S.staff[k];S.delegate[k]=false;
+ for(const q of people)if(q.d===p.d&&q!==p)q.aff=clamp(q.aff-.015,0,1);news(p.name+" let go as "+ROLES[k].name.toLowerCase()+" ("+eur(c)+")");paintPeople();}
+function signP(p){const fee=value(p);if(!S.market.includes(p))return toast("He has gone elsewhere");if(S.cash<fee)return toast("Not enough cash");if(S.squad.length>=24)return toast("Squad is full (24)");S.cash-=fee;S.ledgerT-=fee;S.market=S.market.filter(x=>x!==p);S.squad.push(p);news("Signed "+p.name+" for "+eur(fee));toast("Signed "+p.name);}
+function startBuild(k){const l=S.fac[k]+1,c=FAC[k].cost[l];if(S.build)return toast("One building project at a time");if(S.cash<c)return toast("Not enough cash");S.cash-=c;S.ledgerO-=c;const w=Math.max(1,FAC[k].weeks[l]-Math.floor(sk("ground")/2));S.build={k,lvl:l,left:w,total:w};news("Work started: "+FAC[k].name);build3D();}
+function runProg(di,k){const P=PROGS.find(x=>x.k===k);if(S.cash<P.cost)return toast("Not enough cash");if(S.done[di+k])return toast("Already done there this month");S.cash-=P.cost;S.ledgerO-=P.cost;S.done[di+k]=1;let moved=0;
+ for(const p of people)if(p.d===di){const b=P.fx(p);if(b){const was=fan(p);p.aff=clamp(p.aff+b*(.6+rnd()*.8),0,1);if(!was&&fan(p))moved++;}}toast(P.name+": "+moved+" new fans in "+DISTRICTS[di].name);paintPeople();}
+// the staff bring what they see; with "decides himself" they act within a €3,000 cash floor
+function proposals(){const add=(k,m)=>{const h=S.staff[k];if(!h||S.inbox.some(x=>x.role===k))return;const who=people[h.pid].name,what=m.title;m.role=k;m.title=who+" ("+ROLES[k].name.toLowerCase()+"): "+what;
+  if(S.delegate[k]&&(m.cost||0)<=S.cash-3000){m.opts[0].fn();news(who+" went ahead: "+what);return;}mail(m);};
+ const L=lineup();let worst=null;for(const k of POS){const l=L[k],w=l.length<XI[k]?{rat:0}:l[l.length-1];if(!worst||w.rat<worst.rat)worst={rat:w.rat,pos:k};}
+ const tgt=S.market.filter(p=>p.pos===worst.pos&&p.rat>=worst.rat+4&&value(p)<=S.cash-2000).sort((a,b)=>b.rat-a.rat)[0];
+ if(tgt)add(S.staff.manager?"manager":"scout",{title:"sign "+tgt.name,text:`Our weakest ${worst.pos} is rated ${Math.round(worst.rat)}. ${tgt.name} (${tgt.rat}, age ${tgt.age}) costs ${eur(value(tgt))} and ${eur(tgt.wage)} a week.`,cost:value(tgt),opts:[{label:"Sign him · "+eur(value(tgt)),fn:()=>signP(tgt)},{label:"Not now",fn:()=>{}}]});
+ const room=people.filter(p=>p.r==="room").length,lS=S.fac.stand+1;
+ if(S.last?.home&&room>15&&!S.build&&FAC.stand.cost[lS])add("ground",{title:"expand the stands",text:`${room} people were turned away at the last home game.`,cost:FAC.stand.cost[lS],opts:[{label:"Build · "+eur(FAC.stand.cost[lS]),fn:()=>startBuild("stand")},{label:"Not now",fn:()=>{}}]});
+ const fans=people.filter(fan).length;
+ if(!S.fac.shop&&fans>130&&!S.build)add("commercial",{title:"open a club shop",text:`${fans} fans in town and nowhere to buy a shirt.`,cost:FAC.shop.cost[1],opts:[{label:"Build · "+eur(FAC.shop.cost[1]),fn:()=>startBuild("shop")},{label:"Not now",fn:()=>{}}]});
+ else if(S.fac.bar<3&&S.last?.home&&S.last.came>FAC.bar.spend[S.fac.bar]*90&&!S.build)add("commercial",{title:"upgrade the bar",text:`${S.last.came} people came and the bar took ${eur(S.last.L.bar)}. A better bar takes more per head.`,cost:FAC.bar.cost[S.fac.bar+1],opts:[{label:"Build · "+eur(FAC.bar.cost[S.fac.bar+1]),fn:()=>startBuild("bar")},{label:"Not now",fn:()=>{}}]});
+ if(S.week%4===1){let best=-1,bn=0;DISTRICTS.forEach((_,di)=>{const n=people.filter(p=>p.d===di&&p.aff>.3&&p.aff<.5).length;if(n>bn){bn=n;best=di;}});
+  if(best>=0&&bn>10)add("community",{title:"ticket drive in "+DISTRICTS[best].name,text:`${bn} people there are almost fans.`,cost:150,opts:[{label:"Do it · €150",fn:()=>runProg(best,"door")},{label:"Not now",fn:()=>{}}]});}}
 function mkPlayer(pos,base,age){const a=age??(17+Math.floor(rnd()*17)),r=Math.round(clamp(base+(rnd()-.5)*12-(a<20?4:0),25,90));return {id:++S.pid,name:name(),pos,age:a,rat:r,pot:a<23?r+Math.round(rnd()*14):r,wage:wageOf(r),listed:false};}
 const wageOf=r=>Math.max(15,Math.round((r-32)*6/5)*5);
 function value(p){return Math.max(500,Math.round((Math.max(0,p.rat-28)**2*30*(p.age<23?1.4:p.age>30?.55:1))/100)*100);}
 function lineup(){const by={};for(const k of POS)by[k]=S.squad.filter(p=>p.pos===k).sort((a,b)=>b.rat-a.rat).slice(0,XI[k]);return by;}
 function strength(){const L=lineup(),xi=Object.values(L).flat();return xi.length?xi.reduce((s,p)=>s+p.rat,0)/11:30;}
 function tierBase(t){return 38+t*6;}
-function refreshMarket(n){const b=strength();for(let i=0;i<n;i++){S.market.shift();}while(S.market.length<7)S.market.push(mkPlayer(pick(POS),b+(rnd()-.35)*12));}
+function refreshMarket(n){const b=strength()+(sk("scout")-2)*2;for(let i=0;i<n;i++){S.market.shift();}while(S.market.length>4+sk("scout"))S.market.shift();while(S.market.length<4+sk("scout"))S.market.push(mkPlayer(pick(POS),b+(rnd()-.35)*12));}
 // ================================================================ league
 const TOWNS=["Winsford","Middlewich","Sandbach","Nantwich","Frodsham","Knutsford","Congleton","Alsager","Helsby","Lymm","Tarporley","Malpas","Disley","Poynton","Audlem","Kelsall","Goostrey","Elworth"];
 function newSeason(){const names=TOWNS.slice().sort(()=>rnd()-.5).slice(0,9).map(n=>n+pick([" Town"," Athletic"," United"," Rovers"]));
  S.table=[{name:S.club,me:1,str:0,pts:0,p:0,w:0,d:0,l:0,gd:0},...names.map(n=>({name:n,str:tierBase(S.tier)+(rnd()-.5)*12,pts:0,p:0,w:0,d:0,l:0,gd:0}))];
  const n=10,idx=[...Array(n).keys()],R=[];for(let r=0;r<n-1;r++){const pr=[];for(let i=0;i<n/2;i++){const a=idx[i],b=idx[n-1-i];pr.push(r%2?[b,a]:[a,b]);}R.push(pr);idx.splice(1,0,idx.pop());}
  S.rounds=R.concat(R.map(r=>r.map(([a,b])=>[b,a])));S.round=0;S.form=[];S.inbox=S.inbox.filter(m=>!m.season);
- const sp=[{n:"Hale's Garage",w:250+S.tier*150,t:"A local family firm. Safe and liked."},{n:"QuickBet",w:500+S.tier*280,t:"Pays double, but families and the retired dislike a betting logo.",bad:1}];
+ const cm=1+sk("commercial")*.15,sp=[{n:"Hale's Garage",w:Math.round((250+S.tier*150)*cm),t:"A local family firm. Safe and liked."},{n:"QuickBet",w:Math.round((500+S.tier*280)*cm),t:"Pays double, but families and the retired dislike a betting logo.",bad:1}];
  mail({season:1,title:"Shirt sponsor for the season",text:"Two firms want the front of the shirt.",opts:sp.map(s=>({label:s.n+" · "+eur(s.w)+"/week",sub:s.t,fn:()=>{S.sponsor=s;if(s.bad)for(const p of people)if(p.age===0||p.age===3||p.age===2&&rnd()<.4)p.aff=clamp(p.aff-.06,0,1);news("New shirt sponsor: "+s.n);}}))});}
 function mine(){const me=0,pr=S.rounds[S.round]?.find(p=>p.includes(me));return pr?{home:pr[0]===me,opp:pr[0]===me?pr[1]:pr[0]}:null;}
 function sorted(){return S.table.slice().sort((a,b)=>b.pts-a.pts||b.gd-a.gd);}
@@ -119,14 +156,14 @@ let busy=false;
 function advance(){if(busy||S.over)return;const m=mine();if(!m)return;
  const open=S.inbox.filter(x=>x.must);if(open.length){tab="club";render();return toast("Decide first: "+open[0].title);}
  busy=true;$("next").disabled=true;S.week++;
- const L={gate:0,bar:0,shop:0,sponsor:S.sponsor?.w||0,prize:0,wages:-S.squad.reduce((s,p)=>s+p.wage,0),upkeep:-Object.keys(FAC).reduce((s,k)=>s+FAC[k].up[S.fac[k]],0)};
+ const L={gate:0,bar:0,shop:0,sponsor:S.sponsor?.w||0,prize:0,wages:-S.squad.reduce((s,p)=>s+p.wage,0),upkeep:-upkeep(),staff:-staffWages()};
  const opp=S.table[m.opp];let came=[];
  for(const p of people)p.r=null;
  if(m.home){for(const p of people)p.r=wants(p);const w=people.filter(p=>p.r==="came").sort((a,b)=>b.aff-a.aff),cap=FAC.stand.cap[S.fac.stand];
   w.forEach((p,i)=>{if(i>=cap)p.r="room";});came=w.slice(0,cap);S.kidsCame=DISTRICTS.map((_,di)=>came.filter(p=>p.d===di&&p.age===2).length);
   L.gate=came.length*S.price;L.bar=Math.round(came.length*FAC.bar.spend[S.fac.bar]);}
- L.shop=Math.round(people.filter(fan).length*FAC.shop.rate[S.fac.shop]);
- const my=strength()+(m.home?2+Math.min(3,came.length/150):0),os=opp.str+(m.home?0:2),d=(my-os)/8;
+ L.shop=Math.round(people.filter(fan).length*FAC.shop.rate[S.fac.shop]*(1+sk("commercial")*.15));
+ const my=strength()+(sk("manager")-2)*1.2+(m.home?2+Math.min(3,came.length/150):0),os=opp.str+(m.home?0:2),d=(my-os)/8;
  const us=pois(clamp(1.3+d*.5,.15,4.5)),them=pois(clamp(1.15-d*.45,.15,4.5)),res=us>them?"W":us<them?"L":"D";
  for(const [a,b] of S.rounds[S.round])if(a!==0&&b!==0){const A=S.table[a],B=S.table[b],x=pois(1.3+(A.str-B.str)/16),y=pois(1.1+(B.str-A.str)/16);record(A,x,y);record(B,y,x);}
  record(S.table[0],us,them);record(opp,them,us);S.form.push(res);S.round++;
@@ -135,15 +172,17 @@ function advance(){if(busy||S.over)return;const m=mine();if(!m)return;
   p.aff=clamp(p.aff+dv*(.5+rnd()),0,1);if(m.home){p.log.push(p.r);if(p.log.length>10)p.log.shift();}}
  DISTRICTS.forEach((_,di)=>{const g=people.filter(p=>p.d===di),avg=g.reduce((s,p)=>s+p.aff,0)/g.length;g.forEach(p=>p.aff+=(avg-p.aff)*.03);});
  // squad: training and form
- for(const p of S.squad){if(p.age<24&&p.rat<p.pot)p.rat=Math.min(p.pot,p.rat+(.04+S.fac.training*.05)*rnd()*2);if(p.age>30)p.rat-=.03*rnd()*2;}
+ for(const p of S.squad){if(p.age<24&&p.rat<p.pot)p.rat=Math.min(p.pot,p.rat+(.03+S.fac.training*.04)*(.4+sk("coach")*.3)*rnd()*2);if(p.age>30)p.rat-=.03*rnd()*2;}
  // construction
  if(S.build&&--S.build.left<=0){S.fac[S.build.k]=S.build.lvl;news(FAC[S.build.k].name+" finished: "+FAC[S.build.k].what(S.build.lvl));S.build=null;build3D();}
  // transfer offers, organically from the squad
  for(const p of S.squad){if(S.inbox.some(x=>x.pid===p.id))continue;const ch=p.listed?.35:(p.rat>strength()+4?.05:0);if(rnd()<ch){const bid=Math.round(value(p)*(.75+rnd()*.5)/100)*100,club=pick(TOWNS)+" "+pick(["Town","United","Athletic"]);
   mail({pid:p.id,title:club+" bid for "+p.name,text:`${eur(bid)} for your ${p.pos} (rating ${Math.round(p.rat)}, age ${p.age}). Valued at about ${eur(value(p))}.`,opts:[{label:"Accept "+eur(bid),fn:()=>{S.squad=S.squad.filter(x=>x!==p);S.cash+=bid;S.ledgerT+=bid;news(p.name+" sold to "+club+" for "+eur(bid));}},{label:"Reject",fn:()=>{}}]});}}
- S.inbox=S.inbox.filter(x=>!x.pid||S.week-x.week<3);
+ S.inbox=S.inbox.filter(x=>(!x.pid&&!x.role)||S.week-x.week<3);
  refreshMarket(2);
- const inc=L.gate+L.bar+L.shop+L.sponsor,out=L.wages+L.upkeep;S.cash+=inc+out;L.transfers=S.ledgerT;L.other=S.ledgerO;S.ledgerT=0;S.ledgerO=0;
+ if(sk("community"))for(const p of people)p.aff=clamp(p.aff+.0012*sk("community")*rnd()*2,0,1);
+ proposals();
+ const inc=L.gate+L.bar+L.shop+L.sponsor,out=L.wages+L.upkeep+L.staff;S.cash+=inc+out;L.transfers=S.ledgerT;L.other=S.ledgerO;S.ledgerT=0;S.ledgerO=0;
  S.ledger.push({w:S.week,...L,cash:S.cash});if(S.ledger.length>40)S.ledger.shift();
  S.last={home:m.home,opp:opp.name,us,them,res,came:came.length,cap:FAC.stand.cap[S.fac.stand],newFans:people.filter(fan).length-before,L};
  news(`${res} ${us}–${them} ${m.home?"vs":"at"} ${opp.name}${m.home?" · "+came.length+" came":""}`);
@@ -156,30 +195,32 @@ function seasonEnd(){const r=rank(),up=r<=2,down=r>=9&&S.tier>0,prize=[0,6000,40
  S.cash+=prize;S.hist.push(`Season ${S.season}: ${ord(r)} in ${TIERS[S.tier]}${up?" · promoted":down?" · relegated":""}`);
  if(up&&S.tier===4){S.over=true;sheet=`<h2>League football!</h2><p>${esc(S.club)} reached the Football League in ${S.season} seasons.</p><button class="go" data-a="reload" style="width:100%">Play again</button>`;return;}
  const gone=[];for(const p of S.squad){p.age++;if(p.age>34){gone.push(p.name);}}S.squad=S.squad.filter(p=>p.age<=34);
- const kids=[];for(let i=0;i<2+S.fac.youth;i++){const k=mkPlayer(pick(POS),30+S.fac.youth*5+S.tier*2,16+Math.floor(rnd()*2));k.pot=k.rat+8+S.fac.youth*5+Math.round(rnd()*10);k.wage=15;kids.push(k);}
+ const kids=[];for(let i=0;i<2+S.fac.youth;i++){const k=mkPlayer(pick(POS),30+S.fac.youth*5+S.tier*2+sk("youth")*2,16+Math.floor(rnd()*2));k.pot=k.rat+8+S.fac.youth*5+Math.round(rnd()*10);k.wage=15;kids.push(k);}
  S.squad.push(...kids);
  sheet=`<h2>${up?"Promoted!":down?"Relegated":"Season over"}</h2><p>${ord(r)} in ${TIERS[S.tier]}. Prize money ${eur(prize)}.</p><p>${people.filter(fan).length} people in town now call themselves fans.</p>
   ${gone.length?`<p class="soft">Retired: ${esc(gone.join(", "))}</p>`:""}<p class="soft">From the youth set-up: ${kids.map(k=>esc(k.name)+" ("+k.pos+", "+k.age+")").join(", ")}</p><button class="go" data-a="close" style="width:100%">Next season</button>`;
  S.season++;if(up)S.tier++;if(down)S.tier--;newSeason();}
 // ================================================================ actions
 function act(a,el){const d=el.dataset;
- if(a==="tab"){tab=d.t;sel=null;mark();panelMin=false;}
+ if(a==="tab"){tab=d.t;sel=null;selR=null;selP=null;mark();panelMin=false;}
+ if(a==="role"){selR=d.k;tab="staff";sel=null;}if(a==="unrole")selR=null;
+ if(a==="hire")hire(d.k,+d.i);if(a==="fire")fire(d.k);if(a==="deleg")S.delegate[d.k]=!S.delegate[d.k];
+ if(a==="recand"){S.cands[d.k]={week:S.week,list:candidates(d.k),asked:1};}
  if(a==="answer")answer(+d.id,+d.i);
  if(a==="price")S.price=clamp(S.price+(+d.v),2,25);
- if(a==="sign"){const p=S.market.find(x=>x.id==d.id),fee=value(p);if(S.cash<fee)return toast("Not enough cash");if(S.squad.length>=24)return toast("Squad is full (24)");S.cash-=fee;S.ledgerT-=fee;S.market=S.market.filter(x=>x!==p);S.squad.push(p);news("Signed "+p.name+" for "+eur(fee));toast("Signed "+p.name);}
+ if(a==="sign")signP(S.market.find(x=>x.id==d.id));
  if(a==="list"){const p=S.squad.find(x=>x.id==d.id);p.listed=!p.listed;toast(p.listed?p.name+" is on the transfer list":p.name+" taken off the list");}
  if(a==="release"){const p=S.squad.find(x=>x.id==d.id),c=p.wage*8;S.cash-=c;S.ledgerO-=c;S.squad=S.squad.filter(x=>x!==p);news("Released "+p.name+" ("+eur(c)+" pay-off)");selP=null;}
  if(a==="player")selP=+d.id;if(a==="unplayer")selP=null;
- if(a==="build"){const k=d.k,l=S.fac[k]+1,c=FAC[k].cost[l];if(S.build)return toast("One building project at a time");if(S.cash<c)return toast("Not enough cash");S.cash-=c;S.ledgerO-=c;S.build={k,lvl:l,left:FAC[k].weeks[l],total:FAC[k].weeks[l]};news("Work started: "+FAC[k].name);build3D();}
+ if(a==="build")startBuild(d.k);
  if(a==="district"){sel={type:"district",id:+d.d};mark();}
  if(a==="clear"){sel=null;mark();}
- if(a==="prog"){const di=+d.d,P=PROGS.find(x=>x.k===d.k);if(S.cash<P.cost)return toast("Not enough cash");S.cash-=P.cost;S.ledgerO-=P.cost;S.done[di+P.k]=1;let moved=0;
-  for(const p of people)if(p.d===di){const b=P.fx(p);if(b){const was=fan(p);p.aff=clamp(p.aff+b*(.6+rnd()*.8),0,1);if(!was&&fan(p))moved++;}}toast(P.name+": "+moved+" new fans in "+DISTRICTS[di].name);paintPeople();}
+ if(a==="prog")runProg(+d.d,d.k);
  if(a==="close")sheet=null;if(a==="reload")location.reload();if(a==="min")panelMin=!panelMin;
  render();}
 // ================================================================ interface
-let tab="club",sel=null,selP=null,sheet=null,panelMin=false;
-const TABS=[["club","Club"],["team","Team"],["ground","Ground"],["town","Town"],["money","Money"],["league","League"]];
+let tab="club",sel=null,selP=null,selR=null,sheet=null,panelMin=false;
+const TABS=[["club","Club"],["staff","Staff"],["team","Team"],["ground","Ground"],["town","Town"],["money","Money"],["league","Table"]];
 function render(){const m=mine();$("hn").textContent=S.club;$("hs").textContent=`${TIERS[S.tier]} · S${S.season} wk ${S.round}/18 · ${ord(rank())} · ${eur(S.cash)}`;
  $("next").textContent=S.over?"—":m?(m.home?"Home: ":"Away: ")+S.table[m.opp].name.split(" ")[0]+" ›":"…";
  const due=S.inbox.length;$("tabs").innerHTML=TABS.map(([k,n])=>`<button data-a="tab" data-t="${k}" class="${tab===k&&!sel?"on":""}">${n}${k==="club"&&due?`<i>${due}</i>`:""}</button>`).join("");
@@ -188,6 +229,10 @@ function render(){const m=mine();$("hn").textContent=S.club;$("hs").textContent=
 function stackBar(list){const t=list.length||1,c={};for(const p of list)if(p.r)c[p.r]=(c[p.r]||0)+1;const ks=Object.keys(REASON).filter(k=>c[k]);
  return `<div class="stack">${ks.map(k=>`<i style="width:${c[k]/t*100}%;background:${REASON[k][1]}"></i>`).join("")}</div><div class="leg">${ks.map(k=>`<span style="--c:${REASON[k][1]}">${REASON[k][0]} ${c[k]}</span>`).join("")}</div>`;}
 const VIEWS={
+ staff(){if(selR)return roleView(selR);
+  return `<h2>Who runs ${esc(S.club)}</h2><div class="row on"><span class="sub"><b>You · Chairman</b><small>You hire the people, approve what they ask and sign the cheques</small></span></div>
+  ${Object.entries(ROLES).map(([k,r])=>{const h=S.staff[k],p=h&&people[h.pid];return `<button class="row" data-a="role" data-k="${k}"><span class="sub"><b>${r.name}</b>${p?" · "+esc(p.name):' · <span class="neg">vacant</span>'}<small>${p?stars(h.skill)+" · "+eur(h.wage)+"/wk"+(S.delegate[k]?" · decides himself":" · asks you"):esc(r.vac)}</small></span><em>›</em></button>`;}).join("")}
+  <p class="soft" style="font-size:13px">Staff wages ${eur(staffWages())} a week. Everyone you hire comes from the town, and their neighbours notice.</p>`;},
  club(){const L=S.last,fans=people.filter(fan).length,m=mine();
   return `${S.inbox.map(x=>`<div class="row mail" style="display:block"><b>${esc(x.title)}</b><small>${esc(x.text)}</small>${x.opts.map((o,i)=>`<button class="row" data-a="answer" data-id="${x.id}" data-i="${i}"><span class="sub">${esc(o.label)}${o.sub?`<small>${esc(o.sub)}</small>`:""}</span><em>›</em></button>`).join("")}</div>`).join("")}
   ${L?`<h2>${L.res==="W"?"Won":L.res==="L"?"Lost":"Drew"} ${L.us}–${L.them} ${L.home?"vs":"at"} ${esc(L.opp)}</h2>${L.home?`<div class="k"><div><b>${L.came}</b><small>came · ${L.cap} seats</small></div><div><b>${eur(L.L.gate+L.L.bar)}</b><small>gate and bar</small></div><div><b>${L.newFans>=0?"+":""}${L.newFans}</b><small>fans in town</small></div></div>${stackBar(people)}`:`<p class="soft">Away game · ${L.newFans>=0?"+":""}${L.newFans} fans in town</p>`}`:`<h2>${esc(S.club)}</h2><p class="soft">Founded today. ${fans} of 1,200 people already like the idea. Tap a person or a district in the town to see the data.</p>`}
@@ -209,13 +254,23 @@ const VIEWS={
  town(){return `<h2>The town</h2><p class="soft">1,200 people. Tap a district, or tap anyone walking around to ask them.</p>
   ${DISTRICTS.map((D,di)=>{const g=people.filter(p=>p.d===di),f=g.filter(fan).length;return `<button class="row" data-a="district" data-d="${di}"><span class="sub">${D.name}<small>${f} fans of ${g.length} · ${D.inc>.6?"well-off":D.inc<.35?"working class":"mixed"}</small><div class="bar"><i style="width:${f/g.length*100}%"></i></div></span><em>›</em></button>`;}).join("")}`;},
  money(){const l=S.ledger[S.ledger.length-1],max=Math.max(1,...S.ledger.map(x=>Math.abs(x.cash)));
-  const rows=l?[["Gate",l.gate],["Bar",l.bar],["Shop",l.shop],["Sponsor",l.sponsor],["Wages",l.wages],["Upkeep",l.upkeep],["Transfers",l.transfers],["Building and programmes",l.other]].filter(r=>r[1]):[];
-  return `<h2>Money</h2><div class="k"><div><b class="${S.cash<0?"neg":""}">${eur(S.cash)}</b><small>cash</small></div><div><b>${eur(S.sponsor?.w||0)}</b><small>sponsor / week</small></div><div><b>${eur(-S.squad.reduce((s,p)=>s+p.wage,0)-Object.keys(FAC).reduce((s,k)=>s+FAC[k].up[S.fac[k]],0))}</b><small>fixed costs / week</small></div></div>
+  const rows=l?[["Gate",l.gate],["Bar",l.bar],["Shop",l.shop],["Sponsor",l.sponsor],["Player wages",l.wages],["Staff",l.staff],["Upkeep",l.upkeep],["Transfers",l.transfers],["Building and programmes",l.other]].filter(r=>r[1]):[];
+  return `<h2>Money</h2><div class="k"><div><b class="${S.cash<0?"neg":""}">${eur(S.cash)}</b><small>cash</small></div><div><b>${eur(S.sponsor?.w||0)}</b><small>sponsor / week</small></div><div><b>${eur(-S.squad.reduce((s,p)=>s+p.wage,0)-upkeep()-staffWages())}</b><small>fixed costs / week</small></div></div>
   <h3>Cash over time</h3><div class="chart">${S.ledger.map(x=>`<i class="${x.cash<0?"n":""}" style="height:${Math.abs(x.cash)/max*100}%"></i>`).join("")||'<span class="soft">After the first week.</span>'}</div>
   ${l?`<h3>Last week</h3><table>${rows.map(([n,v])=>`<tr><td>${n}</td><td></td><td class="${v<0?"neg":""}">${v>0?"+":""}${eur(v)}</td></tr>`).join("")}</table>`:""}<p class="soft" style="font-size:12px">Below −€6,000 the bank takes over.</p>`;},
  league(){const T=sorted(),f=[];for(let r=S.round;r<Math.min(S.round+5,S.rounds.length);r++){const pr=S.rounds[r].find(p=>p.includes(0));f.push((pr[0]===0?"H ":"A ")+S.table[pr[0]===0?pr[1]:pr[0]].name);}
   return `<h2>${TIERS[S.tier]}</h2><p class="soft">Top 2 go up${S.tier?", bottom 2 go down":""}.</p><table>${T.map((t,i)=>`<tr class="${t.me?"me":""}"><td>${i+1}</td><td style="text-align:left">${esc(t.name)}</td><td>${t.p}</td><td>${t.gd>0?"+":""}${t.gd}</td><td><b>${t.pts}</b></td></tr>`).join("")}</table>
   <h3>Next fixtures</h3>${f.map(x=>`<div class="soft" style="font-size:13px">${esc(x)}</div>`).join("")}${S.hist.length?`<h3>History</h3>${S.hist.map(h=>`<div style="font-size:13px">${esc(h)}</div>`).join("")}`:""}`;}};
+function roleView(k){const R=ROLES[k],h=S.staff[k],p=h&&people[h.pid];
+ if(!S.cands[k]||S.week-S.cands[k].week>=4)S.cands[k]={week:S.week,list:candidates(k)};const C=S.cands[k];
+ return `<button class="back" data-a="unrole">‹ Staff</button><h2>${R.name}</h2><p class="soft">${R.does}.</p>
+ ${p?`<div class="row" style="display:block"><b>${esc(p.name)}</b> <span class="soft">· ${AGE[p.age].toLowerCase()} from ${DISTRICTS[p.d].name}</span><small>${stars(h.skill)} · ${eur(h.wage)}/week · since week ${h.since}</small><small class="pos2">${R.fx(h.skill)}</small>
+   <button class="row" data-a="deleg" data-k="${k}"><span class="sub">${S.delegate[k]?"Decides himself":"Asks you first"}<small>${S.delegate[k]?"Acts on his own, keeping €3,000 in the bank":"Brings his proposals to your inbox"}</small></span><em>${S.delegate[k]?"On":"Off"}</em></button>
+   <button class="row" data-a="fire" data-k="${k}"><span class="sub">Let him go<small>Four weeks' pay; his neighbours won't like it</small></span><em>${eur(h.wage*4)}</em></button></div>`
+  :`<div class="row"><span class="sub"><span class="neg">Vacant</span><small>${esc(R.vac)}</small></span></div>`}
+ <h3>${p?"Replace him with":"Candidates from the town"}</h3>
+ ${C.list.map((c,i)=>{const q=people[c.pid];return `<div class="row"><span class="sub"><b>${esc(q.name)}</b> ${stars(c.skill)}<small>${AGE[q.age]} · ${DISTRICTS[q.d].name} · feels ${q.aff>.6?"warm":q.aff>.35?"lukewarm":"cold"} about the club</small><small>${R.fx(c.skill)}</small></span><button class="btn" data-a="hire" data-k="${k}" data-i="${i}">${eur(c.wage)}/wk</button></div>`;}).join("")||'<p class="soft">Nobody left to ask this month.</p>'}
+ ${C.asked?"":`<button class="row" data-a="recand" data-k="${k}"><span class="sub">Ask around for others<small>Once a month</small></span><em>›</em></button>`}`;}
 function districtView(){const di=sel.id,D=DISTRICTS[di],g=people.filter(p=>p.d===di),fans=g.filter(fan).length,avg=g.reduce((s,p)=>s+p.aff,0)/g.length;
  return `<button class="back" data-a="clear">‹ Back</button><h2>${D.name}</h2>
  <div class="k"><div><b>${g.length}</b><small>people</small></div><div><b>${fans}</b><small>fans</small></div><div><b>${S.last?.home?g.filter(p=>p.r==="came").length:"–"}</b><small>came last home game</small></div></div>
@@ -225,7 +280,7 @@ function districtView(){const di=sel.id,D=DISTRICTS[di],g=people.filter(p=>p.d==
  <h3>Programmes</h3>${PROGS.map(x=>`<button class="row" data-a="prog" data-d="${di}" data-k="${x.k}" ${S.done[di+x.k]?"disabled":""}><span class="sub">${x.name}<small>${S.done[di+x.k]?"Done this month":x.text}</small></span><em>${eur(x.cost)}</em></button>`).join("")}`;}
 function personView(){const p=people[sel.id],D=DISTRICTS[p.d],l=p.log[p.log.length-1];
  const say=!l?(p.aff>.5?"I'll be there Saturday.":p.aff>.3?"Might go, if they start winning.":"Football? Not really my thing."):{came:p.aff>.7?"Wouldn't miss it. Best afternoon of the week.":"Decent day out. We'll see.",price:`€${S.price} is too much for me. I'd come at €${Math.floor(4+p.inc*16)}.`,interest:p.age===0?"Nobody from round here takes me.":p.aff>.35?"Nearly went. If they win a few, maybe.":"Football? Not really my thing.",room:"Queued and couldn't get in. Not doing that again."}[l];
- return `<button class="back" data-a="clear">‹ Back</button><h2>${esc(p.name)}</h2><p class="soft">${AGE[p.age]} · ${D.name} · ${p.inc<.35?"low":p.inc<.65?"middle":"high"} income</p>
+ return `<button class="back" data-a="clear">‹ Back</button><h2>${esc(p.name)}</h2><p class="soft">${AGE[p.age]} · ${D.name} · ${p.inc<.35?"low":p.inc<.65?"middle":"high"} income</p>${p.job?`<p class="pos2">Works for the club as ${ROLES[p.job].name.toLowerCase()} ${stars(S.staff[p.job].skill)}</p>`:""}
  <small class="soft">Feeling about ${esc(S.club)}</small><div class="bar"><i style="width:${p.aff*100}%"></i></div><small>${Math.round(p.aff*100)} / 100 · ${fan(p)?"a fan":"not a fan yet"}</small>
  <h3>Last home games</h3><div class="dots">${p.log.map(r=>`<i title="${REASON[r][0]}" style="background:${REASON[r][1]}"></i>`).join("")||'<span class="soft">None yet</span>'}</div>
  <p><i>"${esc(say)}"</i></p><button class="row" data-a="district" data-d="${p.d}"><span class="sub">See ${D.name}</span><em>›</em></button>`;}
@@ -267,19 +322,20 @@ function build3D(){site.forEach(s=>scene.remove(s));site=[];seats=[];const add=m
  if(S.fac.bar)box(5+S.fac.bar,2+S.fac.bar*.8,4,-20,-14,"#c98f5a");
  if(S.fac.shop)box(3+S.fac.shop,2+S.fac.shop*.5,3,20,-14,club.getStyle());
  if(S.fac.training){const tp=add(new THREE.Mesh(new THREE.PlaneGeometry(12+S.fac.training*3,8+S.fac.training*2),new THREE.MeshLambertMaterial({color:"#3c8a45"})));tp.rotation.x=-Math.PI/2;tp.position.set(0,.03,-28);}
+ box(6,3,4,OFFICE.x,OFFICE.z-3,"#8fa39a");box(6.4,.4,4.4,OFFICE.x,OFFICE.z-3,"#5b6b64").position.y=3.2;
  if(S.fac.youth)box(3+S.fac.youth,2,3,10,-28,"#d6cfbd");
  if(S.build){const pos={stand:[0,-12-rows*1.4],bar:[-20,-14],shop:[20,-14],training:[0,-28],youth:[10,-28]}[S.build.k];
   const sc=add(new THREE.Mesh(new THREE.BoxGeometry(6,5,4),new THREE.MeshBasicMaterial({color:"#ffcc33",wireframe:true})));sc.position.set(pos[0],2.5,pos[1]);
   const crane=add(new THREE.Mesh(new THREE.BoxGeometry(.4,12,.4),new THREE.MeshLambertMaterial({color:"#ffcc33"})));crane.position.set(pos[0]+3,6,pos[1]);
   const jib=add(new THREE.Mesh(new THREE.BoxGeometry(8,.4,.4),new THREE.MeshLambertMaterial({color:"#ffcc33"})));jib.position.set(pos[0]+1,12,pos[1]);}}
-function paintPeople(){for(const p of people){if(fan(p))col.copy(club).lerp(new THREE.Color("#ffffff"),(1-p.aff)*.3);else col.set(p.cloth).lerp(club,clamp((p.aff-.25)/.5,0,1)*.35);bodies.setColorAt(p.id,col);}
+function paintPeople(){for(const p of people){if(p.job)col.set("#f6f4ea");else if(fan(p))col.copy(club).lerp(new THREE.Color("#ffffff"),(1-p.aff)*.3);else col.set(p.cloth).lerp(club,clamp((p.aff-.25)/.5,0,1)*.35);bodies.setColorAt(p.id,col);}
  bodies.instanceColor.needsUpdate=true;heads.instanceColor.needsUpdate=true;}
 // movement: wander near home; on matchday walk the road to the ground and take a seat
 let scene_=null;
 function stepPeople(dt,now){for(const p of people){let moving=false;
   if(p.path.length){const t=p.path[0],dx=t.x-p.x,dz=t.z-p.z,dist=Math.hypot(dx,dz),sp=(p.fast?13:p.age===3?1:p.age===0?2:1.5)*dt;
    if(p.delay>0){p.delay-=dt;}else if(dist<=sp){p.x=t.x;p.z=t.z;p.path.shift();if(t.y!=null)p.sy=t.y;}else{p.x+=dx/dist*sp;p.z+=dz/dist*sp;p.ry=Math.atan2(dx,dz);moving=true;p.sy=0;}}
-  else if(p.mode==="idle"){if((p.wait-=dt)<=0){const a=rnd()*6.283,r=rnd()*5;p.path=[{x:p.hx+Math.cos(a)*r,z:p.hz+Math.sin(a)*r}];p.wait=2+rnd()*6;}}
+  else if(p.mode==="idle"){if((p.wait-=dt)<=0){const a=rnd()*6.283,r=rnd()*(p.job?3:5),bx=p.job?OFFICE.x:p.hx,bz=p.job?OFFICE.z:p.hz;if(p.job&&Math.hypot(p.x-bx,p.z-bz)>8){const D=DISTRICTS[p.d];p.fast=true;p.path=[{x:D.ax*ROAD,z:D.az*ROAD},{x:D.ax*GATE,z:D.az*GATE},{x:bx,z:bz}];setTimeout(()=>p.fast=false,8000);}else p.path=[{x:bx+Math.cos(a)*r,z:bz+Math.sin(a)*r}];p.wait=2+rnd()*6;}}
   let y=p.sy||0;if(moving)y+=Math.abs(Math.sin(now*.012+p.id))*.18;if(p.mode==="seat"&&scene_?.cheer>now)y+=Math.abs(Math.sin(now*.02+p.id))*.6;
   const s=p.age===0?.7:1;tmp.position.set(p.x,y,p.z);tmp.rotation.set(0,p.ry,0);tmp.scale.set(s,s,s);tmp.updateMatrix();bodies.setMatrixAt(p.id,tmp.matrix);heads.setMatrixAt(p.id,tmp.matrix);}
  bodies.instanceMatrix.needsUpdate=true;heads.instanceMatrix.needsUpdate=true;}
@@ -318,10 +374,10 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
 const COLS=["#d6fc53","#ff5a4f","#4fb3ff","#ffb02e"];let pickCol=COLS[0];
 $("sw").innerHTML=COLS.map((c,i)=>`<button style="background:${c}" class="${i?"":"on"}" data-c="${c}" aria-label="colour ${i+1}"></button>`).join("");
 $("sw").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;pickCol=b.dataset.c;[...$("sw").children].forEach(x=>x.classList.toggle("on",x===b));};
-$("found").onclick=()=>{S={club:$("cn").value.trim()||"Saltworks FC",cash:15000,price:8,tier:0,season:1,week:0,pid:0,mid:0,squad:[],market:[],fac:{stand:0,bar:0,shop:0,training:0,youth:0},build:null,
+$("found").onclick=()=>{S={club:$("cn").value.trim()||"Saltworks FC",cash:15000,price:8,tier:0,season:1,week:0,pid:0,mid:0,squad:[],market:[],fac:{stand:0,bar:0,shop:0,training:0,youth:0},build:null,staff:{},delegate:{},cands:{},
   sponsor:null,inbox:[],news:[],hist:[],ledger:[],ledgerT:0,ledgerO:0,done:{},last:null,form:[]};
  for(const [pos,n] of [["GK",2],["DF",6],["MF",6],["FW",4]])for(let i=0;i<n;i++)S.squad.push(mkPlayer(pos,tierBase(0)-2));
  refreshMarket(0);document.documentElement.style.setProperty("--club",pickCol);club=new THREE.Color(pickCol);
- makeTown();newSeason();news(S.club+" founded");$("start").remove();init3D();render();};
+ makeTown();newSeason();news(S.club+" founded. Nobody works for the club yet: hire people under Staff.");$("start").remove();init3D();render();};
 $("next").onclick=advance;
 }</script></body></html>

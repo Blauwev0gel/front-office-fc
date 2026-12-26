@@ -1,4 +1,7 @@
 # Front Office FC • mobile game design review
+
+[Gameplay blueprint](../docs/BLUEPRINT.md) · Chairman role, connected decisions and playtest questions.
+
 **Owner approved B for management, A for matchday and C for the ground.** [See the five boards](mockups/README.md) and [recommendation](ART_DIRECTION.md). All figures in the studies require validation against the game.
 
 1. [Principles](GAME_UI_PRINCIPLES.md), [comparison](COMPETITOR_RESEARCH.md), [visual sources](VISUAL_REFERENCE_INDEX.md)

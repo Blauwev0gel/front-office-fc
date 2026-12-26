@@ -1,6 +1,6 @@
 # Front Office FC — what we know
 
-A football game about leading a club as its chairman, rather than picking the team. That premise and the football world it lives in are the project's identity. Everything else about the game — what the player does, the screens, the rhythm, the look — is open. No interface, gameplay loop, menu or earlier design is prescribed.
+Start with the [gameplay blueprint](BLUEPRINT.md) for the chairman role, club development principles and playtest questions. The four documents below provide evidence for design decisions. Specific screens and examples remain open to testing.
 
 ## The core documents
 

@@ -700,6 +700,65 @@ body{background:linear-gradient(125deg,#102f28,#081f1d 62%);min-height:100svh}
 .planBody .target{display:flex;gap:10px;justify-content:space-between;padding:10px 0;border-top:1px solid #b4c6b9;font-size:14px}
 .planBody .target b{text-align:right}
 .strategy .routeBar button{font-size:clamp(12px,3.3vw,16px);padding-inline:2px;min-height:44px}
+
+/* Office, football, estate and matchday */
+#main .gameTicket{width:100%;border:0;text-align:left;min-height:112px;padding:13px 16px;gap:5px;background:linear-gradient(90deg,#031b19f5,#07251f9e 76%,#07251f80),var(--art) center/cover,#10332b;font:600 13px/1.35 system-ui}
+#main .gameTicket small{font-size:12px}
+.versus{display:flex;align-items:center;gap:10px;width:100%}
+.versus .crest{flex:none}
+.versus b{font:italic 800 clamp(22px,6.8vw,32px)/1 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.versus i{margin-left:auto;color:var(--lime);font-size:24px}
+#main .race{display:block;color:#fff;background:#102f2b;width:100%;padding:9px 13px 11px;border:0;text-align:left;font:500 13px/1.5 system-ui}
+.race:not(.goalLine)>span{display:grid;grid-template-columns:minmax(0,1fr) 26px 34px 32px;padding:1px 4px;align-items:center}
+.race i{text-align:right;font-style:normal}
+.race b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.race .mine{background:#214c3e;color:var(--lime);font-weight:800}
+.race>span:first-child,.goalLine b{color:var(--lime);font:700 14px/1.5 var(--display);text-transform:uppercase}
+.goalLine>*{display:block}
+#main .playWeek section{padding:11px 12px}
+#main .playWeek .wkGo{background:var(--lime);color:var(--pine);font:800 18px/1 var(--display);text-transform:uppercase;border:0;min-height:48px;margin:8px 0 0}
+#main .playWeek .wkGo span{color:var(--pine)}
+#main .playWeek.optional .decisionRow strong{background:none;min-height:24px;font:700 14px/1.25 system-ui;color:#185a40;padding:0;text-align:left;clip-path:none}
+#main .playWeek.optional .decisionRow b{font-size:20px}
+#main .playWeek.optional .decisionRow .asker{max-height:88px;overflow:hidden}
+#main .playWeek.optional .decisionRow{gap:4px 10px}
+.campus.estateMap{aspect-ratio:auto;min-height:0;background:radial-gradient(ellipse,#89ae6c,#466f4c);overflow:hidden}
+.campus>svg{display:block;max-height:360px}
+.campus>svg>rect{fill:transparent}
+.campus>div,.groundLinks,.campRoutes,.stands4,.plots,.footHQ .pair,.priceSet,.cashStrip,.matchLens>div{display:grid;gap:1px;grid-template-columns:repeat(2,minmax(0,1fr));background:#b2c6b8}
+.campus>div{background:#10392f;color:white;padding:10px 12px;font-size:14px;align-items:center}
+#main .campus>div small{text-align:right;color:var(--lime)}
+.stands4 button,.campRoutes button,.plots button,.groundLinks button,.footHQ button,.matchLens button{border:0;min-height:46px;padding:10px;color:#102f29;background:#fffdf1;text-align:left;font:700 14px/1.2 system-ui;overflow-wrap:anywhere;white-space:normal}
+.stands4 small,.plots small,.footHQ small,.footHQ em{display:block;font:500 12px/1.35 system-ui;margin-top:4px}
+#main .groundLinks button,#main .campRoutes button{padding:8px 3px;text-align:center;font:800 14px/1.1 var(--display);text-transform:uppercase}
+.groundLinks,.priceSet{grid-template-columns:repeat(3,minmax(0,1fr))}
+#main .groundLinks button{background:#153d36;color:white}
+#main .campRoutes button{background:#d6fc53;color:#092e26}
+.plots{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:var(--pine)}
+.plots button{padding:0 0 8px;align-self:stretch;display:flex;flex-direction:column}
+.plots button b,.plots button small{padding:0 9px}
+.plots button b{margin-top:7px}
+@media(min-width:590px){.plots{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#main .footHQ .pair button{display:flex;flex-direction:column;align-items:flex-start;gap:5px;background:linear-gradient(130deg,#134837,#071f1b);color:white}
+#main .footHQ .pair small{color:var(--lime);text-transform:uppercase;font:700 13px/1.3 var(--display);margin:0 0 4px}
+#main .footHQ .pair b{font:800 19px/1.1 var(--display)}
+#main .footHQ em{color:#d6e3dc}
+.footHQ .wageLine{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;width:100%}
+.footHQ progress{display:block;accent-color:#18734d;width:100%;height:10px}
+.footHQ .youthLine{background:#e3efda;width:100%}
+#main .moneyDesk .cashStrip button,#main .priceSet button{display:block;margin:0;padding:9px 5px;text-align:center;background:#123b33;color:white;font-size:12px}
+#main .priceSet button{background:#dfe8dc;color:var(--pine)}
+#main .priceSet button[aria-pressed=true]{background:#123b33;color:var(--lime)}
+#main .priceSet small{color:inherit;display:block;font:650 12px/1.1 var(--display)}
+.priceSet b,.cashStrip b{display:block;margin:5px 0;font:800 20px/1 var(--display)}
+#main .moneyDesk .warn{background:#fee0bd;padding:8px;color:#702c04}
+.matchLens{background:var(--pine);padding:10px 12px;text-align:left;margin:8px 0}
+#main .matchLens small{display:block;text-transform:uppercase;color:var(--lime);font:700 14px/1.25 var(--display);margin-bottom:6px}
+.matchLens button{background:#154638;color:white;font-size:13px;padding:7px}
+.matchLens b{color:var(--lime)}
+.matchLens>button{width:100%;border-top:1px solid #446c5a;font-weight:500}
+#main .matchLens button{min-height:44px}
+@media(max-width:380px){.priceSet b,.cashStrip b{font-size:17px}.stands4 button{font-size:13px}}
 </style>
 </head>
 <body>
@@ -1250,6 +1309,24 @@ function takings(s,att,extra=0){
 }
 // One home match: the engine settled the gate; this settles the rest of the day.
 // Matchday service is independent of prices and spending per customer.
+// Preview admission using a private copy of the club and its decision records.
+// No clock tick, sale or change to live sentiment occurs until confirmation.
+function ticketDesk(game){
+ const s=game.world,c=own(s),f=forecast(game),current=c.ticketing?.policy||"balanced";
+ const rows=E.ticketingOptions(s).map(t=>{
+   let trial=s;
+   if(t.key!==current&&s.phase!=="complete"&&!s.owner.ended){
+     trial={...s,owner:structuredClone(s.owner),clubs:{...s.clubs,[c.id]:structuredClone(c)}};
+     E.decideTicketing(trial,t.key);
+   }
+   const chosen=E.ticketingOptions(trial).find(x=>x.key===t.key);
+   const a=takings(trial,chosen.crowd),after=trial===s?f:forecast({world:trial});
+   const gate=after.weeks.reduce((n,w)=>n+w.gate,0),trade=after.weeks.reduce((n,w)=>n+w.matchday,0);
+   return {...chosen,sentimentChange:t.sentimentChange,gate,trade,cover:outletCover(a),short:Math.max(0,a.need.total-a.have),estimate:after.end,delta:after.end-f.end};
+ });
+ return {rows,current,home:f.homeLeft,end:f.end,pledge:promiseState(s)?.kind==="prices",
+   locked:(s.ops.gov.locks?.["commercial.tickets"]||0)>s.ops.day||s.phase==="complete"};
+}
 function outletCover(t){
   return Math.floor(100*Math.floor(Math.min(t.barServe,t.kioskServe))/Math.max(1,t.att));
 }
@@ -2835,7 +2912,7 @@ function huntState(s){
 // layer's flows on the same weeks (bar and kiosk on home days, rent, hall, evenings,
 // department wages, upkeep, club loans and building still to pay).
 function forecast(game){
-  const s=game.world,o=s.ops,c=own(s),b=E.clubBudget(s),w=weekly(s),t=takings(s,crowd(s)),floor=floorOf(s);
+  const s=game.world,o=s.ops,c=own(s),b=E.clubBudget(s),w=weekly(s),t=takings(s,E.ticketingOptions(s).find(x=>x.key===(c.ticketing?.policy||"balanced")).crowd),floor=floorOf(s);
   const loanWeek=o.loans.reduce((n,L)=>n+L.balance*L.rate/52+L.principal/(52*L.years),0);
   const builds=o.projects.filter(p=>p.status==="building").map(p=>({left:Math.max(0,p.cost-(p.grantAmount||0)-p.paid),perWeek:(p.cost-(p.grantAmount||0))/Math.max(1,p.days)*7}));
   let extra=0;const start=new Date(o.date+"T00:00:00Z");
@@ -4031,7 +4108,7 @@ function chairStep(game,command,value){
   }
 }
 
-return {pledgeQuote,commercialDesk,developmentPlan,strategyDesk,directorSeason,directorReport,executivePlans,audiencePlan,audienceResult,officeDevelopment,academyRead,seasonRoom,capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {pledgeQuote,commercialDesk,ticketDesk,developmentPlan,strategyDesk,directorSeason,directorReport,executivePlans,audiencePlan,audienceResult,officeDevelopment,academyRead,seasonRoom,capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });
 
 </script>
@@ -4220,7 +4297,7 @@ function act(a){
   refresh();save();
 
 }
-function label(a){if(a.type==="strategy")return "Three-season plan adopted";if(a.type==="investment")return a.cancel?"Reserve released":game.world.ops.development.order?"Funds reserved":"Work commissioned";if(a.type==="wage-horizon")return "Policy duration updated";if(a.type==="mandate"&&a.key==="payroll")return "Squad wage limit updated";return ({"retail-watch":"Three-game review started","head-order":({approve:"Recruitment started",hold:"Hiring paused",resume:"Hiring resumed",ask:"Approval required",delegate:"Hiring delegated"})[a.order],outreach:"Booked for three home games","fund-assistant":"Recruitment started","director-course":"Course booked","youth-priority":"Eight-week block started","watch-player":"Following list updated","ground-plan":"Work commissioned · members will review three home games","ground-crew":a.on?"Relief crew booked":"Paid cover cancelled",budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
+function label(a){if(a.type==="mandate"&&a.key==="tickets")return "Admission price updated";if(a.type==="strategy")return "Three-season plan adopted";if(a.type==="investment")return a.cancel?"Reserve released":game.world.ops.development.order?"Funds reserved":"Work commissioned";if(a.type==="wage-horizon")return "Policy duration updated";if(a.type==="mandate"&&a.key==="payroll")return "Squad wage limit updated";return ({"retail-watch":"Three-game review started","head-order":({approve:"Recruitment started",hold:"Hiring paused",resume:"Hiring resumed",ask:"Approval required",delegate:"Hiring delegated"})[a.order],outreach:"Booked for three home games","fund-assistant":"Recruitment started","director-course":"Course booked","youth-priority":"Eight-week block started","watch-player":"Following list updated","ground-plan":"Work commissioned · members will review three home games","ground-crew":a.on?"Relief crew booked":"Paid cover cancelled",budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
 function respond(run){
   try{
     const a=run.engine,td=a&&["authority","meeting","direction","recruitment","sporting-review","renew","decline"].includes(a.type);
@@ -4237,7 +4314,7 @@ function respond(run){
 function refresh(){pcache.key=null;for(const k in memo)delete memo[k];v=C.view(game);v.clubId=game.world.owner.club;render();}
 
 // ---------------------------------------------------------------- render
-function render(){if(!v)return;if(week().phase==="match"){if(!replay)startReplay(week().queue[0]);return;}if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:home,plan:planScreen,football:home,team:footballHub,depts:clubArchive,match:matchTab,league:worldTable})[tab]();renderSheet();}
+function render(){if(!v)return;if(week().phase==="match"){if(!replay)startReplay(week().queue[0]);return;}if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,finance:accounts,club:home,plan:planScreen,football:home,team:footballHub,depts:clubArchive,match:matchTab,league:worldTable})[tab]();renderSheet();}
 function voteToday(){return v.agmYes;}
 function ring(p,col,size=30){const r=size/2-3,c=2*Math.PI*r;return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})" stroke-linecap="round"/></svg>`;}
 function clubShield(size){
@@ -4250,7 +4327,7 @@ function renderHud(){
     <div class="who"><b>${esc(v.club)}</b><span>Season ${v.seasonNo} &nbsp; / &nbsp; ${tab==="club"?"Chairman":"Week "+week().number}</span></div>
     <time>${fmt(v.date)}<br>${v.date.slice(0,4)}</time></div>
     <div class="meters">
-      <button class="meter" data-dept="finance"><small>Cash</small><b>${eur(v.money.cash)}</b></button>
+      <button class="meter" data-tab="finance"><small>Cash ›</small><b>${eur(v.money.cash)}</b></button>
       <button class="meter" data-open="${enc({kind:"dept",key:"members",tab:"vote"})}"><small>Re-election</small><b>${vote}%</b></button>
       <button class="meter" data-tab="league"><small>Position</small><b>${v.table.find(r=>r.me)?.p?"#"+v.rank+" / "+v.size:"Pre-season"}</b></button>
     </div></div>`;
@@ -4265,7 +4342,7 @@ const symbols={
 };
 function renderNav(){
  const ib=P().inbox,n=ib.needs.length,unread=ib.feed.some(x=>x.unread);
- const active=tab==="football"?"team":tab==="plan"?(planMode==="rivals"?"league":"depts"):tab==="inbox"?"club":tab;
+ const active=tab==="football"?"team":tab==="finance"?"depts":tab==="plan"?(planMode==="rivals"?"league":"depts"):tab==="inbox"?"club":tab;
  $("nav").innerHTML=Object.entries({club:"Office",team:"Football",depts:"Club",league:"World",match:"Matchday"}).map(([k,label])=>
  `<button data-tab="${k}" class="${active===k?"on":""}" ${active===k?'aria-current="page"':""}>
  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${symbols[k]}"/></svg>${label}${k==="club"&&(n||unread)?`<span class="cnt" aria-label="${n?n+" decisions":"Unread reports"}">${n||"•"}</span>`:""}</button>`).join("");
@@ -5253,14 +5330,117 @@ function directory(rows){
 function panorama(kind,label,heading){
  return `<div class="panorama ${kind}"><small>${esc(label)}</small><h2>${esc(heading)}</h2></div>`;
 }
-function estateMap(){
- const e=v.estate,works=v.stands.filter(x=>x.project).length+v.facilities.filter(x=>x.active).length;
- return `<div class="estateMap">
-   <button data-dept="ground">Stands ›</button>
-   <button data-open="${enc({kind:"land",back:grounds})}">Land ›</button>
-   <button data-open="${enc({kind:"dept",key:"youth",tab:"academy"})}">Academy ›</button>
-   <button data-open="${enc({kind:"dept",key:"commercial",tab:"sponsors"})}">Sponsors ›</button>
- </div><button class="mapInfo" data-dept="ground"><b>Ground plan ›</b><span>${v.usable} usable · ${e.land-e.committed} free plots${works?" · "+works+" active":""}</span></button>`;
+// Project the four stands and the eight facility plots onto the same pitch.
+function campus(){
+ const xy=(x,y,z=0)=>[220+(x-y)*1.55,130+(x+y)*.73-z];
+ const points=(a,z)=>a.map(([x,y])=>xy(x,y,z).join(",")).join(" ");
+ const face=(pts,fill)=>`<polygon points="${pts}" fill="${fill}"/>`;
+ const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+ const tile=(x,y,w,h,col,z=0)=>face(points(rect(x,y,w,h),z),col);
+ function box(x,y,w,h,z,top,side="#8d998c",front="#d7d4bd"){
+   const p=rect(x,y,w,h),wall=(i,j,col)=>face([xy(...p[i]),xy(...p[j]),xy(...p[j],z),xy(...p[i],z)].join(" "),col);
+   return tile(x+2,y+3,w,h,"#203f3670")+wall(1,2,side)+wall(2,3,front)+tile(x,y,w,h,top,z);
+ }
+ const touch=(link,body)=>`<g data-open="${enc(link)}" style="cursor:pointer">${body}</g>`;
+ const trees=Array.from({length:44},(_,i)=>{
+   const [x,y]=xy(i<22?-99+i*9:-100+(i%3)*3,i<22?-77+(i%3)*3:-68+(i-22)*6);
+   return `<g transform="translate(${x} ${y})"><ellipse rx="7" ry="3" fill="#23463380"/><path d="M0 0v-8" stroke="#665037" stroke-width="2"/><circle cy="-8" r="6" fill="#155239"/><circle cx="-2" cy="-10" r="4" fill="#428051"/></g>`;
+ }).join("");
+ const stand=(i)=>{
+  const s=v.stands[i];if(!s)return "";
+  const deep=Math.min(22,7+Math.round(Math.sqrt(s.seats)/5)),z=Math.min(18,4+Math.round(Math.sqrt(s.seats)/6));
+  const pos=(d,l)=>[[-54,-38-d-l,108,l],[57+d,-33,l,66],[-54,38+d,108,l],[-57-d-l,-33,l,66]][i];
+  let art=box(...pos(0,deep),z,"#c6cfc2","#566f68","#a6b8b3");
+  for(let j=0;j<deep-1;j+=2)art+=tile(...pos(j,1.4),s.project?"#ca8a2c":s.condition<50?"#947763":j===4?"#fff5d5":"#167457",z);
+  if(s.roof)art+=box(...pos(2,deep-1),z+4,"#e1e6dc","#778c87","#acbab7");
+  if(s.project)art+=box(...pos(1,2),z+5,"#ffd359");
+  return touch({kind:"stand",i},art);
+ };
+ const building=(f,i)=>{
+  const [x,y]=[[-84,-58],[-84,-28],[-84,2],[-84,32],[72,-56],[72,-26],[72,4],[72,34]][i];
+  const n=f.level,h=6+3*n;
+  let art=tile(x,y,16,22,"#c2cd9e")+tile(x+1,y+1,14,20,"#77a16d");
+  if(n||f.active){
+    art+=box(x+1,y+2,14,17,h,f.active?"#f6ac44":i<4?"#236455":"#3e5764");
+    for(let j=0;j<n;j++)art+=tile(x+2,y+3+j*3,12,1,"#c2e1d3",h);
+  }
+  return `<g data-tab="plan" data-view="invest" data-plot="${f.key}" style="cursor:pointer">${art}</g>`;
+ };
+ const svg=`<svg viewBox="0 0 440 262" width="100%" aria-label="Stadium and facility plots">
+ <rect width="440" height="262" fill="#588859"/>
+ ${tile(-98,-70,196,140,"#779b61")}${tile(-69,-67,138,134,"#c2bda6")}${tile(-64,-62,128,124,"#778180")}
+ ${trees}${v.facilities.slice(0,4).map(building).join("")}${stand(3)}${stand(0)}
+ <g transform="matrix(1.55 .73 -1.55 .73 220 130)" data-open="${enc({kind:"asset",key:"pitch"})}">
+ <rect x="-56" y="-37" width="112" height="74" fill="#278359"/>
+ ${Array.from({length:6},(_,i)=>`<rect x="${-54+i*18}" y="-35" width="9" height="70" fill="#3d9f61"/>`).join("")}
+ <g fill="none" stroke="#eaf3d8" stroke-width=".85"><rect x="-52" y="-33" width="104" height="66"/><circle r="9"/><path d="M0 -33V33M-52 -19h16v38h-16M52 -19H36v38h16M-52 -9h6v18h-6M52 -9h-6v18h6"/></g></g>
+ ${stand(1)}${stand(2)}${v.facilities.slice(4).map((f,i)=>building(f,i+4)).join("")}
+ ${[[-55,-38],[55,-38],[-55,38],[55,38]].map(([u,w])=>{const [x,y]=xy(u,w);return `<path d="M${x} ${y}v-30" stroke="#43564c" stroke-width="2"/><rect x="${x-6}" y="${y-34}" width="12" height="5" fill="#fff7cd" stroke="#455753"/>`}).join("")}
+ </svg>`;
+ return `<div class="estateMap campus"><div><b>${v.usable} usable / ${v.capacity}</b><small>${v.estate.land-v.estate.committed} free plots</small></div>${svg}</div>
+ <div class="stands4">${v.stands.map(s=>`<button data-open="${enc({kind:"stand",i:s.index})}"><b>${esc(s.name)} · ${s.seats} ›</b><small>${s.project?s.project.remaining+" wk left":s.condition+"% · "+(s.roof?"Covered":"Open")}</small></button>`).join("")}</div>
+ <div class="groundLinks"><button data-dept="ground">Ground plan ›</button><button data-open="${enc({kind:"land"})}">Land ›</button><button data-dept="youth">Academy ›</button></div>`;
+}
+function plots(){
+ return `<div class="plots">${v.facilities.map(f=>`<button data-tab="plan" data-view="invest" data-plot="${f.key}">${plotArt(f)}<b>${esc(f.name)} ›</b><small>Lv ${f.level} · ${f.active?f.active.remaining+" wk left":f.level>=5?"Complete":esc(f.quote.prerequisite||eur(f.quote.cost))}</small></button>`).join("")}</div>`;
+}
+const money2=n=>"€"+Number(n).toFixed(2);
+const plus=n=>(n>0?"+":"")+n;
+const changeMoney=n=>(n>0?"+":"")+eur(n);
+const venueLink=(key,t)=>enc({kind:"dept",key,tab:t});
+function homeFixture(N,title){
+ if(!N)return panorama("crowd","Chairman’s office",title);
+ const price=v.ticketing.options.find(x=>x.key===v.ticketing.current);
+ return `<button class="panorama crowd gameTicket" data-tab="match" data-view="next">
+ <small>${esc(title)} · ${N.home?"Home":"Away"} · ${N.friendly?"Friendly":"League"}</small>
+ <span class="versus">${crest(N.opponent,43)}<b>${esc(N.opponent)}</b><i>›</i></span>
+ <span>${fmt(N.date)}${N.home&&!N.friendly?" · "+N.crowd+" expected · "+money2(price.price):N.oppForm.length?" · Form "+N.oppForm.join(" "):" · Match preview"}</span></button>`;
+}
+function localTable(){
+ const ix=v.table.findIndex(r=>r.me),at=Math.max(0,Math.min(ix-1,v.table.length-3));
+ if(ix<0||!v.table[ix].p)return `<button class="race goalLine" data-tab="league"><b>${esc(v.league)} ›</b><span>${esc(v.objective||"See the opening table")}</span></button>`;
+ return `<button class="race" data-tab="league"><span><b>${esc(v.league)} ›</b><i>P</i><i>GD</i><i>Pts</i></span>
+ ${v.table.slice(at,at+3).map(r=>`<span class="${r.me?"mine":""}"><b>${r.pos}　${esc(r.name)}</b><i>${r.p}</i><i>${plus(r.gd)}</i><i>${r.pts}</i></span>`).join("")}</button>`;
+}
+function footballDesk(){
+ const T=C.weekReport(game).T, coach=T.coach, players=wall(),a=C.academyRead(game),roster=game.world.clubs[v.clubId].players;
+ const trained=roster.filter(p=>p.academyClub===v.clubId).length;
+ const r=C.directorReport(game),m=C.strategyDesk(game).current;
+ return `<div class="footHQ"><div class="pair">
+ ${[[coach?.name||"Caretaker","Coach",`data-open="${venueLink("firstteam","coach")}"`,m?(m.coachAligned?"Fits strategy":"Style differs"):coach?.style||"Review team","firstteam"],[T.td.name,"Meet the director", 'data-tab="football"',r.joined+" in · "+r.left+" out","technical"]].map(([n,h,route,line,key])=>`<button ${route}>${sface(n,key,52)}<span><small>${h} ›</small><b>${esc(n)}</b><em>${esc(line)}</em></span></button>`).join("")}</div>
+ <button class="wageLine" data-tab="plan" data-view="outlook"><span>${players.length} players · ${eur(r.amount)}/wk</span><b>${eur(r.room)} free ›</b><progress value="${r.amount}" max="${Math.max(1,r.amount+r.room)}"></progress></button>
+ <button class="youthLine" data-open="${venueLink("youth","academy")}"><b>Academy · level ${v.facilities.find(f=>f.key==="academy")?.level||0} ›</b><small>${a?.players.length||0} prospects · ${trained} graduates in squad</small></button></div>`;
+}
+function matchLens(list,played){
+ const s=game.world,c=s.clubs[v.clubId],opening=s.ops.gov.football?.roster||[];
+ const academy=new Set(c.players.filter(p=>p.academyClub===c.id).map(p=>p.id));
+ const arrivals=new Set(c.players.filter(p=>!opening.includes(p.id)).map(p=>p.id));
+ const count=set=>list.reduce((n,p)=>n+(set.has(p.id)?played?p.minutes:1:0),0);
+ if(!list.length)return "";
+ const unit=played?" min":"";
+ const reserves=played?[]:c.players.filter(p=>!list.some(x=>x.id===p.id)&&!(p.injury>0||p.ban>0)).sort((a,b)=>b.wage-a.wage);
+ return `<div class="matchLens"><small>${played?"Actual minutes":"Likely XI"} · ${esc(c.coach?.name||"Caretaker")}</small>
+ <div><button data-open="${venueLink("youth","academy")}">Academy <b>${count(academy)}${unit} ›</b></button>
+ <button data-tab="football">Arrivals <b>${count(arrivals)}${unit} ›</b></button></div>
+ ${reserves.length?`<button data-player="${enc(reserves[0].id)}">Outside the XI · ${esc(reserves[0].name)} · ${eur(reserves[0].wage)}/wk ›</button>`:""}</div>`;
+}
+let ticketChoice=null;
+function accounts(){
+ const d=M_("priceSheet",()=>C.ticketDesk(game)),now=d.rows.find(x=>x.key===d.current),r=d.rows.find(x=>x.key===ticketChoice)||now;
+ const row=(label,a,b)=>`<div class="shift"><span>${label}</span><span>${a}</span><b>${b}</b></div>`;
+ return `<div class="weekBoard moneyDesk">${panorama("crowd","Finance · "+d.home+" home league games left","Ticket office")}
+ <div class="planBody">
+ <div class="cashStrip"><button data-dept="finance">Bank balance<b>${eur(v.money.cash)} ›</b></button><button data-tab="plan" data-view="outlook">Season end<b>${eur(d.end)} ›</b></button></div>
+ <h3>Compare admission prices</h3>
+ <div class="priceSet">${d.rows.map(x=>`<button data-price="${x.key}" aria-pressed="${x.key===r.key}"><small>${esc(x.name)}</small><b>${money2(x.price)}</b>${x.key===d.current?"In force":"Preview"}</button>`).join("")}</div>
+ ${row("Per game","Today","Preview")}${row("Crowd",now.crowd,r.crowd)}${row("Counter cover",now.cover+"%",r.cover+"%")}${row("Helpers short",now.short,r.short)}
+ ${row("Run-in","Today","Preview")}${row("Ticket sales",eur(now.gate),eur(r.gate))}${row("Trading net",eur(now.trade),eur(r.trade))}${row("Cash at close",eur(d.end),eur(r.estimate))}
+ <p>Estimated change <b>${changeMoney(r.delta)}</b> · supporters’ mood ${plus(r.sentimentChange)} pts. ${r.early?"Includes projected season ticket sales.":"Existing season tickets stay fixed."}</p>
+ ${d.pledge&&r.key!=="accessible"?'<p class="warn">This price conflicts with your promise to members.</p>':""}
+ ${d.locked?"<p>Prices locked for this season.</p>":d.current!==r.key?`<button class="commit" data-act="${enc({type:"mandate",dept:"commercial",key:"tickets",value:r.key})}">Set admission to ${money2(r.price)} ›</button>`:""}
+ <p>Forecast uses projected demand and current staffing. Trading includes food, drinks, shop, programmes and running costs.</p>
+ <button data-open="${venueLink("commercial","work")}">Review service & queues ›</button><button data-open="${venueLink("commercial","sponsors")}">Sponsor contracts ›</button>
+ <button data-tab="plan" data-view="outlook">Three-season budget ›</button></div></div>`;
 }
 function footballPolicy(){
  const r=C.directorReport(game),choices=[["flat","Hold payroll","Only replace wages freed by departures."],["half","Split the difference","Use half the wage room available at the start."],["full","Back the director","Use the full live allowance for transfers and renewals."]];
@@ -5272,8 +5452,7 @@ function footballPolicy(){
  ${r.last?`<p><b>Last review · ${fmt(r.last.date)}</b><br>${esc(r.last.text)}</p>`:""}</div>`;
 }
 function footballHub(){
- const {T}=C.weekReport(game),r=C.directorReport(game);
- return `<div class="weekBoard">${panorama("training","Football","Technical department")}<button class="tdRoom" data-tab="football">${sface(T.td.name,"technical",54,58)}<div><small>Technical director · ${esc(T.td.name)}</small><b>Meet the director ›</b><span>${eur(r.room)}/wk free · ${r.risk?r.risk+" contracts at risk":r.joined+" in · "+r.left+" out"}</span></div></button>
+ return `<div class="weekBoard">${panorama("training","Football","First team")}${footballDesk()}
  ${directory([["technical","squad","Squad"],["technical","hunt","Transfers"],["scouting","network","Scouting"],["technical","contracts","Contracts"],["firstteam","coach","Head coach"],["youth","academy","Academy"],["medical","room","Medical"],["women","teams","Women & girls"]])}</div>`;
 }
 function weekDecision(x,required){
@@ -5377,7 +5556,7 @@ function projectList(p,r){
  ${x.goal?`<p>${esc(x.group)} · ${esc(x.goal)}.</p>`:""}
  ${!x.started?`<progress value="${Math.min(p.room,x.limit)}" max="${x.limit}"></progress><p>Finance checks daily. The reserve reduces recruitment room. Operating bills still come first.</p><button data-act="${enc({type:"investment",cancel:true,id:x.id})}">Release funds to the director</button>`:`<button data-tab="plan" data-view="legacy">View investment record ›</button>`}</article>`).join("")}
  <p>${d.order?"Release the current priority before choosing another.":"Select a quote. Finance will start work at or below your limit once both cash forecasts cover the cost."}</p>
- ${p.offers.filter(q=>!p.active.some(x=>x.key===q.key&&!x.opened)).sort((a,b)=>Number(!a.available)-Number(!b.available)||Number(priorities.includes(b.key))-Number(priorities.includes(a.key))).map(q=>`<details><summary><span>${esc(q.name)}<small>${priorities.includes(q.key)?"Plan priority · ":""}${esc(q.reason||(q.weeks+" weeks · "+(q.gap?eur(q.gap)+" short":"funded now")))}</small></span><b>${eur(q.cost)}</b></summary>
+ ${p.offers.filter(q=>!p.active.some(x=>x.key===q.key&&!x.opened)).sort((a,b)=>Number(!a.available)-Number(!b.available)||Number(priorities.includes(b.key))-Number(priorities.includes(a.key))).map(q=>`<details data-quote="${q.key}"><summary><span>${esc(q.name)}<small>${priorities.includes(q.key)?"Plan priority · ":""}${esc(q.reason||(q.weeks+" weeks · "+(q.gap?eur(q.gap)+" short":"funded now")))}</small></span><b>${eur(q.cost)}</b></summary>
  <p>${esc(q.fx.text)}</p><p><b>${esc(q.group)} · eight weeks after opening</b><br>${esc(q.goal)}. ${esc(q.head)} leads the project. The outcome counts towards member mood for 12 weeks.</p><p>${eur(q.fx.upkeep)} extra annual upkeep · ${eur(q.fx.income)} estimated direct income per season.</p>
  ${q.available&&!d.order?`<p>TD funds after reserving this quote · <b>${eur(Math.max(0,p.available-q.cost))}</b>. The price is paid once, when work starts.</p>
  <button class="commit" data-act="${enc({type:"investment",key:q.key,level:q.level,limit:q.cost})}">${q.gap?"Reserve up to":"Start for"} ${eur(q.cost)} ›</button>`:""}
@@ -5443,7 +5622,7 @@ function home(){
   }else if(phase==="preview"&&N){
     body=`<small>${N.friendly?"Friendly":esc(v.league)} · ${fmt(N.date)}</small><h2>${N.home?"Home to ":"Away at "}${esc(N.opponent)}</h2>
     ${role(T.coach.name||"Caretaker","firstteam","Team news",N.out.length?N.out.map(x=>x.name).join(", ")+" unavailable":"No injuries reported.")}
-    <div class="wkLinks"><button data-tab="match" data-view="next">Likely XI ›</button>${roomLink("squad","Squad")}</div>`;
+    ${matchLens(N.xi,false)}<div class="wkLinks"><button data-tab="match" data-view="next">Likely XI ›</button>${roomLink("squad","Squad")}</div>`;
     cta=button("continue","Kick off");
   }else if(phase==="reaction"){
     const r=mweek().last,marks=r?.marks.filter(p=>p.pos===w.focus)||[];
@@ -5452,7 +5631,7 @@ function home(){
     ${r?.motm?`<button class="wkAlt" data-player="${enc(r.motm.id)}"><b>${esc(r.motm.name)} · ${r.motm.mark}/10</b>Player of the match ›</button>`:""}
     ${(w.debrief||[]).map(x=>`<p><b>New signing</b> · ${esc(x)}</p>`).join("")}
     ${marks.length?role(name,"technical","Follow-up",w.focus+" · "+marks.map(p=>p.name+" "+p.mark).join(" / ")):""}
-    <div class="wkLinks"><button data-tab="match" data-view="report">Match report ›</button></div>`;
+    ${matchLens(r?.marks||[],true)}<div class="wkLinks"><button data-tab="match" data-view="report">Match report ›</button></div>`;
   }else{
     const focus=needs.filter(x=>!w.seen.includes(x.id)).sort((a,b)=>(a.days??999)-(b.days??999))[0];
     if(!issue&&edition?.day===v.date)body=`<small>Sunday · Week ${w.number-1}</small><h2>${esc(edition.scores.join(" · ")||edition.stories[0]||"Week in review")}</h2>
@@ -5465,7 +5644,6 @@ function home(){
       if(other.length)body+=`<button class="also" data-tab="inbox"><span>Also waiting${other.length>1?" ("+other.length+")":""}</span><b>${esc(other[0].title)} ›</b></button>`;
     }
     else if(!issue)body=officeBrief();
-    if(!issue&&N)body+=`<button class="fixtureRow" data-tab="match" data-view="next">${crest(N.opponent,38)}<span><small>${N.friendly?"Friendly":esc(v.league)} · ${N.home?"Home":"Away"}</small><b>${esc(N.opponent)}</b></span><strong>${fmt(N.date)} ›</strong></button>`;
   }
   if(!meeting){
     if(stop)cta=important?"":`<button class="later" data-week="defer" data-value="${esc(stop.id)}">Decide later in Inbox</button><p class="risk">If the deadline passes, the club decides.</p>`;
@@ -5485,15 +5663,15 @@ function home(){
   if(trade&&!issue)body+=`<button class="wkAlt" data-open="${enc({kind:"dept",key:"commercial",tab:"work"})}"><b>${esc(trade.name)} · ${trade.results.length}/3</b>${trade.results.at(-1).cover}% served · Review sales ›</button>`;
   const matchDay=phase==="preview"||phase==="reaction";
   const title=stop?"Decision due":phase==="preview"?"Matchday":phase==="reaction"?"Full time":edition?.day===v.date?"Sunday review":"Week "+w.number;
-  const banner=panorama(matchDay?"floodlights":"crowd",matchDay?fmt(v.date):"Chairman’s office",title);
-  return `<div class="weekBoard playWeek ${optional?"optional":""} ${phase==="preview"||phase==="reaction"?"gameDay":""}"><div class="weekTop">${banner}${agenda(w,N,needs,stop)}</div><section>${issue?weekDecision(issue,important):""}${body}${cta}</section><div class="officeBottom">${phase==="reaction"&&strategy&&!plan().active.length?"":planLead()}<div><button data-tab="inbox">Inbox ${needs.length?"("+needs.length+")":""} ›</button><button data-tab="depts" data-view="directors">Directors ${staffPlans().filter(p=>p.state==="request").length||""} ›</button><button data-tab="plan" data-view="legacy">History ›</button></div></div></div>`;
+  const banner=matchDay||stop?panorama(matchDay?"floodlights":"crowd",matchDay?fmt(v.date):"Chairman’s office",title):homeFixture(N,title);
+  return `<div class="weekBoard playWeek ${optional?"optional":""} ${phase==="preview"||phase==="reaction"?"gameDay":""}"><div class="weekTop">${banner}${agenda(w,N,needs,stop)}${!matchDay&&!stop?localTable():""}</div><section>${issue?weekDecision(issue,important):""}${body}${cta}</section><div class="officeBottom">${phase==="reaction"&&strategy&&!plan().active.length?"":planLead()}<div><button data-tab="inbox">Inbox ${needs.length?"("+needs.length+")":""} ›</button><button data-tab="depts" data-view="directors">Directors ${staffPlans().filter(p=>p.state==="request").length||""} ›</button><button data-tab="plan" data-view="legacy">History ›</button></div></div></div>`;
 }
 function clubArchive(){
  const bar=routeBar("depts",clubMode,[["rooms","Club"],["directors","Directors"],["board","Board"],["growth","Progress"]]);
  if(clubMode==="directors")return bar+directors();
  if(clubMode==="board")return bar+govStrip()+chairBadge()+promiseCard()+identityCard();
  if(clubMode==="growth")return bar+planLink("Club history","Compare your first day with today","legacy")+growthSummary()+footballStanding()+followingCard()+climbCard();
- return bar+`<div class="weekBoard">${estateMap()}${planLink("Investment plan",eur(plan().room)+" safe to commit · projects and budget")}${directory([["finance","forecast","Finance"],["commercial","work","Commercial"],["commercial","prices","Tickets"],["members","support","Supporters"],["members","vote","Members"],["media","reach","Media"],["volunteers","rota","Volunteers"]])}<button class="directorLink" data-tab="depts" data-view="directors">All departments · staff and trust ›</button></div>`;
+ return bar+`<div class="weekBoard">${campus()}<div class="campRoutes"><button data-tab="finance">Finances ›</button><button data-open="${venueLink("commercial","sponsors")}">Sponsors ›</button></div>${planLink("Investment plan",eur(plan().room)+" safe to commit · projects and budget")}${plots()}${directory([["commercial","work","Commercial"],["members","support","Supporters"],["members","vote","Members"],["media","reach","Media"],["volunteers","rota","Volunteers"]])}<button class="directorLink" data-tab="depts" data-view="directors">All departments · staff and trust ›</button></div>`;
 }
 // ---------------------------------------------------------------- the paper, stories and honours
 const STORY_ICON={politics:"🗳️",debut:"🌱",servant:"🎖️",newman:"✍️",drought:"🏜️",injury:"🩹",run:"🔥",slump:"🌧️",record:"📈",race:"👟",match:"⚽"};
@@ -5527,17 +5705,17 @@ function matchTab(){
       <div class="vsrow"><div>${crest(N.home?me:N.opponent,54,N.home)}<b>${esc(N.home?me:N.opponent)}</b>${N.home?`<small>${ordn(N.ourRank)} · ${formPills(N.ourForm)}</small>`:`<small>${ordn(N.oppRank)} · ${formPills(N.oppForm)}</small>`}</div><span class="vs">v</span>
       <div>${crest(N.home?N.opponent:me,54,!N.home)}<b>${esc(N.home?N.opponent:me)}</b>${N.home?`<small>${ordn(N.oppRank)} · ${formPills(N.oppForm)}</small>`:`<small>${ordn(N.ourRank)} · ${formPills(N.ourForm)}</small>`}</div></div>
       ${N.crowd!=null?`<div class="crowdbar"><span>Expected crowd</span><div><i style="width:${Math.min(100,N.crowd/Math.max(1,N.capacity)*100)}%"></i></div><b>${N.crowd} / ${N.capacity}</b></div>`:`<p class="small" style="opacity:.8;margin:6px 0 0">Away day at ${esc(N.opponent)}.</p>`}</div>
-      <div class="mwgrid">
+      ${matchLens(xi,false)}${miniPitch(xi)}<div class="mwgrid">
       ${N.danger?`<div class="card mwp">${oface(N.danger,52)}<div><span class="kick dk">Their danger man</span><b>${esc(N.danger.name)}</b><small>${N.danger.goals} goal${N.danger.goals===1?"":"s"} · rating ${N.danger.rating}</small></div></div>`:""}
       ${N.inform.length?`<div class="card"><span class="kick dk">In form</span><div class="frow">${N.inform.map(p=>`<button data-player="${enc(p.id)}">${pface(p,44)}<small>${esc(p.short)}<br>${p.recent} in 3</small></button>`).join("")}</div></div>`:""}
       <div class="card"><span class="kick dk">Out</span>${N.out.length?`<div class="frow">${N.out.map(p=>`<button data-player="${enc(p.id)}" class="inj">${pface(p,44)}<small>${esc(p.short)}<br>${p.injury} wk</small></button>`).join("")}</div>`:`<p class="small soft" style="margin:4px 0 0">Everyone fit.</p>`}</div></div>
-      <h3 class="sh">The likely eleven</h3>${miniPitch(xi)}`;}
+`;}
   let last="";
   if(L){const goal=g=>`<div class="mg ${g.ours?"us":""}"><span>${g.minute}′</span>${g.ours?(()=>{const p=wall().find(x=>x.id===g.id);return p?pface(p,30):"";})():""}<b>${esc(g.player)}</b>${g.assist?`<small>${esc(g.assist)}</small>`:""}</div>`;
     const mv=L.rank&&L.rankBefore?L.rankBefore-L.rank:0;
     last=`<div class="ftcard ${L.res}"><span class="kick">${L.league?"Full time":"Friendly"} · ${fmt(L.date)}</span>
       <div class="ftscore"><div>${crest(L.home?me:L.opp,40,L.home)}<b>${esc(L.home?me:L.opp)}</b></div><strong>${L.home?L.us:L.them}–${L.home?L.them:L.us}</strong><div>${crest(L.home?L.opp:me,40,!L.home)}<b>${esc(L.home?L.opp:me)}</b></div></div>
-      <div class="mgoals">${L.goals.map(goal).join("")||`<p class="small" style="opacity:.8">No goals.</p>`}</div>
+      ${matchLens(L.marks,true)}<div class="mgoals">${L.goals.map(goal).join("")||`<p class="small" style="opacity:.8">No goals.</p>`}</div>
       ${L.rank?`<div class="ftmeta"><span>Now ${ordn(L.rank)}</span>${mv?`<span class="${mv>0?"up":"down"}">${mv>0?"▲":"▼"} ${Math.abs(mv)}</span>`:`<span>=</span>`}${L.attendance&&L.home?`<span>👥 ${L.attendance}</span>`:""}${L.takings?`<span>🍺 ${eur(L.takings.bar)}</span>`:""}</div>`:""}</div>
       ${L.motm?`<div class="card motm">${L.motm.here?pface(L.motm,64):""}<div><span class="kick dk">Man of the match</span><b>${esc(L.motm.name)}</b><small>${L.motm.goals?L.motm.goals+" goal"+(L.motm.goals>1?"s":"")+" · ":""}${L.motm.assists?L.motm.assists+" assist · ":""}mark ${L.motm.mark}</small></div></div>`:""}
       <h3 class="sh">Marks</h3><div class="marks">${L.marks.map(x=>`<button data-player="${enc(x.id)}">${x.here?pface(x,40):""}<i style="background:${markCol(x.mark)}">${x.mark}</i><small>${esc(x.name.split(" ").slice(-1)[0])}</small></button>`).join("")}</div>
@@ -5548,8 +5726,8 @@ function matchTab(){
   return bar+`<div class="weekBoard">${nav}${matchMode==="report"?(last||"<p>No result yet.</p>"):matchMode==="paper"?frontPage(C.paper(game))+storiesBlock():(next||"<p>No fixture scheduled.</p>")}</div>`;
 }
 function miniPitch(xi){const rows={GK:[],DF:[],MF:[],FW:[]};for(const p of xi)(rows[p.pos]||rows.MF).push(p);const Y={GK:262,DF:200,MF:126,FW:54};let t="";
-  for(const pos of ["GK","DF","MF","FW"]){const r=rows[pos],n=r.length;r.forEach((p,i)=>{const x=Math.round(160+(i-(n-1)/2)*(n>3?68:n>2?80:100));t+=`<g class="tok" data-player="${enc(p.id)}" transform="translate(${x},${Y[pos]})"><circle r="18" fill="#fff"/>${faceAt(pface(p,34),-17,-17)}<text y="30" text-anchor="middle" class="tl">${esc(p.short)}</text></g>`;});}
-  return `<div class="card" style="padding:6px"><svg viewBox="0 0 320 300" class="tpitch" role="img" aria-label="Likely eleven"><rect width="320" height="300" rx="12" fill="#3f8f4a"/>${Array.from({length:5},(_,i)=>`<rect y="${i*60}" width="320" height="30" fill="#469a50"/>`).join("")}<rect x="12" y="12" width="296" height="276" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2"/><line x1="12" y1="150" x2="308" y2="150" stroke="rgba(255,255,255,.6)" stroke-width="2"/>${t}</svg></div>`;}
+  for(const pos of ["GK","DF","MF","FW"]){const r=rows[pos],n=r.length;r.forEach((p,i)=>{const x=Math.round(160+(i-(n-1)/2)*Math.min(100,308/n));t+=`<g class="tok" data-player="${enc(p.id)}" transform="translate(${x},${Y[pos]})"><circle r="18" fill="#fff"/>${faceAt(pface(p,34),-17,-17)}<circle cx="16" cy="-12" r="10" fill="#d6fc53"/><text x="16" y="-8" text-anchor="middle" font-size="11" font-weight="900" fill="#062e26">${p.rating}</text><text y="30" text-anchor="middle" class="tl">${esc(p.short.length>Math.floor(46/n)?p.short.slice(0,Math.floor(46/n)-1)+"…":p.short)}</text></g>`;});}
+  return `<div class="card" style="padding:6px"><svg viewBox="0 0 320 300" class="tpitch" role="img" aria-label="Likely eleven"><rect width="320" height="300" rx="12" fill="#3f8f4a"/>${Array.from({length:5},(_,i)=>`<rect y="${i*60}" width="320" height="30" fill="#469a50"/>`).join("")}<rect x="12" y="12" width="296" height="276" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2"/><path d="M94 12v38h132V12M94 288v-38h132v38M130 12v13h60V12M130 288v-13h60v13" fill="none" stroke="#fff9" stroke-width="2"/><circle cx="160" cy="150" r="28" fill="none" stroke="#fff9" stroke-width="2"/><line x1="12" y1="150" x2="308" y2="150" stroke="rgba(255,255,255,.6)" stroke-width="2"/>${t}</svg></div>`;}
 // ---------------------------------------------------------------- sheets
 function renderSheet(){
   if(replay)return;
@@ -5619,7 +5797,8 @@ function renderEnd(){
 
 // ---------------------------------------------------------------- input
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-preview],[data-brief],[data-week],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-rtab],[data-player],[data-pstep],[data-preset],[data-mstep],[data-mpreset],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
+  const b=e.target.closest("[data-price],[data-preview],[data-brief],[data-week],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-rtab],[data-player],[data-pstep],[data-preset],[data-mstep],[data-mpreset],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
+  if(b.dataset.price){ticketChoice=b.dataset.price;return render();}
   if(b.dataset.preview!=null||b.dataset.brief!=null){
     if(b.dataset.preview!=null)sheet.preview=Number(b.dataset.preview);
     else sheet.brief=!sheet.brief;
@@ -5634,13 +5813,18 @@ document.addEventListener("click",e=>{
   if(b.dataset.veil!=null&&e.target!==b)return;
   if(b.dataset.tab){
     if(tab==="inbox"&&!editionsOpen&&reportMode&&(moreFeed||P().inbox.feed.length<=12)){C.markRead(game);pcache.key=null;save();}
-    tab=b.dataset.tab;sheet=null;if(tab==="plan")planMode=b.dataset.view||"invest";
+    tab=b.dataset.tab;sheet=null;ticketChoice=null;if(tab==="plan")planMode=b.dataset.view||"invest";
     editionsOpen=tab==="inbox"&&b.dataset.view==="editions";
     minutesOpen=tab==="football"&&b.dataset.view==="minutes";
     if(tab==="inbox")reportMode=b.dataset.view==="reports"||(!b.dataset.view&&!P().inbox.needs.length);
     if(tab==="match")matchMode=b.dataset.view||(week().phase==="reaction"?"report":"next");
     if(tab==="depts")clubMode=b.dataset.view||"rooms";
-    window.scrollTo(0,0);return render();
+    window.scrollTo(0,0);render();
+    if(b.dataset.plot){
+      const item=$("main").querySelector('[data-quote="'+b.dataset.plot+'"]');
+      if(item){item.open=true;item.scrollIntoView?.({block:"center"});}
+    }
+    return;
   }
   if(b.dataset.dept){const parent=rememberRoom();sheet=b.dataset.dept==="members"?{kind:"dept",key:"members",tab:"support"}:b.dataset.dept==="youth"?{...youthReturn}:b.dataset.dept==="ground"?{...grounds}:{kind:"dept",key:b.dataset.dept,tab:ROOM_TABS[b.dataset.dept]?.[0]?.[0]||"hunt"};if(parent&&parent.key!==sheet.key)sheet.back=parent;return render();}
   if(b.dataset.run){if(!respond(JSON.parse(decodeURIComponent(b.dataset.run))))return;if(b.dataset.endmeet!=null)sheet=null;if(b.dataset.endcase!=null)sheet=sheet?.back||null;return render();}

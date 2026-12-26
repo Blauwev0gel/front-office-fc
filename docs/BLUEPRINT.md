@@ -105,3 +105,15 @@ The [reviewed build](https://github.com/Blauwev0gel/front-office-fc/commit/5fcc4
 [Earlier playtests](3_WHAT_WE_LEARNED_ABOUT_PLAY.md) exposed silent departments, excessive requests and exploitable political promises in previous prototypes. Those findings are regression risks, not measurements of this build.
 
 [Football Chairman Pro 2](https://apps.apple.com/us/app/football-chairman-pro-2/id6499549945) informs the pace and visibility of long-term growth. [Football Manager 27](https://www.footballmanager.com/fm27/features) informs discovery and the connection between planning and match evidence. Front Office FC puts those lessons in the hands of an elected chair.
+
+## Mobile reference 3 · The Club Owner
+
+Use [The Club Owner](https://tomhutchinson02.github.io/theclubowner/) and its [App Store version history](https://apps.apple.com/gb/app/the-club-owner-football-sim/id6832031037) alongside the two references above. The useful lessons are a compact decision hierarchy, a ground that reflects ownership, and a clear difference between appointing a coach and selecting the team. The evidence is published material, not a hands-on review.
+
+- Office should make the next fixture, local table position, club health and the next meaningful action obvious. Preserve deadlines and mandatory matches.
+- Club should let the chair inspect a physical stand, see current works and compare upgrades without hunting through a directory.
+- Football should put the coach, technical director, academy and wage room in context before individual players.
+- Finance should show a reversible price comparison before commitment, including attendance, service demand and the change to the season cash forecast.
+- Matchday should distinguish predicted selections from recorded appearances and show the use of new arrivals and academy graduates. Never treat a predicted XI as a team sheet.
+
+Retain Northwich's member ownership and delegated recruitment. Management contracts, planning permission for relocation and new commercial rights remain separate design questions.

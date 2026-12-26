@@ -94,7 +94,7 @@ async function boot(){
   status.textContent=checkStart?"Startup check · saving off":"Ready.";
   start.disabled=false;
 }
-function begin(){$("start").hidden=true;["hud","main","nav"].forEach(id=>$(id).hidden=false);refresh();}
+function begin(){C.directorSeason(game);$("start").hidden=true;["hud","main","nav"].forEach(id=>$(id).hidden=false);refresh();}
 
 // ---------------------------------------------------------------- clock and matches
 function startReplay({m,friendly}){
@@ -128,7 +128,7 @@ function act(a){
   refresh();save();
 
 }
-function label(a){return ({"retail-watch":"Three-game review started","head-order":({approve:"Recruitment started",hold:"Hiring paused",resume:"Hiring resumed",ask:"Approval required",delegate:"Hiring delegated"})[a.order],outreach:"Booked for three home games","fund-assistant":"Recruitment started","director-course":"Course booked","youth-priority":"Eight-week block started","watch-player":"Following list updated","ground-plan":"Work commissioned · members will review three home games","ground-crew":a.on?"Relief crew booked":"Paid cover cancelled",budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
+function label(a){if(a.type==="mandate"&&a.key==="payroll")return "Squad wage limit updated";return ({"retail-watch":"Three-game review started","head-order":({approve:"Recruitment started",hold:"Hiring paused",resume:"Hiring resumed",ask:"Approval required",delegate:"Hiring delegated"})[a.order],outreach:"Booked for three home games","fund-assistant":"Recruitment started","director-course":"Course booked","youth-priority":"Eight-week block started","watch-player":"Following list updated","ground-plan":"Work commissioned · members will review three home games","ground-crew":a.on?"Relief crew booked":"Paid cover cancelled",budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
 function respond(run){
   try{
     const a=run.engine,td=a&&["authority","meeting","direction","recruitment","sporting-review","renew","decline"].includes(a.type);
@@ -416,13 +416,13 @@ function techRoom(tabKey){
   if(t==="hunt"){
     const steps=[["need","Need"],["scouting","Scouting"],["ready","Proposal"],["approved","Deal"],["signed","Signed"]],b=T.brief,cur=b?Math.max(0,steps.findIndex(x=>x[0]===b.status)):0;
     const stepper=`<div class="stepper">${steps.map(([k,l],i)=>`<div class="${b&&i<cur?"done":""} ${b&&i===cur?"now":""}"><i>${i+1}</i><span>${l}</span></div>`).join("")}</div>`;
-    const cand=x=>{const ready=b.status==="ready",chosen=b.approved===x.id,rec=b.recommendation===x.id;
+    const cand=x=>{const chosen=b.approved===x.id,rec=b.recommendation===x.id;
       return `<div class="pcard ${chosen?"chosen":""}"><div class="pc-top" style="background:${POSC[b.pos]||"#1d5c38"}"><span class="pc-r">${x.rating??"?"}</span><span class="pc-pos">${esc(b.pos)}</span>${rec?`<span class="pc-rec">TD's pick</span>`:""}</div>
         <div class="pc-b"><b>${esc(x.name)}</b><span class="small soft">${x.age} · ${esc(x.club)}</span>
         <div class="pc-gain">replaces ${esc(x.replace||"—")} <b style="color:var(--good)">+${x.gain}</b></div>
         <div class="pc-st"><div><small>Fee</small><b>${x.fee?eur(x.fee):"free"}</b></div><div><small>Wage</small><b>€${x.wage}/wk</b></div><div><small>A year</small><b>${eur(x.annual)}</b></div></div>
         <div class="pc-scout">${x.scout?.watching?`👁️ A scout is watching (${x.scout.observations} seen)`:x.scout?`🔭 ${esc(x.scout.outlook)}${bar(x.scout.confidence,100,"#6a4fb0")}<small>${x.scout.confidence}% sure · ${esc(x.scout.scout||"")}</small>`:`<span class="soft">Not scouted yet</span>`}</div>
-        ${ready?run({engine:{type:"recruitment",decision:"approve",id:x.id}},"Approve talks · "+x.name.split(" ")[0],"gold"):chosen?`<span class="badge">Chosen: the TD negotiates</span>`:""}</div></div>`;};
+        ${chosen?`<span class="badge">Chosen: the TD negotiates</span>`:""}</div></div>`;};
     const dirs={balanced:"⚖️",youth:"🌱",promotion:"🏆",experience:"🎖️",trading:"💹"};
     const files=game.world.ops.dealFiles||[];
     body=`${panorama("training","Technical director · "+T.td.name,"Recruitment")}
@@ -432,23 +432,24 @@ function techRoom(tabKey){
       <b>${eur(f.fee)} fee · ${eur(f.wage)}/wk</b>
       <p class="small soft">Fee + 52 weeks of wages · ${eur(f.fee+52*f.wage)}</p>
       ${f.history.map(h=>`<p class="small"><b>${fmt(h.date)}</b> · ${esc(h.text)}</p>`).join("")}
-      ${f.stage==="signed"?`<button class="btn sm ghost" data-player="${enc(f.id)}">Player record ›</button>`:""}</details>`).join("")||'<p class="small">No negotiations yet. The director needs an approved target.</p>'}
+      ${f.stage==="signed"?`<button class="btn sm ghost" data-player="${enc(f.id)}">Player record ›</button>`:""}</details>`).join("")||'<p class="small">No negotiations yet. The director will negotiate when a target fits the mandate.</p>'}
       <details><summary style="min-height:44px">Recruitment direction</summary><h3 class="sh" style="margin-top:0">Club direction</h3><div class="dirs">${T.policies.map(p=>`<button class="dir ${T.policy===p.key?"on":""}" data-run="${enc({engine:{type:"direction",policy:p.key}})}"><span style="font-size:26px">${dirs[p.key]||"•"}</span><b>${esc(p.name)}</b><small>${esc(p.text)}</small></button>`).join("")}</div>
 </details>
       ${youthDesk()?`<button class="wkAlt" data-open="${enc({...youthReturn,back:{kind:"dept",key:"technical",tab:"hunt"}})}"><b>Internal options${b?.pos?" · "+b.pos:""} ›</b>${b?.pos?(youthDesk().lines.find(l=>l.pos===b.pos)?.pool||0)+" youth registrations ending on this line":"Check next season’s squad depth"} · ${youthDesk().priority||"No"} summer priority</button>`:""}
       <h3 class="sh">Current search</h3>${stepper}
       ${b?`<div class="card"><div class="row" style="flex-wrap:wrap"><b style="flex:1;font:800 22px 'Barlow Condensed'">${esc(b.name||b.pos)}: ${esc(b.reason)}</b>${b.blocker?`<span class="chip b">${esc(b.blocker)}</span>`:""}</div>
-        <p class="small soft">${{scouting:"The scouts are watching the shortlist. When the reports are in, the technical director brings you a proposal.",ready:"Your decision: sign one of them, or none.",approved:"You chose. The technical director negotiates when the transfer window allows.",signed:"Done.",blocked:"Stuck. Free wage room, change direction or pick another line.",rejected:"You said no. He looks again in a few weeks.",expired:"He is looking again."}[b.status]||""}</p>
-        <div class="pcards">${b.targets.map(cand).join("")}</div>${b.status==="ready"?run({engine:{type:"recruitment",decision:"reject"}},"None of them","ghost"):""}</div>`
+        <p class="small soft">${{scouting:"The scouts are watching the shortlist. The director chooses a target after reviewing the reports.",ready:"The director is reviewing the shortlist.",approved:"The director negotiates within the wage limit when the window opens.",signed:"Done.",blocked:"Stuck. Free wage room, change direction or pick another line.",rejected:"You said no. He looks again in a few weeks.",expired:"He is looking again."}[b.status]||""}</p>
+        <div class="pcards">${b.targets.map(cand).join("")}</div></div>`
         :`<div class="card small soft">No hunt running. Pick a line to strengthen on the Squad tab, and the technical director starts scouting.</div>`}
       <p class="small soft">Wage bill €${T.wages.bill} a week · room for €${T.wages.room} more · transfer window ${T.window?"open":"closed (free agents can still sign)"}.</p>`;
   }
   if(t==="contracts"){
     const tot=T.wages.bill+T.wages.room;
     body=`<div class="card"><div class="row"><b style="flex:1">Wage bill</b><span>€${T.wages.bill} of €${tot} a week</span></div>${bar(T.wages.bill,tot,T.wages.room<50?"var(--bad)":"var(--club)")}<p class="small soft">Room for €${T.wages.room} a week more. Signings and renewals have to fit.</p></div>
-      ${T.pending.length?`<h3 class="sh">Waiting for your answer</h3>${T.pending.map(x=>`<div class="opt"><div class="row"><b style="flex:1">${esc(x.name)}</b><span class="small soft">${esc(x.pos)} · ${x.age}</span></div><p class="small">${esc(x.reason)}. Asks €${x.requested}/wk (now €${x.wage}).</p>${x.budget?"":run({engine:{type:"renew",id:x.id}},"Renew")} ${run({engine:{type:"decline",id:x.id}},"Let him go","ghost")}</div>`).join("")}`:""}
+      ${T.pending.length?`<h3 class="sh">Retention risks · TD review</h3>${T.pending.map(x=>`<button class="wkAlt" data-player="${enc(x.id)}"><b>${esc(x.pos)} · ${esc(x.name)} ›</b>${esc(x.reason)} · ${eur(x.wage)} → ${eur(x.requested)}/wk</button>`).join("")}`:""}
+      <button class="wkAlt" data-tab="football">Review squad mandate ›</button>
       <h3 class="sh">When contracts end</h3><div class="tline">${T.timeline.map(y=>`<div class="ty ${y.year<=T.year+1?"soon":""}"><b>${y.year}</b><small>${y.players.length} player${y.players.length===1?"":"s"}</small>${y.players.map(p=>`<button data-player="${enc(p.id)}"><i style="background:${POSC[p.pos]}">${p.pos}</i>${esc(p.short)}<span style="color:${rCol(p.rating)}">${p.rating}</span></button>`).join("")}</div>`).join("")}</div>
-      <p class="small soft">Most non-league players are out of contract every summer. The technical director renews routine contracts himself; important ones come to you.</p>`;
+      <p class="small soft">Most non-league players are out of contract every summer. The director manages renewals under your retention policy in Office.</p>`;
   }
   if(t==="office"){
     body=`<div class="card"><h3 style="margin-top:0">Technical director and head coach</h3><p class="small">${esc(T.td.name)} (${esc(T.td.philosophy.toLowerCase())}) works with ${esc(T.coach.name)} (${esc(T.coach.style)} style, ${esc(T.coach.quality)}). ${T.td.philosophy==="Results"&&T.coach.style==="youth"||T.td.philosophy==="Development"&&T.coach.style==="results"?"They pull in different directions: expect disagreements.":"Their ideas fit well enough."}</p></div>${govOffice("technical")}`;
@@ -1168,9 +1169,18 @@ function estateMap(){
    <button data-open="${enc({kind:"dept",key:"commercial",tab:"sponsors"})}">Sponsors ›</button>
  </div><button class="mapInfo" data-dept="ground"><b>Ground plan ›</b><span>${v.usable} usable · ${e.land-e.committed} free plots${works?" · "+works+" active":""}</span></button>`;
 }
+function footballPolicy(){
+ const r=C.directorReport(game),choices=[["flat","Hold payroll","Only replace wages freed by departures."],["half","Split the difference","Use half the wage room available at the start."],["full","Back the director","Use the full live allowance for transfers and renewals."]];
+ return `<div class="outlets tdPolicy"><header>Squad mandate · ${eur(r.amount)}/wk</header>
+ <p>The director handles signings, loans and renewals. Finance can tighten any limit. Reset each season.</p>
+ <div class="retailStats"><span>In / out<b>${r.joined} / ${r.left}</b></span><span>Renewed<b>${r.retained}</b></span><span>Room per week<b>${eur(r.room)}</b></span></div>
+ ${r.risk?`<p><b>At risk · ${esc(r.lines.join(" · "))}</b><br>${r.blocked} beyond budget · ${r.risk-r.blocked} seeking a move</p>`:""}
+ ${choices.map(([value,label,detail])=>`<button aria-pressed="${r.mode===value}" ${r.mode===value?"disabled":'data-act="'+enc({type:"mandate",dept:"technical",key:"payroll",value})+'"'}><b>${r.mode===value?"✓ ":""}${label} · ${r.caps[value]==null?"Finance limit":eur(r.caps[value])+"/wk"}</b><small>${detail}</small></button>`).join("")}
+ ${r.last?`<p><b>Last review · ${fmt(r.last.date)}</b><br>${esc(r.last.text)}</p>`:""}</div>`;
+}
 function footballHub(){
- const {T,line,update}=C.weekReport(game);
- return `<div class="weekBoard">${panorama("training","Football","Technical department")}<button class="tdRoom" data-tab="football">${sface(T.td.name,"technical",54,58)}<div><small>Technical director · ${esc(T.td.name)}</small><b>Meet the director ›</b><span>${esc(update||line.name+" · "+line.depth+" available, target "+line.target)}</span></div></button>
+ const {T}=C.weekReport(game),r=C.directorReport(game);
+ return `<div class="weekBoard">${panorama("training","Football","Technical department")}<button class="tdRoom" data-tab="football">${sface(T.td.name,"technical",54,58)}<div><small>Technical director · ${esc(T.td.name)}</small><b>Meet the director ›</b><span>${eur(r.room)}/wk free · ${r.risk?r.risk+" contracts at risk":r.joined+" in · "+r.left+" out"}</span></div></button>
  ${directory([["technical","squad","Squad"],["technical","hunt","Transfers"],["scouting","network","Scouting"],["technical","contracts","Contracts"],["firstteam","coach","Head coach"],["youth","academy","Academy"],["medical","room","Medical"],["women","teams","Women & girls"]])}</div>`;
 }
 function weekDecision(x,required){
@@ -1215,7 +1225,7 @@ function home(){
       <div class="wkFacts"><span>Line rank<b>${line.rank} / ${line.clubs}</b></span><span>Cover<b>${line.depth} / ${line.target}</b></span><span>Wage room<b>${eur(T.wages.room)}/wk</b></span></div>
       <div class="wkLinks">${roomLink("squad","Inspect squad")}${roomLink("hunt","Transfer file")}</div>`;
     if(!important){
-      body+=`<button class="wkAlt" data-run="${enc({engine:{type:"authority",role:"technical",authority:T.authority==="delegate"?"ask":"delegate"}})}"><b>${T.authority==="delegate"?"TD has authority":"You approve signings"}</b>${T.authority==="delegate"?"Require my approval for deals":"Delegate transfers to the TD"} ⇄</button>`;
+      body+=footballPolicy();
       body+=`<details open><summary>Recruitment brief · ${esc(now?.name)}</summary><p>Changing direction may cancel scouting and unsigned recommendations.</p>
       ${T.policies.filter(x=>x.key!==T.policy).map(x=>`<button class="wkAlt" data-week="meet" data-value="${x.key}"><b>${esc(x.name)}</b>${esc(x.text)}</button>`).join("")}
       ${button("meet","Ask for a "+line.name+" review","review")}</details>`;
@@ -1255,6 +1265,8 @@ function home(){
   }
   if(meeting)return `<div class="weekBoard">${panorama("training","Technical director",name)}
     <div class="depthLine" aria-label="Available players against target">${T.lines.map(l=>`<button data-open="${enc({kind:"dept",key:"technical",tab:"squad"})}" class="${l.depth<l.target?"short":""}">${esc(l.pos)}<b>${l.depth} / ${l.target}</b></button>`).join("")}</div><div class="wkLinks"><button data-tab="team">← Football</button><button data-tab="football" data-view="minutes">Minutes ›</button></div><section>${body}${issue?.dept==="technical"?needCard(issue):""}</section></div>`;
+  const report=game.world.ops.gov.football?.reports?.[0];
+  if(report&&!issue&&game.world.ops.day-report.day<7)body+=`<button class="wkAlt" data-tab="team"><b>Four-week squad review ›</b>${esc(report.text)}</button>`;
   const trade=game.world.ops.retailReviews?.find(r=>r.results.at(-1)?.date===v.date);
   if(trade&&!issue)body+=`<button class="wkAlt" data-open="${enc({kind:"dept",key:"commercial",tab:"work"})}"><b>${esc(trade.name)} · ${trade.results.length}/3</b>${trade.results.at(-1).cover}% served · Review sales ›</button>`;
   const matchDay=phase==="preview"||phase==="reaction";

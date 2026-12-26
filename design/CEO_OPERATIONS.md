@@ -17,3 +17,10 @@ Hiring now checks the fee plus four weeks of the proposed wage and protects four
 Checks on synthetic fixtures: commercial.test.cjs, ceo.test.cjs, chair-routes.test.cjs, chair-week.test.cjs, chair-view.test.cjs and td-summer.test.cjs. Included isolated match receipts, repeated actions, reserve checks, save/load, dated routes and construction choices. No full-season run, live Safari test or rewrite of other departments. This supersedes the four-week fee-inclusive calculation above.
 
 For static hosts with unreliable CJS support, run `node club/package-web.cjs` and serve `club/release.html`. The generated HTML embeds the same operations and world modules with the client. Keep the original engine, data and artwork in place.
+
+## Director-led player business
+Football → Meet the director sets a season payroll envelope and recruitment profile. Football → Contracts lists exceptions for inspection. Retention policy lives under the technical Office. The club calendar no longer stops on individual proposals. Sporting disagreements still need judgement. Loading an earlier chairman career hands back signing authority to the director, including outstanding recommendations, and replaces manual renewal approval with balanced retention. The current squad and wages become the baseline on migration. The full live allowance remains the default at each season start. A tighter cap affects new business without cutting existing wages.
+
+Every 28 days a single report summarises changes since the baseline. Arrivals and departures compare roster membership including loans. These counts are not transfer fees. Budget-blocked players remain under review until terms change or their contracts expire. The chairman save uses the existing engine for player decisions. Other world clients retain manual actions.
+
+Tests passed on fixtures: commercial, ceo, chair-routes, chair-week, chair-view and td-summer. Includes old manual save migration, independent negotiations, payroll freeze and half-room, retention, 28-day reporting, 53 department tabs and match gates. No full season or iOS device test.

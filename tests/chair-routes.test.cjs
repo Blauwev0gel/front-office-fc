@@ -58,6 +58,7 @@ go({open:encodeURIComponent(JSON.stringify({kind:"dept",key:"finance",tab:"forec
 assert.match(nodes.layer.innerHTML,/Return to budget/);
 go({close:""});assert.match(nodes.layer.innerHTML,/€123/);go({close:""});
 go({tab:"team"});assert.match(nodes.main.innerHTML,/Meet the director/);
+go({tab:"football"});assert.match(nodes.main.innerHTML,/Hold payroll/);assert.doesNotMatch(nodes.main.innerHTML,/approve signings|Require my approval for deals/i);
 go({tab:"football",view:"minutes"});assert.match(nodes.main.innerHTML,/Meeting minutes/);
 go({tab:"inbox",view:"editions"});assert.match(nodes.main.innerHTML,/Weekly editions/);
 go({tab:"depts"});assert.match(nodes.main.innerHTML,/All departments/);
@@ -66,7 +67,8 @@ assert.match(nodes.main.innerHTML,/Academy ›/);
 go({tab:"depts",view:"directors"});assert.match(nodes.main.innerHTML,/For review/);
 go({open:encodeURIComponent(JSON.stringify({kind:"dept",key:"volunteers",tab:"work"}))});assert.match(nodes.layer.innerHTML,/Pause hiring/);go({close:""});
 go({dept:"technical"});assert.match(nodes.layer.innerHTML,/Meet the technical director/);
-go({rtab:"contracts"});assert.match(nodes.layer.innerHTML,/class="on" data-rtab="contracts"/);
+go({rtab:"hunt"});assert.doesNotMatch(nodes.layer.innerHTML,/Approve talks/);
+go({rtab:"contracts"});assert.doesNotMatch(nodes.layer.innerHTML,/Waiting for your answer|Let him go/);assert.match(nodes.layer.innerHTML,/class="on" data-rtab="contracts"/);
 go({close:""});go({tab:"match",view:"report"});assert.match(nodes.main.innerHTML,/No result yet/);
 go({tab:"inbox",view:"reports"});assert.match(nodes.main.innerHTML,/Reports/);
 go({tab:"club"});assert.equal(g.world.ops.day,0);

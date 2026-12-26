@@ -51,6 +51,7 @@ go({tab:"team"});assert.match(nodes.main.innerHTML,/graduates in squad/);
 go({tab:"depts"});assert.match(nodes.main.innerHTML,/Stadium and facility plots/);
 assert.equal((nodes.main.innerHTML.match(/<button [^>]*data-plot=/g)||[]).length,8);
 go({tab:"plan",view:"invest",plot:"academy"});assert.match(nodes.main.innerHTML,/data-quote="academy"/);
+assert.match(nodes.main.innerHTML,/data-fund="target"/);assert.match(nodes.main.innerHTML,/Weaver Mutual/);
 go({tab:"club"});
 const openRoom=x=>go({open:encodeURIComponent(JSON.stringify(x))});
 assert.equal((nodes.main.innerHTML.match(/%22diary%22/g)||[]).length,7);

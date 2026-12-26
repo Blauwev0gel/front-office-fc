@@ -117,3 +117,13 @@ Use [The Club Owner](https://tomhutchinson02.github.io/theclubowner/) and its [A
 - Matchday should distinguish predicted selections from recorded appearances and show the use of new arrivals and academy graduates. Never treat a predicted XI as a team sheet.
 
 Retain Northwich's member ownership and delegated recruitment. Management contracts, planning permission for relocation and new commercial rights remain separate design questions.
+
+## Phase 1 implementation · Project finance and stand demand
+
+Open a facility on the Club map. Compare club cash, a fixed partner, performance terms, a higher advance in return for a smaller bonus, and bank finance. Club cash can wait for the existing reserve test. Other terms require immediate approval and a fresh quote. All routes use the same building engine.
+
+- One project can sell its rights per season. The fictional partners are distinct from recurring shirt deals. Commercial staffing, facilities, revenue and audience constrain bids. An eight-week target must be met to receive the bonus. A missing observation earns zero. One-off receipts cannot inflate annual sponsorship.
+- Bank finance covers half the quote over eight years at 7.5% subject to the finance mandate, bank tests and cash headroom. This season's scheduled payments reduce the TD's spending room. Weekly settlement and subsequent forecasts use declining balances.
+- Stand extensions show incremental maintenance, estimated gate and the extra admissions needed for ten-year recovery before interest. The stand retains three home league gates with usable space above the former capacity. These observations cannot isolate the effect of concurrent work.
+- Verification on a synthetic 12-club league, seed 17, with extra starting capital and a strong squad. All ten local suites passed. The project finance career played 44 fixtures across two seasons, passed one summer and ended on day 644 through loss of confidence. Community membership rose from 950 to 952 and the partner paid €539 including its bonus. The extension had no admissions above the old capacity in its three observations. Tests include JSON recovery, stale quotes, exclusive rights, borrowing restrictions and TD protection.
+- Still open: five-season balance on real data, handset usability, a deeper partner market, and a full staffing and professionalisation path. Figures in this test are fixture outcomes, not predictions for Northwich.

@@ -759,6 +759,11 @@ body{background:linear-gradient(125deg,#102f28,#081f1d 62%);min-height:100svh}
 .matchLens>button{width:100%;border-top:1px solid #446c5a;font-weight:500}
 #main .matchLens button{min-height:44px}
 @media(max-width:380px){.priceSet b,.cashStrip b{font-size:17px}.stands4 button{font-size:13px}}
+
+.planBody [data-quote]{scroll-margin-top:80px}
+.planBody .bids button.shift{width:100%;min-height:48px;align-items:center;text-align:left;padding:9px;margin:3px 0;color:#153e35}
+.planBody .bids button[aria-expanded=true]{color:#fff;background:#154d40}
+.planBody .terms{border-left:3px solid #458468;padding:2px 10px;scroll-margin-bottom:100px}
 </style>
 </head>
 <body>
@@ -1384,7 +1389,26 @@ function checkHire(s,k,lv){
   if(o.gov.hiringRules?.[k]?.until>o.day)throw Error("Resume hiring in the department first");
   if(hiringGap(s,wage))throw Error("Protect the reserve, recruitment fee and four weeks of pay");
 }
+function extensionCase(s,index,q){
+ const c=own(s),est=E.estateSummary(c),copy={...c,capacity:c.capacity+q.seats,estate:{...c.estate,stands:est.stands.map((x,i)=>i===index?{...x,seats:x.seats+q.seats,condition:Math.max(x.condition,85)}:{...x})}};
+ const upkeep=E.estateSummary(copy).upkeep-est.upkeep,homes=s.leagues[c.league].size-1;
+ const price=E.ticketingStatus(s).price;
+ return {upkeep,net:q.income-upkeep,needed:Math.max(0,Math.ceil((q.cost/10+upkeep)/Math.max(1,homes*price)))};
+}
+function recordExtension(s,index,q){
+ const c=own(s),before=c.estate.stands[index].seats;
+ (s.ops.extensions||=[]).unshift({name:q.name,index,before,seats:q.seats,capacity:c.capacity,date:s.ops.date,cost:q.cost,forecast:q.income,games:[]});
+}
+function reviewExtensions(s,m){
+ for(const x of s.ops.extensions||[]){
+   if(x.games.length>=3||own(s).estate.stands[x.index].seats<x.before+x.seats||m.capacity<=x.capacity)continue;
+   const extra=Math.min(x.seats,Math.max(0,m.attendance-x.capacity));
+   x.games.push({date:s.ops.date,extra,attendance:m.attendance,gate:m.gate});
+   if(x.games.length===3)news(s,{kind:"build",dept:"ground",title:x.name+" · three home games",text:x.games.reduce((n,r)=>n+r.extra,0)+" admissions above the old capacity. Open the stand to review."});
+ }
+}
 function matchday(s,record,m){
+  reviewExtensions(s,m);
   const o=s.ops,c=own(s),f={...m,opponent:m.a};
   const att=f.attendance,line=(label,value,note)=>({label,value:round(value),note});
   const plan=o.groundPlan,extra=plan?.open&&!plan.done&&plan.crew&&att?Math.min(4,Math.max(0,needs(s,att).total-available(s))):0;
@@ -1643,20 +1667,62 @@ function reviewChange(a,b){
   return {group,improved:group.filter(p=>p.delta>0).length,through:group.filter(p=>p.senior).length,
     joined:b.players.filter(id=>!a.players.includes(id)).length,left:a.players.filter(id=>!b.players.includes(id)).length};
 }
+// Project rights are separate from shirt sponsorship. Only signed money
+// enters the accounts. A bonus never underwrites an order or a loan.
+function projectBids(s,q,d,headroom,f){
+ const c=own(s),bank=Math.floor(q.cost/2),check=bankDecision(s,bank);
+ const audience=E.supporterOverview(c,s.year).fanbase||0;
+ const rate=Math.min(.3,.12+.025*dlv(s,"commercial")+Math.min(.07,audience/25000)+.01*(c.facilities.commercial||0));
+ const fixed=round(Math.min(q.cost*rate,c.finance.revenue*.035));
+ const taken=d.orders.find(x=>x.finance?.partner&&x.finance.year===s.year);
+ const blocked=taken?"Rights committed to "+taken.name:fixed<1?"No sponsor bid":"";
+ const bids=[
+   {id:"fixed",partner:"Weaver Mutual",advance:fixed,bonus:0,reason:blocked},
+   {id:"target",partner:"Saltworks Group",advance:round(fixed*.4),bonus:round(fixed*1.3),reason:blocked},
+   {id:"counter",partner:"Saltworks Group",advance:round(fixed*.8),bonus:round(fixed*.55),reason:blocked},
+   {id:"bank",advance:bank,bonus:0,reason:check.reason||""}
+ ];
+ return bids.map(b=>{
+   const loan=b.id==="bank"?{principal:bank,balance:bank,rate:.075,years:8}:null;
+   const service=loan?debtSchedule([loan],416):[];
+   const due=service.slice(0,f.weeks.length).reduce((n,x)=>n+x,0);
+   const net=q.cost-b.advance;
+   const gap=Math.max(0,Math.ceil(net+due-headroom));
+   return {...b,year:s.year,net,gap,loan,service:Math.ceil(due),repay:round(service.reduce((n,x)=>n+x,0)),first:round(service[0]||0),
+     end:round(f.end-net-due),reason:b.reason||(gap?eur(gap)+" more needed to protect reserves":"")};
+ });
+}
+function projectReceipt(s,x,amount){
+ const c=own(s);
+ c.finance.cash+=amount;c.finance.income+=amount;s.ops.season.income+=amount;
+ x.finance.received=(x.finance.received||0)+amount;
+ news(s,{kind:"build",dept:"commercial",title:x.finance.partner+" paid "+eur(amount),text:x.name+" · one-off project rights"});
+}
+function debtSchedule(loans,weeks){
+ const rows=loans.map(l=>({...l}));
+ return Array.from({length:weeks},()=>rows.reduce((sum,l)=>{
+   if(l.balance<=.5)return sum;
+   const payment=l.balance*l.rate/52+Math.min(l.balance,l.principal/(52*l.years));
+   l.balance-=Math.min(l.balance,l.principal/(52*l.years));
+   return sum+payment;
+ },0));
+}
 function developmentPlan(game,detail=false,onlyOrder=false){
   const s=game.world,c=own(s),d=development(game),b=E.clubBudget(s),f=forecast(game);
-  const headroom=Math.floor(Math.min(b.minimumCash-b.reserve-b.worksReserve,f.low.cash-Math.max(b.reserve,f.floor)));
+  const headroom=Math.floor(Math.min(b.minimumCash-b.reserve-b.worksReserve-b.clubService,f.low.cash-Math.max(b.reserve,f.floor)));
   const room=Math.max(0,headroom);
   const offers=(onlyOrder?[d.order.key]:Object.keys(FACILITIES)).map(key=>{
     const q=E.projectQuote(c,key,Infinity),fx=E.projectEffect(s,c,key);
     const [group,dept,goal]=scrutiny[key];
-    return {...q,key,fx,goal,group:FACTIONS[group].name,head:onlyOrder?d.order.head:personOf(s,dept).name,gap:Math.max(0,q.cost-headroom),reason:q.prerequisite||(q.level>=5?"Maximum level":q.active?"Under construction":"")};
+    return {...q,key,fx,goal,bids:!onlyOrder&&q.available&&!d.order&&s.phase!=="complete"?projectBids(s,q,d,headroom,f):[],group:FACTIONS[group].name,head:onlyOrder?d.order.head:personOf(s,dept).name,gap:Math.max(0,q.cost-headroom),reason:q.prerequisite||(q.level>=5?"Maximum level":q.active?"Under construction":"")};
   });
   const r=d.order,q=r&&offers.find(x=>x.key===r.key);
   const blocker=!r?"":q.level!==r.level?"Level changed":q.cost>r.limit?"Quote above limit":q.reason||
     (s.phase==="complete"?"Season review":q.gap?eur(q.gap)+" short of safe funding":"Ready for next review");
   const now=detail?developmentSnapshot(s):null;
-  return {d,room,offers,ready:!!q&&q.level===r.level&&q.cost<=r.limit&&q.available&&s.phase!=="complete"&&!q.gap,blocker,low:f.low,end:f.end,floor:Math.max(b.reserve,f.floor),available:b.available,
+  const payments=debtSchedule(s.ops.loans,f.weeks.length+104);
+  const debt=[0,1,2].map(i=>round(payments.slice(f.weeks.length,f.weeks.length+i*52).reduce((n,x)=>n+x,0)));
+  return {d,room,offers,debt,ready:!!q&&q.level===r.level&&q.cost<=r.limit&&q.available&&s.phase!=="complete"&&!q.gap,blocker,low:f.low,end:f.end,floor:Math.max(b.reserve,f.floor),available:b.available,
     now,change:detail?reviewChange(d.start,now):null,active:d.orders.filter(x=>!x.review&&!x.cancelled),
     annual:b.annualOperating+52*weekly(s).net};
 }
@@ -1671,6 +1737,21 @@ function investmentOrder(game,a){
   const q=developmentPlan(game).offers.find(x=>x.key===a.key);
   if(d.order||!q?.available||q.cost!==a.limit||q.level!==a.level||s.phase==="complete")throw Error("Check the latest quote");
   const x={id:s.ops.nextId++,name:q.name,key:q.key,level:q.level,limit:q.cost,weeks:q.weeks,head:q.head,goal:q.goal,group:q.group,upkeep:q.fx.upkeep,before:developmentSnapshot(s)};
+  if(a.bid){
+    const bid=q.bids.find(b=>b.id===a.bid);
+    if(!bid||bid.reason||bid.advance!==a.advance||bid.bonus!==a.bonus||bid.year!==a.year)throw Error("Review the latest funding terms");
+    // Credit only during approval. Restore cash if the engine vetoes the start.
+    const c=own(s),cash=c.finance.cash;
+    c.finance.cash+=bid.advance;
+    try{startFacility(game,x.key);}catch(e){c.finance.cash=cash;throw e;}
+    c.finance.cash-=bid.advance;
+    x.started=s.ops.date;x.paid=q.cost;x.finance={...bid};
+    if(bid.loan){
+      s.ops.loans.push({...bid.loan,name:"Facility loan · "+x.name,projectId:x.id});
+      c.finance.cash+=bid.advance;c.finance.borrowed=(c.finance.borrowed||0)+bid.advance;
+    }else projectReceipt(s,x,bid.advance);
+    d.orders.unshift(x);return;
+  }
   d.orders.unshift(x);d.order=x;
   news(s,{kind:"decision",dept:"finance",title:"Protected up to "+eur(q.cost)+" for "+q.name,text:"Finance checks the forecast before releasing payment."});
   serviceDevelopment(game);
@@ -1701,6 +1782,7 @@ function serviceDevelopment(game){
     }
     if(x.opened&&o.day-x.opened.day>=56){
       x.review=developmentSnapshot(s);x.change=reviewChange(x.before,x.review);x.verdict=evaluateOrder(s,x);
+      if(x.finance?.bonus&&x.verdict.met===true)projectReceipt(s,x,x.finance.bonus);
       news(s,{kind:"chair",dept:"finance",title:x.name+" · eight-week review",text:x.group+" · "+x.verdict.evidence+". See the investment record."});
     }
   }
@@ -1869,7 +1951,7 @@ function act(game,a){
     case "meeting-close":{if(s.ops.meeting)s.ops.meeting.closed=true;news(s,{title:"Monthly meeting closed",kind:"meeting",dept:"club"});return null;}
     case "build":r=startProject(s,a);break;
     case "facility":return startFacility(game,a.key);
-    case "stand":r=E.buildEstate(s,a.kind,a.index||0,!!a.finance);tag(s,a.kind==="expand"?"football":"community",1);news(s,{title:"Started: "+E.estateQuote(s,own(s),a.kind,a.index||0)?.name,kind:"build"});break;
+    case "stand":r=E.buildEstate(s,a.kind,a.index||0,!!a.finance);if(a.kind==="expand")recordExtension(s,a.index||0,r);tag(s,a.kind==="expand"?"football":"community",1);news(s,{title:"Started: "+E.estateQuote(s,own(s),a.kind,a.index||0)?.name,kind:"build"});break;
     case "policy":setPolicy(s,a.key,a.value);break;
     case "ticketing":E.decideTicketing(s,a.key);tag(s,a.key==="accessible"?"community":a.key==="premium"?"commercial":"prudence",1);news(s,{title:"Ticket prices: "+a.key,kind:"policy"});break;
     case "hire":r=setStaffing(s,ROLE_DEPT[a.role],Math.max(1,dlv(s,ROLE_DEPT[a.role])));break;
@@ -2123,6 +2205,12 @@ function preview(s,opt){
     r={chips:[{text:fx.text,good:true},{text:"+"+eur(fx.upkeep)+" upkeep a season",good:false}],season:round((fx.income||0)-fx.upkeep)};if(fx.income)r.chips.push({text:"+"+eur(fx.income)+" income a season",good:true});r.chips.push(tagChip(FACILITIES[opt.key]));if(q.prerequisite)note=q.prerequisite;}
   else if(opt.type==="stand"){const q=E.estateQuote(s,c,opt.kind,opt.index||0);if(!q)return null;cost=q.cost;time=q.weeks+" weeks";const st=E.estateSummary(c).stands[opt.index||0];
     r={chips:[],season:0};
+    if(opt.kind==="expand"){
+      const e=extensionCase(s,opt.index||0,q);
+      r.season=e.net;
+      r.chips.push({text:eur(q.income)+" forecast extra gate per season · upkeep change "+eur(e.upkeep),good:e.net>0},
+        {text:e.needed+" extra full-price admissions per home match for ten-year payback before interest",good:e.needed<=q.seats?null:false});
+    }
     if(opt.kind==="expand")r.chips.push({text:"+"+q.seats+" places (capacity "+c.capacity+" → "+(c.capacity+q.seats)+")",good:true},{text:"More seats only fill when you sell out; average crowd "+A,good:A>c.capacity*.85?true:null});
     if(opt.kind==="roof")r.chips.push({text:"Covered stand: counts for ground grading",good:true});
     if(opt.kind==="renovate")r.chips.push({text:"Condition "+st.condition+" → 100",good:true},{text:st.condition<45?"Reopens the quarter the safety officer closed":"Below 45 a quarter of the stand closes",good:st.condition<45?true:null});
@@ -2913,11 +3001,11 @@ function huntState(s){
 // department wages, upkeep, club loans and building still to pay).
 function forecast(game){
   const s=game.world,o=s.ops,c=own(s),b=E.clubBudget(s),w=weekly(s),t=takings(s,E.ticketingOptions(s).find(x=>x.key===(c.ticketing?.policy||"balanced")).crowd),floor=floorOf(s);
-  const loanWeek=o.loans.reduce((n,L)=>n+L.balance*L.rate/52+L.principal/(52*L.years),0);
+  const service=debtSchedule(o.loans,b.series.length);
   const builds=o.projects.filter(p=>p.status==="building").map(p=>({left:Math.max(0,p.cost-(p.grantAmount||0)-p.paid),perWeek:(p.cost-(p.grantAmount||0))/Math.max(1,p.days)*7}));
   let extra=0;const start=new Date(o.date+"T00:00:00Z");
   const weeks=b.series.map((x,i)=>{let build=0;for(const p of builds){const pay=Math.min(p.left,p.perWeek);p.left-=pay;build+=pay;}
-    const matchday=x.home*t.net,club=w.net-loanWeek-build+matchday;extra+=club;
+    const loanWeek=service[i],matchday=x.home*t.net,club=w.net-loanWeek-build+matchday;extra+=club;
     const d=new Date(start.getTime()+(i+1)*7*864e5);
     return {i:i+1,date:d.toISOString().slice(0,10),home:x.home,cash:round(x.cash+extra),engine:x.cash,gate:round(x.home*b.perGate),matchday:round(matchday),club:round(w.net),build:round(build),loans:round(loanWeek)};});
   const low=weeks.reduce((m,x)=>x.cash<m.cash?x:m,{cash:round(c.finance.cash),i:0,date:o.date});
@@ -2931,7 +3019,7 @@ function forecast(game){
     ["Player wages and football costs",-round(b.weeklyExpense*n),eur(b.weeklyExpense)+" a week"],
     ["Department staff",-round(w.wages*n),eur(w.wages)+" a week"],
     ["Upkeep and pitch hire",-round((w.upkeep+w.pitchHire)*n),eur(w.upkeep+w.pitchHire)+" a week"],
-    ["Loans",-round(loanWeek*n+Math.max(0,b.remainingCosts-(b.weeklyExpense*n))),""],
+    ["Loans",-round(service.reduce((n,x)=>n+x,0)+Math.max(0,b.remainingCosts-(b.weeklyExpense*n))),""],
     ["Building still to pay",-round(weeks.reduce((m,x)=>m+x.build,0)),o.projects.filter(p=>p.status==="building").map(p=>p.name).join(", ")]].filter(x=>x[1]);
   return {cash:round(c.finance.cash),floor,weeks,end:weeks.length?weeks[weeks.length-1].cash:round(c.finance.cash),low,below,lines,homeLeft};
 }
@@ -3905,7 +3993,7 @@ function view(game){
   const est=E.estateSummary(c),st=E.stakeholders(s),last=o.ledger.find(x=>!x.week);
   const assets=Object.entries(ASSETS).map(([k,a])=>{const st_=o.assets[k],L=a.levels[st_.level];return {key:k,name:a.name,level:st_.level,max:a.levels.length-1,now:L.name,condition:round(st_.condition),next:quote(s,k),options:options(s,k),refurb:refurbQuote(s,k),project:o.projects.find(p=>p.asset===k)||null,service:serviceText(s,k,last)};});
   const facilities=Object.keys(FACILITIES).map(k=>{const q=E.projectQuote(c,k,Infinity);return {key:k,name:E.PROJECTS[k].name,level:c.facilities?.[k]||0,quote:q,active:(c.projects||[]).find(p=>p.type===k)||null};});
-  const stands=est.stands.map((x,i)=>({...x,index:i,renovate:E.estateQuote(s,c,"renovate",i),expand:E.estateQuote(s,c,"expand",i),roofQuote:x.roof?null:E.estateQuote(s,c,"roof",i),project:(c.projects||[]).find(p=>p.estateKind&&p.estateKind!=="land"&&p.stand===i)||null}));
+  const stands=est.stands.map((x,i)=>({...x,index:i,extensions:(o.extensions||[]).filter(r=>r.index===i),renovate:E.estateQuote(s,c,"renovate",i),expand:E.estateQuote(s,c,"expand",i),roofQuote:x.roof?null:E.estateQuote(s,c,"roof",i),project:(c.projects||[]).find(p=>p.estateKind&&p.estateKind!=="land"&&p.stand===i)||null}));
   return {agmYes:factionVote(s).yes,ladder:ladder(s),cashTrend:cashTrend(s),date:o.date,day:o.day,phase:s.phase,year:s.year,week:s.week,club:c.name,league:l.name,tier:c.tier,rank,size:table.length,
     table:table.map((r,i)=>({pos:i+1,name:s.clubs[r.id].name,p:r.p,pts:r.pts,gd:r.gf-r.ga,me:r.id===c.id})),
     trust:round(s.owner.confidence),objective:s.owner.objective?.text||"",stakeholders:{fans:st.fans,staff:st.staff,board:st.board},lastVote:s.owner.lastVote||null,warned:s.owner.agmWarned||null,
@@ -4837,7 +4925,7 @@ function roomBody(k,t,R,d){
     if(t==="money"){const m=R.match;if(!m)return `<div class="card small soft">No home match yet. After the first one you see what every outlet took.</div>`;const mx=Math.max(...m.lines.map(l=>Math.abs(l.value)),1);
       return `<h3 class="sh" style="margin-top:0">Last home match: v ${esc(m.opponent)}</h3><div class="card">${m.lines.map(l=>`<div class="wf"><span>${esc(l.label.replace(" (tickets, engine)",""))}<small>${esc(l.note||"")}</small></span>${mbar(Math.abs(l.value),mx,l.value<0?"var(--bad)":DCOL.commercial)}<b style="color:${l.value<0?"var(--bad)":"inherit"}">${eur(l.value)}</b></div>`).join("")}</div>
         ${kpis([["Sales missed",eur(R.lost),"too few served",R.lost>150?"var(--bad)":null],["Service",R.service+"%",R.queue?"queues at the gates":"no queues"],["Fans' mood",Math.round(R.fans.sentiment)+"/100",R.fans.seasonTickets+" season tickets"]])}`;}
-    if(t==="sponsors")return `${partnerUI()}${kpis([["Sponsorship a year",eur(R.annual),"From "+eur(seasonData().base.annual)+" on "+fmt(seasonData().base.date)]])}<div class="pcards">${R.sponsors.map(sp=>`<div class="pcard"><div class="pc-top" style="background:${DCOL.commercial}"><span class="pc-r" style="font-size:22px">${sp.slot==="shirt"?"👕":"🤝"}</span><span class="pc-pos">${esc(sp.slot)}</span></div><div class="pc-b"><b>${esc(sp.name)}</b><div class="pc-st"><div><small>A year</small><b>${eur(sp.annual)}</b></div><div><small>Until</small><b>${sp.end}</b></div></div>${sp.renewal?`<span class="small" style="color:var(--good)">Signed next: ${esc(sp.renewal.name)}, ${eur(sp.renewal.annual)} a year to ${sp.renewal.end}</span>`:""}</div></div>`).join("")||`<p class="small soft">No sponsor contracts.</p>`}</div><p class="small soft">Renewals start after the current contract.</p>`;
+    if(t==="sponsors")return `<button class="wkAlt" data-tab="plan" data-view="invest">Project sponsorship · compare offers ›</button>${partnerUI()}${kpis([["Sponsorship a year",eur(R.annual),"From "+eur(seasonData().base.annual)+" on "+fmt(seasonData().base.date)]])}<div class="pcards">${R.sponsors.map(sp=>`<div class="pcard"><div class="pc-top" style="background:${DCOL.commercial}"><span class="pc-r" style="font-size:22px">${sp.slot==="shirt"?"👕":"🤝"}</span><span class="pc-pos">${esc(sp.slot)}</span></div><div class="pc-b"><b>${esc(sp.name)}</b><div class="pc-st"><div><small>A year</small><b>${eur(sp.annual)}</b></div><div><small>Until</small><b>${sp.end}</b></div></div>${sp.renewal?`<span class="small" style="color:var(--good)">Signed next: ${esc(sp.renewal.name)}, ${eur(sp.renewal.annual)} a year to ${sp.renewal.end}</span>`:""}</div></div>`).join("")||`<p class="small soft">No sponsor contracts.</p>`}</div><p class="small soft">Renewals start after the current contract.</p>`;
     if(t==="prices"){const T=v.ticketing,Po=v.policyOptions.bar;
       return `<h3 class="sh" style="margin-top:0">Ticket prices</h3><div class="dirs">${T.options.map(o_=>{const cur=T.current===o_.key;return `<button class="dir ${cur?"on":""}" ${cur?"":`data-act="${enc({type:"ticketing",key:o_.key})}"`}><span style="font-size:24px">🎟️</span><b>${esc(o_.name)} · €${o_.price}</b><small>crowd about ${o_.crowd}</small></button>`;}).join("")}</div>
         <h3 class="sh">${esc(Po.label)}</h3><div class="dirs">${Object.entries(Po.options).map(([pk,l])=>{const cur=v.policies.bar===pk,pv=cur?null:C.preview(game,{type:"policy",key:"bar",value:pk});return `<button class="dir ${cur?"on":""}" ${cur?"":`data-act="${enc({type:"policy",key:"bar",value:pk})}"`}><span style="font-size:24px">🍺</span><b>${esc(l)}</b>${pv?chips(pv.chips):`<small>now</small>`}</button>`;}).join("")}</div>`;}
@@ -5503,7 +5591,7 @@ function timeline(){
  return `<div class="target"><span>${esc(x.name)}</span><b>${player?"Senior · "+player.rating:x.delta==null?"Left group":x.rating+" → "+(x.rating+x.delta)}</b></div>`;
  }).join("")}<button data-dept="youth">Open academy ›</button></details>
  <details><summary>Facilities since appointment</summary>${v.facilities.map(x=>`<div class="target"><span>${esc(x.name)}</span><b>${a.levels[x.key]||0} → ${x.level}</b></div>`).join("")}</details>
- ${p.d.orders.map(x=>`<article><small>${x.before.date} · ${x.paid==null?"Limit":"Paid"} ${eur(x.paid??x.limit)}</small><h3>${esc(x.name)}</h3><p>${esc(projectStatus(x,p))}</p>
+ ${p.d.orders.map(x=>`<article><small>${x.before.date} · ${x.paid==null?"Limit":"Paid"} ${eur(x.paid??x.limit)}</small><h3>${esc(x.name)}</h3><p>${esc(projectStatus(x,p))}</p>${fundingRecord(x)}
  ${x.verdict?`<p><b>${esc(x.group)} · ${x.verdict.met==null?"No verdict":x.verdict.met?"Target met":"Target missed"}</b><br>${esc(x.verdict.goal)}. ${esc(x.verdict.evidence)}.</p><button data-open="${enc({kind:"dept",key:"members",tab:"vote"})}">Member reaction ›</button>`:""}
  ${x.review?`<div class="shift"><b>Observation</b><b>Order</b><b>Review</b></div>${lines(x.before,x.review)}<p>${x.change.joined} in · ${x.change.left} out · ${x.change.through} from the original academy group in the squad. Other changes also affect these figures.</p>`:""}</article>`).join("")}
  ${v.seasons.map(y=>{const f=p.d.seasons.find(x=>x.year===y.year);return `<article><small>${y.year} / ${y.year+1} · ${esc(y.league)}</small><h3>#${y.rank} · ${esc(y.identity)}</h3><p>${y.attendance} average gate · ${eur(y.cash)} cash · ${y.election?y.election.yes+"% at AGM":"No election"}</p>${f?`<p>${eur(f.sponsor)} sponsors · ${eur(f.payroll)}/wk wages · ${f.seats} seats</p>`:""}</article>`}).join("")}
@@ -5541,24 +5629,44 @@ function budgetOutlook(p,r){
  const stress=Math.round((p.now.sponsor||0)*.25);
  return `<div class="planBody"><h3>What if sponsors cut back?</h3><p>Lowest cash forecast ${eur(p.low.cash)} on ${fmt(p.low.date)} · keep ${eur(p.floor)} in reserve.</p>
  <div class="shift"><b>Year end</b><b>Current</b><b>Stress</b></div>
- ${[0,1,2].map(i=>`<div class="shift"><span>${v.year+i+1}</span><span>${eur(p.end+i*p.annual)}</span><span>${eur(p.end+i*(p.annual-stress))}</span></div>`).join("")}
- <p>This season uses the live forecast. Later years repeat today's football operations and weekly club balance. Stress assumes 25% less sponsor income from next year. No promotion windfall, future projects or new loans included.</p>
+ ${[0,1,2].map(i=>`<div class="shift"><span>${v.year+i+1}</span><span>${eur(p.end+i*p.annual-p.debt[i])}</span><span>${eur(p.end+i*(p.annual-stress)-p.debt[i])}</span></div>`).join("")}
+ <p>This season uses the live forecast. Later years repeat today's football operations and weekly club balance. Existing club loans follow their repayment schedule. Stress assumes 25% less sponsor income from next year. No promotion windfall, future projects or new loans included.</p>
  <button data-dept="finance">Inspect weekly cash flow ›</button>
  <h3>Wage policy</h3><p>Carry the selected rule through each summer. Limits are recalculated with the new opening payroll. Finance can still cut them.</p>
  <button data-act="${enc({type:"wage-horizon",years:expiry>v.year?1:3})}">${expiry>v.year?"Through "+expiry+"/"+String(expiry+1).slice(-2)+" · end after this season":"Apply this policy for three seasons"}</button>
  ${footballPolicy()}<button data-tab="football">Meet the director ›</button></div>`;
 }
+function fundingRecord(x){
+ const f=x.finance;
+ if(!f)return "";
+ if(f.loan){
+   const l=game.world.ops.loans.find(l=>l.projectId===x.id);
+   return `<p>Bank · ${eur(f.net)} club cash · ${eur(l?.balance||0)} principal left · 7.5%.</p>`;
+ }
+ return `<p><b>${esc(f.partner)} · ${eur(f.received)} received</b>${f.bonus?(x.review?(x.verdict.met?" · bonus paid":" · no bonus"):" · "+eur(f.bonus)+" at stake"):""}<br>Net project cost so far · ${eur(x.paid-f.received)}</p>`;
+}
+function fundingOptions(q,p){
+ if(!q.bids.length)return "";
+ return `<div class="bids"><h3>Who pays?</h3>
+ <p>One sponsored project per season. Saltworks will pay more upfront for a smaller bonus. Bonuses require a confirmed result eight weeks after opening.</p>
+ <div class="shift"><b>Offer</b><b>Club pays</b><b>Bonus</b></div>
+ ${q.bids.map(b=>`<button class="shift" data-fund="${b.id}" aria-expanded="false"><b>${b.id==="counter"?"Counteroffer":b.partner||"Bank"} ›</b><span>${eur(b.net)}</span><span>${b.loan?"7.5% p.a.":b.bonus?eur(b.bonus):"Fixed"}</span></button>
+ <div hidden class="terms"><p>${b.loan?"Borrow "+eur(b.advance)+" for eight years. First payment "+eur(b.first)+", falling weekly. Total repayment "+eur(b.repay)+".":(b.id==="counter"?"Trade part of the bonus for more cash upfront. ":"")+b.partner+" pays "+eur(b.advance)+" now for project rights."+(b.bonus?" Earn another "+eur(b.bonus)+" if you meet the target.":" No performance condition.")}</p>
+ ${b.reason?`<p>${esc(b.reason)}</p>`:`<p>TD funds after payment · ${eur(Math.max(0,p.available-b.net-b.service))}<br>Season-end cash estimate · ${eur(b.end)} before new operating effects or bonuses.</p>
+ <button class="commit" data-act="${enc({type:"investment",key:q.key,level:q.level,limit:q.cost,bid:b.id,year:b.year,advance:b.advance,bonus:b.bonus})}">${b.loan?"Borrow & build":"Sign & build"} · pay ${eur(b.net)}</button>`}</div>`).join("")}
+ <h3>Club cash only</h3></div>`;
+}
 function projectList(p,r){
  const d=p.d,priorities=C.strategyDesk(game).current?.projects.map(x=>x.type)||[];
  return `<div class="planBody"><div class="shift"><b>Safe to commit</b><b>TD funds</b><b>Wage room</b></div>
  <div class="shift"><b>${eur(p.room)}</b><b>${eur(p.available)}</b><b>${eur(r.room)}/wk</b></div>
- ${p.active.map(x=>`<article><small>${x.started?"Committed":"Reserved"} · ${eur(x.paid??x.limit)}</small><h3>${esc(x.name)}</h3><p>${esc(projectStatus(x,p))}</p>
+ ${p.active.map(x=>`<article><small>${x.started?"Committed":"Reserved"} · ${eur(x.paid??x.limit)}</small><h3>${esc(x.name)}</h3><p>${esc(projectStatus(x,p))}</p>${fundingRecord(x)}
  ${x.goal?`<p>${esc(x.group)} · ${esc(x.goal)}.</p>`:""}
  ${!x.started?`<progress value="${Math.min(p.room,x.limit)}" max="${x.limit}"></progress><p>Finance checks daily. The reserve reduces recruitment room. Operating bills still come first.</p><button data-act="${enc({type:"investment",cancel:true,id:x.id})}">Release funds to the director</button>`:`<button data-tab="plan" data-view="legacy">View investment record ›</button>`}</article>`).join("")}
  <p>${d.order?"Release the current priority before choosing another.":"Select a quote. Finance will start work at or below your limit once both cash forecasts cover the cost."}</p>
- ${p.offers.filter(q=>!p.active.some(x=>x.key===q.key&&!x.opened)).sort((a,b)=>Number(!a.available)-Number(!b.available)||Number(priorities.includes(b.key))-Number(priorities.includes(a.key))).map(q=>`<details data-quote="${q.key}"><summary><span>${esc(q.name)}<small>${priorities.includes(q.key)?"Plan priority · ":""}${esc(q.reason||(q.weeks+" weeks · "+(q.gap?eur(q.gap)+" short":"funded now")))}</small></span><b>${eur(q.cost)}</b></summary>
+ ${p.offers.filter(q=>!p.active.some(x=>x.key===q.key&&!x.opened)).sort((a,b)=>Number(!a.available)-Number(!b.available)||Number(priorities.includes(b.key))-Number(priorities.includes(a.key))).map(q=>`<details data-quote="${q.key}"><summary><span>${esc(q.name)}<small>${priorities.includes(q.key)?"Plan priority · ":""}${esc(q.reason||(q.weeks+" weeks · "+(q.gap?q.bids.some(b=>!b.reason)?"finance available":eur(q.gap)+" short":"funded now")))}</small></span><b>${eur(q.cost)}</b></summary>
  <p>${esc(q.fx.text)}</p><p><b>${esc(q.group)} · eight weeks after opening</b><br>${esc(q.goal)}. ${esc(q.head)} leads the project. The outcome counts towards member mood for 12 weeks.</p><p>${eur(q.fx.upkeep)} extra annual upkeep · ${eur(q.fx.income)} estimated direct income per season.</p>
- ${q.available&&!d.order?`<p>TD funds after reserving this quote · <b>${eur(Math.max(0,p.available-q.cost))}</b>. The price is paid once, when work starts.</p>
+ ${fundingOptions(q,p)}${q.available&&!d.order&&game.world.phase!=="complete"?`<p>TD funds after reserving this quote · <b>${eur(Math.max(0,p.available-q.cost))}</b>. The price is paid once, when work starts.</p>
  <button class="commit" data-act="${enc({type:"investment",key:q.key,level:q.level,limit:q.cost})}">${q.gap?"Reserve up to":"Start for"} ${eur(q.cost)} ›</button>`:""}
  <button data-dept="${({academy:"youth",commercial:"commercial",medical:"medical",training:"firstteam",recovery:"medical",analysis:"firstteam",hospitality:"commercial",community:"members"})[q.key]}">Inspect department ›</button></details>`).join("")}
  <button data-dept="ground">Stands, land & matchday trading ›</button><button data-tab="football">Compare squad needs ›</button></div>`;
@@ -5766,10 +5874,13 @@ function renderSheet(){
     const s=v.stands[sheet.i],q=[["renovate","Renovate",s.renovate],["expand","Extend",s.expand],["roof","Put a roof on",s.roofQuote]].filter(x=>x[2]);
     body=`<div class="top"><div class="ico" style="font-size:26px">🏟️</div><div><h2 style="margin:0">${esc(s.name)} stand</h2><span class="small soft">${s.seats} places · ${s.roof?"covered":"open to the rain"}</span></div><button class="x" data-close aria-label="Close">✕</button></div>
       <p>Where your fans stand and sit. Below 45% condition the safety officer closes a quarter of it.</p><div class="cmp"><div><span class="soft small">Places</span><b>${s.seats}</b></div><div></div><div><span class="soft small">Condition</span><b>${s.condition}%</b>${condBar(s.condition)}</div></div>
+      ${s.extensions.map(x=>`<div class="opt"><b>+${x.seats} seats · ${eur(x.cost)}</b><p>Old capacity ${x.capacity} · ${x.games.length}/3 home games with extra space</p>
+      ${x.games.map(m=>`<p>${fmt(m.date)} · ${m.attendance} fans · ${m.extra} above old capacity · ${eur(m.gate)} total gate</p>`).join("")}
+      <small>Original extra gate estimate · ${eur(x.forecast)}/season. Gate totals include existing seats.</small></div>`).join("")}
       ${s.project?`<div class="opt"><b>🔨 ${esc(s.project.name)}</b><p class="small">${s.project.remaining} weeks to go.</p></div>`:q.map(([k,l,x])=>optCard({title:l,sub:(x.seats?Math.ceil(x.seats/1000)+" land · ":"")+eur(x.cost)+" · "+x.weeks+" weeks",prev:C.preview(game,{type:"stand",kind:k,index:s.index}),buttons:doBtn({type:"stand",kind:k,index:s.index},"Pay from cash","",!x.available)+(x.loan?" "+doBtn({type:"stand",kind:k,index:s.index,finance:true},"Borrow "+eur(x.loan),"ghost",!x.available):"")})).join("")}`;
   }else if(sheet.kind==="facility"){
     body=`<div class="top"><div class="ico" style="font-size:26px">🏋️</div><div><h2 style="margin:0">Training ground &amp; club buildings</h2><span class="small soft">These change the football itself</span></div><button class="x" data-close aria-label="Close">✕</button></div>
-      ${v.facilities.filter(f=>!sheet.only||f.key===sheet.only).map(f=>f.active?optCard({title:f.name,sub:"🔨 "+f.active.remaining+" weeks to go"}):f.quote.level>=5?optCard({title:f.name,sub:"maximum level"}):optCard({title:f.name+" · level "+f.level+" → "+(f.level+1),sub:eur(f.quote.cost)+" · "+f.quote.weeks+" weeks · 1 land unit",prev:C.preview(game,{type:"facility",key:f.key}),buttons:(f.quote.prerequisite==="Not enough land"?`<button class="wkAlt" data-open="${enc({kind:"land",back:sheet})}">Review land purchase ›</button>`:f.quote.available&&fundingGap(f.quote.cost)?`<p>Short by ${eur(fundingGap(f.quote.cost))} after reserves</p>`:doBtn({type:"facility",key:f.key},"Build","",!f.quote.available))})).join("")}`;
+      ${v.facilities.filter(f=>!sheet.only||f.key===sheet.only).map(f=>f.active?optCard({title:f.name,sub:"🔨 "+f.active.remaining+" weeks to go"}):f.quote.level>=5?optCard({title:f.name,sub:"maximum level"}):optCard({title:f.name+" · level "+f.level+" → "+(f.level+1),sub:eur(f.quote.cost)+" · "+f.quote.weeks+" weeks · 1 land unit",prev:C.preview(game,{type:"facility",key:f.key}),buttons:(f.quote.prerequisite==="Not enough land"?`<button class="wkAlt" data-open="${enc({kind:"land",back:sheet})}">Review land purchase ›</button>`:`<button class="wkAlt" data-tab="plan" data-view="invest" data-plot="${f.key}">Compare funding ›</button>`)})).join("")}`;
   }else if(sheet.kind==="action"){
     const a=sheet.act,p=C.preview(game,a);
     body=`<div class="top"><h2 style="margin:0">${a.type==="thanks"?"Volunteers' evening":a.type==="shares"?"Community share issue":"Change how the club runs"}</h2><button class="x" data-close aria-label="Close">✕</button></div>${optCard({title:a.type==="policy"?v.policyOptions[a.key].options[a.value]:a.type==="thanks"?"€600: food, a quiz and a thank-you":"Members buy shares in their own club",prev:p,buttons:doBtn(a,"Do it","gold")})}`;
@@ -5797,7 +5908,7 @@ function renderEnd(){
 
 // ---------------------------------------------------------------- input
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-price],[data-preview],[data-brief],[data-week],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-rtab],[data-player],[data-pstep],[data-preset],[data-mstep],[data-mpreset],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
+  const b=e.target.closest("[data-fund],[data-price],[data-preview],[data-brief],[data-week],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-rtab],[data-player],[data-pstep],[data-preset],[data-mstep],[data-mpreset],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
   if(b.dataset.price){ticketChoice=b.dataset.price;return render();}
   if(b.dataset.preview!=null||b.dataset.brief!=null){
     if(b.dataset.preview!=null)sheet.preview=Number(b.dataset.preview);
@@ -5822,7 +5933,7 @@ document.addEventListener("click",e=>{
     window.scrollTo(0,0);render();
     if(b.dataset.plot){
       const item=$("main").querySelector('[data-quote="'+b.dataset.plot+'"]');
-      if(item){item.open=true;item.scrollIntoView?.({block:"center"});}
+      if(item){item.open=true;item.scrollIntoView?.({block:"start"});}
     }
     return;
   }
@@ -5832,6 +5943,15 @@ document.addEventListener("click",e=>{
     if(!sheet.back&&prev&&sheet.kind==="dept"&&prev.key!==sheet.key)sheet.back=prev;
     if(sheet.kind==="budget")draft=null;if(sheet.kind==="mandates")mdraft=null;return render();}
   if(b.dataset.close!=null||b.dataset.veil!=null){sheet=b.dataset.veil!=null?null:(sheet?.back||null);return render();}
+  if(b.dataset.fund){
+    const show=b.nextElementSibling.hidden;
+    for(const row of b.parentElement.querySelectorAll("[data-fund]")){
+      const open=row===b&&show;
+      row.setAttribute("aria-expanded",String(open));row.nextElementSibling.hidden=!open;
+    }
+    if(show)b.nextElementSibling.scrollIntoView?.({block:"nearest"});
+    return;
+  }
   if(b.dataset.act){const a=JSON.parse(decodeURIComponent(b.dataset.act));if(act(a)===false)return;if(a.type==="investment"||a.type==="strategy"){window.scrollTo(0,0);return;}if(a.type==="ground-plan"){sheet={...grounds};render();const node=document.getElementById("groundWorks");if(node){node.open=true;node.scrollIntoView?.({block:"nearest"});}return;}if(["capital","ground-crew"].includes(a.type)){const box=document.getElementById(a.type==="capital"?"capital":"groundWorks");if(box)box.open=true;return;}if(a.type==="budget-plan"){toast("Approved · "+eur(Object.values(a.budgets).reduce((sum,n)=>sum+n,0))+"/wk allocated");draft=null;sheet=null;}if(a.type==="mandate-plan"){mdraft=null;sheet=null;}if(a.type==="answer"||a.type==="build"||a.type==="stand"||a.type==="facility"||(sheet?.kind==="action"&&a.type!=="policy"))sheet=sheet?.back||null;return render();}
   if(b.dataset.rtab){sheet={...sheet,tab:b.dataset.rtab};renderSheet();const n=$("layer").querySelector(".sheet");if(n)n.scrollTop=0;return;}
   if(b.dataset.player){sheet={kind:"player",id:JSON.parse(decodeURIComponent(b.dataset.player)),back:rememberRoom()};return render();}

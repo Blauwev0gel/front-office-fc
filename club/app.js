@@ -1209,7 +1209,7 @@ function planLink(title,detail,view="invest"){
 }
 function projectStatus(x,p){
  if(x.cancelled)return "Reserve released · "+x.cancelled;
- if(x.review)return "Reviewed · "+x.review.date+" · "+x.points+" pts / "+x.games+" games";
+ if(x.review)return "Reviewed · "+(x.verdict?.evidence||x.review.date);
  if(x.opened)return "Open · "+x.points+" pts / "+x.games+" games · review in "+Math.max(0,56-v.day+x.opened.day)+"d";
  if(x.started)return "Building · "+(v.facilities.find(f=>f.key===x.key)?.active?.remaining??0)+" football weeks left";
  return p.blocker;
@@ -1233,6 +1233,7 @@ function timeline(){
  }).join("")}<button data-dept="youth">Open academy ›</button></details>
  <details><summary>Facilities since appointment</summary>${v.facilities.map(x=>`<div class="target"><span>${esc(x.name)}</span><b>${a.levels[x.key]||0} → ${x.level}</b></div>`).join("")}</details>
  ${p.d.orders.map(x=>`<article><small>${x.before.date} · ${x.paid==null?"Limit":"Paid"} ${eur(x.paid??x.limit)}</small><h3>${esc(x.name)}</h3><p>${esc(projectStatus(x,p))}</p>
+ ${x.verdict?`<p><b>${esc(x.group)} · ${x.verdict.met==null?"No verdict":x.verdict.met?"Target met":"Target missed"}</b><br>${esc(x.verdict.goal)}. ${esc(x.verdict.evidence)}.</p><button data-open="${enc({kind:"dept",key:"members",tab:"vote"})}">Member reaction ›</button>`:""}
  ${x.review?`<div class="shift"><b>Observation</b><b>Order</b><b>Review</b></div>${lines(x.before,x.review)}<p>${x.change.joined} in · ${x.change.left} out · ${x.change.through} from the original academy group in the squad. Other changes also affect these figures.</p>`:""}</article>`).join("")}
  ${v.seasons.map(y=>{const f=p.d.seasons.find(x=>x.year===y.year);return `<article><small>${y.year} / ${y.year+1} · ${esc(y.league)}</small><h3>#${y.rank} · ${esc(y.identity)}</h3><p>${y.attendance} average gate · ${eur(y.cash)} cash · ${y.election?y.election.yes+"% at AGM":"No election"}</p>${f?`<p>${eur(f.sponsor)} sponsors · ${eur(f.payroll)}/wk wages · ${f.seats} seats</p>`:""}</article>`}).join("")}
  <button data-tab="depts" data-view="growth">Club records & progress ›</button></div>`;
@@ -1281,10 +1282,11 @@ function projectList(p,r){
  return `<div class="planBody"><div class="shift"><b>Safe to commit</b><b>TD funds</b><b>Wage room</b></div>
  <div class="shift"><b>${eur(p.room)}</b><b>${eur(p.available)}</b><b>${eur(r.room)}/wk</b></div>
  ${p.active.map(x=>`<article><small>${x.started?"Committed":"Reserved"} · ${eur(x.paid??x.limit)}</small><h3>${esc(x.name)}</h3><p>${esc(projectStatus(x,p))}</p>
+ ${x.goal?`<p>${esc(x.group)} · ${esc(x.goal)}.</p>`:""}
  ${!x.started?`<progress value="${Math.min(p.room,x.limit)}" max="${x.limit}"></progress><p>Finance checks daily. The reserve reduces recruitment room. Operating bills still come first.</p><button data-act="${enc({type:"investment",cancel:true,id:x.id})}">Release funds to the director</button>`:`<button data-tab="plan" data-view="legacy">View investment record ›</button>`}</article>`).join("")}
  <p>${d.order?"Release the current priority before choosing another.":"Select a quote. Finance will start work at or below your limit once both cash forecasts cover the cost."}</p>
  ${p.offers.filter(q=>!p.active.some(x=>x.key===q.key&&!x.opened)).sort((a,b)=>Number(!a.available)-Number(!b.available)||Number(priorities.includes(b.key))-Number(priorities.includes(a.key))).map(q=>`<details><summary><span>${esc(q.name)}<small>${priorities.includes(q.key)?"Plan priority · ":""}${esc(q.reason||(q.weeks+" weeks · "+(q.gap?eur(q.gap)+" short":"funded now")))}</small></span><b>${eur(q.cost)}</b></summary>
- <p>${esc(q.fx.text)}</p><p>${eur(q.fx.upkeep)} extra annual upkeep · ${eur(q.fx.income)} estimated direct income per season.</p>
+ <p>${esc(q.fx.text)}</p><p><b>${esc(q.group)} · eight weeks after opening</b><br>${esc(q.goal)}. ${esc(q.head)} leads the project. The outcome counts towards member mood for 12 weeks.</p><p>${eur(q.fx.upkeep)} extra annual upkeep · ${eur(q.fx.income)} estimated direct income per season.</p>
  ${q.available&&!d.order?`<p>TD funds after reserving this quote · <b>${eur(Math.max(0,p.available-q.cost))}</b>. The price is paid once, when work starts.</p>
  <button class="commit" data-act="${enc({type:"investment",key:q.key,level:q.level,limit:q.cost})}">${q.gap?"Reserve up to":"Start for"} ${eur(q.cost)} ›</button>`:""}
  <button data-dept="${({academy:"youth",commercial:"commercial",medical:"medical",training:"firstteam",recovery:"medical",analysis:"firstteam",hospitality:"commercial",community:"members"})[q.key]}">Inspect department ›</button></details>`).join("")}

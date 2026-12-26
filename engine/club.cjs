@@ -454,9 +454,47 @@ function adoptStrategy(game,key){
  news(s,{kind:"chair",dept:"technical",title:"Three-season plan · "+d.name,text:d.goal});
 }
 
+// Each constituency weighs only its most recent review for twelve weeks.
+// This is an observed outcome, never a claim that the project caused it.
+const scrutiny={
+  academy:["families","youth","One academy prospect improves or reaches the first team"],
+  community:["families","members","Membership grows"],
+  commercial:["business","commercial","Annual sponsorship grows"],
+  hospitality:["business","commercial","Average home league gate receipts rise"],
+  training:["young","firstteam","At least 1.5 points per league game"],
+  analysis:["young","firstteam","At least 1.5 points per league game"],
+  recovery:["oldguard","medical","Fewer players injured at review"],
+  medical:["oldguard","medical","Fewer players injured at review"]
+};
+function evaluateOrder(s,x){
+ const [group,dept,goal]=scrutiny[x.key],a=x.opened,b=x.review;
+ let met=null,evidence="";
+ if(x.key==="academy"){
+   const cohort=reviewChange(a,b),advanced=cohort.improved+cohort.through;
+   if(a.cohort.length){met=advanced>0;evidence=advanced+" of "+a.cohort.length+" progressed";}
+ }else if(x.key==="community"){
+   met=b.members>a.members;evidence=a.members+" → "+b.members+" members";
+ }else if(x.key==="commercial"){
+   met=b.sponsor>a.sponsor;evidence=eur(a.sponsor)+" → "+eur(b.sponsor)+" / year";
+ }else if(x.key==="hospitality"){
+   if(a.gate!=null&&x.homes>=2){
+     const now=round(x.gate/x.homes);met=now>a.gate;evidence=eur(a.gate)+" → "+eur(now)+" per home game";
+   }
+ }else if(dept==="medical"){
+   if(a.injured||b.injured){met=b.injured<a.injured;evidence=a.injured+" → "+b.injured+" injured";}
+ }else if(x.games>=3){
+   met=x.points>=1.5*x.games;evidence=x.points+" points in "+x.games+" league games";
+ }
+ const reaction=met==null?0:met?4:-4;
+ if(reaction&&x.head===personOf(s,dept).name)govMemory(s,dept,reaction,x.name+" review · "+evidence);
+ return {group,goal,met,evidence:evidence||"Insufficient evidence",reaction};
+}
+
 function developmentSnapshot(s){
   const c=own(s),o=s.ops;
+  const home=o.ledger.filter(x=>x.home).slice(0,4);
   return {date:o.date,day:o.day,cash:round(c.finance.cash),vote:factionVote(s).yes,
+    injured:c.players.filter(x=>x.injury>0).length,gate:home.length>=2?round(home.reduce((n,x)=>n+x.gate,0)/home.length):null,
     payroll:E.payroll(c),sponsor:E.commercialStatus(s).annual,fans:E.supporterOverview(c,s.year).fanbase,
     members:o.members.count,seats:c.capacity,rank:E.ownerRank(s),year:s.year,
     cohort:(c.academyProgramme?.players||[]).map(p=>({id:p.id,name:p.name,rating:p.rating})),
@@ -471,12 +509,14 @@ function reviewChange(a,b){
   return {group,improved:group.filter(p=>p.delta>0).length,through:group.filter(p=>p.senior).length,
     joined:b.players.filter(id=>!a.players.includes(id)).length,left:a.players.filter(id=>!b.players.includes(id)).length};
 }
-function developmentPlan(game,detail=false){
+function developmentPlan(game,detail=false,onlyOrder=false){
   const s=game.world,c=own(s),d=development(game),b=E.clubBudget(s),f=forecast(game);
-  const room=Math.max(0,Math.floor(Math.min(b.available+(d.order?.limit||0),b.minimumCash-b.reserve-b.worksReserve,f.low.cash-Math.max(b.reserve,f.floor))));
-  const offers=Object.keys(FACILITIES).map(key=>{
+  const headroom=Math.floor(Math.min(b.minimumCash-b.reserve-b.worksReserve,f.low.cash-Math.max(b.reserve,f.floor)));
+  const room=Math.max(0,headroom);
+  const offers=(onlyOrder?[d.order.key]:Object.keys(FACILITIES)).map(key=>{
     const q=E.projectQuote(c,key,Infinity),fx=E.projectEffect(s,c,key);
-    return {...q,key,fx,gap:Math.max(0,q.cost-room),reason:q.prerequisite||(q.level>=5?"Maximum level":q.active?"Under construction":"")};
+    const [group,dept,goal]=scrutiny[key];
+    return {...q,key,fx,goal,group:FACTIONS[group].name,head:onlyOrder?d.order.head:personOf(s,dept).name,gap:Math.max(0,q.cost-headroom),reason:q.prerequisite||(q.level>=5?"Maximum level":q.active?"Under construction":"")};
   });
   const r=d.order,q=r&&offers.find(x=>x.key===r.key);
   const blocker=!r?"":q.level!==r.level?"Level changed":q.cost>r.limit?"Quote above limit":q.reason||
@@ -496,7 +536,7 @@ function investmentOrder(game,a){
   }
   const q=developmentPlan(game).offers.find(x=>x.key===a.key);
   if(d.order||!q?.available||q.cost!==a.limit||q.level!==a.level||s.phase==="complete")throw Error("Check the latest quote");
-  const x={id:s.ops.nextId++,name:q.name,key:q.key,level:q.level,limit:q.cost,weeks:q.weeks,upkeep:q.fx.upkeep,before:developmentSnapshot(s)};
+  const x={id:s.ops.nextId++,name:q.name,key:q.key,level:q.level,limit:q.cost,weeks:q.weeks,head:q.head,goal:q.goal,group:q.group,upkeep:q.fx.upkeep,before:developmentSnapshot(s)};
   d.orders.unshift(x);d.order=x;
   news(s,{kind:"decision",dept:"finance",title:"Protected up to "+eur(q.cost)+" for "+q.name,text:"Finance checks the forecast before releasing payment."});
   serviceDevelopment(game);
@@ -511,7 +551,7 @@ function serviceDevelopment(game){
       const p=c.projects.find(p=>p.type===x.key);
       if(p||c.facilities[x.key]>x.level){
         x.started=o.date;x.paid=p?.cost??null;d.order=null;
-      }else if(developmentPlan(game).ready){
+      }else if(developmentPlan(game,false,true).ready){
         d.order=null;
         try{startFacility(game,x.key);}
         catch(e){d.order=x;throw e;}
@@ -522,12 +562,12 @@ function serviceDevelopment(game){
   for(const x of d.orders){
     if(!x.started||x.review||x.cancelled)continue;
     if(!x.opened&&c.facilities[x.key]>x.level){
-      x.opened=developmentSnapshot(s);x.games=0;x.points=0;
+      x.opened=developmentSnapshot(s);x.games=0;x.points=0;x.gate=0;x.homes=0;
       news(s,{kind:"build",dept:"ground",title:x.name+" opened",text:"Review after eight weeks of operation."});
     }
     if(x.opened&&o.day-x.opened.day>=56){
-      x.review=developmentSnapshot(s);x.change=reviewChange(x.before,x.review);
-      news(s,{kind:"chair",dept:"finance",title:x.name+" · eight-week review",text:x.points+" points in "+x.games+" league matches. Open the investment record to compare the club before and after."});
+      x.review=developmentSnapshot(s);x.change=reviewChange(x.before,x.review);x.verdict=evaluateOrder(s,x);
+      news(s,{kind:"chair",dept:"finance",title:x.name+" · eight-week review",text:x.group+" · "+x.verdict.evidence+". See the investment record."});
     }
   }
 }
@@ -824,6 +864,7 @@ function tick(game){
   if(o.development)for(const x of o.development.orders.filter(x=>x.opened&&!x.review))
     for(const rec of records)for(const m of rec.matches||[]){
       const c=own(s);if(m.league!==c.league||m.friendly||(m.h!==c.id&&m.a!==c.id))continue;
+      if(m.h===c.id&&Number.isFinite(m.gate)){x.homes=(x.homes||0)+1;x.gate=(x.gate||0)+m.gate;}
       const diff=(m.hg-m.ag)*(m.h===c.id?1:-1);x.games++;x.points+=diff>0?3:diff===0?1:0;
     }
   moves(s);
@@ -1975,6 +2016,12 @@ function factionWhy(s){
     business:[M&&[M[0],M[1]*1.3],cl>=2?["A professional commercial side",5]:cl===0?["Volunteers run the commercial side",-3]:null,R&&[R[0],R[1]*.4],P&&P[1]<0?["Sensible prices",4]:null]};
   const gp=o.groundPlan;
   if(gp?.done&&gp.year===s.year)out[groundGroups[gp.asset]].push([gp.name+(gp.met?" delivered":" missed its service target"),gp.met?7:-7]);
+  const judged=new Set();
+  for(const x of (o.development?.orders||[]).filter(x=>x.verdict&&o.day-x.review.day<84).sort((a,b)=>b.review.day-a.review.day)){
+    const {group,reaction,evidence}=x.verdict;
+    if(judged.has(group)||!reaction)continue;
+    judged.add(group);out[group].push([x.name+" · "+evidence,reaction]);
+  }
   for(const k in out)out[k]=out[k].filter(Boolean).map(([t,n])=>({text:t,n:Math.round(n)}));return out;}
 function promiseState(s){const o=s.ops;return o.promise&&o.promise.year===s.year?o.promise:null;}
 function promiseOptions(s){

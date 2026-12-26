@@ -15,6 +15,11 @@ for(const x of C.strategyDesk(g).choices){
  assert.equal(C.capital(clone).reserve,x.reserve);
  assert.throws(()=>C.act(clone,{type:"strategy",key:x.key}));
 }
+const tight=structuredClone(g);
+tight.world.owner.reserve=C.forecast(tight).low.cash+42;
+const tightPlan=C.developmentPlan(tight),quote=tightPlan.offers.find(q=>q.key==="academy");
+assert.equal(tightPlan.room,0);
+assert.equal(quote.gap,quote.cost+42);
 delete g.world.ops.development;
 const open=C.developmentPlan(g,true);
 assert.equal(open.d.start.cash,g.world.clubs.club0.finance.cash);
@@ -38,6 +43,7 @@ assert.equal(g.world.ops.development.orders[0].paid,a.limit);
 C.act(g,{type:"strategy",key:"homegrown"});
 C.act(g,{type:"mandate",dept:"technical",key:"payroll",value:"flat"});
 C.act(g,{type:"wage-horizon",years:3});
+let checked=false;
 const year=g.world.year;
 let matches=0,loops=0;
 while(!g.world.owner.ended&&g.world.year<year+3&&loops++<1100){
@@ -47,10 +53,18 @@ while(!g.world.owner.ended&&g.world.year<year+3&&loops++<1100){
   const n=C.inbox(g).needs.find(x=>x.id===stop.id);
   C.respond(g,n.options.at(-1).run);
  }else C.chairStep(g,"continue",stop?.id);
+ const x=g.world.ops.development.orders[0];
+ if(!checked&&x.verdict&&g.world.ops.day-x.review.day>=7){
+   const fam=C.politics(g).factions.find(f=>f.key==="families");
+   assert.equal(x.verdict.group,"families");
+   assert.ok(fam.why.some(y=>y.text.includes(x.verdict.evidence)&&y.n===x.verdict.reaction));
+   checked=true;
+ }
  if(loops%50===0)g=JSON.parse(JSON.stringify(g));
 }
 const x=g.world.ops.development.orders.at(0);
 console.log(g.world.year,g.world.ops.day,matches,x.opened?.date,x.review?.date,x.games,g.world.owner.ended);
+assert.ok(checked);
 assert.ok(x.review&&x.review.day===x.opened.day+56);
 assert.equal(g.history.filter(h=>h.action?.type==="facility"&&h.action.key==="academy").length,1);
 assert.ok(g.world.ops.development.seasons.length);

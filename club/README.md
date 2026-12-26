@@ -244,3 +244,31 @@ Tested: `node --check`; a node run of 420 days. In that run the promise case ope
 - The inbox shows every engine report; it can get long. Grouping and digests per week are not done.
 - Scouting and youth are shown and steerable (need, direction, curriculum) but not deepened yet (step 2): no shortlist to browse, no following individual players from the page.
 - 1874 Northwich really ground-shares; the ground plan here is a game ground.
+
+## Joint letters and pledge coverage · 20 December 2026
+
+Ten days after the summer decision the two groups outside the pledge petition the chair. With no pledge, the least satisfied pair signs. The dossier waits for space in the existing inbox. Delegates offer six-week terms using actual pitch allocation or bar prices. A binding motion removes conflicting offers. Refusal, expiry, keeping terms, switching sides and a second breach have distinct ballot consequences. A deal cannot earn an endorsement before 42 days. Swing is in percentage points within the group, before weighting by exact vote share. Annual election forecasts use the same calculation as the ballot. The separate emergency vote retains its trust rule.
+
+The Chronicle follows two threads. One records the pledge, changes in progress (42-day reporting interval, immediate price breach) and final verdict. The other records the letter, negotiations and ballot. The next league edition carries the latest update per thread. Earlier updates remain in the story history. Existing saves with a current pledge start the ten-day timer on the next tick.
+
+Tested with node tests/alliance.test.cjs on synthetic clubs, including a saved negotiation, deadlines, reversal, repair, press and the annual vote. The ballot test holds board support and confidence up to isolate the AGM from early dismissal. Home and dossier templates rendered in Node. No real English dataset balance run, browser layout check or full regression suite in this pass.
+
+## Weekly playtest · play/northwich-politics
+
+Open club/play.html. The Week tab replaces the automatic timer. A saved cursor on world.ops.chairWeek holds the current agenda and pending match records. The opening uses the coach and technical director's requests, the active shortlist and the technical room. Confirm or change recruitment policy, delegate deals, request a review, or settle a conflict. The director can decline a review. The existing engine handles scouting and negotiations. The chairman can inspect the other tabs without consuming time.
+
+Club business advances the daily simulation to midweek, a new case, a football decision or the eve of a fixture. League dates use the engine's roundTarget. The replay is mandatory and uses already simulated events. Full time opens the debrief. The weekly report compares cash and the AGM forecast with the opening. The meeting log records transfer stages, squad arrivals and decisions. New transfer arrivals get a four-appearance story.
+
+Checks: node tests/chair-week.test.cjs (nine weeks, five matches including three friendlies, free week, saved match, policy), node tests/alliance.test.cjs, node --check. Synthetic fixture. Full regression suite and multi-season balancing not run.
+
+## Sunday calendar · supersedes the mandatory opening
+
+[Design audit](../docs/proposals/WEEKLY_FLOW_AUDIT_2026-12-20.md). Week now runs to the next Sunday, stopping for required sporting decisions, the summer AGM mandate, final-day club deadlines and fixtures. Meet the TD opens the optional conference. Continuing does not reconfirm policy. Default acknowledgement is recorded per case. Ordinary updates stay in Inbox. The last twelve editions live on Week, distinct from league match coverage. Existing saves retain the current date and open files.
+
+The revised chair-week and chair-view tests cover a partial weekend, one-click quiet week, 65 simulated days, five matches, save restoration and rendered match controls. Additional checks inject two deadlines before kick-off and duplicate a queued fixture to verify draining. Alliance regressions passed. The synthetic queue check does not test scheduling a real cup tie. No real-device, browser or full season check on this revision.
+
+## Technical department · summer talks
+
+On the Sunday-calendar branch, open Transfers from Week. The club without a formal board mandate now uses daily summer negotiations. The TD presents preliminary assessments and contacts an approved target. Ask mode requires explicit approval. A bid can lead to a counter, club terms, personal terms, then registration with a new affordability check. A failed target can release an alternative. Rejecting the list delays review for four recruitment ticks and excludes those names for eight. New talks stop after summer day 37. The last 24 negotiations are stored with dated terms and first appearances. An arrival below four games gets a review after 28 days.
+
+Synthetic tests cover delegated free transfers, approval gating, save during talks, rejection, lost budget, calendar, rendering and faction votes. Transfer activity changed faction order, so the political fixture now picks groups by key. No full English database, browser, paid counteroffer or multi-season verification in this revision. This adds a primary summer negotiation path. Parallel budget reservations and incoming loan searches remain open.

@@ -320,26 +320,153 @@ tr.zup td:first-child{box-shadow:inset 4px 0 var(--good)}tr.zpo td:first-child{b
 .xpl{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px solid #f0eee8;font-size:13px}.xpl b{color:#b8860b;min-width:34px}.xpl span{flex:1}.xpl small{opacity:.55;font-size:11px}
 .fsee{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}.fsee ul{margin:4px 0;padding-left:16px;font-size:12.5px}.fsee li.g{color:#1f6b3a}.fsee li.b{color:#a3352a}
 </style>
+<style>
+.sheet.decision{padding:0;display:flex;flex-direction:column;max-height:96dvh;overflow:hidden;background:#f1f4ee;overflow-wrap:anywhere}
+.decision button{cursor:pointer;font:inherit;min-height:44px}
+.deskHead{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(115deg,#0a3326,#195b3b);padding:13px 16px;color:white;gap:8px;border-bottom:3px solid #e8b931}
+.deskHead small{color:#d2e6d8;font-size:13px}.deskHead h2{margin:3px 0 0;font-size:22px;line-height:1.1;color:white}
+.deskHead button{flex:none;width:44px;border-radius:50%;color:white;background:#ffffff18;border:1px solid #ffffff45;font-size:24px}
+.deskBody{overflow:auto;min-height:0;padding:0 14px 12px;overscroll-behavior:contain}
+.deskBody .deskInfo{color:#155339;font-size:14px;font-weight:750;background:none;border:none;padding:0;width:100%;text-align:left}
+.deskLead{margin:0 0 12px;font-size:15px;line-height:1.35}
+.deskGrid{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}.deskGrid button:last-child:nth-child(odd){grid-column:1/-1}
+.deskGrid.pledges{grid-template-columns:1fr 1fr}
+.deskGrid button{display:flex;align-items:center;text-align:left;gap:7px;padding:8px;border:1px solid #c5d3c9;background:white;border-radius:10px;font-size:14px;font-weight:700;color:#192f24;min-width:0}
+.deskGrid span{flex:none;background:#edf2ec;color:#395548;border-radius:6px;padding:4px 6px;font-size:12px}
+.deskGrid button[aria-pressed=true]{background:#154c34;color:white;border-color:#154c34}
+.deskGrid button[aria-pressed=true] span{background:#ffda69;color:#192e25}
+.deskOutcome{margin-top:10px;border-radius:12px;border:1px solid #d2dfd4;background:white;padding:12px;font-size:14px;line-height:1.35}
+.deskOutcome strong{display:block;font-size:16px;margin-bottom:6px}
+.deskFans,.deskFans span,.deskEffect{display:flex;align-items:center;gap:6px}
+.deskFans{flex-wrap:wrap;margin:7px 0;font-size:13px;font-weight:700;justify-content:space-between}
+.deskEffect{padding:4px 0;border-top:1px solid #edf0eb}
+.deskEffect.gain{color:#126139}.deskEffect.loss{color:#9d3328}
+.deskOutcome p{margin:6px 0 0;color:#475d51}
+.deskFoot{background:white;border-top:1px solid #d5dfd5;padding:9px 14px calc(12px + env(safe-area-inset-bottom));font-size:15px}
+.deskFoot small{display:block;margin-bottom:7px;color:#455c4f}
+.deskFoot button{width:100%;background:#f1c74c;border:none;border-radius:10px;font-weight:800;color:#112c20;padding:10px;min-height:50px}
+.deskHead,.deskFoot{flex:none}
+@media(max-height:510px){.sheet.decision{overflow:auto}.deskBody{overflow:visible;flex:none}}
+</style>
+<style>
+.weekBoard{max-width:570px;margin:auto;padding:0 0 24px}
+.wkRail,.wkFacts,.wkLinks{display:flex;gap:5px}
+.wkRail span,.wkFacts span,.wkLinks button{flex:1;text-align:center;min-width:0}
+.wkRail span{padding:8px 0;color:#526459;font-size:13px;border-bottom:3px solid #ccd6cc}
+.wkRail .active{border-color:#c29821;color:#12482c;font-weight:800}
+.weekBoard section{margin:12px 0;background:#fff;border-radius:15px;padding:16px;box-shadow:0 2px 8px #163c2112}
+.weekBoard h2{margin:4px 0 12px;font-size:24px;line-height:1.1}
+.weekBoard small{font-size:12px;font-weight:700;color:#446457}
+.wkVoice{display:flex;align-items:center;gap:10px;border-top:1px solid #e4ebe3;padding:10px 0}
+.wkVoice> :first-child{flex:none}
+.weekBoard p{font-size:15px;line-height:1.35;margin:3px 0 5px}
+.wkFacts{background:#eff4ed;border-radius:10px;padding:10px 2px}
+.wkFacts span{font-size:12px;color:#54695c}
+.wkFacts b{display:block;color:#163326;font-size:15px;margin-top:3px}
+.wkLinks button,.wkAlt,.wkGo{border:0;font:inherit;min-height:46px;color:#174b34;background:none;font-weight:700;font-size:14px}
+.wkAlt,.wkGo{display:block;width:100%;text-align:left;border-radius:10px;padding:12px;background:#eff4ed;margin-top:8px}
+.wkAlt{font-weight:400}.wkAlt b{display:block;margin-bottom:3px}
+.wkGo{background:#104832;color:white;font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wkGo span{color:#ffda70;font-size:22px}
+.weekBoard summary{cursor:pointer;padding:13px 2px;border-top:1px solid #dfe8dd;font-weight:700;font-size:14px}
+.weekBoard details p{padding:6px 0;font-size:14px}
+.weekBoard section>.casec{margin:7px 0}
+#nav button{min-width:0}
+.routeBar,.shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-width:570px;margin:0 auto 12px}
+.routeBar:has(button:last-child:nth-child(2)){grid-template-columns:1fr 1fr}
+.routeBar button,.shortcuts button,.agenda button{font:inherit;font-size:13px;font-weight:700;min-height:44px;color:#104832;background:white;border:1px solid #d4e3d9;border-radius:10px;padding:4px;overflow-wrap:anywhere}
+.routeBar [aria-pressed=true]{background:#104832;color:white}
+.shortcuts{margin-top:6px}.shortcuts button{background:#e1ede4}
+.agenda{background:#123e30;color:white;border-radius:14px;padding:0 12px 10px}
+.agenda>div{display:flex;justify-content:space-between;align-items:center}
+.agenda button{background:transparent;color:#ffdf8b;border:none}
+.dates span{flex:1;text-align:center;font-size:12px;color:#d0e4db;padding:5px 0 0}
+.dates b,.dates i{display:block;font-size:16px}.dates i{font-size:11px;height:16px;font-style:normal}
+.dates .todayDate{background:#f7d47a;color:#123e30;border-radius:8px}
+.priority{margin-top:12px;border-top:1px solid #dee7e2;padding-top:8px}
+.weekBoard .igrid{margin-top:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.weekBoard .itile small{font-size:12px;overflow-wrap:anywhere}
+.sheet .rtabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));overflow:visible}
+.sheet .rtabs button{min-height:44px;white-space:normal;padding:4px;overflow-wrap:anywhere;border-radius:9px}
+.sheet{overscroll-behavior:contain}
+@media(max-width:520px){.sheet .rtabs{grid-template-columns:repeat(3,minmax(0,1fr))}.weekBoard section{padding:12px}.weekBoard .wkLinks{flex-wrap:wrap}.wkLinks button{overflow-wrap:anywhere}}
+@media(max-height:520px){.sheet .rtabs{position:static}}
+</style>
+<style>
+/* Chairman shell */
+.hud{background:#0a332d;padding:10px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+.hud .in,.routeBar,.weekBoard{max-width:600px}
+.hud .meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:8px}
+.hud .meter{display:grid;gap:0;padding:4px 9px;background:#16473f;border-radius:0;min-height:44px}
+.hud .meter:first-child{border-radius:8px 0 0 8px}.hud .meter:last-child{border-radius:0 8px 8px 0}
+.hud .meter small{font-size:11px;color:#cbe6de}.hud .meter b{font:700 14px/1.2 system-ui;overflow-wrap:anywhere}
+.hud .r1>b{font-size:13px;color:#ffdb80}.hud .who span{font-size:12px}
+main{padding:12px 12px calc(78px + env(safe-area-inset-bottom))}
+#nav{background:#0a332d;border:none;box-shadow:0 -3px 12px #092f2414}
+#nav button{color:#bfd7d0;min-height:60px;font:600 12px system-ui;gap:4px;padding:8px 1px}
+#nav button.on{color:#ffda7b;box-shadow:inset 0 3px #ffda7b;background:#123f37}
+#nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#nav .cnt{background:#f8c862;color:#112e2a;right:calc(50% - 25px)}
+.weekBoard{padding-bottom:0}.weekBoard section{background:var(--card);color:var(--ink)}
+.weekBoard small{color:var(--soft)}.playWeek .agenda{background:#12463e;border-radius:12px;padding:10px}
+.playWeek .agenda>div:first-child{font-size:14px;margin:0 4px 8px}.agenda>div:first-child>span{color:#c7ded7;font-size:12px}
+.dates i{font:600 10px system-ui;height:15px}.dates span{padding:4px 0}
+.playWeek section{margin:10px 0 0;padding:14px}
+.decisionRow,.fixtureRow,.tdRoom,.directory button,.later{width:100%;border:none;text-align:left;background:transparent;color:inherit}
+.decisionRow{display:grid;padding:0;gap:6px}.decisionRow small,.fixtureRow small,.tdRoom small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.decisionRow b{font:750 22px/1.18 system-ui;letter-spacing:-.025em;overflow-wrap:anywhere}
+.decisionRow span,.tdRoom span{font-size:14px;color:var(--soft)}
+.decisionRow strong,.later{font-size:15px;line-height:1.25;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:8px}
+.decisionRow strong{background:#ffda7b;color:#122f27;margin-top:5px}
+.fixtureRow,.tdRoom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fixtureRow{border-top:1px solid var(--line);margin:14px 0 0;padding:12px 0 6px}.fixtureRow strong{font-size:13px;flex:none}
+.fixtureRow b,.tdRoom b{display:block;font-size:17px;line-height:1.3;margin-top:3px}
+.later{background:var(--chip);margin-top:8px;font-weight:650}.playWeek .risk{text-align:center;font-size:13px;color:var(--soft);margin:6px 0}
+.playWeek .wkGo{background:#105247;min-height:50px}
+.directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.directory button,.tdRoom{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px}
+.directory button{display:grid;align-content:center;gap:4px;min-height:76px}
+.directory span{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.directory span:after{content:"›";color:var(--soft)}.directory button small{font-weight:400;overflow-wrap:anywhere}
+.tdRoom{justify-content:flex-start;border-left:4px solid #d9aa3b}.tdRoom>svg{flex:none}
+.worldTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.routeBar{display:flex}.routeBar button{flex:1}
+.weekBoard .wkLinks button{color:var(--ink)}
+#main button:active{filter:brightness(.92)}
+@media(max-width:360px){.directory button{padding:9px;font-size:14px}.hud .meter b{font-size:12px}.hud .meter{padding:4px}.dates i{font-size:9px}.playWeek section{padding:10px}}
+@media(max-height:650px){
+ .hud{position:static;padding-block:5px}.hud .meters{margin-top:4px}
+ main{padding-top:7px}.playWeek .agenda{padding:5px 8px}
+ .playWeek .agenda>div:first-child{display:none}
+ .playWeek section{margin-top:6px;padding:10px}
+ .decisionRow{gap:3px}.decisionRow b{font-size:19px}
+ .fixtureRow{margin-top:8px;padding:6px 0 0;min-height:46px}
+ .fixtureRow b{font-size:15px}.fixtureRow small{font-size:10px}
+ .playWeek .wkGo{margin-top:5px;min-height:46px;padding:7px 10px}
+ .directory button{padding:7px;min-height:60px}
+ .directory{gap:6px;margin:6px 0}
+ .tdRoom{padding:8px}.tdRoom small{font-size:10px}
+}
+</style>
+<link rel="stylesheet" href="chair.css">
 </head>
 <body>
 <div class="start" id="start"><div class="in">
   <svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 8v12c0 9-7 15-16 18C11 35 4 29 4 20V8z" fill="#fff"/><path d="M20 6 32 10v10c0 7-5 12-12 14C13 32 8 27 8 20V10z" fill="#1d5c38"/><text x="20" y="24" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="10" fill="#fff">1874</text></svg>
-  <h1>You are the chairman.</h1>
-  <p>The members of 1874 Northwich elected you: a thousand members, a few dozen volunteers, a small ground and a team in the eighth tier of English football.</p>
-  <p><b>Lead the club.</b> Twelve departments run it: first team, scouting, youth, medical, women and girls, commercial, media, the ground, members, volunteers, finance and a technical director. Their heads report to your inbox and ask you when it matters. Staff them up, build what they need, sign the players they find. Nothing is limited; everything has consequences.</p>
-  <p><b>Win the vote.</b> Every summer the members vote on you. Below 50% and you are out.</p>
-  <p id="startStatus" style="opacity:.8">Loading the football world…</p>
+  <div class="introLabel">Front Office FC · England / Tier 8</div>
+  <h1>1874 Northwich</h1>
+  <p>You’ve been elected chairman. Set the budget, back your technical director and develop the ground.</p>
+  <p>Every summer the members vote. Win at least half their support to stay.</p>
+  <p id="startStatus" role="status" style="opacity:.8">Loading the football world…</p>
   <button class="btn gold" id="newBtn" disabled>Start as chairman</button>
   <button class="btn ghost" id="contBtn" hidden style="margin-left:6px">Continue</button>
-  <p style="font-size:12px;opacity:.7;margin-top:28px">Football data: OpenFootballBase (CC BY-SA / CC0), English pyramid. Matches, crowds, gate money, stands, facilities and the board's confidence come from the Front Office engine. Money in euros, as the engine keeps it.</p>
+  <p style="font-size:12px;opacity:.7;margin-top:28px">OpenFootballBase (CC BY-SA / CC0) · English pyramid · EUR</p>
 </div></div>
 <header class="hud" id="hud" hidden></header>
 <main id="main" hidden></main>
 <nav id="nav" hidden></nav>
 <div id="layer"></div>
 <script src="../engine/engine.js"></script>
-<script src="../engine/world.cjs"></script>
-<script src="../engine/club.cjs"></script>
 <script src="people.js"></script>
 <script src="app.js"></script>
 </body>

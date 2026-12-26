@@ -1,6 +1,8 @@
 # Front Office FC
 
-A football game about leading a club as its chairman. The research, the playtest evidence and a working simulation are preserved; the game design is open.
+Lead a football club as its elected chairman. Build the organisation, delegate football operations and earn the support of members over multiple seasons.
+
+- [Gameplay blueprint and founding principles](docs/BLUEPRINT.md)
 
 - **What we know:** [docs/README.md](docs/README.md), four core documents.
 - **Original material:** [docs/archive/](docs/archive/README.md).

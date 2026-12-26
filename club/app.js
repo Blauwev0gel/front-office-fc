@@ -794,10 +794,14 @@ function diaryDay(date){
  ${events.join("")||(!list.length?"<p>No scheduled business.</p>":"")}
  <button data-close>Return to week</button></div>`;
 }
+// No dead ends: a stuck item says who handles it and where the chairman can change it.
+function stuckRoute(k){const n=P().inbox.needs.find(x=>x.dept===k&&x.dossier),head=P().depts.find(d=>d.key===k)?.head?.name?.split(" ")[0]||"He";
+ if(n)return `<button class="btn sm gold" style="margin-top:6px" data-open="${enc({kind:"case",id:n.id})}">${esc(head)} has a proposal ›</button>`;
+ return `<span class="small" style="display:block;margin-top:4px">${esc(head)} works on it within your frame. <button class="linkb" data-rtab="office">Change his frame ›</button></span>`;}
 function workTab(k,board){
   const log=P().inbox.feed.filter(f=>f.dept===k&&!/scheduled payroll and operating settlement/i.test(f.title)).slice(0,12);
   const col={busy:DCOL[k]||"var(--club)",stuck:"var(--bad)",you:"var(--gold)"};
-  return (k==="commercial"?retailPanel():"")+staffPlan(k)+`<h3 class="sh" style="margin-top:0">Working on now</h3>${board.length?`<div class="wboard">${board.map(b=>`<div class="wcard ${b.state}" style="--wc:${col[b.state]||col.busy}"><div class="row"><b style="flex:1">${esc(b.title)}</b><span class="wst">${b.state==="stuck"?"stuck":b.state==="you"?"needs you":"busy"}</span></div><span class="small soft">${esc(b.detail)}</span>${b.progress!=null?mbar(b.progress*100,100,col[b.state]||col.busy):""}</div>`).join("")}</div>`:`<div class="card small soft">Nothing running. Staff up or give them a task to do more.</div>`}
+  return (k==="commercial"?retailPanel():"")+staffPlan(k)+`<h3 class="sh" style="margin-top:0">Working on now</h3>${board.length?`<div class="wboard">${board.map(b=>`<div class="wcard ${b.state}" style="--wc:${col[b.state]||col.busy}"><div class="row"><b style="flex:1">${esc(b.title)}</b><span class="wst">${b.state==="stuck"?"stuck":b.state==="you"?"needs you":"busy"}</span></div><span class="small soft">${esc(b.detail)}</span>${b.state==="stuck"?stuckRoute(k):""}${b.progress!=null?mbar(b.progress*100,100,col[b.state]||col.busy):""}</div>`).join("")}</div>`:`<div class="card small soft">Nothing running. Staff up or give them a task to do more.</div>`}
     <h3 class="sh">Logbook</h3>${log.length?`<div class="logb">${log.map(f=>`<div><time>${fmt(f.date)}</time><b>${esc(f.title)}</b>${f.text?`<span class="small soft">${esc(f.text)}</span>`:""}</div>`).join("")}</div>`:`<p class="small soft">Nothing logged yet. Every report this department sends lands here, dated.</p>`}`;
 }
 function movesTab(){
@@ -1501,21 +1505,8 @@ function seasonSetup(){const s=game.world,g=s.ops.gov||{},lg=s.clubs[v.clubId].l
   {label:"Set your heads' mandates",done:!!g.mandatesSet,open:`data-open="${enc({kind:"mandates"})}"`},
   {label:"Choose a club direction",done:!!(c&&!c.completed),open:`data-tab="plan" data-view="aim"`},
   {label:"Make the season promise",done:!!pol().promise,open:promise?`data-open="${enc({kind:"case",id:promise.id})}"`:`data-open="${enc({kind:"chair"})}"`}];}
-function officeAction(){
- const w=week(),N=mweek().next,{needs}=P().inbox,stop=C.calendarStop(game),issue=needs.find(x=>x.id===stop?.id);
- const days=C.sundayIn(game.world),sun=new Date(v.date+"T12:00:00Z");sun.setUTCDate(sun.getUTCDate()+days);
- if(stop&&issue){const dest=issue.dossier?{kind:"case",id:issue.id}:issue.planner?{kind:"budget"}:issue.mandates?{kind:"mandates"}:issue.meeting?{kind:"meeting"}:null;
-  const open=dest?`data-open="${enc(dest)}"`:`data-tab="inbox"`;
-  return `<div class="oBar"><small>${stop.required?"Time stops until you decide":"Deadline "+(issue.days<=0?"today":"in "+issue.days+" days")}</small><button class="wkGo" ${open}>Decide: ${esc(issue.title)} <span>→</span></button>${stop.required?"":`<button class="later" data-week="defer" data-value="${esc(stop.id)}">Leave it to the club and play on</button>`}</div>`;}
- const setup=seasonSetup(),todo=setup.find(x=>!x.done);
- const toMatch=N&&N.days<=days;
- if(todo){const done=setup.filter(x=>x.done).length;
-  return `<div class="oBar"><small>Season setup · ${done} of ${setup.length} done · or play on and your heads use their own judgement</small><button class="wkGo" ${todo.open}>${esc(todo.label)} <span>→</span></button><button class="later" data-week="continue">${esc(toMatch?"Play on to "+fmt(N.date)+" · "+(N.home?"":"at ")+N.opponent:"Play on to "+fmt(sun.toISOString().slice(0,10)))}</button></div>`;}
- const label=toMatch?"Play on to "+fmt(N.date)+" · "+(N.home?"":"at ")+N.opponent:"Play on to "+fmt(sun.toISOString().slice(0,10));
- return `<div class="oBar"><small>${toMatch?(N.friendly?"Friendly":"League match")+" · "+(N.days<=0?"today":N.days===1?"tomorrow":"in "+N.days+" days"):"Nothing needs you this week"}</small><button class="wkGo" data-week="continue">${esc(label)} <span>→</span></button></div>`;
-}
 function office(){
- const w=week();if(w.phase==="preview"||w.phase==="reaction")return home();
+ const w=week();
  const N=mweek().next,{needs,feed}=P().inbox,stop=C.calendarStop(game),Q=pol(),T=M_("week",()=>C.weekReport(game)).T,p=plan();
  const played=v.table.find(r=>r.me)?.p,edition=w.editions?.[0];
  // 1. What am I trying to achieve?

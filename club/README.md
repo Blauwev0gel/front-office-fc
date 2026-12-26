@@ -308,6 +308,15 @@ Tested: `node --check`; `tests/stuck-dossier.test.cjs` (4 checks, incl. widening
 
 Tested: `node --check`; a day-zero check with a hand-made meeting (the technical director is red without a fix, commercial is red with a fix, and "back" records the backing). Not tested: the meeting in a played season, or a browser render of the meeting sheet.
 
+## Applying the build prompt (26 Dec)
+- **No dead ends.** Every "stuck" card on a department's At work tab now names who handles it and where you can act:
+  - "<head> has a proposal ›" when he has an open dossier;
+  - otherwise "<head> works on it within your frame · Change his frame ›", which opens his Office tab.
+- **Injuries are no longer "stuck"** for the first team; the medical team treats them.
+- **Office stays Office around matches.** Preview and full time no longer swap Office for the old football-meeting screen (the "Football meeting · week 2" screen from the owner's screenshot). The match runs from Continue / Kick off. The TD meeting stays on the Football tab. The unused `officeAction` bar was removed.
+
+Tested: `node --check`; one 390 px browser run (start, Continue, weekly report) with no page errors. No simulation.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

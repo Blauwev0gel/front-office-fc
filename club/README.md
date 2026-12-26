@@ -232,6 +232,23 @@ Tested: `node --check` after each step; node runs of `matchWeek` (80 days) and o
 
 Tested: `node --check`; a node run of 420 days. In that run the promise case opened on day 2; the kids promise was kept; there were level-ups; re-election came at 74% with the per-faction votes; the second summer's case closed by default. One browser run at 390 px. Not run: the test suite, the bots, the skill test. Balance is first-pass: in the node run, the Young Fans fell to 24 in a losing autumn and recovered to 74.
 
+## Release track (26 Dec, owner: "the blueprint leads; a working game, production ready; depth later")
+Synced with `play/northwich-politics` (8c99f3a5) and `main`.
+
+**Decision integrity** (the four failures in `design/CHAIRMAN_FUNCTIONAL_AUDIT_2026-12-25.md`):
+- **Binding motions hold on every route.** One guard (`bound`, `guardPolicy`, `guardTickets`, `setTickets`) covers bar, pitch and tickets on the policy, mandate, case, promise and engine ticketing paths. Locks expire by day, and an expired lock lets a motion return.
+- **A mandate plan is all or nothing.** The whole plan is validated before any change.
+- **Approving an unknown candidate throws** before any trust or memory changes. The technical director's "against my advice" memory is written only after the signing call succeeds.
+- **The coach option now promises what it does** ("Promise him a bigger role"). It no longer offers a recruitment right that nothing enforces.
+- **A failed development review no longer moves trust.**
+
+**Release build:**
+- The start screen shows a build label (git hash and date).
+- `club/build.cjs` works again with the current client: styles, art, the world and club modules and the data are all inlined.
+- `release.html` is regenerated.
+
+Tested: `node --check`; `node tests/decision-integrity.test.cjs` (new, day-zero fixture, 4 checks pass); one static browser load of the single-file build at 390 px (start, Office), with no page or console errors. Not run: the rest of the suite and any simulation, by the owner's instruction.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

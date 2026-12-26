@@ -202,3 +202,15 @@ body{background:linear-gradient(125deg,#102f28,#081f1d 62%);min-height:100svh}
 .dirPlan p,.dirPlan small{margin:9px 0}
 .dirPlan button{background:#e7efe9;color:#10352d;border:0;width:100%;min-height:44px;margin:3px 0;font:700 16px var(--display)}
 .dirPlan button:first-of-type:not(:last-child){background:var(--lime)}
+
+#main .agenda .dates button{display:flex;flex:1;min-width:0;min-height:46px;padding:0;background:transparent;border:0}
+#main .agenda .dates button span{align-content:center}
+.outlets{background:white;color:#12352f;padding:12px;margin-bottom:12px;font:500 15px/1.36 system-ui}
+.outlets header,.retailStats{background:#10352d;color:white;font:700 17px var(--display);margin:-12px -12px 10px;padding:10px 12px}
+.retailStats{display:flex;justify-content:space-between;margin:10px 0;gap:5px;font-size:14px;font-weight:500}
+.retailStats b{display:block;color:var(--lime);font-size:16px}
+.outlets small{display:block;color:#486258;font:500 13px/1.4 system-ui}
+.outlets article{border-left:3px solid #10865a;background:#eef6ef;padding:8px;margin-bottom:10px}
+.outlets>button:not(.btn){display:block;text-align:left;width:100%;min-height:46px;border:0;border-bottom:1px solid #cadbd5;background:#f4f6ee;color:#12352f;font:700 17px var(--display);padding:9px;margin-top:5px}
+.outlets p{margin:10px 0}
+.outlets summary{padding:12px 0}

@@ -1,6 +1,6 @@
 # Front Office FC — working agreement
 
-A football chairman game in development. Start at [docs/README.md](docs/README.md): four core documents hold what we know; [docs/archive/](docs/archive/README.md) holds the original research and every earlier design.
+A football chairman game in development. **Before building, read [docs/BUILD_PROMPT.md](docs/BUILD_PROMPT.md).** Start at [docs/README.md](docs/README.md): four core documents hold what we know; [docs/archive/](docs/archive/README.md) holds the original research and every earlier design.
 
 ## Design is open
 No interface, gameplay loop, menu structure, onboarding or earlier design obligation is in force. The archive records past decisions; it does not bind new work. The premise (the player leads a football club as its chairman) stands unless the owner changes it. Bring design proposals to the owner before building them.

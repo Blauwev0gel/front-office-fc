@@ -1596,7 +1596,7 @@ function meetingView(game,pres=engineView(game)){
   const s=game.world,o=s.ops,m=o.meeting;if(!m)return null;const g=o.gov,c=own(s);
   const depts=departments(game,pres),ib=inbox(game,pres),gv=govView(game,pres),settled=new Set(m.settled||[]);
   const name=k=>personOf(s,k).name;
-  const reports=m.reports.map(([k,line])=>{const d=depts.find(x=>x.key===k),h=gv.heads[k];return {dept:k,name:DEPTS[k]?.name||k,head:d?.head?.name||"",role:d?.head?.role||DEPTS[k]?.head||"",line,status:d?.status||"ok",kpi:h?.kpi||null,signal:h?.signal||null,trust:h?.trust??null};});
+  const reports=m.reports.map(([k,line])=>{const d=depts.find(x=>x.key===k),h=gv.heads[k];return {dept:k,name:DEPTS[k]?.name||k,head:d?.head?.name||"",role:d?.head?.role||DEPTS[k]?.head||"",line,status:d?.status||"ok",kpi:h?.kpi||null,signal:h?.signal||null,trust:h?.trust??null,fix:h?.kpi?.state==="red"?(()=>{try{return diagnose(s,k).fix||null;}catch(e){return null;}})():null};});
   const agenda=[];
   // Collisions between heads: both sides' case, you choose.
   const w=womenWeek(s);

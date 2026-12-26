@@ -809,7 +809,7 @@ body{background:linear-gradient(125deg,#102f28,#081f1d 62%);min-height:100svh}
   <p id="startStatus" role="status" style="opacity:.8">Loading the football world…</p>
   <button class="btn gold" id="newBtn" disabled>Start as chairman</button>
   <button class="btn ghost" id="contBtn" hidden style="margin-left:6px">Continue</button>
-  <p style="font-size:12px;opacity:.7;margin-top:28px">OpenFootballBase (CC BY-SA / CC0) · English pyramid · EUR · <span id="buildTag">build 401ff9da · 2026-12-26</span></p>
+  <p style="font-size:12px;opacity:.7;margin-top:28px">OpenFootballBase (CC BY-SA / CC0) · English pyramid · EUR · <span id="buildTag">build 8f9ff7bb · 2026-12-26</span></p>
 </div></div>
 <header class="hud" id="hud" hidden></header>
 <main id="main" hidden></main>
@@ -2750,7 +2750,7 @@ function meetingView(game,pres=engineView(game)){
   const s=game.world,o=s.ops,m=o.meeting;if(!m)return null;const g=o.gov,c=own(s);
   const depts=departments(game,pres),ib=inbox(game,pres),gv=govView(game,pres),settled=new Set(m.settled||[]);
   const name=k=>personOf(s,k).name;
-  const reports=m.reports.map(([k,line])=>{const d=depts.find(x=>x.key===k),h=gv.heads[k];return {dept:k,name:DEPTS[k]?.name||k,head:d?.head?.name||"",role:d?.head?.role||DEPTS[k]?.head||"",line,status:d?.status||"ok",kpi:h?.kpi||null,signal:h?.signal||null,trust:h?.trust??null};});
+  const reports=m.reports.map(([k,line])=>{const d=depts.find(x=>x.key===k),h=gv.heads[k];return {dept:k,name:DEPTS[k]?.name||k,head:d?.head?.name||"",role:d?.head?.role||DEPTS[k]?.head||"",line,status:d?.status||"ok",kpi:h?.kpi||null,signal:h?.signal||null,trust:h?.trust??null,fix:h?.kpi?.state==="red"?(()=>{try{return diagnose(s,k).fix||null;}catch(e){return null;}})():null};});
   const agenda=[];
   // Collisions between heads: both sides' case, you choose.
   const w=womenWeek(s);
@@ -4500,7 +4500,7 @@ function renderMatch(){
     <div class="eventTitle">Match events <span>${r.done?"FT":r.minute+"′"}</span></div>
     <div class="ev">${r.shown.slice().reverse().map((e,i)=>`<div style="${i>0?"animation:none":""}">${e.minute}′ ${e.type==="goal"?(()=>{const p=game.world.clubs[v.clubId].players.find(x=>x.id===e.id);return p?`<span class="evf">${pface({...p},28)}</span>`:"";})()+"Goal · "+esc(e.player)+(e.assist?` <span style="opacity:.7">(${esc(e.assist)})</span>`:""):e.type==="injury"?"Injury · "+esc(e.player)+" injured":"Dismissed · "+esc(e.player)} · ${esc(e.club===r.m.h?r.hn:r.an)}</div>`).join("")||(r.done?`<div style="opacity:.6">No goals</div>`:`<div style="opacity:.6">${r.home?"Kick-off at home":"Away at "+esc(r.hn)}</div>`)}</div>
     ${r.done&&L?`<div class="tiles"><div><b>${L.attendance}</b>fans in the ground</div><div><b>${eur(L.gate)}</b>gate money</div><div><b>${eur(L.extra)}</b>bar, food, shop and programmes, after costs</div><div class="miss"><b>${eur(L.lost)}</b>missed: fans who wanted food or a drink and got none</div></div>
-      ${(r.done?v.advice:[]).filter(a=>a.bad&&a.act).slice(0,2).map(a=>`<div style="text-align:left;background:rgba(0,0,0,.3);border-radius:12px;padding:10px;margin:6px 0"><b>${esc(a.title)}</b><div class="small" style="opacity:.85">${esc(a.text)}</div><button class="btn gold sm" data-fix="${enc(a)}">${esc(a.label)}</button></div>`).join("")}`:""}
+      ${(r.done?v.advice:[]).filter(a=>a.bad&&a.act&&["bar","kiosk","gates"].includes(a.key)).slice(0,2).map(a=>{const k=a.key==="gates"?"ground":"commercial",h=C.DEPTS[k];return `<div style="text-align:left;background:rgba(0,0,0,.3);border-radius:12px;padding:10px;margin:6px 0;display:flex;gap:10px;align-items:center">${avatar(k,28)}<div><b>${esc(a.title)}</b><div class="small" style="opacity:.85">${esc(a.text)}. ${esc(h?.head||"The head")} has noted it and will come to you with a proposal.</div></div></div>`;}).join("")}`:""}
     ${r.done?'<button class="btn gold" data-endmatch>Post-match briefing →</button>':""}
   </div></div>`;
 }
@@ -5234,13 +5234,26 @@ function decisionPanel(d,brief){
   <footer class="deskFoot">${d.days!=null?`<small>Deadline in ${d.days} days · No reply → ${esc(title(choices.length-1))}</small>`:""}
     ${sheet.brief?'<button data-brief>Compare options</button>':`<button ${action}>${opt.run||opt.act?"Confirm "+letter(idx)+" · "+esc(title(idx)):"Decide later"}</button>`}</footer>`;
 }
+// In the meeting every head can be answered: hear his proposal, act on the fix, back him or press him.
+function headActions(r){
+ const needs=P().inbox.needs,own=needs.filter(x=>x.dept===r.dept&&x.dossier),stuck=own[0],bad=r.kpi?.state==="red"||r.status==="bad"||/blocked|stuck/i.test(r.line);
+ const fix=r.fix,h=game.world.ops.gov?.heads?.[r.dept],backed=h?.backed!=null&&game.world.ops.day-h.backed<28,pushed=h?.pushed!=null&&game.world.ops.day-h.pushed<28;
+ const btn=(attrs,label,gold)=>`<button class="btn sm ${gold?"gold":""}" ${attrs}>${esc(label)}</button>`;
+ const out=[];
+ if(stuck)out.push(btn(`data-open="${enc({kind:"case",id:stuck.id})}"`,"Hear his proposal",true));
+ else if(fix)out.push(btn(`data-act="${enc(fix.act)}"`,fix.label,true));
+ if(bad&&!backed&&!pushed){out.push(btn(`data-act="${enc({type:"back",dept:r.dept})}"`,"Back him"));out.push(btn(`data-act="${enc({type:"warn",dept:r.dept})}"`,"Press him"));}
+ else if(!bad&&!backed)out.push(btn(`data-act="${enc({type:"back",dept:r.dept})}"`,"Thank him"));
+ if(backed)out.push(`<span class="small soft">You back him this month</span>`);if(pushed)out.push(`<span class="small soft">You pressed him this month</span>`);
+ return out.length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin:-4px 0 10px 56px">${out.join("")}</div>`:"";
+}
 function meetingSheet(){
   const M=C.meetingView(game,P().pres);if(!M)return `<p>No meeting.</p>`;
   const n=M.reports.length,seat=(r,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,x=170+Math.cos(a)*128,y=118+Math.sin(a)*86;
     return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="19" fill="${DCOL[r.dept]}" stroke="${r.status==="bad"?"#c8402f":r.status==="warn"?"#e8b931":"#fff"}" stroke-width="3"/><text y="6" text-anchor="middle" font-size="17">${dIcon(r.dept)}</text></g>`;};
   const table=`<svg viewBox="0 0 340 236" class="mtable" role="img" aria-label="The meeting table"><ellipse cx="170" cy="118" rx="96" ry="56" fill="#8a5a2b"/><ellipse cx="170" cy="114" rx="90" ry="50" fill="#a87442"/><text x="170" y="112" text-anchor="middle" class="mt1">Monthly meeting</text><text x="170" y="130" text-anchor="middle" class="mt2">${esc(M.month)}</text>${M.reports.map(seat).join("")}</svg>`;
   const reports=M.reports.map(r=>`<button class="spk" data-dept="${r.dept}"><span class="fwrap">${sface(r.head,r.dept,40)}<span class="hdept sm" style="background:${DCOL[r.dept]}">${dIcon(r.dept)}</span></span><div style="flex:1;min-width:0"><div class="row"><b style="flex:1">${esc(r.head)}</b>${r.kpi?`<span class="tl-dot" style="background:${TL[r.kpi.state]}" title="${esc(r.kpi.state)}"></span>`:""}</div><span class="small soft">${esc(r.name)}${r.trust!=null?" · trust "+r.trust:""}</span>
-    ${r.kpi?`<div class="kline"><span>${esc(r.kpi.label)}</span><b>${fmtK(r.kpi,r.kpi.value)}</b><small>target ${fmtK(r.kpi,r.kpi.target)}</small></div>`:""}<p>${esc(r.line)}</p>${r.signal?`<p class="sig">Risk · ${esc(r.signal)}</p>`:""}</div></button>`).join("");
+    ${r.kpi?`<div class="kline"><span>${esc(r.kpi.label)}</span><b>${fmtK(r.kpi,r.kpi.value)}</b><small>target ${fmtK(r.kpi,r.kpi.target)}</small></div>`:""}<p>${esc(r.line)}</p>${r.signal?`<p class="sig">Risk · ${esc(r.signal)}</p>`:""}</div></button>${headActions(r)}`).join("");
   const greens=M.reports.filter(r=>r.kpi?.state==="green").length,reds=M.reports.filter(r=>r.kpi?.state==="red").length;
   const agenda=M.agenda.map(x=>x.dossier?caseCard(x,{kind:"meeting"}):x.mandates?`<button class="meetc plan" data-open="${enc({kind:"mandates"})}"><span class="mci">📜</span><div><b>Mandates for the season</b><span>Not set yet.</span></div><span class="btn sm gold">Set</span></button>`:x.planner?`<button class="meetc plan" data-open="${enc({kind:"budget"})}"><span class="mci">📊</span><div><b>Budget plan for the season</b><span>Not set yet.</span></div><span class="btn sm gold">Plan</span></button>`:`<div class="msg need" style="--dc:${DCOL[x.dept]||DCOL.club}"><div class="mh">${avatar(C.DEPTS[x.dept]?x.dept:"club",34)}<div class="mf"><b>${esc(x.from)}</b><span>${esc(C.DEPTS[x.dept]?.name||"The club")}</span></div></div><h3>${esc(x.title)}</h3>${x.text?`<p class="small">${esc(x.text)}</p>`:""}${x.views?.length?`<ul class="chain">${x.views.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
     <div class="choices">${x.options.map(o=>`<div class="choice"><button class="btn sm" data-run="${enc(o.run)}">${esc(o.label)}</button>${o.impact?.length?chips(o.impact):""}</div>`).join("")}</div></div>`).join("");

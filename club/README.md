@@ -295,6 +295,19 @@ Tested: `node --check`; one browser run at 390 px: start, one Continue press to 
 
 Tested: `node --check`; `tests/stuck-dossier.test.cjs` (4 checks, incl. widening the profile and raising prices on the day-zero fixture: the dossier appears in the inbox, more wage room changes the mandate, hold really holds the project) and `tests/decision-integrity.test.cjs`. Not tested: that the trigger fires at the right moment in a played season (no simulation run), the full suite.
 
+## Match report and monthly meeting (26 Dec, owner: "why 'upgrade the bar' after a match?" and "a monthly meeting must let us do something")
+- **Match report:** no more build buttons ("Upgrade the bar", "More turnstiles").
+  - The bottleneck is shown as evidence, with the head who owns it (commercial for bar and food, ground for the turnstiles). It says he will come with a proposal; the existing bottleneck dossier is that proposal.
+  - Other advice (wear, volunteers) is no longer shown after a match.
+- **Monthly meeting:** every head at the table now has actions under his report.
+  - **Hear his proposal:** shown when he has an open dossier, such as a stuck transfer search.
+  - **Otherwise the fix for the cause he names:** when he misses his target and `diagnose()` finds a fix (e.g. "Approve a bigger bar").
+  - **Back him or press him:** when he is missing his target or blocked.
+  - **Thank him:** when he is on target.
+  - Backing or pressing lasts four weeks and is shown on his card. `meetingView` now carries `fix` per report.
+
+Tested: `node --check`; a day-zero check with a hand-made meeting (the technical director is red without a fix, commercial is red with a fix, and "back" records the backing). Not tested: the meeting in a played season, or a browser render of the meeting sheet.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

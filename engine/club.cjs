@@ -184,7 +184,7 @@ function takings(s,att,extra=0){
   const barServe=Math.min(att,bar.serves*(worn(s,"bar")?.75:1))*staffing,kioskServe=Math.min(att,kiosk.serves*(worn(s,"kiosk")?.75:1))*staffing;
   const pf=priceFactor(s),vf=volumeFactor(s),mgr=hasStaff(s,"barManager")?1.1:1;
   const shopBoost=1+(dlv(s,"commercial")>=2?.1:0)+(s.ops.media?Math.min(.2,s.ops.media.reach/40000):0);
-  const barTake=barServe*bar.spend*pf*vf*mgr*.55,kioskTake=kioskServe*kiosk.spend*.5,shopTake=att*shop.spend*staffing*.45*shopBoost;
+  const dm=1+.05*trait(s,"dealmaker"),barTake=barServe*bar.spend*pf*vf*mgr*.55*dm,kioskTake=kioskServe*kiosk.spend*.5*dm,shopTake=att*shop.spend*staffing*.45*shopBoost*dm;
   const lostBar=(att-barServe)*bar.spend*pf*vf*mgr*.55,lostKiosk=(att-kioskServe)*kiosk.spend*.5;
   const gates=level(s,"turnstiles").gates,queue=att>gates*260;
   const programme=att*.35,costs=att*.42+90,net=barTake+kioskTake+shopTake+programme-costs;
@@ -363,13 +363,14 @@ function day(s){
   o.month.community=(o.month.community||0)+community;
   // Volunteers and members change slowly, from what the club is doing.
   const v=o.volunteers,coordinator=hasStaff(s,"coordinator");
-  v.acc+=(o.members.count/9000+community/80+[0,.12,.2,.28][dlv(s,"volunteers")]+womenTeams(s)*.01)*(v.morale>45?1:.4)/7;
+  v.acc+=(o.members.count/9000*townFactor(s)+community/80+[0,.12,.2,.28][dlv(s,"volunteers")]+womenTeams(s)*.01)*(v.morale>45?1:.4)/7;
   if(v.morale<40)v.acc-=(40-v.morale)/300;
   if(v.acc>=1){v.count++;v.acc-=1;}if(v.acc<=-1){v.count=Math.max(4,v.count-1);v.acc+=1;if(o.firsts.lostVolunteer==null){o.firsts.lostVolunteer={day:o.day};news(s,{title:"A volunteer has stopped",text:"Morale "+round(v.morale)+"/100. When people are overworked, they leave.",kind:"volunteers"});}}
   v.morale=clamp(v.morale+(55-v.morale)*[.004,.012,.018,.022][dlv(s,"volunteers")],0,100);
   const fans=E.supporterOverview(c,s.year);
   const reach=o.media?.reach||0,teams=womenTeams(s);
-  o.members.acc+=(((fans.attendance||400)/15000+community/60+reach/30000+teams*.012)*(1+.35*dlv(s,"members"))-(s.owner.confidence<35?.05:0))/7;
+  o.members.acc+=(((fans.attendance||400)/15000+community/60+reach/30000+teams*.012)*(1+.35*dlv(s,"members"))*townFactor(s)*(1+.2*trait(s,"networker"))-(s.owner.confidence<35?.05:0))/7;
+  townDay(s,community,reach,fans.attendance||400);betsDay(s);
   if(o.members.acc>=1){const n=Math.floor(o.members.acc);o.members.count+=n;o.members.acc-=n;}
   if(o.members.acc<=-1){o.members.count--;o.members.acc+=1;}
   builds(s);grants(s);shares(s);hires(s);
@@ -437,7 +438,7 @@ function quote(s,asset,to){
   const a=ASSETS[asset];if(!a)return null;const lv=s.ops.assets[asset].level,target=to??lv+1,next=a.levels[target];
   if(!next||target<=lv)return {asset,name:a.name,max:!a.levels[lv+1]};
   const active=s.ops.projects.find(p=>p.asset===asset);
-  return {asset,name:next.name,level:target,cost:next.cost,days:Math.ceil(next.days*(dlv(s,"ground")>=3?.85:1)*(1-(own(s).departmentLeaders?.infrastructure?.skills?.delivery||0)/1000))+(s.ops.gov?.mandates?.members?.consult==="consult"?14:0),grant:next.grant||0,active:!!active};
+  const bt=1-.07*trait(s,"builder");return {asset,name:next.name,level:target,cost:round(next.cost*bt),days:Math.ceil(bt*next.days*(dlv(s,"ground")>=3?.85:1)*(1-(own(s).departmentLeaders?.infrastructure?.skills?.delivery||0)/1000))+(s.ops.gov?.mandates?.members?.consult==="consult"?14:0),grant:next.grant||0,active:!!active};
 }
 function options(s,asset){const a=ASSETS[asset],lv=s.ops.assets[asset].level;return a.levels.map((_,i)=>i).filter(i=>i>lv).map(i=>quote(s,asset,i));}
 function refurbQuote(s,asset){const a=ASSETS[asset],lv=s.ops.assets[asset].level,cond=s.ops.assets[asset].condition;const base=(a.levels[lv].cost||a.levels[1]?.cost||6000)*.22;return {asset,name:a.name+" overhaul",cost:Math.max(800,round(base*(1-cond/120)*(dlv(s,"ground")>=3?.8:1))),days:10,refurb:true};}
@@ -454,7 +455,7 @@ function startProject(s,{asset,refurb=false,funding="cash",level:to}){
   }
   if(!refurb&&["bar","kiosk"].includes(asset))retailReview(s,q.name,p.id);
   if(!refurb&&o.gov?.cases)o.gov.cases=o.gov.cases.filter(x=>x.kind!=="bottleneck"||x.data.asset!==asset);
-  o.projects.push(p);
+  o.projects.push(p);betBuild(s,p);
   tag(s,ASSETS[asset].tag,refurb?.5:1);
   news(s,{title:(funding==="grant"?"Grant application: ":"Started: ")+q.name,text:"€"+q.cost.toLocaleString("en-GB")+(funding==="grant"?" · the grant body decides in four weeks; the club pays the rest":" · "+q.days+" days")+(funding==="loan"?" · bank loan at 7.5% over 8 years":""),kind:"build"});
   return p;
@@ -843,7 +844,8 @@ function act(game,a){
     case "fire":setStaffing(s,ROLE_DEPT[a.role],0);break;
     case "staffing":r=setStaffing(s,a.dept,a.level);break;
     case "team":addTeam(s,a.team);break;
-    case "outreach":launchOutreach(game,a);break;
+    case "outreach":launchOutreach(game,a);placeBet(s,{key:"camp:"+s.ops.day,kind:"campaign",name:"Supporter outreach",cost:0,base:{members:s.ops.members.count,reach:round(s.ops.media?.reach||0)}});break;
+    case "trait":buyTrait(s,a.key);break;
     case "shares":r=shareIssue(s);break;
     case "youth-priority":{
       const c=own(s),academy=c.academyProgramme;
@@ -1242,6 +1244,7 @@ function setStaffing(s,k,lv){
   if(lv>d.level){
     checkHire(s,k,lv);
     if(def.wages[lv]>(o.gov.budgets[k]||0))throw Error("Raise the department limit first");
+    {let kp=null;try{kp=kpiOf(s,k).value;}catch(e){}placeBet(s,{key:"staff:"+k+":"+lv+":"+s.year,kind:"staff",dept:k,name:DEPTS[k].name+": "+def.staff[lv],cost:0,wage:def.wages[lv]-def.wages[d.level],base:{kpi:kp}});}
     if(k==="commercial")retailReview(s,def.staff[lv],"hire");
   }else if(k==="commercial")o.retailReviews=o.retailReviews?.filter(r=>r.wait!=="hire");
   o.hiring=o.hiring.filter(h=>h.dept!==k);
@@ -1673,6 +1676,72 @@ function govCases(game){
   if(caseCool(g,"youth",56,d)){try{const pl=E.pathwayStatus(s).plans.find(p=>p.status==="Behind target");const active=Object.values(s.owner.developmentReviews||{}).some(r=>r.status==="active");if(pl&&!active)openCase(s,"youth","youth",{key:pl.id,id:pl.id,name:pl.name||own(s).players.find(q=>q.id===pl.id)?.name||"A young player",minutes:pl.minutes,expected:pl.expected},10);}catch(e){}}
 }
 const T_=(t,good)=>({text:t,good});
+// ================================================================ the game layer
+// What turns the club into a game (docs/proposals/MAKING_IT_A_GAME.md §3 and §6, the owner's own words):
+// bets that pay back where you can see it, a town that grows with the club, and a chairman who grows
+// through traits earned from outcomes. Everything is read from, or feeds, the one world state.
+
+// ---- bets: every investment is a bet with a tracker
+function betsState(s){return s.ops.bets||(s.ops.bets=[]);}
+function homeLines(s,n=3){return s.ops.ledger.filter(x=>x.home&&!x.week).slice(0,n);}
+const BET_LINE={bar:"Bar",kiosk:"Food kiosk",shop:"Shop"};
+function lineOf(e,label){return (e.lines||[]).find(l=>l.label===label)?.value||0;}
+function placeBet(s,b){const L=betsState(s);if(L.some(x=>x.key===b.key))return;L.unshift({id:s.ops.nextId++,date:s.ops.date,day:s.ops.day,...b});if(L.length>30)L.length=30;}
+function betBuild(s,p){const label=BET_LINE[p.asset],H=homeLines(s);
+  placeBet(s,{key:"build:"+p.id,kind:"build",asset:p.asset,level:p.level,refurb:!!p.refurb,name:p.name,cost:p.cost,
+    base:{per:label&&H.length?round(H.reduce((n,e)=>n+lineOf(e,label),0)/H.length):null,lost:H.length?round(H.reduce((n,e)=>n+(p.asset==="kiosk"?e.lostKiosk||0:e.lostBar||0),0)/H.length):null,queue:H.length?H.filter(e=>e.queue).length/H.length:null,condition:round(s.ops.assets[p.asset]?.condition||0),members:s.ops.members.count}});}
+function betsDay(s){const o=s.ops,c=own(s),L=betsState(s);
+  for(const t of (s.transferLog||[]).filter(t=>t.to===c.id&&t.year===s.year).slice(0,8))placeBet(s,{key:"sign:"+t.id+":"+t.year,kind:"signing",pid:t.id,name:t.player,cost:t.fee||0,wage:t.wage||0,base:{rating:t.rating}});
+  for(const b of L)if(b.kind==="build"&&!b.opened&&!o.projects.some(p=>p.id===+b.key.split(":")[1])){b.opened=o.date;b.openedDay=o.day;if(!b.refurb)news(s,{title:b.name+" is open",text:"The bet starts paying from the next home match. Follow it on Office.",kind:"build"});}}
+function weeksSince(s,day){return Math.max(0,(s.ops.day-day)/7);}
+function betStatus(s,b){const o=s.ops,c=own(s);
+  const out={id:b.id,kind:b.kind,name:b.name,date:b.date,cost:round(b.cost||0),spent:round(b.cost||0),returned:null,lines:[],state:"open"};
+  if(b.kind==="build"){
+    if(!b.opened){const p=o.projects.find(p=>p.id===+b.key.split(":")[1]);out.state="building";out.lines.push(p?(p.status==="paused"?"Work stopped: no cash":p.status==="awaiting-grant"?"Waiting for the grant":p.left+" days to go"):"Under way");return out;}
+    const H=o.ledger.filter(e=>e.home&&!e.week&&e.day>=b.openedDay),label=BET_LINE[b.asset];
+    if(b.refurb){out.lines.push("Condition "+b.base.condition+"% → "+round(o.assets[b.asset]?.condition||0)+"%");return out;}
+    if(label&&b.base.per!=null){const got=H.reduce((n,e)=>n+lineOf(e,label)-b.base.per,0);out.returned=round(got);
+      out.lines.push(H.length?eur(round(got/H.length))+" more per home match · "+H.length+" match"+(H.length===1?"":"es"):"No home match since it opened");
+      if(H.length&&b.base.lost!=null){const now=round(H.reduce((n,e)=>n+(b.asset==="kiosk"?e.lostKiosk:e.lostBar)||0,0)/H.length);out.lines.push("Missed sales "+eur(b.base.lost)+" → "+eur(now)+" a match");}}
+    else if(b.asset==="turnstiles"&&H.length){out.lines.push("Queues "+Math.round((b.base.queue||0)*100)+"% → "+Math.round(H.filter(e=>e.queue).length/H.length*100)+"% of home matches");}
+    else if(b.asset==="hall"){const W=o.ledger.filter(e=>e.week&&e.day>=b.openedDay);const got=W.reduce((n,e)=>n+((e.lines||[]).find(l=>l.label==="Function room")?.value||0),0);out.returned=round(got);out.lines.push(eur(round(got))+" in bookings since it opened");}
+    else out.lines.push("Open since "+b.opened+" · members "+b.base.members+" → "+o.members.count);
+    out.state=out.returned==null?"open":out.returned>=out.cost?"paid":out.returned>0?"paying":"not yet";return out;}
+  if(b.kind==="signing"){const p=c.players.find(x=>x.id===b.pid),wk=weeksSince(s,b.day);out.spent=round((b.cost||0)+(b.wage||0)*wk);
+    if(!p){out.state="gone";out.lines.push("No longer at the club");return out;}
+    const st=p.clubSeason?.[c.id]||{};out.lines.push((st.apps||0)+" games · "+(st.goals||0)+" goals · "+(st.observedMinutes||0)+" minutes");out.lines.push("Rating "+b.base.rating+" → "+p.rating+" · €"+(b.wage||p.wage)+"/wk");
+    out.state=(st.apps||0)>=5?"paying":(st.apps||0)?"open":"not yet";return out;}
+  if(b.kind==="staff"){const wk=weeksSince(s,b.day);out.spent=round((b.wage||0)*wk);let now=null;try{now=kpiOf(s,b.dept).value;}catch(e){}
+    out.lines.push(DEPTS[b.dept]?.name+": "+(b.base.kpi??"—")+" → "+(now??"—")+" · €"+b.wage+"/wk");out.state=now!=null&&b.base.kpi!=null&&now!==b.base.kpi?"paying":"not yet";return out;}
+  if(b.kind==="campaign"){out.lines.push("Members "+b.base.members+" → "+o.members.count+" · reach "+b.base.reach+" → "+round(o.media?.reach||0));out.state=o.members.count>b.base.members?"paying":"not yet";return out;}
+  return out;}
+function betsView(game){const s=game.world;return betsState(s).map(b=>betStatus(s,b));}
+
+// ---- the town: from village to city, grown by what the club does
+const TOWN_STAGES=[["Village",0],["Large village",8000],["Town",15000],["Large town",30000],["City",60000]];
+function townState(s){const o=s.ops;if(!o.town)o.town={pop:6200,stage:0,hist:[]};return o.town;}
+function townStage(pop){let i=0;for(let k=0;k<TOWN_STAGES.length;k++)if(pop>=TOWN_STAGES[k][1])i=k;return i;}
+function townFactor(s){return Math.sqrt(townState(s).pop/6200);}
+function townDay(s,community,reach,att){const T=townState(s),c=own(s);
+  const rank=(()=>{try{return E.ownerRank?E.ownerRank(s):null;}catch(e){return null;}})(),size=s.leagues[c.league]?.size||20;
+  const success=rank?(.5-rank/size)*.0006:0,promoted=(s.ops.seasons||[]).filter(x=>x.promoted).length*.0003;
+  const g=(.00025+community/220000+reach/9e7+att/4e6+success+promoted)*(1+.2*trait(s,"networker"));
+  T.exact=(T.exact||T.pop)*(1+g);T.pop=Math.round(T.exact);
+  const st=townStage(T.pop);if(st>T.stage){T.stage=st;T.hist.unshift({date:s.ops.date,stage:st,pop:T.pop});news(s,{title:"The town grows: "+TOWN_STAGES[st][0],text:"Population "+T.pop.toLocaleString("en-GB")+". More people to draw on: members, volunteers, a busier bar and local businesses.",kind:"chair",dept:"members"});xp(s,60,"The town became a "+TOWN_STAGES[st][0].toLowerCase());}
+  if(s.ops.day%7===0){T.week=(T.week||[]);T.week.unshift(T.pop);T.week=T.week.slice(0,52);}}
+function townView(game){const s=game.world,T=townState(s),st=T.stage,next=TOWN_STAGES[st+1];return {pop:T.pop,stage:st,name:TOWN_STAGES[st][0],next:next?{name:next[0],at:next[1]}:null,from:TOWN_STAGES[st][1],trend:T.week&&T.week.length>4?T.pop-T.week[4]:null,hist:T.hist.slice(0,6),factor:Math.round(townFactor(s)*100)/100};}
+
+// ---- the chairman: traits bought with points earned from outcomes
+const TRAITS={
+  builder:{name:"Builder",text:"Buildings cost 7% less and finish 7% sooner, per level"},
+  dealmaker:{name:"Dealmaker",text:"Bar, food and shop take 5% more, per level"},
+  networker:{name:"Networker",text:"Town and membership grow 20% faster, per level"},
+  orator:{name:"Orator",text:"+2% of the AGM vote, per level"},
+  leader:{name:"Leader",text:"Heads' trust rises 25% faster and falls 15% slower, per level"}};
+function trait(s,k){return s.ops?.chair?.traits?.[k]||0;}
+function traitPoints(s){const ch=chairState(s);return CHAIR_LEVEL(ch.xp)-1-Object.values(ch.traits||{}).reduce((a,b)=>a+b,0);}
+function buyTrait(s,k){if(!TRAITS[k])throw Error("Unknown trait");const ch=chairState(s);ch.traits=ch.traits||{};if(traitPoints(s)<1)throw Error("No trait point to spend: earn XP from results, promises and growth");if((ch.traits[k]||0)>=3)throw Error("Already at the top level");ch.traits[k]=(ch.traits[k]||0)+1;news(s,{title:TRAITS[k].name+" level "+ch.traits[k],text:TRAITS[k].text,kind:"chair",dept:"members"});}
+function traitsView(game){const s=game.world;return {points:traitPoints(s),list:Object.entries(TRAITS).map(([k,t])=>({key:k,...t,level:trait(s,k)}))};}
 // ---------------------------------------------------------------- stuck departments
 // When a head cannot do the job (no affordable signing, building stopped for cash), it becomes a dossier
 // that he brings to the chairman with concrete ways out. Each way out is a real action on the world.
@@ -2349,7 +2418,7 @@ function signDeal(s,k){
 
 function factionVote(s){const F=factionState(s),sh=factionShares(s),t=s.owner.confidence;
   const rows=Object.keys(FACTIONS).map(k=>({key:k,name:FACTIONS[k].name,share:Math.round(sh[k]*100),swing:alliance(s)?.delta[k]||0,yes:clamp(round(18+(t*.5+F[k].mood*.5)*.8)+(alliance(s)?.delta[k]||0),0,100)}));
-  return {rows,yes:clamp(round(rows.reduce((a,r)=>a+r.yes*sh[r.key],0)),0,100)};}
+  return {rows,yes:clamp(round(rows.reduce((a,r)=>a+r.yes*sh[r.key],0))+2*trait(s,"orator"),0,100)};}
 function politics(game){youthCredit(game);const s=game.world,F=factionState(s),sh=factionShares(s),ch=chairState(s),L=CHAIR_LEVEL(ch.xp),p=promiseState(s);
   return {factions:Object.keys(FACTIONS).map(k=>({key:k,...FACTIONS[k],share:Math.round(sh[k]*100),mood:Math.round(F[k].mood),why:(F[k].why||[]).slice().sort((a,b)=>Math.abs(b.n)-Math.abs(a.n)),promised:!!p?.to?.includes(k)})),
     alliance:alliance(s),vote:factionVote(s),promise:p?{...p,progress:promiseProgress(s,p),to:p.to.map(k=>({key:k,name:FACTIONS[k].name}))}:null,history:s.ops.promises||[],
@@ -2497,7 +2566,7 @@ function courseDay(s,advance=true){
  news(s,{kind:"staff",dept:x.dept,title:x.name+" completes training",text:x.skill+" +"+x.gain+" · "+COURSE[x.dept][1]});
 }
 function govMemory(s,k,d,text){
-  const o=s.ops,h=o.gov.heads[k];if(!h)return;h.trust=clamp(h.trust+d,0,100);h.memory.unshift({date:o.date,d,text});h.memory=h.memory.slice(0,12);
+  const o=s.ops,h=o.gov.heads[k];if(!h)return;d=d>0?d*(1+.25*trait(s,"leader")):d*(1-.15*trait(s,"leader"));h.trust=clamp(h.trust+d,0,100);h.memory.unshift({date:o.date,d,text});h.memory=h.memory.slice(0,12);
   if(h.trust<=8)resignHead(s,k);
 }
 function freshHead(s,k){const o=s.ops,c=own(s),SP={scouting:"recruitment",medical:"medical"}[k];
@@ -3168,5 +3237,5 @@ function chairStep(game,command,value){
   }
 }
 
-return {pledgeQuote,commercialDesk,ticketDesk,developmentPlan,strategyDesk,directorSeason,directorReport,executivePlans,audiencePlan,audienceResult,officeDevelopment,academyRead,seasonRoom,capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {betsView,townView,traitsView,TOWN_STAGES,pledgeQuote,commercialDesk,ticketDesk,developmentPlan,strategyDesk,directorSeason,directorReport,executivePlans,audiencePlan,audienceResult,officeDevelopment,academyRead,seasonRoom,capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

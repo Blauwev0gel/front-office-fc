@@ -317,6 +317,33 @@ Tested: `node --check`; a day-zero check with a hand-made meeting (the technical
 
 Tested: `node --check`; one 390 px browser run (start, Continue, weekly report) with no page errors. No simulation.
 
+## The game layer: bets, the town, the chairman (26 Dec, owner: "it feels like an empty shell; I want a real game")
+Built from the owner's own description in `docs/proposals/MAKING_IT_A_GAME.md` §3 and §6 (`engine/club.cjs`, "the game layer").
+- **Bets.** Every building, signing, staff hire and supporter campaign becomes a bet with a tracker: what it cost so far and what it brought back, read from the ledgers and player records.
+  - A bar or kiosk: extra takings per home match against the three matches before, and missed sales before → after.
+  - Turnstiles: share of home matches with queues.
+  - Function room: bookings since it opened.
+  - A signing: games, goals, minutes, rating then → now, and fee plus wages so far.
+  - A hire: the department's number then → now.
+  - A campaign: members and reach then → now.
+  - States: building, running, paying back, paid for itself, no return yet. Bets show on Office ("Your bets") and in the weekly report. A building that opens posts a news item.
+- **The town: from village to city.** A new `ops.town` (6,200 people, a village).
+  - **Grows daily from:** community pitch hours, media reach, the crowd, league position and promotions.
+  - **Stages:** village, large village, town, large town, city. Each new stage is news and earns 60 XP.
+  - **Feeds back:** a bigger town makes members and volunteers join faster (×√(population/6,200)), which also busies the weekday bar.
+  - **On screen:** a drawn town on Office that fills with houses, a church and a school, plus a town sheet.
+- **The chairman.** XP already came only from outcomes. Trait points (one per level) now buy five traits, each up to three levels, each on a real lever:
+  - **Builder:** −7% build cost and time;
+  - **Dealmaker:** +5% bar, food and shop takings;
+  - **Networker:** +20% town and membership growth;
+  - **Orator:** +2% AGM vote;
+  - **Leader:** heads' trust rises 25% faster and falls 15% slower.
+
+  Bought on the chairman sheet. Office shows your level and unspent points.
+- **Fix (same day):** the TD's and the builders' spending room. With a club direction set, the strategy's extra reserve (12% of revenue) exceeded the summer cash trough. That froze every signing and building for a season forecast to end €28k up. Now the trough must clear the base safety reserve, the strategy cushion is a season-end floor, and a new wage counts only up to the trough against the trough. Test: `tests/budget-trough.test.cjs`.
+
+Tested: `node --check`; day-zero fixture checks (town view; a trait refused without points and bought at 120 XP; a bar build creates a bet at the Builder price); a real-data day-zero check (450 affordable free agents better than our best player; a €104/wk wage now fits); one 390 px browser run with no page errors. Not tested: how fast the town grows or bets pay back over a season (no simulation run), balance of the traits.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

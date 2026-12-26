@@ -347,3 +347,11 @@ body{background:linear-gradient(125deg,#102f28,#081f1d 62%);min-height:100svh}
 .contBig{display:flex;justify-content:space-between;width:100%;margin-top:14px;background:var(--lime);color:var(--pine);font:800 19px/1 var(--display);text-transform:uppercase;min-height:52px;border:0;border-radius:2px;padding:0 16px;align-items:center}
 .office{padding-bottom:24px}
 #hud .who{min-width:0;flex:1}#hud .who b{font-size:clamp(18px,5.4vw,30px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+/* Game layer: bets, town, traits */
+.bet{padding:10px 0;border-bottom:1px solid var(--line)}.bet:last-child{border-bottom:0}
+.bst{font:700 11px/1 system-ui;color:#081f1d;padding:4px 7px;border-radius:10px;white-space:nowrap}
+.bet .pbar,.townCard .pbar{display:block;height:6px;background:var(--chip);border-radius:3px;overflow:hidden;margin:6px 0 2px}.bet .pbar i,.townCard .pbar i{display:block;height:100%}
+.townCard{display:block;width:calc(100% - 24px);margin:14px 12px 0;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--card);overflow:hidden;text-align:left;color:var(--ink);font:inherit}
+.townArt{display:block;width:100%;height:auto}
+.tinfo{display:flex;flex-direction:column;padding:8px 12px 10px;gap:2px}.tinfo b{font:700 18px/1.1 var(--display);text-transform:uppercase}.tinfo small{color:var(--soft);font-size:12px}
+.trait{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.trait>div{flex:1}.trait:last-of-type{border-bottom:0}.tlv{color:#c99a1a;letter-spacing:2px}

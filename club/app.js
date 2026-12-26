@@ -1087,7 +1087,7 @@ function followingCard(){const Q=pol();
 function chairSheet(){const Q=pol(),ch=Q.chair,pct=(ch.xp-ch.from)/Math.max(1,ch.to-ch.from)*100;
   return `<div class="top"><div><span class="small soft">Elected by the members</span><h2 style="margin:2px 0 0">You, the chairman</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
     <div class="card"><div class="row"><b style="font:800 34px 'Barlow Condensed'">Level ${ch.level}</b><span class="small soft" style="margin-left:auto">${ch.xp} XP · next level at ${ch.to}</span></div><div class="pbar"><i style="width:${pct}%;background:#e8b931"></i></div>
-    <p class="small">Trait points: <b>${ch.points}</b>. Traits (negotiator, orator, builder, networker, football mind, leader) are the next part to be built; the points are kept.</p></div>
+    </div>${traitsBlock()}
     <h3 class="sh">How you earn XP</h3><div class="card small">Only from outcomes: a promise kept (100), promotion (200), beating the board's target (50), re-election (30, or 50 with 70% or more), a faction won over (25), a kid's league debut (15), a club record crowd after your first season (10).</div>
     <h3 class="sh">What you earned</h3><div class="card">${ch.log.length?ch.log.map(x=>`<div class="xpl"><b>+${x.xp}</b><span>${esc(x.text)}</span><small>${fmt(x.date)}</small></div>`).join(""):`<p class="small soft">Nothing yet.</p>`}</div>
     <h3 class="sh">Promises</h3><div class="card">${Q.history.length?Q.history.map(p=>`<div class="xpl"><b>${p.met?"✔":"✘"}</b><span>${p.year}/${String(p.year+1).slice(2)}: ${esc(p.text)}</span></div>`).join(""):`<p class="small soft">No promise judged yet.</p>`}</div>
@@ -1487,9 +1487,36 @@ function weeklySheet(){const w=week(),ed=w.editions?.[0];if(!ed)return `<div cla
    <div class="oDelta"><span>Cash<b class="${ed.cash<0?"neg":""}">${ed.cash>=0?"+":""}${eur(ed.cash)}</b></span><span>Vote<b class="${ed.vote<0?"neg":""}">${ed.vote>=0?"+":""}${ed.vote} pts</b></span><span>League<b>${played?ordn(v.rank):"—"}</b></span></div>
    <h3 class="sh">Results</h3>${ed.scores.length?ed.scores.map(x=>`<p class="oLine">⚽ ${esc(x)}</p>`).join(""):`<p class="oLine soft">No matches this week.</p>`}
    <h3 class="sh">What happened</h3>${events.map(f=>`<p class="oLine">${avatar(C.DEPTS[f.dept]?f.dept:"club",22)} <span>${esc(f.title)}${f.text?`<small class="soft" style="display:block">${esc(String(f.text).slice(0,140))}</small>`:""}</span></p>`).join("")||`<p class="oLine soft">A quiet week. Your heads got on with their work.</p>`}
+   ${(()=>{const B=C.betsView(game).filter(b=>b.state!=="gone").slice(0,3);return B.length?`<h3 class="sh">Your bets</h3>${B.map(betCard).join("")}`:"";})()}
    <h3 class="sh">Needs you</h3>${needs.length?needs.slice(0,4).map(x=>officeRow(`data-close-open="${enc(x.dossier?{kind:"case",id:x.id}:x.planner?{kind:"budget"}:x.mandates?{kind:"mandates"}:x.meeting?{kind:"meeting"}:{kind:"inbox"})}"`,"pin",x.id==="desk:ambition"?"Agree the season target with the board":x.title,(x.from||"The club")+(x.days!=null?" · "+(x.days<=0?"today":x.days+" days left"):""),"risk")).join(""):`<p class="oLine soft">Nothing. Continue when you are ready.</p>`}
    <button class="wkGo contBig" data-cont="1">${esc(contState().label)} <span>→</span></button>
   </div>`;}
+// ---------------------------------------------------------------- the game layer: bets, town, traits
+function traitsBlock(){const T=C.traitsView(game);
+ return `<h3 class="sh">Your traits · ${T.points} point${T.points===1?"":"s"} to spend</h3><div class="card">${T.list.map(t=>`<div class="trait"><div><b>${esc(t.name)}</b> <span class="tlv">${"●".repeat(t.level)}${"○".repeat(3-t.level)}</span><small class="soft" style="display:block">${esc(t.text)}</small></div>${T.points>0&&t.level<3?`<button class="btn sm gold" data-act="${enc({type:"trait",key:t.key})}">+1</button>`:""}</div>`).join("")}<p class="small soft" style="margin:6px 0 0">One point per chairman level. Levels come only from outcomes.</p></div>`;}
+const BET_STATE={building:["Building","#8aa"],open:["Running","#6a8"],paying:["Paying back","#2e9b57"],paid:["Paid for itself","#d6fc53"],"not yet":["No return yet","#e0a21a"],gone:["Ended","#999"]};
+function betCard(b){const [label,col]=BET_STATE[b.state]||BET_STATE.open,pct=b.returned!=null&&b.cost?Math.max(0,Math.min(100,b.returned/b.cost*100)):null;
+ return `<div class="bet"><div class="row"><b style="flex:1">${esc(b.name)}</b><span class="bst" style="background:${col}">${label}</span></div>
+  <small class="soft">${b.kind==="signing"?"Signed":b.kind==="staff"?"Hired":b.kind==="campaign"?"Launched":"Started"} ${fmt(b.date)}${b.spent?" · cost so far "+eur(b.spent):""}${b.returned!=null?" · returned "+eur(b.returned):""}</small>
+  ${pct!=null?`<div class="pbar"><i style="width:${pct}%;background:${col}"></i></div>`:""}${b.lines.map(l=>`<p class="oLine" style="margin:3px 0">${esc(l)}</p>`).join("")}</div>`;}
+function betsBlock(n=4,title="Your bets"){const B=C.betsView(game).filter(b=>b.state!=="gone").slice(0,n);
+ if(!B.length)return `<h2 class="oH">${title}</h2><div class="oCard"><p class="oLine soft">No bets yet. Every building, signing, hire and campaign becomes a bet here, with what it cost and what it brought back.</p></div>`;
+ return `<h2 class="oH">${title}</h2><div class="oCard">${B.map(betCard).join("")}</div>`;}
+function townArt(T){const n=Math.min(60,Math.round(T.pop/350)),W=340,H=96;let h="";
+ for(let i=0;i<n;i++){const r=((i*9301+49297)%233280)/233280,row=i%3,x=8+((i*37)%(W-24)),y=H-10-row*14,w=12+r*8,hh=10+r*10+(T.stage>=3&&r>.85?26:0)+(T.stage>=4&&r>.92?30:0);
+  h+=`<rect x="${x}" y="${y-hh}" width="${w}" height="${hh}" fill="${row===0?"#2f5d54":row===1?"#3f7065":"#567f74"}"/><polygon points="${x-1},${y-hh} ${x+w/2},${y-hh-6} ${x+w+1},${y-hh}" fill="#a2573a"/>`;}
+ if(T.stage>=1)h+=`<rect x="290" y="${H-48}" width="10" height="38" fill="#cfc6a8"/><polygon points="288,${H-48} 295,${H-62} 302,${H-48}" fill="#cfc6a8"/>`;
+ if(T.stage>=2)h+=`<rect x="30" y="${H-40}" width="44" height="30" fill="#c8b98d"/><text x="52" y="${H-20}" font-size="8" text-anchor="middle" fill="#081f1d">SCHOOL</text>`;
+ return `<svg viewBox="0 0 ${W} ${H}" class="townArt" role="img" aria-label="${esc(T.name)}"><rect width="${W}" height="${H}" fill="#cfe3d8"/><rect y="${H-10}" width="${W}" height="10" fill="#7fa36a"/><ellipse cx="170" cy="${H-8}" rx="34" ry="6" fill="#d6fc53" opacity=".9"/>${h}</svg>`;}
+function townCard(){const T=C.townView(game),pct=T.next?(T.pop-T.from)/Math.max(1,T.next.at-T.from)*100:100;
+ return `<button class="townCard" data-open="${enc({kind:"town"})}">${townArt(T)}<span class="tinfo"><small>Our town</small><b>${esc(T.name)} · ${T.pop.toLocaleString("en-GB")} people</b><span class="pbar"><i style="width:${pct}%;background:var(--lime)"></i></span><small>${T.next?"Next: "+esc(T.next.name)+" at "+T.next.at.toLocaleString("en-GB"):"The biggest it gets"}${T.trend!=null?" · "+(T.trend>=0?"+":"")+T.trend+" in four weeks":""}</small></span></button>`;}
+function townSheet(){const T=C.townView(game);
+ return `<div class="top"><div><span class="small soft">From village to city</span><h2 style="margin:2px 0 0">Our town</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="card" style="padding:0;overflow:hidden">${townArt(T)}</div>
+  ${kpis([["Population",T.pop.toLocaleString("en-GB"),T.name],["Next stage",T.next?T.next.name:"—",T.next?T.next.at.toLocaleString("en-GB"):""],["Pull on the club","×"+T.factor,"members and volunteers"]])}
+  <h3 class="sh">What makes the town grow</h3><div class="card small">The club does: pitch hours for the community and schools, people reached by the media, the crowd, and success on the pitch. A promotion is felt in the whole town. The Networker trait speeds it up.</div>
+  <h3 class="sh">What a bigger town gives</h3><div class="card small">More people to draw on: members join faster, more volunteers turn up, the bar is busier on weekday evenings. Each new stage earns you XP.</div>
+  <h3 class="sh">Milestones</h3><div class="card">${T.hist.length?T.hist.map(h=>`<div class="xpl"><b>${esc(C.TOWN_STAGES[h.stage][0])}</b><span>${h.pop.toLocaleString("en-GB")} people</span><small>${fmt(h.date)}</small></div>`).join(""):`<p class="small soft">Still a village. Grow it.</p>`}</div>`;}
 // ---------------------------------------------------------------- office: the blueprint's three questions
 // What am I trying to achieve? What has changed since I acted? What can I look into or change now?
 // One primary action at the bottom always says what happens next. Matchday phases keep their own screen.
@@ -1518,6 +1545,7 @@ function office(){
    :officeRow(needs.find(x=>x.dossier?.kind==="promise")?`data-open="${enc({kind:"case",id:needs.find(x=>x.dossier?.kind==="promise").id})}"`:`data-open="${enc({kind:"chair"})}"`,"promise","Season promise",pr?"No promise this season":"Not made yet · the members expect one before the season",pr?"":"risk"),
   c&&!c.completed?officeRow(`data-tab="plan" data-view="aim"`,"compass","Club direction · "+c.name,(()=>{const t=c.targets.find(x=>x.actual<x.target)||c.targets[0],val=n=>t.unit==="€"?eur(n):n+t.unit;return t.label+" · "+val(t.actual)+" of "+val(t.target);})())
    :officeRow(`data-tab="plan" data-view="aim"`,"compass","Club direction · not set",eur(p.room)+" safe to invest · compare six approaches","risk"),
+  (()=>{const T=C.traitsView(game),ch=pol().chair;return officeRow(`data-open="${enc({kind:"chair"})}"`,"promise","You · chairman level "+ch.level,ch.xp+" XP · next level at "+ch.to+(T.points?" · "+T.points+" trait point"+(T.points>1?"s":"")+" to spend":""),T.points?"risk":"");})(),
   officeRow(`data-open="${enc({kind:"chair"})}"`,"vote","Re-election · "+v.agmYes+"% would vote for you","50% needed at the AGM · lowest: "+Q.factions.slice().sort((a,b)=>a.mood-b.mood)[0].name,v.agmYes>=55?"ok":"risk")];
  // 2. What has changed since I acted?
  const since=new Date(v.date+"T12:00:00Z");since.setUTCDate(since.getUTCDate()-7);const sinceIso=since.toISOString().slice(0,10);
@@ -1530,7 +1558,7 @@ function office(){
  // 3. What can I look into or change now?
  const worst=(T.lines||[]).slice().sort((a,b)=>b.rank/b.clubs-a.rank/a.clubs)[0];
  const low=Q.factions.slice().sort((a,b)=>a.mood-b.mood)[0];
- const waiting=needs.filter(x=>x.id!==stop?.id&&!w.seen.includes(x.id));
+ const setupOn=seasonSetup().some(x=>!x.done),waiting=needs.filter(x=>x.id!==stop?.id&&!w.seen.includes(x.id)&&!(setupOn&&(x.id==="desk:ambition"||x.planner||x.mandates||x.dossier?.kind==="promise")));
  const look=[
   ...waiting.slice(0,3).map(x=>{const dest=x.dossier?{kind:"case",id:x.id}:x.planner?{kind:"budget"}:x.mandates?{kind:"mandates"}:x.meeting?{kind:"meeting"}:null;
     return officeRow(dest?`data-open="${enc(dest)}"`:`data-tab="inbox"`,"pin",x.id==="desk:ambition"?"Agree the season target with the board":x.title,(x.from||"The club")+(x.days!=null?" · "+(x.days<=0?"today":x.days+" days left"):""),"risk");}),
@@ -1541,6 +1569,7 @@ function office(){
  return `<div class="office">${homeFixture(N,"Next match")}${localTable()}
   ${(()=>{const su=seasonSetup();if(!su.length||su.every(x=>x.done))return "";return `<h2 class="oH">Season setup · ${su.filter(x=>x.done).length} of ${su.length}</h2><div class="oList">${su.map(x=>x.done?`<div class="oRow ok"><span class="oIc">✓</span><span class="oTx"><b>${esc(x.label)}</b><small>Done</small></span></div>`:`<button class="oRow risk" ${x.open}><span class="oIc">${oic("plan")}</span><span class="oTx"><b>${esc(x.label)}</b><small>Open it, or press Continue and your heads use their own judgement</small></span><span class="oGo">›</span></button>`).join("")}</div>`;})()}
   <h2 class="oH">What you are aiming for</h2><div class="oList">${goals.join("")}</div>
+  ${townCard()}${betsBlock(4)}
   <h2 class="oH">Since last week</h2><div class="oCard">${changed}</div>
   <h2 class="oH">Look into now</h2><div class="oList">${look.join("")}</div>
   <div class="oLinks"><button data-tab="inbox">Inbox${needs.length?" ("+needs.length+")":""}</button><button data-tab="depts" data-view="directors">Directors</button><button data-tab="plan" data-view="legacy">History</button></div>
@@ -1697,6 +1726,7 @@ function renderSheet(){
   else if(sheet.kind==="meeting"){body=meetingSheet();}
   else if(sheet.kind==="case"){body=dossierSheet();}
   else if(sheet.kind==="chair"){body=chairSheet();}
+  else if(sheet.kind==="town"){body=townSheet();}
   else if(sheet.kind==="board"){body=boardroom();}
   else if(sheet.kind==="budget"){body=plannerSheet();}
   else if(sheet.kind==="mandates"){body=mandateSheet();}

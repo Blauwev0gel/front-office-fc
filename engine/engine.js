@@ -2675,6 +2675,8 @@ function strategyMetrics(s,c){
  return {cash:f.cash,value:players.reduce((n,p)=>n+p.value,0),supporters:fanDemand(c),strength:strength(c),tier:c.tier,rank:ownerRank(s),academy:facility(c,"academy"),homegrownMinutes:players.filter(p=>p.academyClub===c.id).reduce((n,p)=>n+minutes(p),0),minutes:total,specialists:["analysis","medical","recovery","training"].reduce((n,k)=>n+facility(c,k),0),sales:f.feesIn||0,purchases:f.feesOut||0};
 }
 function clubStrategy(s){return s.owner?.strategy||null;}
+// The base safety reserve the club never goes below; a strategy's extra cushion is a season-end target.
+function baseReserve(s,c){return Math.max(s.owner?.reserve||0,reserveFor(c));}
 function strategyReserve(s,c){const p=CLUB_STRATEGIES[s.owner?.strategy?.key];return Math.max(s.owner?.reserve||0,reserveFor(c),p?Math.round(c.finance.revenue*p.reserve):0)+(s.owner?.club===c.id?s.owner?.boardMandate?.extraReserve||0:0);}
 function strategyWageRoom(s,c){
  const p=CLUB_STRATEGIES[s.owner?.strategy?.key],g=s.ops?.gov,f=g?.football,mode=g?.mandates?.technical?.payroll;
@@ -2682,7 +2684,7 @@ function strategyWageRoom(s,c){
    ?f.payroll+(mode==="half"?Math.floor(f.room/2):0)-payroll(c):Infinity;
  return Math.max(0,Math.min(cap,wageRoom(c),p?Math.floor(c.finance.revenue*p.wages/52-payroll(c)):Infinity,boardWageRoom(s,c)));}
 function capitalAllowance(s,c,role){const b=clubBudget(s),mode=s.owner.capitalPriority||"balanced";return Math.floor(b.available*(mode==="recovery"?.35:mode==="football"&&role==="infrastructure"?.30:mode==="infrastructure"&&role==="technical"?.35:1));}
-function strategyCanSign(s,c,fee,wage){if(s.owner?.boardMandate&&c.id===s.owner.club&&!boardWithin(s,fee,wage,false))return false;if(!s.owner.strategy&&!s.owner.capitalPriority&&!s.ops?.development?.order)return true;const b=clubBudget(s),remaining=Math.max(0,WEEKS-s.week);return wage<=b.wageRoom&&fee+wage*52*remaining/WEEKS<=capitalAllowance(s,c,"technical");}
+function strategyCanSign(s,c,fee,wage){if(s.owner?.boardMandate&&c.id===s.owner.club&&!boardWithin(s,fee,wage,false))return false;if(!s.owner.strategy&&!s.owner.capitalPriority&&!s.ops?.development?.order)return true;const b=clubBudget(s),remaining=Math.max(0,WEEKS-s.week)+summerRemaining(s),share=capitalAllowance(s,c,"technical")/Math.max(1,b.available);return wage<=b.wageRoom&&fee+wage*b.troughWeeks<=b.troughRoom*Math.min(1,share)&&fee+wage*remaining<=b.endRoom*Math.min(1,share);}
 function clubBudget(s){
  const c=own(s),f=c.finance,p=CLUB_STRATEGIES[s.owner.strategy?.key],l=s.leagues[c.league],base=newFinance(c,l),e=estateSummary(c),remaining=s.phase==="complete"?0:Math.max(0,WEEKS-s.week);
  // Forecast only actual outstanding home league fixtures; a saved calendar
@@ -2717,7 +2719,7 @@ function clubBudget(s){
  },0));
  const planReserve=(s.ops?.development?.order?.limit||0)+clubService;
  const worksReserve=Math.ceil((s.ops?.projects||[]).reduce((n,x)=>n+(x.protectedFunds&&x.status!=="awaiting-grant"&&x.status!=="held"?Math.max(0,x.cost-(x.grantAmount||0)-x.paid):0),0));
- return {clubService,worksReserve,series,perGate:Math.round(perGate),weeklyIncome:Math.round(weekly.income),weeklyExpense:Math.round(weekly.expense+academy),revenue:base.revenue,remainingIncome:Math.round(recurring),remainingCosts:Math.round(operating+debt),endCash:Math.round(end),minimumCash:Math.round(lowest),firstNegativeWeek:firstNegative,reserve,wageRoom:strategyWageRoom(s,c),available:Math.max(0,Math.floor(lowest-reserve-worksReserve-planReserve)),annualOperating:Math.round(annualOperating),years:[0,1,2].map(i=>({year:s.year+i,cash:Math.round(end+i*annualOperating)})),wageTarget:p?.wages||.78};
+ return {clubService,worksReserve,series,perGate:Math.round(perGate),weeklyIncome:Math.round(weekly.income),weeklyExpense:Math.round(weekly.expense+academy),revenue:base.revenue,remainingIncome:Math.round(recurring),remainingCosts:Math.round(operating+debt),endCash:Math.round(end),minimumCash:Math.round(lowest),firstNegativeWeek:firstNegative,reserve,wageRoom:strategyWageRoom(s,c),available:Math.max(0,Math.floor(Math.min(lowest-baseReserve(s,c),end-reserve)-worksReserve-planReserve)),troughWeeks:Math.max(1,series.findIndex(x=>x.cash===Math.round(lowest))+1),endRoom:Math.floor(end-reserve-worksReserve-planReserve),troughRoom:Math.floor(lowest-baseReserve(s,c)-worksReserve-planReserve),annualOperating:Math.round(annualOperating),years:[0,1,2].map(i=>({year:s.year+i,cash:Math.round(end+i*annualOperating)})),wageTarget:p?.wages||.78};
 }
 function strategyStatus(s){
  const plan=clubStrategy(s);if(!plan)return null;const c=own(s),p=CLUB_STRATEGIES[plan.key],m=strategyMetrics(s,c),b=plan.baseline;

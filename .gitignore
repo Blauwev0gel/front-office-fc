@@ -3,3 +3,7 @@ __pycache__/
 .DS_Store
 data/world.json
 *.tar.gz
+game/dist/
+club/dist/
+proto/dist/
+proto0/dist/

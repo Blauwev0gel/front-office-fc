@@ -1,36 +1,33 @@
 # Front Office FC
 
-One repository. One active engine. One game in development.
+Lead a football club as its elected chairman. Build the organisation, delegate football operations and earn the support of members over multiple seasons.
 
-Front Office FC is a football strategy game about running a club as its president. The world plays its own football, the club's staff run their own departments, and the president leads: chooses the people, sets the direction, keeps the promises and answers for the outcome.
+- [Gameplay blueprint and founding principles](docs/BLUEPRINT.md)
 
-This repository was reset on 13 December 2026 to start again **with the knowledge, without the code**. Nine Terrace prototypes, Northmarch, the chairman and commissioner experiments and roughly 150 branches taught us what the game should be; they are archived, not continued.
+- **What we know:** [docs/README.md](docs/README.md), four core documents.
+- **Original material:** [docs/archive/](docs/archive/README.md).
+- **How to work here:** [AGENTS.md](AGENTS.md).
 
-## Layout
+## Code
 
 | Path | What it holds |
 |---|---|
-| `docs/game-design/` | What the game is: vision, feel, constitution and the designs approved for building. Start with `GAME_VISION.md`. |
-| `docs/research/` | Real-world football governance, operations and recruitment, and studies of other games. |
-| `docs/architecture/` | How the engine and world boundary work, and how we validate. |
-| `docs/lessons-learned/` | What went wrong before and why. Read `LESSONS.md` before building anything. |
-| `engine/` | The single football engine (`engine.js`, unchanged) and the world boundary (`world.cjs`). |
-| `data/` | The importer that builds the real-world database, and its hand-made allocations. |
-| `game/` | The new game. Built on `engine/`, designed in `docs/game-design/`. |
-| `tests/` | Deterministic tests for the engine boundary and the data. |
+| `engine/` | The football simulation (`engine.js`) and the world boundary (`world.cjs`) |
+| `data/` | The importer that builds the real-world database |
+| `game/` | The browser client source |
+| `play/` | A committed playable build, with the English data |
+| `tests/` | Deterministic tests |
 
-## Run the tests
+Run the tests:
 
 ```bash
-node tests/world.test.cjs
+for t in tests/*.test.cjs; do node "$t" || echo "FAILED $t"; done
 ```
 
-The data test needs a generated `world.json`; see [data/README.md](data/README.md).
+Play locally:
 
-## Before you change anything
+```bash
+cd play && python3 -m http.server 8765
+```
 
-Read [AGENTS.md](AGENTS.md). It is short and it is binding.
-
-## History
-
-The full previous repository, including every historical branch, is preserved in a verified git bundle (`front-office-fc-backup-2026-12-13.bundle`) and in this repository's history before the reset commit. Moved documents keep their original text; links inside them may point to paths that only exist in that history.
+Details: [docs/4_TECHNICAL_BASELINE.md](docs/4_TECHNICAL_BASELINE.md).

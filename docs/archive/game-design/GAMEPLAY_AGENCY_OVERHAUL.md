@@ -1,0 +1,49 @@
+# Game design overhaul — strategic agency experiment
+15 December 2026. Owner playtest: functioning but vague screens, approval instead of decisions, no familiar management game feel. Baseline 9da7da2bdfdd1fbcc4495384452c974b5aa66e49. All eight requested design documents and three recruitment research files retrieved; prior audit and code cross-checked. This supersedes the previous *interaction* approach, not PSV organisation or the simulation. No new football research needed.
+## Evidence: six games (desktop and mobile)
+Sources are published screenshots, manuals, written playthroughs/reviews and official design explanations, not firsthand gameplay or video playback. Motivations are design inferences, not causal research.
+| Game / concrete observation | Action, motivation, information, uncertainty | Trade-off, actual change, reason to return / transfer |
+|---|---|---|
+| FM23 Squad Planner, Experience Matrix and Recruitment Focus (official screenshots and explanation) | rearrange a hypothetical future squad without changing real morale, compare youth/current/future depth, commission priority search; uncertainty about player development and future market | priority focuses consume more scouts; staff provide partial/near-match updates; return to compare against own plan. Transfer: a reversible *chairman's* policy sandbox, not lineup or individual scout assignment. |
+| Football Chairman Pro 2 (developer announcement and iPhon.fr screenshot: academy upgrade vs weekly cost, squad table with age/form/contract) | compare finances and football performance; decide where to spend; uncertain sporting returns | pay recurring costs versus retaining cash; recurring club progress, manager choices and squad identity. Transfer: compact decision screen showing cost before commit, continued access to team. |
+| CM01/02 (The Set Pieces written Everton playthrough, league stats screenshot) | diagnose weak links from the player's own statistical reading; compare past results and individuals; unknown next-season performance | accept some deficiencies due to shortage of money; keep names and stats visible, revisit familiar players. Transfer: real compact sortable tables and four unit comparison, not every fact hidden inside a meeting. |
+| CKIII (dev diary #104 and character UI screenshot) | evaluate autonomous characters, relationships and incentives; choose policy or personnel; cannot control other actors | AI priorities and interpersonal ties affect actions; revisit persistent people, not anonymous meters. Transfer: named coach/TD with evidence/history; avoid invented personality/conflict until supported. |
+| Motorsport Manager (Autosport review and part-design screenshot) | allocate staff between performance/reliability, decide part development given upcoming races and cost; unknown race performance | time/cost/risks constrain alternatives, sponsor returns can fund or derail subsequent development; return for upcoming race. Transfer: scarce search capacity and time, financial ceiling and real unit priority, no guaranteed signing. |
+| Suzerain (official cabinet-budget screenshot, New Game Network review) | weigh conflicting advisor views, look up context, decide priorities; uncertain long-term results | allocate limited funding and accept opportunity costs; later decisions and outcomes revisit prior choices. Transfer: meetings around a real tension, not five mandatory speeches or scripted disagreement. |
+Sources:
+- https://www.footballmanager.com/features/recruitment-revamp
+- https://community.sports-interactive.com/sigames-manual/football-manager-2024/your-squad-team-report-and-dynamics-r4957/
+- https://www.pcgamer.com/football-manager-2023-review/
+- https://football-chairman.net/blog/posts/whats-new-in-football-chairman-pro-2
+- https://www.iphon.fr/post/football-chairman-pro-2-creez-club-conquerez-monde
+- https://apps.apple.com/us/app/football-chairman-pro-2/id6499549945
+- https://thesetpieces.com/gaming/cm0102-the-return-pre-season-03-pt1/
+- https://store.steampowered.com/news/app/1158310/view/3340002262741278631
+- https://www.autosport.com/esports/news/motorsport-manager-full-game-review-5108974/5108974/
+- https://steamcommunity.com/sharedfiles/filedetails/?id=1089668007
+- https://www.suzeraingame.com/
+- https://www.newgamenetwork.com/article/2412/suzerain-review/
+## Baseline interaction audit
+Owner feedback is actual playtest; code and previous browser CI inspected, no new hands-on visual session in this environment.
+| Surface | Type now | Why insufficient | Design change |
+|---|---|---|---|
+| Summer home | observe/advance | generic headline and duplicate summaries; no self-set project | persistent club identity, dates, next fixture, actual cases, compact direct access to plan |
+| Squad planner | discover/observe | default priority and TD diagnosis dominate; player names buried, not comparable across units | four-unit matrix, opening vs current skill, depth, contracts; drill to individual |
+| Unit dossier | observe/research | information, no authority | directly open strategy plan and inspect options/evidence |
+| Technical meeting | observe/approve | named voices but recommendation already selected | compare supported paths, keep advice separate from draft and explicit trade-offs |
+| Plan/mandate | decision/confirm | routes editable individually, budget adjustments hidden; no comparative workspace, no explicit relative priority | draft comparison across units, exact resources, prioritise one unit or delegate; real effects on scheduling |
+| Recruitment | research/anticipate | counts and generic statuses; evidence only after navigation | link cases, report/archive reasons, next dates, no player picker by chair |
+| Calendar/fixtures | anticipation/evaluation | days advance, links to case sometimes lost | retain same clock, show actual next milestone and friendly |
+| Review | evaluation | report of work, not whether self-chosen policy worked | show previous priority and benchmark/commitment differences; no claim signing = outcome |
+| Club, Academy, Finance | exploration | separate existing pages, lack full staff/player history | retain access, do not duplicate; fuller identity/competitor history remains future work |
+## Concepts: same Northwich opening (documented seed 17)
+Cash €20,695, 22 players, DF distribution 24th and MF recovery 33rd percentile; €0 fee/€36 added weekly wages default. No hypothetical academy prospect asserted. See GAMEPLAY_CONCEPTS.html (six screen wireframes, static).
+A. Sporting strategy room (FM/CM): inspect comparative units, then set relative priority and compare routes/cost before saving. Persistent world accessible, player can originate plan. Strong agency and information, risk of excessive detail; use compact rows and contextual deep dive.
+B. Boardroom (Suzerain/CK): question actual staff advice and make resource trade-offs in a meeting. Strong context and narrative; weak autonomy if meetings are compulsory; actual interpersonal state incomplete. No invented disagreement.
+C. Match/calendar office (Chairman/MM): anticipate next event and follow projects; strong pace/mobile, weak self-directed discovery; current version already demonstrates approval/observer failure.
+Judgement scores (1–5, design hypotheses not measured): A agency 5/depth 5/recognisability 5/nav 4/anticipation 4/pace 4/replay 5/credibility 4/mobile 4/long-term 5; B 4/4/3/3/4/2/4/4/3/4; C 2/3/4/5/5/5/3/5/5/3. Choose A as central grammar, C as advancing world, B only as optional evidence or exceptional decision. Explicitly reject a compulsory boardroom story and calendar-only loop.
+## Design system and causal architecture
+Dense football tables, stable club/date and section navigation, dark navy frame, green selected actions, restrained amber for real risk. No decorative badges for routine activity, no endless default dossier text. Four units, comparison then choice then apply. Draft changes do not modify world; current actual state distinguished. Owner chooses focus unit or delegates and supported routes (external/internal/retain/monitor), allocates resources; TD still owns candidate choice and execution. Priority is relative allocation, not guaranteed purchase. Urgent vacancies remain first. Existing tasks finish. Preserve fairness via periodic rotating passes. Budget controls use real fee/wage/staff/reserve cost formula. Actual mandates and history persist. Distinguish registration from sporting improvement.
+Causal path: unit estimates/depth/contract risk -> strategy draft -> boardAgreement validation -> persisted priority/perimeter/routes -> boardRecruitment scout ordering and summerNegotiations ordering -> actual evidence, deals, wages, roster -> case and scheduled review. No mandate => no delegated board recruitment. No new engine/clock. Default priority null preserves old saves/behaviour.
+## Validation and outstanding
+New automated experiment should compare no mandate, delegated default, and deliberate focus/route on identical seed; test invalid priority, saved priority, assignment ordering under scarcity, budget/registration invariants. Different priorities need not always change transfers if no opportunities; report actual differences, not promise. Human playtest remains required; full 42-day browser smoke is separate. Real full strategy-history, freely originated multi-year objectives, staff philosophy/relationships with behavioural evidence, competitor profiles, rich conversation, requests for new research and per-unit ring-fenced money remain outstanding. No main/Pages deployment. Public branch CDN direct URL must be externally verified before claiming verified live access.

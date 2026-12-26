@@ -1,0 +1,452 @@
+<title>Club bouwen</title>
+<meta name="claude:search" content="Uitwerking van de bouwpijler van een voetbalclub-managementspel met tycoon-elementen, zonder actiepunten of limieten. Een klikbare plattegrond van een klein Engels non-league terrein, hoe een bouwproject loopt, een wedstrijddag als geldmachine, een veldbeleid dat de week vult, vrijwilligers, zes soorten geld en een groeiladder. Lijkt op een tycoon-spel of bouwsimulatie.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1510);--ink:light-dark(#0f1a14,#e9f1eb);--soft:light-dark(#4a5a50,#a9bbaf);
+--pitch:#1d6b3c;--pitch2:light-dark(#1d7a45,#6fd396);--panel:light-dark(#eef5ef,#13231a);--line:light-dark(#d3e2d6,#25392c);
+--red:#e23b2e;--amber:#f2b33d;--chalk:#f6f8f3;--blue:#3d5a8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5.2vw,52px)}h2{font-size:clamp(28px,3.4vw,38px);margin-bottom:10px}h3{font-size:22px;margin-bottom:6px}
+p{margin:0 0 10px;max-width:70ch}
+a{color:inherit}
+.lead{font-size:18px;color:var(--soft);max-width:64ch}
+.hero{background:var(--pitch);color:var(--chalk);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.6rem)}
+.hero .lead{color:#d6ead9}
+.tag{display:inline-block;background:var(--red);color:#fff;font:600 14px Barlow,sans-serif;padding:3px 10px;border-radius:99px;margin-bottom:12px}
+.ground{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px;margin-top:22px;align-items:start}
+.plan{background:#174f2e;border-radius:16px;padding:10px}
+.plan svg{width:100%;height:auto;display:block}
+.obj{cursor:pointer}.obj:focus{outline:none}
+.obj:hover .shape,.obj:focus .shape,.obj.on .shape{stroke:#fff;stroke-width:4}
+.info{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px;min-height:360px}
+.info .kind{font:600 13px Barlow,sans-serif;color:var(--soft)}
+.meter{height:10px;background:var(--panel);border-radius:6px;margin:4px 0 12px}
+.meter div{height:10px;border-radius:6px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px;margin:10px 0}
+.kv b{font-weight:600}
+.who{background:var(--panel);border-radius:10px;padding:10px 12px;font-size:15px;margin:10px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
+.acts span{background:var(--panel);border:1.5px dashed var(--pitch2);border-radius:99px;padding:4px 12px;font:600 14px Barlow,sans-serif}
+.moment{border-left:3px solid var(--amber);padding-left:10px;font-size:15px;margin-top:8px}
+.eng{font-size:13px;color:var(--soft);margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips button,.pol button{font:600 14px Barlow,sans-serif;border:1.5px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer}
+.chips button.on{background:#fff;color:#0f1a14}
+.chips button:focus-visible,.pol button:focus-visible{outline:3px solid var(--amber)}
+.rule{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:18px}
+.rule div{border-radius:12px;padding:16px;background:var(--panel)}
+.rule b{display:block;font:700 21px "Barlow Condensed",sans-serif;margin-bottom:4px}
+.rule .x b{color:var(--red)}.rule .v b{color:var(--pitch2)}
+.life{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin-top:18px;counter-reset:s}
+.life div{background:var(--panel);border-radius:10px;padding:12px;font-size:14.5px;position:relative}
+.life b{display:block;font:700 18px "Barlow Condensed",sans-serif;margin-bottom:2px}
+.life .you{background:var(--red);color:#fff}
+.life .staff{background:var(--panel)}
+.life small{display:block;font-weight:600;font-size:12.5px;margin-bottom:4px;opacity:.8}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:18px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;gap:10px;align-items:center;padding:5px 0;font-size:15px}
+.row .bar{height:18px;border-radius:4px}
+.row .v{text-align:right;font-weight:600}
+.tot{border-top:2px solid var(--ink);margin-top:6px;padding-top:8px;font-weight:600;display:flex;justify-content:space-between}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:18px}
+.card{background:var(--panel);border-radius:14px;padding:18px}
+.card .k{font:600 13px Barlow,sans-serif;color:var(--pitch2);margin-bottom:4px}
+.pol{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pol button{color:var(--ink);border-color:var(--line);background:var(--bg)}
+.pol button.on{background:var(--pitch);color:#fff;border-color:var(--pitch)}
+.polout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-top:12px}
+.polout div{background:var(--bg);border-radius:10px;padding:12px}
+.polout b{display:block;font:700 24px "Barlow Condensed",sans-serif}
+.week{overflow-x:auto;margin-top:14px}
+.week table{border-collapse:separate;border-spacing:4px;min-width:640px;width:100%}
+.week th{font:600 13px Barlow,sans-serif;color:var(--soft);text-align:left;padding:2px 4px}
+.week td{border-radius:6px;padding:6px;font:600 12.5px Barlow,sans-serif;color:#fff;height:34px}
+.c1{background:var(--pitch)}.c2{background:var(--blue)}.c3{background:#8a5a2b}.c4{background:var(--red)}.c0{background:var(--bg);color:var(--soft)!important}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.vol{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 46px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.vol .meter{margin:0}
+.money{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:16px}
+.money div{border-radius:12px;padding:14px;color:#fff}
+.money b{display:block;font:700 20px "Barlow Condensed",sans-serif}
+.ladder{display:grid;gap:8px;margin-top:16px}
+.step{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;background:var(--panel);border-radius:12px;padding:14px 16px}
+.step .lv{font:700 20px "Barlow Condensed",sans-serif;color:var(--pitch2)}
+.step.now{outline:3px solid var(--red)}
+.moments{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.moments span{background:var(--amber);color:#0f1a14;border-radius:99px;padding:6px 14px;font:600 14.5px Barlow,sans-serif}
+.tbl{overflow-x:auto;margin-top:14px}
+table.s{border-collapse:collapse;width:100%;font-size:15px}
+table.s th,table.s td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.s th{font:600 13px Barlow,sans-serif;color:var(--soft)}
+.ok{color:var(--pitch2);font-weight:600}.no{color:var(--red);font-weight:600}.half{color:#b7791f;font-weight:600}
+.dark{background:var(--pitch);color:var(--chalk)}.dark .lead{color:#d6ead9}
+.dark .card{background:rgba(255,255,255,.08)}.dark .card .k{color:var(--amber)}
+.small{font-size:13px;color:var(--soft)}
+code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:900px){.ground,.flow{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.row{grid-template-columns:100px minmax(0,1fr) 60px}.step{grid-template-columns:minmax(0,1fr);gap:4px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<section class="band hero">
+ <div class="in">
+  <span class="tag">Pijler 1 · uitgewerkt · versie 2</span>
+  <h1>Club bouwen: jij geeft de richting, de club groeit zichtbaar</h1>
+  <p class="lead" style="margin-top:12px">Alles op je terrein levert een dienst, wordt beheerd door iemand en slijt. Je mensen houden het draaiende. Jij start wat jij wilt, zoveel als jij wilt, en ziet de club veranderen. Klik op een onderdeel van het terrein van 1874 Northwich.</p>
+  <div class="ground">
+   <div class="plan">
+    <svg id="plan" viewBox="0 0 640 460" role="group" aria-label="Plattegrond van een klein non-league terrein met klikbare onderdelen"></svg>
+   </div>
+   <div class="info" id="info" aria-live="polite"></div>
+  </div>
+  <div class="chips" id="chips" role="tablist" aria-label="Onderdelen van het terrein"></div>
+  <p class="small" style="color:#cfe3d3;margin-top:10px">De plattegrond is schematisch en verzonnen, niet de echte grond van 1874 Northwich. Getallen zijn voorbeelden.</p>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in">
+  <h2>Geen grenzen, wel gevolgen</h2>
+  <p class="lead">Dit stond al in je eigen spelregels (Game feel charter §5, 4 december) en geldt nu ook voor bouwen. Je wordt nergens beperkt door het spel. Je wordt alleen geraakt door wat er in de wereld gebeurt.</p>
+  <div class="rule" id="rules"></div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--panel)">
+ <div class="in">
+  <h2>Hoe een bouwproject loopt</h2>
+  <p class="lead">Jij start het en kiest de richting. Je mensen doen het werk. Onderweg kan het tegenzitten: de gemeente weigert, het wordt duurder of de aannemer is laat. Je ziet het gebeuren en kunt bijsturen. Er is geen maximum aantal projecten dat tegelijk loopt.</p>
+  <div class="life" id="life"></div>
+  <p style="margin-top:14px;font-size:15px">Groot onderhoud en kleine reparaties regelt je terreinman zelf, binnen het budget dat jij hebt gezet. Jij hoort het pas als het geld op is of als er een keuze ligt die alleen een voorzitter kan maken.</p>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in">
+  <h2>De wedstrijddag als geldmachine</h2>
+  <p class="lead">Elke thuiswedstrijd zie je je geld binnenkomen en weer weggaan. Jij zet het beleid, je mensen voeren het uit, en de uitslag stuurt de kassa. Een voorbeeldwedstrijd met 540 toeschouwers:</p>
+  <div class="flow">
+   <div><h3>Wat binnenkomt</h3><div id="inflow"></div></div>
+   <div><h3>Wat weggaat</h3><div id="outflow"></div></div>
+  </div>
+  <h3 style="margin-top:26px">Beleid dat jij zet, en waar het in de rekening terugkomt</h3>
+  <div class="cards" id="levers"></div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--panel)">
+ <div class="in">
+  <h2>Wat is je veld voor?</h2>
+  <p class="lead">Je plant geen uren in. Je zegt waar het veld voor is, en je terreinman vult de week. Kies een beleid en kijk wat er gebeurt.</p>
+  <div class="pol" id="pol" role="tablist" aria-label="Veldbeleid"></div>
+  <div class="polout" id="polout"></div>
+  <div class="week"><table id="week"></table></div>
+  <div class="legend"><span><i class="c1"></i>Eigen teams</span><span><i class="c2"></i>Verhuur</span><span><i class="c3"></i>Community</span><span><i class="c4"></i>Wedstrijd</span></div>
+  <p style="margin-top:12px;font-size:15px">Meer gebruik is niet verboden, maar het veld slijt sneller: natuurgras houdt het ongeveer 6 uur per week vol zonder schade. Een kunstgrasveld lost dat op, maar is verboden in de Football League. Sutton United betaalde na promotie in 2021 ongeveer £550k voor hybride gras en verloor ruimte voor zijn community-teams.</p>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in">
+  <h2>Mensen houden de club draaiende</h2>
+  <p class="lead">Op dit niveau draaien turnstiles, stewards, het secretariaat, het programmaboekje en het veld op vrijwilligers. Je beheert ze niet per persoon. Je ziet hoe het met ze gaat, en je stuurt via de koers van de club.</p>
+  <div id="vols" style="margin-top:12px"></div>
+  <p class="small" style="margin-top:6px">Voorbeeldnamen en -cijfers.</p>
+  <div class="cards">
+   <div class="card"><div class="k">Groei</div><h3>Vrijwilligers komen uit je leden</h3><p style="font-size:15px;margin:0">Meer leden, community-gebruik en een sterke identiteit leveren meer aanmeldingen op. Een club zonder band met de stad heeft niemand achter de bar.</p></div>
+   <div class="card"><div class="k">Overbelasting</div><h3>Te veel werk brandt mensen op</h3><p style="font-size:15px;margin:0">Groei je sneller dan je mensen aankunnen, dan draaien de trouwsten dubbele diensten tot ze stoppen. Je ziet het aankomen op deze balkjes.</p></div>
+   <div class="card"><div class="k">Professionaliseren</div><h3>Betaalde krachten</h3><p style="font-size:15px;margin:0">Je kunt mensen in dienst nemen wanneer jij wilt: een commercieel manager, een terreinman. Dat kost salaris, en leden vinden het niet altijd goed. Het is hun club.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band dark">
+ <div class="in">
+  <h2>Geld is niet één getal</h2>
+  <p class="lead">Je kunt elk project starten, ook als het geld er nog niet is. Je kunt lenen, fondsen werven of de leden om steun vragen. Het spel houdt alleen eerlijk bij wat het betekent. Exeter City groeide 12% in omzet en had in 2025 toch een noodlening van de eigen trust nodig: winst is geen kas.</p>
+  <div class="money" id="money"></div>
+  <div class="cards">
+   <div class="card"><div class="k">Fondsenwerving</div><h3>De leden betalen mee</h3><p style="font-size:15px;margin:0">Darlington-fans legden met "Boost the Budget" £188k bij, via meer dan 730 toezeggingen. Communityaandelen werken net zo, zolang de leden vertrouwen hebben in waar het geld heen gaat.</p></div>
+   <div class="card"><div class="k">Subsidies</div><h3>Geoormerkt geld</h3><p style="font-size:15px;margin:0">Een kunstgrasveld kan met geld van de Football Foundation en de gemeente. Dat geld is alleen voor dat veld, en je moet £21–25k per jaar opzijzetten voor vervanging.</p></div>
+   <div class="card"><div class="k">Grote projecten</div><h3>De leden stemmen mee</h3><p style="font-size:15px;margin:0">De leden van Exeter keurden in 2021 £2,2m goed, met tot £600k lening. Het werd £3,5m. Meerwerk landt op jouw naam. Hier raakt bouwen aan de politiek.</p></div>
+   <div class="card"><div class="k">Niet bouwen</div><h3>Ook een strategie</h3><p style="font-size:15px;margin:0">Cambridge United liet een nieuw stadion liggen bij een terugverdientijd van meer dan twintig jaar. Huren, delen en repareren zijn echte routes. Je kunt ook bewust klein blijven.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in">
+  <h2>Het terrein is het scorebord</h2>
+  <p class="lead">Je ziet je club groeien op de plattegrond: een overkapping, lichtmasten, een tweede veld, een volle tribune. Elke eerste keer krijgt één voorpagina en één regel in het jaarboek, en wordt nooit herhaald. Aan het einde van een seizoen zie je je terrein toen en nu naast elkaar.</p>
+  <div class="moments" id="moments"></div>
+  <h3 style="margin-top:28px">De groeiladder</h3>
+  <p style="font-size:15px">Promotie vraagt een terrein dat aan de grading voldoet, met een deadline op 31 maart. Ook je rivaal bouwt, en ook die kan worden geweigerd.</p>
+  <div class="ladder" id="ladder"></div>
+ </div>
+</section>
+
+<section class="band" id="hoffenheim" style="background:#123c6e;color:#f3f6fb">
+ <div class="in">
+  <span class="tag" style="background:#fff;color:#123c6e">Casus</span>
+  <h2>Hoffenheim: van dorpsclub op niveau 8 naar de Bundesliga</h2>
+  <p class="lead" style="color:#cfdcf0">Een dorp van ongeveer 3.000 inwoners. Een oud-jeugdspeler, SAP-oprichter Dietmar Hopp, die geld meebracht. Binnen ongeveer twintig jaar van de amateurs naar de Champions League. Het meest tycoonachtige verhaal in het echte voetbal: kijk vooral naar de volgorde waarin er gebouwd werd.</p>
+  <div id="hof" style="margin-top:18px"></div>
+  <p class="small" style="color:#a9bcd8;margin-top:8px">Wanneer Hopp instapte, verschilt per bron: 1989, 1990 of rond 2000. Bronnen: Wikipedia (TSG 1899 Hoffenheim, SNP/PreZero Arena), Irish Times (11-10-2014), bundesliga.com (clubgids, 2023), Bleacher Report (2008), en de clubsite over de ledenstemmingen van 2015 en 2023 (die laatste niet zelf gelezen).</p>
+  <h3 style="margin-top:26px;color:#fff">Wat het spel hiervan leert</h3>
+  <div class="cards" id="hofl"></div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--panel)">
+ <div class="in">
+  <h2>Wat ik uit de bestaande documentatie heb gehaald</h2>
+  <p class="lead">Het meeste van deze pagina lag al klaar in het archief. Het is hier samengebracht en vertaald naar 1874 Northwich.</p>
+  <div class="tbl"><table class="s stack" id="src"></table></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in">
+  <h2>Wat de engine al kan, en wat erbij moet</h2>
+  <div class="tbl"><table class="s stack" id="eng"></table></div>
+  <p class="small" style="margin-top:12px">Echte voorbeelden komen uit docs/2_MONEY_GROUND_AND_POWER.md. De plattegrond, de voorbeeldwedstrijd, het veldbeleid en de vrijwilligers zijn verzonnen ter illustratie.</p>
+  <p class="small"><a href="https://claude.ai/artifact/H1pJsdrKPqKMTBJmqTBttX">← Terug naar het spelconcept</a></p>
+ </div>
+</section>
+
+<script>
+{
+const O=[
+ {id:"main",n:"Hoofdtribune",kind:"Tribune · 250 zitplaatsen, overdekt",cond:62,svc:"Gecertificeerde zitplaatsen per wedstrijd. Overdekking telt mee voor de grading.",
+  kv:[["Nominaal","250 stoelen"],["Bruikbaar","250 (onder 45% conditie gaat een kwart dicht)"],["Opbrengst","Zitkaarten, de naam van de tribune"]],
+  who:"Terreinman (vrijwilliger) doet klein onderhoud zelf. Groot onderhoud gaat binnen het estate-budget.",
+  acts:["Haalbaarheid: uitbreiden","Dak laten vernieuwen","Tribunenaam verkopen"],
+  moment:"Eerste wedstrijd in de vernieuwde tribune: een voorpagina en een jaarboekregel.",eng:"Engine: tribunes, conditie, dak en sluitingen bestaan al (ensureEstate, usableCapacity)."},
+ {id:"terrace",n:"Staantribune",kind:"Tribune · 600 staanplaatsen, open",cond:78,svc:"Goedkope plaatsen en de sfeer. Hier staat de kern van je achterban.",
+  kv:[["Nominaal","600 plaatsen"],["Gecertificeerd","540 na de laatste keuring"],["Opbrengst","Het grootste deel van de kaartverkoop"]],
+  who:"De terreinman en de stewards. De veiligheidsofficier bepaalt het gecertificeerde aantal.",
+  acts:["Overkappen","Supportersvak","Omzetten naar zitplaatsen"],
+  moment:"Eerste uitverkochte wedstrijd.",eng:"Engine: aanwezig als tribune. Het verschil tussen nominaal en gecertificeerd, en sfeer, ontbreken."},
+ {id:"bar",n:"Clubhuis en bar",kind:"Gebouw · het hart van de club",cond:55,svc:"Drank en eten op wedstrijddagen, zaaluren voor verhuur, de plek waar leden elkaar zien.",
+  kv:[["Uitbaten","Nu verpacht aan een pachter"],["Zaaluren","Ongeveer 20 per week vrij"],["Opbrengst","Pacht, plus feestjes en verhuur"]],
+  who:"Barmanager (vrijwilliger) en de pachter. Zij plannen de verhuur zelf.",
+  acts:["Zelf uitbaten","Keuken toevoegen","Opknappen"],
+  moment:"Chester haalde de bars in eigen beheer: commercie van £258k naar £586k, loonkosten +£135k.",eng:"Engine: nieuw. Er zijn alleen 'commercial' en 'hospitality' als niveaus."},
+ {id:"kiosk",n:"Kiosk",kind:"Verkooppunt · 1 luik",cond:70,svc:"Snacks en koffie. Hoeveel je verkoopt, hangt af van de rij in de rust.",
+  kv:[["Doorstroom","Ongeveer 40 klanten per kwartier"],["Rij in de rust","Ongeveer 14 minuten bij 540 bezoekers"],["Opbrengst","Per bezoeker, min de inkoop"]],
+  who:"Twee vrijwilligers per wedstrijd, ingepland door de barmanager.",
+  acts:["Tweede luik","Kaartbetaling","Lokale foodtruck"],
+  moment:"",eng:"Engine: nieuw."},
+ {id:"turn",n:"Ingang en turnstiles",kind:"Toegang · 2 turnstiles",cond:66,svc:"Veilige doorstroom bij binnenkomst. Kan het gecertificeerde aantal beperken.",
+  kv:[["Doorstroom","Ongeveer 500 per uur"],["Bemensing","Vier vrijwilligers"],["Opbrengst","Indirect"]],
+  who:"De secretaris zorgt voor de bemensing. Zonder mensen blijft een ingang dicht.",
+  acts:["Derde turnstile","Online tickets","Gezinsingang"],
+  moment:"",eng:"Engine: nieuw (kaartprijs, seizoenskaarten en de vraag zijn er wel)."},
+ {id:"lights",n:"Lichtmasten",kind:"Infrastructuur · 4 masten",cond:48,svc:"Avonduren voor wedstrijden, training en verhuur. Een grading-eis.",
+  kv:[["Lichtsterkte","Net boven de eis"],["Verbruik","Hoog: oude lampen"],["Opbrengst","Alles wat 's avonds op het veld gebeurt"]],
+  who:"De terreinman. De stroomrekening loopt via de penningmeester.",
+  acts:["Led-lampen","Mast laten keuren"],
+  moment:"De stroomrekening van Oxford City steeg van £72k naar £120k. Eerste avondwedstrijd onder nieuwe lampen: een voorpagina.",eng:"Engine: nieuw."},
+ {id:"pitch",n:"Hoofdveld",kind:"Veld · natuurgras",cond:74,svc:"Speelbare uren voor wedstrijden, training en verhuur.",
+  kv:[["Zonder schade","Ongeveer 6 uur per week"],["Nu in gebruik","Volgt uit je veldbeleid"],["Risico","Drainage: Hereford verloor er drie thuiswedstrijden door"]],
+  who:"Terreinman. Hij plant de week in volgens jouw veldbeleid.",
+  acts:["Drainage","Hybride gras","Kunstgras (3G)"],
+  moment:"",eng:"Engine: de veldtoestand en het veldtype ontbreken."},
+ {id:"dress",n:"Kleedkamers",kind:"Gebouw · 2 kleedkamers",cond:58,svc:"Teams die tegelijk kunnen omkleden. Een grading-eis.",
+  kv:[["Tegelijk","2 teams en de scheidsrechters"],["Gebruikers","Eerste team, dames, jeugd, huurders"],["Opbrengst","Geen, maar zonder kleedkamers geen grading"]],
+  who:"De secretaris en de schoonmaakploeg.",
+  acts:["Extra kleedkamer","Opknappen"],
+  moment:"Portishead kreeg uitstel van de grading voor zijn kleedkamers, maar niet voor zijn tribune.",eng:"Engine: nieuw (grading ontbreekt)."},
+ {id:"land",n:"Lege grond",kind:"Bouwgrond · 1 kavel, gehuurd",cond:null,svc:"Ruimte voor wat jij wilt. Grond levert zelf nog geen dienst.",
+  kv:[["Eigendom","Huur van de gemeente, 9 jaar resterend"],["Bestemming","Sport en recreatie"],["Voorwaarde","De gemeente moet toestemming geven"]],
+  who:"Jij voert de gesprekken met de gemeente. De secretaris doet het papierwerk.",
+  acts:["3G-veld","Kopen van de gemeente","Sporthal","Doorverhuren"],
+  moment:"Het 3G-project van Leek vroeg een subsidie van £100k en twee jaar overleg. FC Clacton werd door de gemeente weggestuurd na een huurachterstand.",eng:"Engine: grond en extra grond bestaan. Eigendom, huur en de gemeente als actor ontbreken."},
+ {id:"park",n:"Parkeerplaats",kind:"Terrein · 60 plekken",cond:80,svc:"Bereikbaarheid voor bezoekers en huurders.",
+  kv:[["Druk","Vol bij derby's"],["Buren","Klagen bij de gemeente"],["Opbrengst","Parkeergeld, als je dat vraagt"]],
+  who:"Stewards op wedstrijddagen.",
+  acts:["Parkeergeld","Pendelbus","Uitbreiden"],
+  moment:"",eng:"Engine: nieuw."}
+];
+const svg=document.getElementById('plan');
+const shapes={
+ pitch:'<rect class="shape" x="150" y="120" width="340" height="210" rx="4" fill="#3a9a5c" stroke="#e8f5e9" stroke-width="2"/><path d="M320 120 V330" stroke="#e8f5e9" stroke-width="2"/><circle cx="320" cy="225" r="30" fill="none" stroke="#e8f5e9" stroke-width="2"/>',
+ main:'<rect class="shape" x="190" y="60" width="260" height="46" rx="4" fill="#e9efe6"/><rect x="190" y="60" width="260" height="10" fill="#b33a2e"/>',
+ terrace:'<rect class="shape" x="190" y="344" width="260" height="40" rx="4" fill="#c9d4c6"/><g stroke="#8a9a8c" stroke-width="2"><path d="M200 356 H440 M200 368 H440"/></g>',
+ bar:'<rect class="shape" x="30" y="60" width="110" height="80" rx="6" fill="#e2c9a0"/><polygon points="26,62 85,30 144,62" fill="#8a5a2b"/><rect x="50" y="90" width="22" height="18" fill="#f2d16b"/><rect x="96" y="90" width="22" height="18" fill="#f2d16b"/>',
+ kiosk:'<rect class="shape" x="470" y="350" width="60" height="40" rx="5" fill="#f2b33d"/><rect x="480" y="360" width="40" height="10" fill="#fff3b8"/>',
+ turn:'<rect class="shape" x="40" y="380" width="90" height="40" rx="5" fill="#9fb0a2"/><rect x="58" y="390" width="14" height="22" fill="#4a5a50"/><rect x="98" y="390" width="14" height="22" fill="#4a5a50"/>',
+ lights:'<g class="shape" fill="#fffbe0" stroke="#c9d4c6" stroke-width="2"><circle cx="140" cy="112" r="9"/><circle cx="500" cy="112" r="9"/><circle cx="140" cy="338" r="9"/><circle cx="500" cy="338" r="9"/></g>',
+ dress:'<rect class="shape" x="30" y="160" width="100" height="70" rx="5" fill="#d6ddd5"/><path d="M80 160 V230" stroke="#9fb0a2" stroke-width="2"/>',
+ land:'<rect class="shape" x="520" y="60" width="100" height="250" rx="6" fill="#5b8a52" stroke="#a9d39b" stroke-width="2" stroke-dasharray="8 6"/>',
+ park:'<rect class="shape" x="30" y="250" width="100" height="110" rx="5" fill="#6c7a70"/><g stroke="#e9efe6" stroke-width="2"><path d="M40 270 H120 M40 290 H120 M40 310 H120 M40 330 H120"/></g>'
+};
+const labels={pitch:[320,232,"Hoofdveld"],main:[320,92,"Hoofdtribune"],terrace:[320,372,"Staantribune"],bar:[85,128,"Clubhuis"],kiosk:[500,385,"Kiosk"],turn:[85,436,"Ingang"],lights:[500,98,""],dress:[80,200,"Kleedkamers"],land:[570,190,"Lege grond"],park:[80,380,"Parkeren"]};
+svg.innerHTML='<rect width="640" height="460" fill="#174f2e"/><path d="M0 446 H640" stroke="#2c6a43" stroke-width="20"/>'+O.map(o=>{const l=labels[o.id];return `<g class="obj" tabindex="0" role="button" data-id="${o.id}" aria-label="${o.n}">${shapes[o.id]}${l[2]?`<text x="${l[0]}" y="${l[1]}" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="17" fill="#0f1a14" style="pointer-events:none;paint-order:stroke" stroke="#ffffffaa" stroke-width="3">${l[2]}</text>`:''}</g>`}).join('');
+const info=document.getElementById('info'),chips=document.getElementById('chips');
+chips.innerHTML=O.map(o=>`<button role="tab" id="chip-${o.id}" data-id="${o.id}">${o.n}</button>`).join('');
+function col(v){return v<50?'var(--red)':v<70?'var(--amber)':'var(--pitch2)'}
+function show(id){const o=O.find(x=>x.id===id);
+ info.innerHTML=`<div class="kind">${o.kind}</div><h3 style="font-size:28px">${o.n}</h3>${o.cond!=null?`<div class="small">Conditie ${o.cond}%</div><div class="meter"><div style="width:${o.cond}%;background:${col(o.cond)}"></div></div>`:''}<p style="font-size:15.5px"><b>Dienst:</b> ${o.svc}</p><div class="kv">${o.kv.map(k=>`<b>${k[0]}</b><span>${k[1]}</span>`).join('')}</div><div class="who"><b>Wie houdt het draaiende:</b> ${o.who}</div><div class="small">Voorbeelden van wat jij kunt starten, onbeperkt</div><div class="acts">${o.acts.map(a=>`<span>${a}</span>`).join('')}</div>${o.moment?`<div class="moment">${o.moment}</div>`:''}<div class="eng">${o.eng}</div>`;
+ svg.querySelectorAll('.obj').forEach(g=>g.classList.toggle('on',g.dataset.id===id));
+ chips.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.id===id);b.setAttribute('aria-selected',b.dataset.id===id)});}
+svg.addEventListener('click',e=>{const g=e.target.closest('.obj');if(g)show(g.dataset.id)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('.obj');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();show(g.dataset.id)}});
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.id)});
+show('bar');
+
+const rules=[
+ ["x","Geen actiepunten","Je kunt zoveel doen als je wilt, op elk moment."],
+ ["x","Geen maximum aan projecten","De engine staat nu maximaal 2 bouwprojecten tegelijk toe. Die grens verdwijnt."],
+ ["x","Geen goedkeuringskaarten","Je staf vraagt geen toestemming voor routinewerk. Ze doen het."],
+ ["x","Geen gesprekslimiet","Praat met wie je wilt, zo vaak als je wilt."],
+ ["v","Wel: echt geld","Je mag uitgeven wat je niet hebt. Dan leen je, en dat staat in de boeken en bij de leden."],
+ ["v","Wel: echte tijd","Bouwen duurt weken of maanden. Een tribune in aanbouw is dicht."],
+ ["v","Wel: echte mensen","Wie te veel werk krijgt, raakt overbelast. Dat zie je aankomen."],
+ ["v","Wel: echte anderen","De gemeente, de leden, de buren en de league reageren op wat je doet."]
+];
+document.getElementById('rules').innerHTML=rules.map(r=>`<div class="${r[0]}"><b>${r[1]}</b>${r[2]}</div>`).join('');
+
+const life=[
+ ["you","Jij","Idee","Uit jezelf, of omdat je iets ziet: een volle tribune, een slechte keuring, een kans."],
+ ["staff","Staf","Haalbaarheid","Wat kost het, wat levert het op, wat gaat er tijdelijk dicht?"],
+ ["staff","Staf","Alternatieven","Repareren, huren, delen, bouwen, of niets doen."],
+ ["you","Jij","Richting en geld","Kies de route en de omvang. Bij grote projecten stemmen de leden mee."],
+ ["staff","Wereld","Toestemming","De gemeente, subsidiegevers, de bank. Dat kan ook nee zijn."],
+ ["staff","Staf","Bouw","Sluitingen, vertraging, meerwerk. Jij kunt bijsturen of stoppen."],
+ ["staff","League","Keuring","Pas na de keuring telt het voor de grading."],
+ ["you","Iedereen","In gebruik","De eerste keer krijgt een voorpagina. Daarna slijt het, en je terreinman onderhoudt het."]
+];
+document.getElementById('life').innerHTML=life.map(l=>`<div class="${l[0]}"><small>${l[1]}</small><b>${l[2]}</b>${l[3]}</div>`).join('');
+
+const inn=[["Kaartverkoop",3900,"var(--pitch)"],["Bar (pacht en omzet)",1650,"#8a5a2b"],["Kiosk",620,"var(--amber)"],["Programma en loterij",380,"var(--blue)"],["Parkeren",150,"#6c7a70"]];
+const out=[["Bezoekende club en scheidsrechters",420,"var(--red)"],["Inkoop bar en kiosk",900,"var(--red)"],["Stewards en EHBO",350,"var(--red)"],["Licht en energie",310,"var(--red)"],["Schoonmaak en afval",160,"var(--red)"]];
+const mx=Math.max(...inn.map(x=>x[1]));
+const rows=a=>a.map(x=>`<div class="row"><span>${x[0]}</span><div class="bar" style="width:${Math.max(3,x[1]/mx*100)}%;background:${x[2]}"></div><span class="v">£${x[1].toLocaleString('nl-NL')}</span></div>`).join('');
+const ti=inn.reduce((n,x)=>n+x[1],0),to=out.reduce((n,x)=>n+x[1],0);
+document.getElementById('inflow').innerHTML=rows(inn)+`<div class="tot"><span>Totaal binnen</span><span>£${ti.toLocaleString('nl-NL')}</span></div>`;
+document.getElementById('outflow').innerHTML=rows(out)+`<div class="tot"><span>Totaal weg</span><span>£${to.toLocaleString('nl-NL')}</span></div><p style="margin-top:12px;font-size:15px">Over voor de club: <b style="color:var(--pitch2)">£${(ti-to).toLocaleString('nl-NL')}</b>. Daarvan betaal je de spelers, de manager en het onderhoud.</p><p class="small">Voorbeeldgetallen, niet gekalibreerd.</p>`;
+const lev=[
+ ["Prijsbeleid","Toegankelijk of zo veel mogelijk opbrengst. Duurder levert meer per bezoeker op, maar er komen minder mensen, en minder mensen worden lid."],
+ ["Bar: zelf of verpacht","Een pachter geeft zekerheid. Zelf doen geeft meer omzet, en meer kosten, personeel en risico."],
+ ["Service","Kies hoe goed de bediening moet zijn. Je barmanager zet zelf luiken en mensen in. Rijen en weglopers zie je terug in de rekening."],
+ ["Het voetbal","Je zet het niet, maar je voelt het: na een overwinning blijven mensen in de bar, na een pak slaag gaan ze naar huis."]
+];
+document.getElementById('levers').innerHTML=lev.map(l=>`<div class="card"><h3>${l[0]}</h3><p style="font-size:15px;margin:0">${l[1]}</p></div>`).join('');
+
+const days=["","Ma","Di","Wo","Do","Vr","Za","Zo"],times=["Middag","18–19","19–20","20–21","21–22"];
+const P={
+ stad:{n:"Club van de stad",g:"£420",m:"+38 leden",v:"+3 vrijwilligers",w:"7,5 u · slijt",cells:[
+  ["c3:Walking football","c3:Scholen","c3:Scholen","c3:Walking football","c3:Scholen","c4:Wedstrijd 15:00","c1:Jeugd O9–O12"],
+  ["c1:Jeugd O14","c1:Dames","c1:Jeugd O16","c1:Dames","c3:G-voetbal","c0:","c1:Jeugd O14"],
+  ["c1:Eerste team","c3:Buurtteam","c1:Eerste team","c2:Bedrijvencompetitie","c2:Verhuur","c0:","c3:Buurtteam"],
+  ["c2:Verhuur","c3:Meidenvoetbal","c2:Verhuur","c3:G-voetbal","c0:","c0:","c0:"],
+  ["c0:","c0:","c0:","c0:","c0:","c0:","c0:"]]},
+ geld:{n:"Verhuur eerst",g:"£1.150",m:"+4 leden",v:"geen",w:"9 u · slijt snel",cells:[
+  ["c0:","c0:","c2:Bedrijfsuitje","c0:","c0:","c4:Wedstrijd 15:00","c2:Toernooi (verhuur)"],
+  ["c1:Jeugd O14","c2:Verhuur 5-tegen-5","c1:Jeugd O16","c2:Verhuur 5-tegen-5","c2:Verhuur 5-tegen-5","c0:","c2:Verhuur"],
+  ["c1:Eerste team","c2:Verhuur 5-tegen-5","c1:Eerste team","c2:Bedrijvencompetitie","c2:Verhuur 5-tegen-5","c0:","c2:Verhuur"],
+  ["c2:Verhuur","c2:Verhuur","c2:Verhuur","c2:Bedrijvencompetitie","c2:Verhuur","c0:","c0:"],
+  ["c2:Verhuur","c0:","c2:Verhuur","c0:","c0:","c0:","c0:"]]},
+ team:{n:"Eerste team eerst",g:"£90",m:"+6 leden",v:"geen",w:"4 u · rust",cells:[
+  ["c0:","c0:","c0:","c0:","c0:","c4:Wedstrijd 15:00","c0:"],
+  ["c1:Jeugd O16","c0:","c1:Jeugd O16","c0:","c0:","c0:","c0:"],
+  ["c1:Eerste team","c0:","c1:Eerste team","c1:Eerste team","c0:","c0:","c0:"],
+  ["c0:","c2:Verhuur","c0:","c0:","c0:","c0:","c0:"],
+  ["c0:","c0:","c0:","c0:","c0:","c0:","c0:"]]}
+};
+const pol=document.getElementById('pol');
+pol.innerHTML=Object.entries(P).map(([k,v])=>`<button role="tab" data-k="${k}">${v.n}</button>`).join('');
+function setPol(k){const p=P[k];
+ pol.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.k===k);b.setAttribute('aria-selected',b.dataset.k===k)});
+ document.getElementById('polout').innerHTML=[["Verhuur per week",p.g],["Leden per seizoen",p.m],["Nieuwe vrijwilligers",p.v],["Veldbelasting",p.w]].map(x=>`<div><span class="small">${x[0]}</span><b>${x[1]}</b></div>`).join('');
+ document.getElementById('week').innerHTML='<tr>'+days.map(d=>`<th>${d}</th>`).join('')+'</tr>'+p.cells.map((r,i)=>`<tr><th>${times[i]}</th>${r.map(c=>{const [cl,t]=c.split(':');return `<td class="${cl}">${t||''}</td>`}).join('')}</tr>`).join('');}
+pol.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPol(b.dataset.k)});
+setPol('stad');
+
+const vols=[["Secretaris (Pat)",92,"28 u/w"],["Terreinman (Dave)",38,"22 u/w"],["Bar (Sue en twee anderen)",70,"14 u/w"],["Turnstiles (vier mensen)",81,"6 u/w"],["Programmaboekje (Ian)",55,"9 u/w"],["Stewards (zes mensen)",64,"5 u/w"]];
+document.getElementById('vols').innerHTML='<div class="vol" style="font:600 13px Barlow,sans-serif;color:var(--soft)"><span>Rol</span><span>Hoe het gaat</span><span>Uren</span></div>'+vols.map(v=>`<div class="vol"><span>${v[0]}</span><div class="meter"><div style="width:${v[1]}%;background:${col(v[1])}"></div></div><span class="small">${v[2]}</span></div>`).join('');
+
+const money=[["Kas","Wat er nu op de rekening staat","#0f1a14"],["Toegezegd","Getekende contracten en salarissen","#3d5a8a"],["Verwacht","Een hoopvolle verkoop, een toezegging","#8a5a2b"],["Geoormerkt","Subsidie voor dat veld, alleen daarvoor","#1d6b3c"],["Schuld","Leningen, obligaties, de trust","#e23b2e"],["Winst","Wat de boekhouding zegt: niet hetzelfde als kas","#4a5a50"]];
+document.getElementById('money').innerHTML=money.map(m=>`<div style="background:${m[2]};border:1px solid rgba(255,255,255,.2)"><b>${m[0]}</b>${m[1]}</div>`).join('');
+
+document.getElementById('moments').innerHTML=["Eerste avondwedstrijd onder nieuwe lampen","Eerste uitverkochte wedstrijd","Eerste wedstrijd in de nieuwe tribune","Eerste jeugdspeler in het eerste","Eerste seizoen in de plus","Eerste keuring gehaald","Eerste derby gewonnen voor eigen publiek"].map(m=>`<span>${m}</span>`).join('');
+
+const ladder=[
+ ["Niveau 9–8","Waar je begint: de manager, vrijwilligers en een clubhuis. Geld komt uit de kaartverkoop, de bar en lokale sponsors.","now"],
+ ["Niveau 7–6","Strengere grading voor overdekte plaatsen, licht en kleedkamers. Je eerste betaalde krachten.",""],
+ ["National League","Semi-prof of fulltime selectie. Hogere eisen aan terrein en veiligheid. De loonsom vreet de groei op.",""],
+ ["Football League","Kunstgras is verboden. Academie-licentie, financiële regels, echte afdelingen, en een TD.",""]
+];
+document.getElementById('ladder').innerHTML=ladder.map(s=>`<div class="step ${s[2]}"><div class="lv">${s[0]}</div><div>${s[1]}${s[2]?' <b style="color:var(--red)">· 1874 Northwich staat hier</b>':''}</div></div>`).join('');
+
+const src=[
+ ["game-design/GAME_FEEL_CHARTER.md §5","Geen actiepunten, weekbudgetten of goedkeuringskaarten; de staf beslist, de voorzitter leidt","Overgenomen, en uitgebreid naar bouwen"],
+ ["game-design/foundation/03_PHYSICAL_CLUB.md","Een voorziening is een dienst, geen niveau; de projectlevenscyclus; de voorzitter kiest de richting, de staf bouwt","Overgenomen: plattegrond en projectverloop"],
+ ["game-design/foundation/11_ASSET_AND_CONSTRUCTION_CATALOG.md","Catalogus van alles wat je kunt bouwen; nominaal, bruikbaar en gecertificeerd; boekingen op het veld","Overgenomen: diensten per object, veldgebruik"],
+ ["game-design/foundation/04_CLUB_ECONOMY.md en 12_FINANCIAL_AND_CAPITAL_MODEL.md","Eén grootboek; kas tegenover winst; geoormerkt en toegezegd geld; staf werkt zonder goedkeuringsrij","Overgenomen: zes soorten geld"],
+ ["game-design/LOWER_LEAGUE_CLIMB_DESIGN.md §3.2, 3.4, 3.7","Licentie en grading, het terrein als scorebord, eerste-keer-momenten, een rivaal die ook bouwt","Overgenomen"],
+ ["game-design/LOWER_LEAGUE_CLIMB_DESIGN.md §3.3","\"Scarcity: every pound is a dilemma\", één grote beslissing per fase","Vervangen: geen schaarste als regel, alleen echte gevolgen"],
+ ["2_MONEY_GROUND_AND_POWER.md","Echte cijfers: Chester, Hereford, Darlington, Maidstone, Sutton, Exeter, Cambridge, Leek","Gebruikt als voorbeelden"]
+];
+document.getElementById('src').innerHTML='<thead><tr><th>Document (in docs/archive/)</th><th>Wat erin staat</th><th>Wat ik ermee deed</th></tr></thead><tbody>'+src.map(s=>`<tr><td><code>${s[0]}</code></td><td>${s[1]}</td><td>${s[2]}</td></tr>`).join('')+'</tbody>';
+
+const hof=[
+ ["rond 1990",8,"Achtste niveau (A-Liga). Hopp, oud-jeugdspeler, begint te investeren."],
+ ["1996",5,"Verbandsliga, niveau 5, na meerdere promoties."],
+ ["1999",5,"Bouwen: het Dietmar-Hopp-Stadion, ongeveer 5.000 plaatsen. Gebouwd voor het volgende niveau, niet voor dit."],
+ ["2000",4,"Oberliga. Hansi Flick wordt trainer. Doel: de derde divisie."],
+ ["2001",3,"Regionalliga Süd. Vijf jaar in de middenmoot."],
+ ["2005",3,"Fusieplan met Walldorf en Sandhausen tot 'FC Heidelberg 06' mislukt: een lokaal bedrijf had de grond. Hopp gaat zonder fusie door."],
+ ["2006",3,"Ralf Rangnick komt naar het derde niveau met een vijfjarenplan naar de top."],
+ ["2007",2,"2. Bundesliga. De eerste schop voor een nieuw stadion (30.150 plaatsen, €60m) gaat in Sinsheim de grond in."],
+ ["2008",1,"Bundesliga na één jaar op het tweede niveau. Rivaliserende fans zijn vijandig."],
+ ["2009",1,"Het nieuwe stadion opent, na 22 maanden bouwen. Het trainings- en kantoorcentrum in Zuzenhausen is van dezelfde vastgoedvennootschap."],
+ ["2011",1,"De stadionnaam wordt verkocht aan een sponsor."],
+ ["2014",1,"Academie: Footbonaut (ongeveer €1,5m plus een technicus), eigen kamers, €30k per jaar voor elk van zes partnerscholen. Stichting Anpfiff ins Leben voor lokale projecten."],
+ ["2015",1,"De leden stemmen in met een meerderheid voor Hopp, als uitzondering op de 50+1-regel."],
+ ["2016",1,"Nagelsmann (28) wordt hoofdtrainer. Een jaar later volgen de 4e en 3e plaats en de Champions League."],
+ ["2023",1,"Hopp geeft zijn stemmeerderheid terug. De leden stemmen in, en de club is weer een 50+1-club."]
+];
+document.getElementById('hof').innerHTML=hof.map(h=>`<div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12)"><b style="font:700 17px 'Barlow Condensed',sans-serif">${h[0]}</b><div><div style="display:flex;align-items:center;gap:8px"><div style="height:10px;border-radius:5px;background:${h[1]<=1?'#f2b33d':'#6fa8e6'};width:${(9-h[1])/8*100}%;min-width:14px"></div><span style="font:600 12px Barlow,sans-serif;color:#cfdcf0;white-space:nowrap">niveau ${h[1]}</span></div><div style="font-size:14.5px;margin-top:3px">${h[2]}</div></div></div>`).join('');
+const hofl=[
+ ["Bouwen voor de volgende stap","Hoffenheim bouwde steeds één niveau vooruit: een stadion voor 5.000 op niveau 5, een stadion voor 30.000 op niveau 2. In het spel kun je dat ook. Je staf rekent het door. Lukt de promotie niet, dan heb je een te grote tribune en een lening."],
+ ["Volgorde is strategie","Eerst een speelbaar terrein, dan training en jeugd, dan de juiste mensen (Flick, Rangnick), dan het grote stadion, dan innovatie. Het spel schrijft geen volgorde voor, maar de wereld beloont of straft je keuze."],
+ ["De regio als achterland","Een dorp van 3.000 vult geen 30.000 plaatsen. Hoffenheim bouwde in Sinsheim en trok de hele Rhein-Neckar-regio. Je vraag komt uit een verzorgingsgebied dat je kunt laten groeien, en daar zitten ook rivalen."],
+ ["Plan B bij grond","De fusie mislukte omdat een ander bedrijf de grond had. Locatie, eigendom en buren zijn spelers in het bouwspel. Een geweigerde plek dwingt je naar een andere route."],
+ ["De weldoener","Voor een ledenclub is dit de grote verleiding: een rijke oud-speler of lokale ondernemer die geld biedt. Hij versnelt alles, maar wil invloed. De leden stemmen. Rivaliserende fans noemen je een kunstclub, en kan hij zich ooit terugtrekken? Bij Hoffenheim gaf Hopp de macht in 2023 terug. Bij Portsmouth verkochten de leden de club."],
+ ["Bouwen aan je eigen traditie","De club antwoordde op de vijandigheid met \"create our own tradition\": een academie, partnerscholen, een stichting voor de regio. Wat je bouwt, maakt je identiteit, ook als je geen honderd jaar geschiedenis hebt."],
+ ["Iets wat niemand heeft","De Footbonaut was er één van twee in de Bundesliga. Een uniek onderdeel geeft een voorsprong en een verhaal. Op niveau 8 kan dat klein zijn: als eerste in de regio video-analyse, of een kunstgrasveld."],
+ ["Rechten verkopen","In 2011 werd de stadionnaam verkocht. Wat je bouwt, levert rechten op die je kunt verkopen: naam, borden, hospitality. Dat is geld zonder weldoener."]
+];
+document.getElementById('hofl').innerHTML=hofl.map(h=>`<div class="card" style="background:rgba(255,255,255,.08)"><h3 style="color:#fff">${h[0]}</h3><p style="font-size:15px;margin:0;color:#e3ebf6">${h[1]}</p></div>`).join('');
+
+const eng=[
+ ["Tribunes, stoelen, conditie, dak, onderhoud, sluitingen","ok","Aanwezig (ensureEstate, usableCapacity)","Gebruiken. Gecertificeerde capaciteit toevoegen"],
+ ["Grond, extra grond, leningen","ok","Aanwezig","Eigendom, huur en de gemeente toevoegen"],
+ ["Kaartprijs, seizoenskaarten, vraag","ok","Aanwezig (ticketing)","Aanvullen met besteding per bezoeker"],
+ ["Sponsoring","ok","Aanwezig","Tribune- en shirtnaam als rechten"],
+ ["Bouwprojecten (negen soorten)","half","Niveaus 1–5, maximaal 2 tegelijk","Ombouwen naar diensten. De grens van 2 vervalt"],
+ ["Staf bouwt zelf","half","Er bestaat een autonoom bouwen-experiment (branch club-infrastructure-v2)","Nagaan en hergebruiken"],
+ ["Supporters met oorzaken","ok","Aanwezig","Koppelen aan leden en vrijwilligers"],
+ ["Wedstrijddagrekening","no","Ontbreekt","Nieuw"],
+ ["Veldtype, veldbelasting, veldbeleid","no","Ontbreekt","Nieuw"],
+ ["Vrijwilligers","no","Ontbreekt","Nieuw"],
+ ["Grading en 31 maart","no","Ontbreekt","Nieuw, als data per niveau"],
+ ["Eerste-keer-momenten, toen en nu","no","Ontbreekt","Nieuw"]
+];
+const lab={ok:"Er",half:"Deels",no:"Nieuw"};
+document.getElementById('eng').innerHTML='<thead><tr><th>Onderdeel</th><th>Status</th><th>Nu</th><th>Wat er moet gebeuren</th></tr></thead><tbody>'+eng.map(e=>`<tr><td>${e[0]}</td><td class="${e[1]}">${lab[e[1]]}</td><td>${e[2]}</td><td>${e[3]}</td></tr>`).join('')+'</tbody>';
+}
+</script>

@@ -1,38 +1,21 @@
-# Front Office FC — instructions for every contributor and agent
+# Front Office FC — working agreement
 
-One repository. One active engine. One game in development. Do not create a second.
+A football chairman game in development. **Before building, read [docs/BUILD_PROMPT.md](docs/BUILD_PROMPT.md).** Start at [docs/README.md](docs/README.md): four core documents hold what we know; [docs/archive/](docs/archive/README.md) holds the original research and every earlier design.
 
-## Read first
-1. [Game vision](docs/game-design/GAME_VISION.md): what the game is and is not. Binding.
-2. [Lessons learned](docs/lessons-learned/LESSONS.md): the mistakes we already made. Do not repeat them.
-3. [Foundations](docs/architecture/FOUNDATIONS.md) and [Validation](docs/architecture/VALIDATION.md) before touching `engine/` or `tests/`.
-4. The design document for the slice you are building, in `docs/game-design/`.
+## Design is open
+No interface, gameplay loop, menu structure, onboarding or earlier design obligation is in force. The archive records past decisions; it does not bind new work. The premise (the player leads a football club as its chairman) stands unless the owner changes it. Bring design proposals to the owner before building them.
 
-## The game in one sentence
-The simulation produces the gameplay; the gameplay never consists of artificially generated decision moments.
+## Keep the technology
+- One football simulation: `engine/engine.js`, reached through `engine/world.cjs`. Do not add a second engine or a copy of it; extend this one.
+- Change `engine.js` deliberately, with tests that show the change. Do not string-patch it from elsewhere.
+- One authoritative world state and one clock. What the player sees must trace to that state, not be invented for display.
+- Keep the data pipeline (`data/`) and the OpenFootballBase attribution in any published build.
+- Keep the tests passing: `for t in tests/*.test.cjs; do node "$t" || echo "FAILED $t"; done`. Passing tests prove consistency, not that the game is good.
 
-- **The world acts.** Other clubs, agents, players, members, councils and the press pursue their own interests whether or not the president is watching.
-- **The organisation absorbs.** Staff decide within their mandate. The game shows what they did; it does not ask permission.
-- **The president leads at the seams:** where interests collide, where a mandate ends, where something is large or irreversible, or where an outside party asks for the president personally.
+## Repository
+- Work on a branch; the owner merges to `main`.
+- Documents in English; talk to the owner in Dutch.
+- Record what was tested and what was not.
 
-Two tests for every feature, applied **before** building:
-1. *Would this happen without the player?* If not, it does not belong in the world.
-2. *Who wants something different here, and why?* If nobody, it is not a decision.
-
-## Never build
-- Approval gameplay, trust or mood buttons, counters that exist to be clicked, "free evenings" or action points.
-- Decision generators that invent a moment because the game feels quiet.
-- Functionality for its own sake: every screen must be about football, people and the club.
-- A new engine, a copied engine, a second clock, a second published game or a parallel route.
-
-## How we work
-1. **Design first.** Write the design in `docs/game-design/`, check it against the vision tests and show it to the owner. Build only after the owner agrees.
-2. **Build the smallest coherent slice** on `engine/`. No string-patching of the engine; changes to `engine.js` need a deliberate review and a new baseline.
-3. **Facts trace to state.** No fabricated scores, transfers or mood changes. Players do not see true attributes.
-4. **Tests are necessary, not sufficient.** Zero errors does not mean done. Every player-facing change is played on a phone-size screen, and the PR records what it felt like: what did I want, what did I do, what did the club do on its own, what changed because of me.
-5. **Record what was borrowed, rejected and not tested.** Unresolved blockers go in the PR, not under the rug.
-
-## Repository rules
-- Develop on a branch; the owner merges to `main`.
-- Old prototypes, routes and branches live in history and the backup bundle. Do not restore them into the active tree without owner approval.
-- Documents are written in English. Talk to the owner in Dutch.
+## Chairman interface research
+For work on the chairman client, consult [the design review](design/README.md) and its visual QA notes. The owner approved B for everyday management, A for match presentation and C for the club environment. Preserve the single calendar and use actual game data.

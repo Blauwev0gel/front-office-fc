@@ -40,3 +40,7 @@ for(const seed of [17,111,2026]){
 ok(results.some(r=>r.rollover),"No season rollover observed");
 console.log(JSON.stringify(results,null,2));
 module.exports=results;
+
+require("./development.test.cjs");
+
+require("./academy.test.cjs");

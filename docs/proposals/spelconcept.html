@@ -1,0 +1,270 @@
+<title>Spelconcept De Levende Club</title>
+<meta name="claude:search" content="Een visueel spelconcept voor een voetbalclub-managementspel waarin je als gekozen voorzitter de club laat groeien, de club leidt en gekozen moet blijven. Met een geïllustreerd stadion, drie pijlers, het vastgelegde fundament, hoe je verliest bij een ledenstemming en hoe identiteit ontstaat. Lijkt op een ontwerpposter of spelpitch.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1510);--ink:light-dark(#0f1a14,#e9f1eb);--soft:light-dark(#4a5a50,#a9bbaf);
+--pitch:#1d6b3c;--pitch2:#2a8a4f;--panel:light-dark(#eef5ef,#13231a);--line:light-dark(#d3e2d6,#25392c);
+--red:#e23b2e;--chalk:#f6f8f3;--sky1:light-dark(#173a28,#08120c);--sky2:light-dark(#2f6b47,#173525)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5.4vw,54px)}h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:10px}h3{font-size:24px}
+p{margin:0 0 10px;max-width:68ch}
+.lead{font-size:18px;color:var(--soft);max-width:60ch}
+.hero{background:var(--pitch);color:var(--chalk);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 3rem)}
+.hero .lead{color:#d6ead9}
+.hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:center}
+.hero svg{width:100%;height:auto;display:block;border-radius:14px}
+.tag{display:inline-block;background:var(--red);color:#fff;font:600 14px Barlow,sans-serif;padding:3px 10px;border-radius:99px;margin-bottom:14px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.card{background:var(--panel);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.card .q{font:600 17px Barlow,sans-serif;color:var(--pitch2)}
+:root[data-theme=dark] .card .q{color:#6fd396}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .card .q{color:#6fd396}}
+.card ul{margin:0;padding-left:18px}.card li{margin-bottom:4px}
+.lab{font:600 13px Barlow,sans-serif;color:var(--soft);margin-top:6px}
+.real{border-left:3px solid var(--red);padding-left:10px;font-size:15px}
+.fail{font-size:15px;color:var(--soft)}
+.ladder{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.ladder div{background:var(--pitch);color:var(--chalk);border-radius:6px;padding:5px 10px;font:600 14px Barlow,sans-serif}
+.power{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+.power div{border:1.5px solid var(--line);border-radius:6px;padding:5px 10px;font:600 14px Barlow,sans-serif;background:var(--bg)}
+.power .you{background:var(--red);color:#fff;border-color:var(--red)}
+.loop svg{width:100%;height:auto;display:block}
+.loopwrap{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:28px;align-items:center}
+.tension{display:grid;gap:10px}
+.tension div{background:var(--panel);border-radius:10px;padding:12px 14px}
+.tension b{color:var(--red)}
+.base{background:var(--panel)}
+.grid5{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:20px}
+.b{background:var(--bg);border-radius:12px;padding:18px;border-top:5px solid var(--pitch)}
+.b.miss{border-top-color:var(--red)}
+.b h3{font-size:22px;margin-bottom:6px}
+.b .k{font:600 13px Barlow,sans-serif;color:var(--red);margin-bottom:4px}
+.b.ok .k{color:var(--pitch2)}
+.season{display:grid;gap:0;margin-top:18px}
+.step{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.step .w{font:700 18px "Barlow Condensed",sans-serif;color:var(--pitch2)}
+.pill{display:inline-block;font:600 12px Barlow,sans-serif;border-radius:99px;padding:1px 8px;margin-right:4px;color:#fff}
+.g{background:var(--pitch)}.l{background:#3d5a8a}.p{background:var(--red)}
+.ask{background:var(--pitch);color:var(--chalk)}
+.ask ol{padding-left:20px;max-width:75ch}.ask li{margin-bottom:10px}
+.ask b{color:#fff}
+.small{font-size:13px;color:var(--soft)}
+@media(max-width:860px){.hero .in,.loopwrap{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.step{grid-template-columns:minmax(0,1fr);gap:4px}}
+</style>
+
+<section class="band hero">
+ <div class="in">
+  <div>
+   <span class="tag">Spelconcept · voorstel</span>
+   <h1>Eén club, drie petten: groeien, leiden en de macht houden</h1>
+   <p class="lead" style="margin-top:14px">Je bent de gekozen voorzitter en CEO. Je kiest geen opstelling. Je bouwt de club op, je kiest de mensen die haar runnen, en je houdt de leden aan je kant. Want stemmen zij je weg, dan is het spel voorbij. De wereld loopt door, ook als jij niets doet.</p>
+  </div>
+  <svg viewBox="0 0 800 440" role="img" aria-label="Stadion met drie zones: groeien bij de tribune in aanbouw, leiden in de bestuurskamer en politiek bij het stadhuis en de supporters">
+   <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a9a5c"/><stop offset="1" stop-color="#256f40"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff7c9" stop-opacity=".55"/><stop offset="1" stop-color="#fff7c9" stop-opacity="0"/></radialGradient>
+   </defs>
+   <rect width="800" height="440" fill="url(#sky)"/>
+   <!-- town far -->
+   <g fill="#2c5a40" opacity=".75">
+    <rect x="20" y="210" width="50" height="70"/><rect x="74" y="190" width="36" height="90"/><rect x="690" y="200" width="44" height="80"/><rect x="738" y="220" width="50" height="60"/>
+   </g>
+   <!-- town hall (politiek) -->
+   <g>
+    <rect x="610" y="170" width="80" height="110" fill="#e9efe6"/><rect x="610" y="170" width="18" height="110" fill="#c9d4c6"/>
+    <polygon points="600,172 650,132 700,172" fill="#b33a2e"/><rect x="642" y="100" width="16" height="40" fill="#e9efe6"/><circle cx="650" cy="116" r="6" fill="#0f1a14"/>
+    <rect x="626" y="196" width="12" height="18" fill="#f2d16b"/><rect x="662" y="196" width="12" height="18" fill="#f2d16b"/><rect x="640" y="240" width="20" height="40" fill="#6b4a2c"/>
+   </g>
+   <!-- floodlights -->
+   <g><circle cx="150" cy="80" r="70" fill="url(#glow)"/><circle cx="560" cy="80" r="70" fill="url(#glow)"/>
+    <rect x="146" y="80" width="8" height="200" fill="#c9d4c6"/><rect x="126" y="66" width="48" height="18" rx="3" fill="#fffbe0"/>
+    <rect x="556" y="80" width="8" height="200" fill="#c9d4c6"/><rect x="536" y="66" width="48" height="18" rx="3" fill="#fffbe0"/></g>
+   <!-- crane (groeien) -->
+   <g stroke="#f2b33d" stroke-width="5" fill="none"><path d="M90 290 V120 H240"/><path d="M90 140 L130 120"/><path d="M220 120 V180"/></g>
+   <rect x="208" y="180" width="24" height="16" fill="#f2b33d"/>
+   <!-- stands -->
+   <path d="M60 300 Q400 200 740 300 L740 330 L60 330 Z" fill="#163826"/>
+   <path d="M110 290 L250 240 L250 300 L110 300Z" fill="#d84a3c"/><path d="M110 290 L250 240 L250 252 L110 300Z" fill="#f06a5b"/>
+   <!-- new stand skeleton -->
+   <g stroke="#f2b33d" stroke-width="2.5" opacity=".9"><path d="M60 300 L110 282 M70 300 V286 M85 300 V280 M100 300 V276"/></g>
+   <!-- main stand with boardroom -->
+   <path d="M270 236 L530 236 L530 300 L270 300Z" fill="#e9efe6"/><path d="M270 236 L530 236 L520 222 L280 222Z" fill="#b33a2e"/>
+   <rect x="270" y="236" width="260" height="10" fill="#c9d4c6"/>
+   <rect x="370" y="252" width="60" height="26" rx="3" fill="#f2d16b"/><rect x="370" y="252" width="60" height="8" fill="#fff3b8"/>
+   <path d="M550 240 L690 290 L690 300 L550 300Z" fill="#d84a3c"/>
+   <!-- pitch -->
+   <path d="M120 330 L680 330 L760 440 L40 440Z" fill="url(#grass)"/>
+   <g stroke="#e8f5e9" stroke-width="2.5" fill="none" opacity=".85"><path d="M150 340 L650 340 L720 432 L80 432Z"/><path d="M400 340 V432"/><ellipse cx="400" cy="384" rx="60" ry="22"/></g>
+   <!-- crowd/members -->
+   <g fill="#0f1a14"><circle cx="600" cy="300" r="7"/><circle cx="618" cy="298" r="7"/><circle cx="636" cy="301" r="7"/><circle cx="654" cy="298" r="7"/><circle cx="672" cy="301" r="7"/></g>
+   <!-- labels -->
+   <g font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="22">
+    <rect x="22" y="22" width="150" height="34" rx="17" fill="#f2b33d"/><text x="97" y="46" text-anchor="middle" fill="#0f1a14">1 · Groeien</text>
+    <rect x="325" y="160" width="150" height="34" rx="17" fill="#fff"/><text x="400" y="184" text-anchor="middle" fill="#0f1a14">2 · Leiden</text>
+    <path d="M400 194 V250" stroke="#fff" stroke-width="2"/>
+    <rect x="600" y="40" width="170" height="34" rx="17" fill="#e23b2e"/><text x="685" y="64" text-anchor="middle" fill="#fff">3 · Politiek</text>
+   </g>
+  </svg>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in">
+  <h2>De drie pijlers: wat jij als speler kunt doen</h2>
+  <p class="lead">Elke pijler heeft eigen werkwoorden, een eigen opbrengst en een eigen manier om mis te gaan. De voorbeelden komen uit PSV en Ajax 2022–2026.</p>
+  <div class="cols" id="pillars"></div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--panel)">
+ <div class="in loopwrap loop">
+  <div>
+   <h2>Ze voeden elkaar en trekken aan elkaar</h2>
+   <p>Groei levert middelen op. Goed leiderschap maakt daar resultaten van. Resultaten leveren steun op, en steun geeft je het mandaat om verder te groeien. Breek je één schakel, dan draait de cirkel de andere kant op: dat is het verhaal van Ajax.</p>
+   <div class="tension" id="tension"></div>
+  </div>
+  <svg viewBox="0 0 420 400" role="img" aria-label="Kringloop: groeien geeft middelen aan leiden, leiden geeft resultaten aan politiek, politiek geeft mandaat aan groeien">
+   <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="var(--ink)"/></marker></defs>
+   <g fill="none" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ar)">
+    <path d="M250 92 Q350 140 330 250"/><path d="M290 320 Q210 380 130 320"/><path d="M90 250 Q70 140 170 92"/>
+   </g>
+   <g font-family="Barlow, sans-serif" font-weight="600" font-size="15" fill="var(--soft)">
+    <text x="345" y="160">middelen</text><text x="170" y="378">resultaten</text><text x="6" y="160">mandaat</text>
+   </g>
+   <g font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="24">
+    <circle cx="210" cy="70" r="52" fill="#1d6b3c"/><text x="210" y="78" text-anchor="middle" fill="#fff">Groeien</text>
+    <circle cx="330" cy="290" r="52" fill="#3d5a8a"/><text x="330" y="298" text-anchor="middle" fill="#fff">Leiden</text>
+    <circle cx="90" cy="290" r="52" fill="#e23b2e"/><text x="90" y="298" text-anchor="middle" fill="#fff">Politiek</text>
+    <text x="210" y="215" text-anchor="middle" fill="var(--ink)" font-size="26">de club</text>
+    <text x="210" y="240" text-anchor="middle" fill="var(--soft)" font-size="17" font-family="Barlow, sans-serif" font-weight="500">en haar identiteit</text>
+   </g>
+  </svg>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in">
+  <h2>Eén seizoen waarin alles door elkaar loopt</h2>
+  <p class="lead">Er zijn geen vaste momenten. Dit is een voorbeeld van hoe de pijlers tijdens het spelen in elkaar haken. Het is een verzonnen verloop van een kleine Engelse club.</p>
+  <div class="season" id="season"></div>
+ </div>
+</section>
+
+<section class="band base">
+ <div class="in">
+  <h2>Het fundament staat</h2>
+  <p class="lead">De drie pijlers zijn wat je dóét. Hieronder staat waar alles op rust. De rode kaarten heb je op 19 december zelf vastgelegd.</p>
+  <div class="grid5" id="base"></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in loopwrap">
+  <div>
+   <h2>Je verliest op één manier: de leden stemmen je weg</h2>
+   <p>Alles komt samen in het vertrouwen van de leden: resultaten, geld, gebroken beloftes, schandalen en een club die haar karakter verliest. Er is geen game-over door een getal. Een faillissement of een degradatie is pas het einde als de leden er een stemming van maken.</p>
+   <p>De stemming komt op twee manieren. De jaarlijkse ALV hoort gewoon bij de wereld. Een buitengewone ALV ontstaat als de druk oploopt: een ledenblok verzamelt handtekeningen, de raad grijpt in, of de pers zet het op scherp. Wie het ziet aankomen, kan nog bijsturen.</p>
+  </div>
+  <div id="vote"></div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--panel)">
+ <div class="in">
+  <h2>Identiteit kies je niet, die ontstaat uit wat je doet</h2>
+  <p class="lead">Er is geen startmenu met "jeugdclub" of "aanvallend". Het spel kijkt naar wat je werkelijk doet. Na een paar seizoenen gaan de wereld, de pers en je leden je club zo noemen. Daarna verwachten ze het ook van je.</p>
+  <div class="grid5" id="ident"></div>
+  <p class="small" style="margin-top:14px">Een identiteit is kapitaal. Leden vergeven je een slecht seizoen als je trouw blijft aan wie de club is geworden. Breek je ermee, bijvoorbeeld door het grootste talent te verkopen bij "de club van de eigen jeugd", dan kost dat extra vertrouwen. Je kunt een identiteit ook bewust ombouwen, maar dat gaat langzaam en kost steun.</p>
+ </div>
+</section>
+
+<section class="band ask">
+ <div class="in">
+  <h2>De startclub: 1874 Northwich, van de supporters</h2>
+  <p style="color:#d6ead9;max-width:75ch">Een echte Engelse club in onze data. Hij speelt in de Northern Premier League West (niveau 8) en heeft 1.103 plaatsen. Supporters richtten de club in 2012 op na de ondergang van Northwich Victoria. Hij is een community benefit society: één lid, één stem. Wat dat in het spel betekent:</p>
+  <ol id="asks"></ol>
+  <p class="small" style="color:#cfe3d3">Achtergrond: docs/proposals/DE_LEVENDE_CLUB.md en PSV_NAAR_SPEL.md, plus doc 3 (playtest-lessen). Voorbeelden uit openbare pers over PSV en Ajax, en websites van 1874 Northwich, FC United en de Pompey Supporters' Trust. Het seizoensverloop hierboven is verzonnen.</p>
+ </div>
+</section>
+
+<script>
+{
+const pillars=[
+ {h:"1 · Groeien",sub:"de club opbouwen",q:"Hoe wordt mijn club groter en sterker?",
+  verbs:["Investeren in het stadion, het trainingscomplex en de academie","Sponsors en commerciële partners binnenhalen","De stad en de leden binden: basisgroei","Kiezen hoe je groeit: eigen jeugd, slim handelen of geld erin"],
+  extra:'<div class="lab">De ladder die je beklimt</div><div class="ladder"><div style="width:100%">Topclub · Europa</div><div style="width:84%">Profclub · eigen data, scouting en academie</div><div style="width:68%">League · een echte TD erbij</div><div style="width:52%">Non-league · manager plus één scout</div></div>',
+  real:"Brands: \"We moeten altijd een grote uitgaande transfer doen\". Groei bij PSV draait op slim verkopen. <a href=\"https://claude.ai/artifact/FusQqKLeJdCSAF9rHpgfhR\">Uitgewerkt: club bouwen →</a>",
+  fail:"Te snel groeien, met schulden en afschrijvingen die je niet kunt betalen, en dan verkopen onder druk."},
+ {h:"2 · Leiden",sub:"als directie",q:"Wie runt mijn club, en hoe goed?",
+  verbs:["Mensen aanstellen en ontslaan: TD, trainer, hoofdscout","Kaders zetten: budget, risico, een profiel per linie, de contractlijn","Praten: steunen, waarschuwen, om advies vragen, bemiddelen","Ingrijpen: een transfer doordrukken of een verkoop tegenhouden, met een prijs"],
+  extra:'<div class="lab">Wat je ziet</div><p style="font-size:15px">Het netwerk: de mensen en de lijnen van vertrouwen tussen hen. Dik bij PSV, gebroken bij Ajax.</p>',
+  real:"Stewart schrijft een grondwet met profielen per positie: \"We moeten allemaal dezelfde richting uit.\"",
+  fail:"De Kroes-route: advies negeren, waarna Blind en de hoofdscout vertrekken en de selectie een \"brevet van onvermogen\" wordt."},
+ {h:"3 · Politiek",sub:"gekozen blijven",q:"Wie kan mij wegstemmen, en hoe houd ik ze aan boord?",
+  verbs:["Steun bouwen bij de ledenblokken, de raad, sponsors en de gemeente","Beloftes doen en nakomen, of breken, en ze onthouden het","Allianties smeden en tegenstanders isoleren","De pers en de ledenvergadering gebruiken, of erdoor geraakt worden"],
+  extra:'<div class="lab">De machtsladder</div><div class="power"><div>Leden (ALV) · kiezen jou en kunnen je wegstemmen</div><div>Raad van toezicht · controleert, kan je schorsen</div><div class="you">Jij · gekozen voorzitter en CEO</div><div>TD → trainer → spelers</div></div><p style="font-size:14px;color:var(--soft);margin-top:6px">Buiten de club: gemeente, bond, pers, zaakwaarnemers, rivalen.</p>',
+  real:"Ajax 2024: de vereniging (73% van de aandelen) zet de RvC onder druk. Kroes blijft, maar zakt van algemeen directeur naar TD.",
+  fail:"Een les uit eigen playtests: politiek mag geen route om het voetbal heen worden. Goedkope beloftes kochten stemmen zonder dat de club beter werd. Steun moet daarom uit resultaten en identiteit komen."}
+];
+document.getElementById('pillars').innerHTML=pillars.map(p=>`<div class="card"><div><h3>${p.h}</h3><div class="small">${p.sub}</div></div><div class="q">${p.q}</div><ul>${p.verbs.map(v=>`<li>${v}</li>`).join('')}</ul>${p.extra}<div class="real">${p.real}</div><div class="fail"><b>Waar het misgaat:</b> ${p.fail}</div></div>`).join('');
+
+const tension=[
+ ["Groeien tegen politiek","Een investeerder wil rendement, de leden willen de eigen jeugd en lage kaartprijzen."],
+ ["Leiden tegen groeien","Je TD wil budget nu. Je stadion vraagt dat geld voor over drie jaar."],
+ ["Politiek tegen leiden","Je belooft de leden een spits. Je TD wil hem niet. Wie krijgt de schuld als het mislukt?"]
+];
+document.getElementById('tension').innerHTML=tension.map(t=>`<div><b>${t[0]}.</b> ${t[1]}</div>`).join('');
+
+const season=[
+ ["Juli",[["g","Groeien"]],"Je tekent een lokale bouwer als sponsor voor de nieuwe tribune. De gemeente moet de vergunning nog geven."],
+ ["Augustus",[["l","Leiden"]],"Je TD wil een dure spits. Je zet als kader: huren met optie. Hij stemt mopperend in, en zijn vertrouwen in jou daalt een tikje."],
+ ["Oktober",[["p","Politiek"]],"Na vier nederlagen laat de leiding van de supportersvereniging zich kritisch uit in de krant. Een raadslid begint er ook over."],
+ ["November",[["l","Leiden"],["p","Politiek"]],"Je steunt de trainer publiekelijk. Dat kost krediet bij de leden, maar de groep blijft rustig. De huurspits begint te scoren."],
+ ["Januari",[["g","Groeien"],["p","Politiek"]],"De gemeente twijfelt over de vergunning. Je biedt jeugdclinics in de wijk aan, en de wethouder draait bij."],
+ ["Mei",[["g","Groeien"],["l","Leiden"],["p","Politiek"]],"Promotie. Op de ledenvergadering krijg je steun voor de tribune. Je TD vraagt om de koopoptie op de spits: middelen, resultaten en mandaat sluiten de cirkel."]
+];
+document.getElementById('season').innerHTML=season.map(s=>`<div class="step"><div class="w">${s[0]}</div><div><div style="margin-bottom:4px">${s[1].map(x=>`<span class="pill ${x[0]}">${x[1]}</span>`).join('')}</div>${s[2]}</div></div>`).join('');
+
+const base=[
+ {c:"ok",k:"Staat",h:"Een wereld die doorloopt",t:"De klok loopt per dag. Actoren met een eigen agenda en druk die oploopt. Je grijpt in wanneer jij wilt."},
+ {c:"ok",k:"Staat",h:"Echte voetbalwereld",t:"De engine met 1.088 Engelse clubs, contracten, transfers, scouting en een academie. Uitslagen worden gesimuleerd."},
+ {c:"ok",k:"Staat",h:"Niet de trainer zijn",t:"Je kiest geen opstelling. Je werkt via mensen, kaders en macht."},
+ {c:"miss",k:"Vastgelegd",h:"Je bent de gekozen voorzitter en CEO",t:"De leden kiezen je. Je leidt de club en de directie. Een raad houdt toezicht. Je mandaat is geleend, niet gekocht."},
+ {c:"miss",k:"Vastgelegd",h:"Identiteit maak je zelf",t:"Er is geen keuzemenu. Wat je doet, wordt na een paar seizoenen wie de club is. Daarna verwachten de leden het van je."},
+ {c:"miss",k:"Vastgelegd",h:"Het voetbal moet je voelen",t:"De wedstrijddag is de hartslag. Je beleeft hem op de bestuurstribune: de uitslag, het publiek en de sfeer werken direct door in de pijlers."},
+ {c:"miss",k:"Vastgelegd",h:"Uitgestemd = verloren",t:"Er is één manier om te verliezen. Alle druk komt samen bij de leden, en de leden beslissen."}
+];
+
+const vote=[["Resultaten tegen de verwachting",78],["Geld: tekorten, schulden, verkopen onder druk",62],["Gebroken beloftes aan ledenblokken",54],["Breuk met de identiteit",46],["Schandaal of conflict in de pers",38]];
+document.getElementById('vote').innerHTML='<div style="display:grid;gap:8px">'+vote.map(v=>`<div><div style="font-size:14px;font-weight:600;margin-bottom:3px">${v[0]}</div><div style="background:var(--panel);border-radius:6px;height:12px"><div style="width:${v[1]}%;height:12px;border-radius:6px;background:var(--red)"></div></div></div>`).join('')+'<div style="text-align:center;font:700 22px \'Barlow Condensed\',sans-serif;margin-top:6px">↓</div><div style="background:var(--red);color:#fff;border-radius:12px;padding:16px;text-align:center"><div style="font:700 26px \'Barlow Condensed\',sans-serif">Vertrouwen van de leden</div><div style="font-size:14px">jaarlijkse ALV · buitengewone ALV · motie van wantrouwen</div></div><div class="small">De balkjes tonen een voorbeeld van hoe de druk op één moment kan staan.</div></div>';
+
+const ident=[
+ {h:"De club van de eigen jeugd",t:"Je geeft veel speelminuten aan eigen jeugd, investeert in de academie en verkoopt pas als ze doorbreken."},
+ {h:"De slimme handelaar",t:"Je koopt laag en verkoopt hoog, en er ligt altijd een vervanger klaar. Het PSV-model."},
+ {h:"De club van de stad",t:"Je houdt de kaartprijzen laag, organiseert clinics in de wijk en haalt spelers uit de regio."},
+ {h:"Het geldproject",t:"Je trekt grote sponsors aan, doet dure aankopen en wilt snel groeien. Dat werkt tot het misgaat."}
+];
+document.getElementById('ident').innerHTML=ident.map(i=>`<div class="b ok"><div class="k">Kan ontstaan als…</div><h3>${i.h}</h3><p style="font-size:15px;margin:0">${i.t}</p></div>`).join('');
+document.getElementById('base').innerHTML=base.map(b=>`<div class="b ${b.c}"><div class="k">${b.k}</div><h3>${b.h}</h3><p style="font-size:15px;margin:0">${b.t}</p></div>`).join('');
+
+const asks=[
+ "<b>Twee lagen politiek.</b> De leden kiezen het bestuur op de AGM, en het bestuur kiest daarna de voorzitter. Jij hebt dus een meerderheid nodig in het bestuur én vertrouwen bij de leden. Je medebestuurders zijn vrijwilligers met elk een portefeuille (commercie, terrein, voetbal) en een eigen agenda.",
+ "<b>Opkomst is macht.</b> Bij FC United stemde in 2015 minder dan 10% van de leden op de AGM. Een kleine, felle groep kan dan winnen. Statutenwijzigingen vragen twee derde van de stemmen. Het spel telt wie er komt opdagen, niet alleen wie er boos is.",
+ "<b>Ontsporen van de idealen.</b> In 2016 vertrok de oprichter van FC United, Andy Walsh, na kritiek van leden dat de club was afgedreven van haar principes. Bestuursleden traden af en er kwam een EGM. Dat is precies de breuk met de identiteit die je in dit spel kan wegstemmen.",
+ "<b>Het grote aanbod.</b> In 2017 stemden de trustleden van Portsmouth, bij 93,6% opkomst, met ongeveer 80% vóór verkoop aan Michael Eisner. Groei met geld van buiten tegen het einde van het ledenbezit is de zwaarste politieke keuze die een club kan krijgen. In het spel kan die op elk niveau opduiken.",
+ "<b>De rivaal in dezelfde stad.</b> Northwich Victoria (niveau 9) wordt sinds 2016/17 ook door fans gerund. Gedeelde geschiedenis, één stad, twee clubs: concurrentie om leden, sponsors en de gemeente, en misschien ooit fusiepraat.",
+ "<b>Klein beginnen.</b> Er is nog geen TD of data-afdeling: de manager plus vrijwilligers. Met elke stap op de ladder komen er betaalde mensen bij, en daarmee nieuwe actoren met een eigen agenda."
+];
+document.getElementById('asks').innerHTML=asks.map(a=>`<li>${a}</li>`).join('');
+}
+</script>

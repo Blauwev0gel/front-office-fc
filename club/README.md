@@ -249,6 +249,19 @@ Synced with `play/northwich-politics` (8c99f3a5) and `main`.
 
 Tested: `node --check`; `node tests/decision-integrity.test.cjs` (new, day-zero fixture, 4 checks pass); one static browser load of the single-file build at 390 px (start, Office), with no page or console errors. Not run: the rest of the suite and any simulation, by the owner's instruction.
 
+## Office follows the blueprint (26 Dec, owner: "the menus make no sense; use the blueprint to make the game playable through the UI")
+- **Office** (`office()`) is built around the blueprint's three questions:
+  - **What you are aiming for:** the board target and our position, the season promise and its progress, the club direction and its first target, and the re-election forecast with the weakest faction.
+  - **Since last week:** cash and vote change this week, cash now, our results, and up to four events from the last seven days (routine payroll and meeting lines are filtered out).
+  - **Look into now:** decisions waiting for you, the weakest line of the squad, the season's lowest cash point against the reserve, the unhappiest faction, and the existing next-move suggestion.
+- **One action bar** sits above the navigation and always says what happens next.
+  - **Pre-season:** the bar walks through the blueprint's opening loop (season target, budget plan, mandates, club direction, season promise) with a counter. "Play on" stays available underneath; heads use their own judgement for anything left open.
+  - **A deadline:** "Decide: …", plus "Leave it to the club and play on" when it is not required.
+  - **Otherwise:** "Play on to <date> · <opponent>", or to Sunday.
+- Line icons replace emoji on Office. Matchday phases (preview and full time) keep their existing screen, and the 7-day strip with "Review" is no longer on Office.
+
+Tested: `node --check`; one browser load at 390 px of the day-zero Office, and one tap on the action bar opening the season-target decision. No page errors. No simulation run.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

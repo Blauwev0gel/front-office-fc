@@ -24,3 +24,11 @@ Football → Meet the director sets a season payroll envelope and recruitment pr
 Every 28 days a single report summarises changes since the baseline. Arrivals and departures compare roster membership including loans. These counts are not transfer fees. Budget-blocked players remain under review until terms change or their contracts expire. The chairman save uses the existing engine for player decisions. Other world clients retain manual actions.
 
 Tests passed on fixtures: commercial, ceo, chair-routes, chair-week, chair-view and td-summer. Includes old manual save migration, independent negotiations, payroll freeze and half-room, retention, 28-day reporting, 53 department tabs and match gates. No full season or iOS device test.
+
+## Chairman direction and capital decisions · 26 December 2026
+
+Office → Set club direction or Club → Investment plan → Vision exposes six existing strategies, their actual limits and sporting fit. Changing strategy can end unsigned searches. A plan uses the current season plus two more. Budget can carry the TD wage rule forward across summer using each new payroll baseline. The later cash estimates hold operations constant and illustrate a 25% sponsor shock. They do not model promotion or newly approved investments.
+
+Projects uses the existing facility quotes and the lower of football and operating headroom. One conditional priority at a time can restrict recruitment until both forecasts permit payment. The chair can release it before payment. Daily service hands the quote to the existing construction engine. Legacy records a baseline, dates, league points after opening and an eight-week observation. Cash, member sentiment and squad turnover include other influences. Stand works and the three-game sales pledge remain in Ground. Old careers start tracking at first access. World → Division scouting uses current club works and this season’s arrivals.
+
+Tests passed on fixtures: all eight local suites (alliance, ceo, chair-routes, chair-view, chair-week, commercial, development, td-summer). Development exercises all six plans, reserve release and reload, a single construction payment, the review and a summer transition. Its synthetic career ended on day 637 with lost confidence. No five-year balance claim or physical iOS test. The local England file is test data only and is excluded from the commit.

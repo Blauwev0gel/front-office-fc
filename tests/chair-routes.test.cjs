@@ -71,6 +71,9 @@ go({rtab:"hunt"});assert.doesNotMatch(nodes.layer.innerHTML,/Approve talks/);
 go({rtab:"contracts"});assert.doesNotMatch(nodes.layer.innerHTML,/Waiting for your answer|Let him go/);assert.match(nodes.layer.innerHTML,/class="on" data-rtab="contracts"/);
 go({close:""});go({tab:"match",view:"report"});assert.match(nodes.main.innerHTML,/No result yet/);
 go({tab:"inbox",view:"reports"});assert.match(nodes.main.innerHTML,/Reports/);
+for(const [view,expected] of Object.entries({aim:"Homegrown Club",outlook:"What if sponsors",invest:"Youth academy",legacy:"First academy group",rivals:"Across the division"})){
+ go({tab:"plan",view});assert(nodes.main.innerHTML.includes(expected),view);
+}
 go({tab:"club"});assert.equal(g.world.ops.day,0);
 const o=g.world.ops,w=C.weekState(g);
 o.pending.push({id:998,expires:o.day+1});

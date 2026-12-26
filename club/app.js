@@ -21,7 +21,7 @@ const ICON={bar:"🍺",kiosk:"🍔",shop:"👕",turnstiles:"🎟️",floodlights
 
 // ---------------------------------------------------------------- save (IndexedDB)
 const DB={open(){return new Promise((ok,no)=>{const r=indexedDB.open("northwich-chairman",1);r.onupgradeneeded=()=>r.result.createObjectStore("saves");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
-  async put(g){if(checkStart)return;try{const db=await this.open();await new Promise((ok,no)=>{const t=db.transaction("saves","readwrite");t.objectStore("saves").put(g,"current");t.oncomplete=ok;t.onerror=()=>no(t.error);});}catch(e){console.warn("save failed",e);}},
+  async put(g){if(checkStart)return;try{const db=await this.open();await new Promise((ok,no)=>{const t=db.transaction("saves","readwrite");t.objectStore("saves").put(g,"current");t.oncomplete=ok;t.onerror=()=>no(t.error);});}catch(e){console.warn("save failed",e);toast("Save failed. Keep this tab open and check browser storage.");}},
   async get(){try{const db=await this.open();return await new Promise((ok,no)=>{const r=db.transaction("saves").objectStore("saves").get("current");r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error);});}catch(e){return null;}},
   async clear(){if(checkStart)return;try{const db=await this.open();db.transaction("saves","readwrite").objectStore("saves").delete("current");}catch(e){}}};
 function save(){if(checkStart)return Promise.resolve();lastSave=v?.day||0;return DB.put(game);}
@@ -90,7 +90,7 @@ async function boot(){
     },30);
   }
   if(saved?.world?.ops?.version){resume.hidden=false;resume.onclick=()=>launch(saved);}
-  start.onclick=()=>launch(null);
+  start.onclick=()=>{if(!saved||window.confirm("Replace your saved career with a new one?"))launch(null);};
   status.textContent=checkStart?"Startup check · saving off":"Ready.";
   start.disabled=false;
 }
@@ -128,7 +128,7 @@ function act(a){
   refresh();save();
 
 }
-function label(a){if(a.type==="mandate"&&a.key==="payroll")return "Squad wage limit updated";return ({"retail-watch":"Three-game review started","head-order":({approve:"Recruitment started",hold:"Hiring paused",resume:"Hiring resumed",ask:"Approval required",delegate:"Hiring delegated"})[a.order],outreach:"Booked for three home games","fund-assistant":"Recruitment started","director-course":"Course booked","youth-priority":"Eight-week block started","watch-player":"Following list updated","ground-plan":"Work commissioned · members will review three home games","ground-crew":a.on?"Relief crew booked":"Paid cover cancelled",budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
+function label(a){if(a.type==="strategy")return "Three-season plan adopted";if(a.type==="investment")return a.cancel?"Reserve released":game.world.ops.development.order?"Funds reserved":"Work commissioned";if(a.type==="wage-horizon")return "Policy duration updated";if(a.type==="mandate"&&a.key==="payroll")return "Squad wage limit updated";return ({"retail-watch":"Three-game review started","head-order":({approve:"Recruitment started",hold:"Hiring paused",resume:"Hiring resumed",ask:"Approval required",delegate:"Hiring delegated"})[a.order],outreach:"Booked for three home games","fund-assistant":"Recruitment started","director-course":"Course booked","youth-priority":"Eight-week block started","watch-player":"Following list updated","ground-plan":"Work commissioned · members will review three home games","ground-crew":a.on?"Relief crew booked":"Paid cover cancelled",budget:"Budget set: he staffs within it",["budget-plan"]:"Season plan set",mandate:"Mandate set",back:"You backed him",warn:"Warning given",["replace-head"]:"New head appointed",collide:"Settled",request:"Answered",["board-talk"]:"You talked",["board-portfolio"]:"Portfolio given",["egm-now"]:"The members vote",["mandate-plan"]:"Mandates set"})[a.type]||(a.type==="build"?(a.refurb?"Overhaul started":"Work has started: watch it on your ground"):a.type==="facility"||a.type==="stand"?"Work has started":a.type==="policy"||a.type==="ticketing"?"Policy changed":a.type==="staffing"?"Advert out: they start in 10 days":a.type==="team"?"Team registered":a.type==="campaign"?"Campaign under way":a.type==="hire"?"Hired":a.type==="fire"?"Let go":a.type==="shares"?"Share issue opened":a.type==="thanks"?"Volunteers' evening held":a.type==="answer"?"Decided":"Done");}
 function respond(run){
   try{
     const a=run.engine,td=a&&["authority","meeting","direction","recruitment","sporting-review","renew","decline"].includes(a.type);
@@ -145,7 +145,7 @@ function respond(run){
 function refresh(){pcache.key=null;for(const k in memo)delete memo[k];v=C.view(game);v.clubId=game.world.owner.club;render();}
 
 // ---------------------------------------------------------------- render
-function render(){if(!v)return;if(week().phase==="match"){if(!replay)startReplay(week().queue[0]);return;}if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:home,football:home,team:footballHub,depts:clubArchive,match:matchTab,league:worldTable})[tab]();renderSheet();}
+function render(){if(!v)return;if(week().phase==="match"){if(!replay)startReplay(week().queue[0]);return;}if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,club:home,plan:planScreen,football:home,team:footballHub,depts:clubArchive,match:matchTab,league:worldTable})[tab]();renderSheet();}
 function voteToday(){return v.agmYes;}
 function ring(p,col,size=30){const r=size/2-3,c=2*Math.PI*r;return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})" stroke-linecap="round"/></svg>`;}
 function clubShield(size){
@@ -164,6 +164,7 @@ function renderHud(){
     </div></div>`;
 }
 const symbols={
+ match:"M3 4h18v16H3z M12 4v16 M3 9h4v6H3 M21 9h-4v6h4 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
  club:"M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2",
  inbox:"M3 5h18v14H3z M3 6l9 7 9-7",
  depts:"M12 2l9 4v6q-1 6-9 10-8-4-9-10V6z M8 10h8m-4 0v6",
@@ -172,10 +173,10 @@ const symbols={
 };
 function renderNav(){
  const ib=P().inbox,n=ib.needs.length,unread=ib.feed.some(x=>x.unread);
- const active=tab==="football"?"team":tab==="match"?"league":tab;
- $("nav").innerHTML=Object.entries({club:"Week",inbox:"Inbox",depts:"Club",team:"Football",league:"World"}).map(([k,label])=>
+ const active=tab==="football"?"team":tab==="plan"?(planMode==="rivals"?"league":"depts"):tab==="inbox"?"club":tab;
+ $("nav").innerHTML=Object.entries({club:"Office",team:"Football",depts:"Club",league:"World",match:"Matchday"}).map(([k,label])=>
  `<button data-tab="${k}" class="${active===k?"on":""}" ${active===k?'aria-current="page"':""}>
- <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${symbols[k]}"/></svg>${label}${k==="inbox"&&(n||unread)?`<span class="cnt" aria-label="${n?n+" decisions":"Unread reports"}">${n||"•"}</span>`:""}</button>`).join("");
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${symbols[k]}"/></svg>${label}${k==="club"&&(n||unread)?`<span class="cnt" aria-label="${n?n+" decisions":"Unread reports"}">${n||"•"}</span>`:""}</button>`).join("");
 }
 const chips=c=>`<div class="chips">${(c||[]).map(x=>`<span class="chip ${x.good===true?"g":x.good===false?"b":""}">${esc(x.text)}</span>`).join("")}</div>`;
 const pips=(n,max)=>`<span class="pips">${Array.from({length:max},(_,i)=>`<i class="${i<n?"on":""}"></i>`).join("")}</span>`;
@@ -1148,7 +1149,7 @@ function weeklyArchive(){
 function worldTabs(active){
  return `<div class="routeBar worldTabs">${[["league","Table"],["next","Fixture"],["report","Report"],["paper","News"]].map(([id,label])=>`<button data-tab="${id==="league"?"league":"match"}" data-view="${id}" aria-pressed="${active===id}">${label}</button>`).join("")}</div>`;
 }
-function worldTable(){return worldTabs("league")+league();}
+function worldTable(){return worldTabs("league")+planLink("Division scouting","Inspect rival investment and new arrivals","rivals")+league();}
 function directory(rows){
  return `<div class="directory">${rows.map(([key,tab,label])=>{
  const d=P().depts.find(x=>x.key===key);
@@ -1172,7 +1173,7 @@ function estateMap(){
 function footballPolicy(){
  const r=C.directorReport(game),choices=[["flat","Hold payroll","Only replace wages freed by departures."],["half","Split the difference","Use half the wage room available at the start."],["full","Back the director","Use the full live allowance for transfers and renewals."]];
  return `<div class="outlets tdPolicy"><header>Squad mandate · ${eur(r.amount)}/wk</header>
- <p>The director handles signings, loans and renewals. Finance can tighten any limit. Reset each season.</p>
+ <p>The director handles signings, loans and renewals. Finance can tighten any limit. ${game.world.ops.development?.through>v.year?"Policy through "+game.world.ops.development.through+"/"+String(game.world.ops.development.through+1).slice(-2):"Resets next season."}</p>
  <div class="retailStats"><span>In / out<b>${r.joined} / ${r.left}</b></span><span>Renewed<b>${r.retained}</b></span><span>Room per week<b>${eur(r.room)}</b></span></div>
  ${r.risk?`<p><b>At risk · ${esc(r.lines.join(" · "))}</b><br>${r.blocked} beyond budget · ${r.risk-r.blocked} seeking a move</p>`:""}
  ${choices.map(([value,label,detail])=>`<button aria-pressed="${r.mode===value}" ${r.mode===value?"disabled":'data-act="'+enc({type:"mandate",dept:"technical",key:"payroll",value})+'"'}><b>${r.mode===value?"✓ ":""}${label} · ${r.caps[value]==null?"Finance limit":eur(r.caps[value])+"/wk"}</b><small>${detail}</small></button>`).join("")}
@@ -1202,6 +1203,120 @@ function agenda(w,N,needs,stop){
  
  return `<div class="agenda"><div class="dates">${dates}</div></div>`;
 }
+const plan=()=>M_("capitalPlan",()=>C.developmentPlan(game,true));
+function planLink(title,detail,view="invest"){
+ return `<button class="nextMove" data-tab="plan" data-view="${view}"><span><b>${esc(title)}</b><small>${esc(detail)}</small></span><strong>›</strong></button>`;
+}
+function projectStatus(x,p){
+ if(x.cancelled)return "Reserve released · "+x.cancelled;
+ if(x.review)return "Reviewed · "+x.review.date+" · "+x.points+" pts / "+x.games+" games";
+ if(x.opened)return "Open · "+x.points+" pts / "+x.games+" games · review in "+Math.max(0,56-v.day+x.opened.day)+"d";
+ if(x.started)return "Building · "+(v.facilities.find(f=>f.key===x.key)?.active?.remaining??0)+" football weeks left";
+ return p.blocker;
+}
+function planLead(){
+ const p=plan(),x=p.d.orders.find(x=>x.review&&v.day-x.review.day<7)||p.d.order||p.active[0];
+ if(x)return planLink(x.name,projectStatus(x,p),x.review?"legacy":"invest");
+ const c=C.strategyDesk(game).current;
+ if(!c||c.completed)return planLink(c?"Review your three seasons":"Set club direction",eur(p.room)+" safe to invest · compare six approaches","aim");
+ const t=c.targets.find(x=>x.actual<x.target)||c.targets[0],val=n=>t.unit==="€"?eur(n):n+t.unit;
+ return planLink(c.name,t.label+" · "+val(t.actual)+" / "+val(t.target),"aim");
+}
+function timeline(){
+ const p=plan(),a=p.d.start,b=p.now;
+ const lines=(a,b)=>[["Cash",eur(a.cash),eur(b.cash)],["Wages / wk",eur(a.payroll),eur(b.payroll)],["Sponsors / yr",eur(a.sponsor),eur(b.sponsor)],["Supporters",a.fans,b.fans],["Members",a.members,b.members],["Vote estimate",a.vote+"%",b.vote+"%"],["Seats",a.seats,b.seats]].map(row=>`<div class="shift">${row.map(v=>`<span>${esc(v)}</span>`).join("")}</div>`).join("");
+ return `<div class="planBody"><h3>Under your chairmanship</h3><div class="shift"><b>Since ${a.date}</b><b>Then</b><b>Now</b></div>${lines(a,b)}
+ <p>${p.change.through} of the original ${a.cohort.length} prospects now in the squad · ${p.change.improved} still at the academy have improved.</p>
+ <details><summary>First academy group · ${a.cohort.length}</summary>${p.change.group.map(x=>{
+ const player=game.world.clubs[v.clubId].players.find(q=>q.id===x.id);
+ return `<div class="target"><span>${esc(x.name)}</span><b>${player?"Senior · "+player.rating:x.delta==null?"Left group":x.rating+" → "+(x.rating+x.delta)}</b></div>`;
+ }).join("")}<button data-dept="youth">Open academy ›</button></details>
+ <details><summary>Facilities since appointment</summary>${v.facilities.map(x=>`<div class="target"><span>${esc(x.name)}</span><b>${a.levels[x.key]||0} → ${x.level}</b></div>`).join("")}</details>
+ ${p.d.orders.map(x=>`<article><small>${x.before.date} · ${x.paid==null?"Limit":"Paid"} ${eur(x.paid??x.limit)}</small><h3>${esc(x.name)}</h3><p>${esc(projectStatus(x,p))}</p>
+ ${x.review?`<div class="shift"><b>Observation</b><b>Order</b><b>Review</b></div>${lines(x.before,x.review)}<p>${x.change.joined} in · ${x.change.left} out · ${x.change.through} from the original academy group in the squad. Other changes also affect these figures.</p>`:""}</article>`).join("")}
+ ${v.seasons.map(y=>{const f=p.d.seasons.find(x=>x.year===y.year);return `<article><small>${y.year} / ${y.year+1} · ${esc(y.league)}</small><h3>#${y.rank} · ${esc(y.identity)}</h3><p>${y.attendance} average gate · ${eur(y.cash)} cash · ${y.election?y.election.yes+"% at AGM":"No election"}</p>${f?`<p>${eur(f.sponsor)} sponsors · ${eur(f.payroll)}/wk wages · ${f.seats} seats</p>`:""}</article>`}).join("")}
+ <button data-tab="depts" data-view="growth">Club records & progress ›</button></div>`;
+}
+function ambition(){
+ const {current:c,choices,archives}=C.strategyDesk(game);
+ const value=(n,u)=>u==="€"?eur(n):n+u;
+ const targets=ts=>ts.map(t=>`<div class="target"><span>${esc(t.label)}</span><b>${value(t.actual,t.unit)} / ${value(t.target,t.unit)}</b></div>`).join("");
+ const past=h=>(h||[]).map(r=>`<details><summary>${r.year} · season review</summary>${targets(r.targets)}</details>`).join("");
+ return `<div class="planBody">${c?`<article><small>${c.start}–${c.end+1} · ${c.completed?"Final review":"Current plan"}</small><h3>${esc(c.name)}</h3>${targets(c.targets)}
+ <p>Coach ${c.coachAligned?"fits the plan":"prefers a different approach"} · recruitment ${c.recruitmentAligned?"aligned":"has changed"}</p>
+ <button data-tab="football">Discuss squad needs ›</button>${past(c.history)}</article>`:""}
+ <h3>${c?"Review alternatives":"Where should the club go?"}</h3>
+ <p>${esc(v.objective)}. The members vote every summer. Your direction changes the TD’s search and financial limits immediately.</p>
+ ${choices.filter(x=>!c||c.completed||c.key!==x.key).map(x=>`<details><summary><span>${esc(x.name)}<small>${esc(x.goal)}</small></span></summary>
+ <p>${esc(x.preferred)} · ${x.fit?"Fits the coach":"Different from the coach’s style"}</p>
+ <p>Reserve ${eur(x.reserve)} · salary ceiling ${eur(x.wageLimit)}/wk at current revenue. Existing wages stay in force. Other limits may be tighter.</p>
+ <p>Priorities · ${esc(x.projects.join(" / "))}. ${c?"Replaces the current plan. ":""}A new profile can end unsigned searches.</p>
+ <button class="commit" data-act="${enc({type:"strategy",key:x.key})}">Adopt for three seasons ›</button></details>`).join("")}
+ ${archives.map(a=>`<article>${esc(choices.find(x=>x.key===a.key)?.name)} · ${a.start}–${a.closed} ${past(a.history)}</article>`).join("")}
+ </div>`;
+}
+
+let planMode="invest";
+function planScreen(){
+ if(planMode==="rivals")return '<button class="wkAlt" data-tab="league">← League table</button>'+competition();
+ const p=plan(),r=C.directorReport(game),d=p.d;
+ const head=routeBar("plan",planMode,[["aim","Vision"],["invest","Projects"],["outlook","Budget"],["legacy","Legacy"]]);
+ const section=planMode==="aim"?ambition():planMode==="legacy"?timeline():planMode==="outlook"?budgetOutlook(p,r):projectList(p,r);
+ return `<div class="weekBoard strategy">${head}${panorama(planMode==="invest"?"training":"crowd","Season "+v.seasonNo+" · "+esc(v.club),planMode==="aim"?"Club direction":planMode==="legacy"?"Club history":planMode==="invest"?"Investment plan":"Three seasons")}${section}</div>`;
+}
+function budgetOutlook(p,r){
+ const expiry=p.d.through||v.year;
+ const stress=Math.round((p.now.sponsor||0)*.25);
+ return `<div class="planBody"><h3>What if sponsors cut back?</h3><p>Lowest cash forecast ${eur(p.low.cash)} on ${fmt(p.low.date)} · keep ${eur(p.floor)} in reserve.</p>
+ <div class="shift"><b>Year end</b><b>Current</b><b>Stress</b></div>
+ ${[0,1,2].map(i=>`<div class="shift"><span>${v.year+i+1}</span><span>${eur(p.end+i*p.annual)}</span><span>${eur(p.end+i*(p.annual-stress))}</span></div>`).join("")}
+ <p>This season uses the live forecast. Later years repeat today's football operations and weekly club balance. Stress assumes 25% less sponsor income from next year. No promotion windfall, future projects or new loans included.</p>
+ <button data-dept="finance">Inspect weekly cash flow ›</button>
+ <h3>Wage policy</h3><p>Carry the selected rule through each summer. Limits are recalculated with the new opening payroll. Finance can still cut them.</p>
+ <button data-act="${enc({type:"wage-horizon",years:expiry>v.year?1:3})}">${expiry>v.year?"Through "+expiry+"/"+String(expiry+1).slice(-2)+" · end after this season":"Apply this policy for three seasons"}</button>
+ ${footballPolicy()}<button data-tab="football">Meet the director ›</button></div>`;
+}
+function projectList(p,r){
+ const d=p.d,priorities=C.strategyDesk(game).current?.projects.map(x=>x.type)||[];
+ return `<div class="planBody"><div class="shift"><b>Safe to commit</b><b>TD funds</b><b>Wage room</b></div>
+ <div class="shift"><b>${eur(p.room)}</b><b>${eur(p.available)}</b><b>${eur(r.room)}/wk</b></div>
+ ${p.active.map(x=>`<article><small>${x.started?"Committed":"Reserved"} · ${eur(x.paid??x.limit)}</small><h3>${esc(x.name)}</h3><p>${esc(projectStatus(x,p))}</p>
+ ${!x.started?`<progress value="${Math.min(p.room,x.limit)}" max="${x.limit}"></progress><p>Finance checks daily. The reserve reduces recruitment room. Operating bills still come first.</p><button data-act="${enc({type:"investment",cancel:true,id:x.id})}">Release funds to the director</button>`:`<button data-tab="plan" data-view="legacy">View investment record ›</button>`}</article>`).join("")}
+ <p>${d.order?"Release the current priority before choosing another.":"Select a quote. Finance will start work at or below your limit once both cash forecasts cover the cost."}</p>
+ ${p.offers.filter(q=>!p.active.some(x=>x.key===q.key&&!x.opened)).sort((a,b)=>Number(!a.available)-Number(!b.available)||Number(priorities.includes(b.key))-Number(priorities.includes(a.key))).map(q=>`<details><summary><span>${esc(q.name)}<small>${priorities.includes(q.key)?"Plan priority · ":""}${esc(q.reason||(q.weeks+" weeks · "+(q.gap?eur(q.gap)+" short":"funded now")))}</small></span><b>${eur(q.cost)}</b></summary>
+ <p>${esc(q.fx.text)}</p><p>${eur(q.fx.upkeep)} extra annual upkeep · ${eur(q.fx.income)} estimated direct income per season.</p>
+ ${q.available&&!d.order?`<p>TD funds after reserving this quote · <b>${eur(Math.max(0,p.available-q.cost))}</b>. The price is paid once, when work starts.</p>
+ <button class="commit" data-act="${enc({type:"investment",key:q.key,level:q.level,limit:q.cost})}">${q.gap?"Reserve up to":"Start for"} ${eur(q.cost)} ›</button>`:""}
+ <button data-dept="${({academy:"youth",commercial:"commercial",medical:"medical",training:"firstteam",recovery:"medical",analysis:"firstteam",hospitality:"commercial",community:"members"})[q.key]}">Inspect department ›</button></details>`).join("")}
+ <button data-dept="ground">Stands, land & matchday trading ›</button><button data-tab="football">Compare squad needs ›</button></div>`;
+}
+function officeBrief(){
+ const p=plan(),o=game.world.ops,td=C.directorReport(game),month=Number(v.date.slice(5,7)),a=C.academyRead(game);
+ const group=a?.players?.slice().sort((x,y)=>(y.rating-y.start.rating)-(x.rating-x.start.rating)||y.rating-x.rating)[0];
+ const candidates=[
+  [p.low.cash<p.floor,"finance","forecast","Cash below reserve",eur(p.floor-p.low.cash)+" forecast gap by "+fmt(p.low.date)],
+  [o.projects.some(b=>b.status==="paused"),"ground","ground","Contractor waiting","Review remaining costs and funding priority."],
+  [td.blocked,"technical","contracts","Retention at risk",td.blocked+" contracts exceed the current limit."],
+  [group&&(month===2||month===3||month===10),"youth","academy","Academy review",group?.name+" · "+group?.pos+" · "+group?.rating+" rating"],
+  [month>=3&&month<=5,"commercial","sponsors","Next season’s partners",eur(p.now.sponsor)+" contracted per year · check expiries"],
+  [month===12||month===1,"technical","squad","Mid-season review",td.joined+" in · "+td.left+" out · "+eur(td.room)+" / week left"],
+  [month>=6&&month<=8,"technical","squad","Squad planning",v.objective+" · "+eur(td.room)+" / week left"],
+  [true,"members","vote","Member confidence",v.agmYes+"% projected · 50% required"]
+ ];
+ const [,key,t,title,detail]=candidates.find(x=>x[0]);
+ return `<button class="nextMove" data-open="${enc({kind:"dept",key,tab:t})}"><span><b>${esc(title)}</b><small>${esc(detail)}</small></span><strong>›</strong></button>`;
+}
+function competition(){
+ const s=game.world,l=s.clubs[v.clubId].league;
+ const clubs=Object.values(s.clubs).filter(c=>c.league===l&&c.id!==v.clubId);
+ const moves=s.transferLog.filter(x=>x.year===s.year);
+ return `<div class="planBody"><h3>Across the division</h3><p>Open a club to compare its ground, arrivals and construction.</p>${clubs.map(c=>{
+  const deals=moves.filter(x=>x.to===c.id);
+  const works=(c.projects||[]).map(x=>x.name+" · "+x.remaining+" weeks");
+  return `<details><summary><span>${esc(c.name)}<small>${c.capacity} seats · ${deals.length} arrivals</small></span>${works.length?"Building":"›"}</summary><p>${esc(works.join(" / ")||"No works under way")}</p><p>${esc(deals.map(x=>x.name||x.playerName||c.players.find(p=>p.id===x.player)?.name).filter(Boolean).join(" · ")||"No named arrivals on record")}</p></details>`;
+ }).join("")}</div>`;
+}
+
 function home(){
   const w=week(),phase=w.phase,{T,line,m,lead,update}=M_("week",()=>C.weekReport(game)),N=mweek().next;
   const {needs,feed}=P().inbox;
@@ -1255,7 +1370,7 @@ function home(){
       const other=needs.filter(x=>x.id!==focus.id&&!w.seen.includes(x.id));
       if(other.length)body+=`<button class="also" data-tab="inbox"><span>Also waiting${other.length>1?" ("+other.length+")":""}</span><b>${esc(other[0].title)} ›</b></button>`;
     }
-    else if(!issue)body=`<small>Club business</small><h2>No decisions due</h2><p>${esc(feed.find(f=>f.date===v.date)?.title||"The calendar will pause for a decision or a match.")}</p>`;
+    else if(!issue)body=officeBrief();
     if(!issue&&N)body+=`<button class="fixtureRow" data-tab="match" data-view="next">${crest(N.opponent,38)}<span><small>${N.friendly?"Friendly":esc(v.league)} · ${N.home?"Home":"Away"}</small><b>${esc(N.opponent)}</b></span><strong>${fmt(N.date)} ›</strong></button>`;
   }
   if(!meeting){
@@ -1265,6 +1380,11 @@ function home(){
   }
   if(meeting)return `<div class="weekBoard">${panorama("training","Technical director",name)}
     <div class="depthLine" aria-label="Available players against target">${T.lines.map(l=>`<button data-open="${enc({kind:"dept",key:"technical",tab:"squad"})}" class="${l.depth<l.target?"short":""}">${esc(l.pos)}<b>${l.depth} / ${l.target}</b></button>`).join("")}</div><div class="wkLinks"><button data-tab="team">← Football</button><button data-tab="football" data-view="minutes">Minutes ›</button></div><section>${body}${issue?.dept==="technical"?needCard(issue):""}</section></div>`;
+  const strategy=game.world.owner.strategy;
+  if(phase==="reaction"&&strategy){
+    const c=C.strategyDesk(game).current,t=c.targets[0];
+    body+=planLink(c.name,t.label+" · "+(t.unit==="€"?eur(t.actual):t.actual+t.unit)+" · plan target "+(t.unit==="€"?eur(t.target):t.target+t.unit),"aim");
+  }
   const report=game.world.ops.gov.football?.reports?.[0];
   if(report&&!issue&&game.world.ops.day-report.day<7)body+=`<button class="wkAlt" data-tab="team"><b>Four-week squad review ›</b>${esc(report.text)}</button>`;
   const trade=game.world.ops.retailReviews?.find(r=>r.results.at(-1)?.date===v.date);
@@ -1272,14 +1392,14 @@ function home(){
   const matchDay=phase==="preview"||phase==="reaction";
   const title=stop?"Decision due":phase==="preview"?"Matchday":phase==="reaction"?"Full time":edition?.day===v.date?"Sunday review":"Week "+w.number;
   const banner=panorama(matchDay?"floodlights":"crowd",matchDay?fmt(v.date):"Chairman’s office",title);
-  return `<div class="weekBoard playWeek ${optional?"optional":""} ${phase==="preview"||phase==="reaction"?"gameDay":""}"><div class="weekTop">${banner}${agenda(w,N,needs,stop)}</div><section>${issue?weekDecision(issue,important):""}${body}${cta}${directorsLink()}</section></div>`;
+  return `<div class="weekBoard playWeek ${optional?"optional":""} ${phase==="preview"||phase==="reaction"?"gameDay":""}"><div class="weekTop">${banner}${agenda(w,N,needs,stop)}</div><section>${issue?weekDecision(issue,important):""}${body}${cta}</section><div class="officeBottom">${phase==="reaction"&&strategy&&!plan().active.length?"":planLead()}<div><button data-tab="inbox">Inbox ${needs.length?"("+needs.length+")":""} ›</button><button data-tab="depts" data-view="directors">Directors ${staffPlans().filter(p=>p.state==="request").length||""} ›</button><button data-tab="plan" data-view="legacy">History ›</button></div></div></div>`;
 }
 function clubArchive(){
  const bar=routeBar("depts",clubMode,[["rooms","Club"],["directors","Directors"],["board","Board"],["growth","Progress"]]);
  if(clubMode==="directors")return bar+directors();
  if(clubMode==="board")return bar+govStrip()+chairBadge()+promiseCard()+identityCard();
- if(clubMode==="growth")return bar+growthSummary()+footballStanding()+followingCard()+climbCard();
- return bar+`<div class="weekBoard">${estateMap()}${directory([["finance","forecast","Finance"],["commercial","work","Commercial"],["commercial","prices","Tickets"],["members","support","Supporters"],["members","vote","Members"],["media","reach","Media"],["volunteers","rota","Volunteers"]])}<button class="directorLink" data-tab="depts" data-view="directors">All departments · staff and trust ›</button></div>`;
+ if(clubMode==="growth")return bar+planLink("Club history","Compare your first day with today","legacy")+growthSummary()+footballStanding()+followingCard()+climbCard();
+ return bar+`<div class="weekBoard">${estateMap()}${planLink("Investment plan",eur(plan().room)+" safe to commit · projects and budget")}${directory([["finance","forecast","Finance"],["commercial","work","Commercial"],["commercial","prices","Tickets"],["members","support","Supporters"],["members","vote","Members"],["media","reach","Media"],["volunteers","rota","Volunteers"]])}<button class="directorLink" data-tab="depts" data-view="directors">All departments · staff and trust ›</button></div>`;
 }
 // ---------------------------------------------------------------- the paper, stories and honours
 const STORY_ICON={politics:"🗳️",debut:"🌱",servant:"🎖️",newman:"✍️",drought:"🏜️",injury:"🩹",run:"🔥",slump:"🌧️",record:"📈",race:"👟",match:"⚽"};
@@ -1397,8 +1517,9 @@ function renderSheet(){
 }
 function renderEnd(){
   $("nav").hidden=true;renderHud();
-  $("main").innerHTML=`<div class="card" style="margin-top:20px;border:2px solid var(--bad)"><h2>You are no longer chairman</h2><p>${esc(v.ended.reason)}.</p><p class="small">${v.seasons.length} season(s) · ${v.members} members · ${v.volunteers.count} volunteers · the club was becoming: ${esc(v.identity.label)}.</p>
-    <h3>What the members held against you</h3>${v.trustLog.filter(t=>t.delta<0).slice(0,6).map(t=>`<div class="small">${t.delta} · ${esc(t.reason)}</div>`).join("")}<button class="btn gold" data-restart style="margin-top:12px">Stand again</button></div>`;
+  const ended=game.world.ops.development;
+  $("main").innerHTML=`<div class="card" style="margin-top:20px;border:2px solid var(--bad)"><h2>You are no longer chairman</h2><p>${esc(v.ended.reason)}.</p><p class="small">${Math.max(v.seasons.length,v.ended.seasons||0)} season(s) · ${v.members} members · ${v.volunteers.count} volunteers · the club was becoming: ${esc(v.identity.label)}.</p>
+    <h3>Final record</h3>${ended?`<p>Cash ${eur(ended.start.cash)} → ${eur(v.money.cash)} · members ${ended.start.members} → ${v.members} · league position #${v.rank}</p>`:""}${(game.world.ops.development?.orders||[]).map(x=>`<p>${esc(x.name)} · ${x.opened?"opened "+x.opened.date:x.cancelled?"cancelled":x.started?"under construction":"planned"}</p>`).join("")}<h3>What the members held against you</h3>${v.trustLog.filter(t=>t.delta<0).slice(0,6).map(t=>`<div class="small">${t.delta} · ${esc(t.reason)}</div>`).join("")}<button class="btn gold" data-restart style="margin-top:12px">Stand again</button></div>`;
   $("layer").innerHTML="";
 }
 
@@ -1419,7 +1540,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.veil!=null&&e.target!==b)return;
   if(b.dataset.tab){
     if(tab==="inbox"&&!editionsOpen&&reportMode&&(moreFeed||P().inbox.feed.length<=12)){C.markRead(game);pcache.key=null;save();}
-    tab=b.dataset.tab;sheet=null;
+    tab=b.dataset.tab;sheet=null;if(tab==="plan")planMode=b.dataset.view||"invest";
     editionsOpen=tab==="inbox"&&b.dataset.view==="editions";
     minutesOpen=tab==="football"&&b.dataset.view==="minutes";
     if(tab==="inbox")reportMode=b.dataset.view==="reports"||(!b.dataset.view&&!P().inbox.needs.length);
@@ -1433,7 +1554,7 @@ document.addEventListener("click",e=>{
     if(!sheet.back&&prev&&sheet.kind==="dept"&&prev.key!==sheet.key)sheet.back=prev;
     if(sheet.kind==="budget")draft=null;if(sheet.kind==="mandates")mdraft=null;return render();}
   if(b.dataset.close!=null||b.dataset.veil!=null){sheet=b.dataset.veil!=null?null:(sheet?.back||null);return render();}
-  if(b.dataset.act){const a=JSON.parse(decodeURIComponent(b.dataset.act));if(act(a)===false)return;if(a.type==="ground-plan"){sheet={...grounds};render();const node=document.getElementById("groundWorks");if(node){node.open=true;node.scrollIntoView?.({block:"nearest"});}return;}if(["capital","ground-crew"].includes(a.type)){const box=document.getElementById(a.type==="capital"?"capital":"groundWorks");if(box)box.open=true;return;}if(a.type==="budget-plan"){toast("Approved · "+eur(Object.values(a.budgets).reduce((sum,n)=>sum+n,0))+"/wk allocated");draft=null;sheet=null;}if(a.type==="mandate-plan"){mdraft=null;sheet=null;}if(a.type==="answer"||a.type==="build"||a.type==="stand"||a.type==="facility"||(sheet?.kind==="action"&&a.type!=="policy"))sheet=sheet?.back||null;return render();}
+  if(b.dataset.act){const a=JSON.parse(decodeURIComponent(b.dataset.act));if(act(a)===false)return;if(a.type==="investment"||a.type==="strategy"){window.scrollTo(0,0);return;}if(a.type==="ground-plan"){sheet={...grounds};render();const node=document.getElementById("groundWorks");if(node){node.open=true;node.scrollIntoView?.({block:"nearest"});}return;}if(["capital","ground-crew"].includes(a.type)){const box=document.getElementById(a.type==="capital"?"capital":"groundWorks");if(box)box.open=true;return;}if(a.type==="budget-plan"){toast("Approved · "+eur(Object.values(a.budgets).reduce((sum,n)=>sum+n,0))+"/wk allocated");draft=null;sheet=null;}if(a.type==="mandate-plan"){mdraft=null;sheet=null;}if(a.type==="answer"||a.type==="build"||a.type==="stand"||a.type==="facility"||(sheet?.kind==="action"&&a.type!=="policy"))sheet=sheet?.back||null;return render();}
   if(b.dataset.rtab){sheet={...sheet,tab:b.dataset.rtab};renderSheet();const n=$("layer").querySelector(".sheet");if(n)n.scrollTop=0;return;}
   if(b.dataset.player){sheet={kind:"player",id:JSON.parse(decodeURIComponent(b.dataset.player)),back:rememberRoom()};return render();}
   if(b.dataset.mstep){const x=JSON.parse(decodeURIComponent(b.dataset.mstep));mdraft[x.k+"."+x.key]=x.value;return renderSheet();}

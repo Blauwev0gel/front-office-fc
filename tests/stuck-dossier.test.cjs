@@ -15,4 +15,13 @@ const find=(g,id)=>C.inbox(g).needs.find(x=>x.id===id);
  const id=open(g,{key:"build:p1",dept:"ground",id:"p1",name:"Training pitch",title:"Work stopped on Training pitch"});
  const n=find(g,id),i=n.dossier.options.findIndex(o=>/hold/i.test(o.label));C.act(g,{type:"case",id,choice:i});
  assert.equal(o.projects[0].status,"held");}
-console.log("stuck dossier: 2 checks passed");
+// 3. No player on the market fits the profile: widening the profile is a real mandate change.
+{const g=fresh(),id=open(g,{key:"market:MF",dept:"technical",pos:"MF",title:"No midfielder on the market fits our profile"});
+ const n=find(g,id),i=n.dossier.options.findIndex(o=>/Widen/.test(o.label));assert.ok(i>=0,n.dossier.options.map(o=>o.label).join("|"));
+ const before=g.world.owner.recruitmentPolicy;C.act(g,{type:"case",id,choice:i});assert.notEqual(g.world.owner.recruitmentPolicy,before);}
+// 4. A funding gap and a blocked hire: every option renders and raising prices really raises them.
+{const g=fresh();const id=open(g,{key:"infra:Training facilities",dept:"ground",name:"Training facilities",cost:5000,title:"No money for Training facilities"});
+ const n=find(g,id);assert.equal(n.dossier.options.length,3);const i=n.dossier.options.findIndex(o=>/prices/.test(o.label));
+ C.act(g,{type:"case",id,choice:i});assert.equal(g.world.ops.policies.bar,"high");
+ const id2=open(g,{key:"hire:commercial",dept:"commercial",title:"Commercial: the hire is blocked"});assert.equal(find(g,id2).dossier.options.length,3);}
+console.log("stuck dossier: 4 checks passed");

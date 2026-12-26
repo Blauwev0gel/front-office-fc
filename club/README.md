@@ -285,9 +285,15 @@ Tested: `node --check`; one browser run at 390 px: start, one Continue press to 
     - put the project on hold;
     - wait for the money.
   - If you do not answer, the last option happens at the deadline. Answering with a way out earns the head's trust; leaving him stuck costs a little.
+- **Extended (same day)** to every blocker the game raises:
+  - **Recruitment, no money:** wage room, cash above the reserve, or a target that is no longer affordable.
+  - **Recruitment, market** (no eligible target for the profile). Options: widen the profile two ways (unless the members locked it), another line, or keep looking quietly.
+  - **Hiring blocked by the cash reserve** (any department, the day it happens). Options: raise bar and ticket prices, pause the hire for four weeks, or wait.
+  - **The infrastructure plan has no funding.** Options: lean budgets, raise prices, or wait.
+  - The finance reserve gap is already covered by the existing runway dossier.
 - **On the Deals tab,** a blocked search no longer says "Stuck. Free wage room…". It says the director has come to you, with a "Hear his proposals" button that opens the dossier.
 
-Tested: `node --check`; `tests/stuck-dossier.test.cjs` (2 checks on the day-zero fixture: the dossier appears in the inbox, more wage room changes the mandate, hold really holds the project) and `tests/decision-integrity.test.cjs`. Not tested: that the trigger fires at the right moment in a played season (no simulation run), the full suite.
+Tested: `node --check`; `tests/stuck-dossier.test.cjs` (4 checks, incl. widening the profile and raising prices on the day-zero fixture: the dossier appears in the inbox, more wage room changes the mandate, hold really holds the project) and `tests/decision-integrity.test.cjs`. Not tested: that the trigger fires at the right moment in a played season (no simulation run), the full suite.
 
 ## Not tested / known limits
 

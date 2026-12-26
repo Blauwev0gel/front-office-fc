@@ -1679,7 +1679,12 @@ const T_=(t,good)=>({text:t,good});
 function stuckNow(game){
   const s=game.world,o=s.ops,c=own(s);let desk=null;try{desk=E.recruitmentDesk(s);}catch(e){}
   const b=desk?.brief;
-  if(b&&b.status==="blocked"&&/affordable|budget|cash/i.test(b.blocker||""))return {key:"recruit:"+b.pos,dept:"technical",pos:b.pos,title:"No affordable "+posName(b.pos).toLowerCase()+": the search is stuck",blocker:b.blocker};
+  if(b&&b.status==="blocked"&&/affordable|budget|cash|capacity|reserve/i.test(b.blocker||""))return {key:"recruit:"+b.pos,dept:"technical",pos:b.pos,title:"No affordable "+posName(b.pos).toLowerCase()+": the search is stuck",blocker:b.blocker};
+  if(b&&["blocked","expired","monitoring"].includes(b.status)&&/No eligible target/i.test(b.blocker||""))return {key:"market:"+b.pos,dept:"technical",pos:b.pos,title:"No "+posName(b.pos).toLowerCase()+" on the market fits our profile",blocker:b.blocker};
+  const hire=Object.entries(o.gov?.headReview||{}).find(([k,r])=>r?.action==="Hiring blocked by the cash reserve"&&r.date===o.date);
+  if(hire)return {key:"hire:"+hire[0],dept:hire[0],title:DEPTS[hire[0]].name+": the hire is blocked by the cash reserve"};
+  let infra=null;try{infra=E.departmentDesk?E.departmentDesk(s).infrastructure?.proposal:s.owner.departments?.infrastructure?.proposal;}catch(e){}
+  if(infra?.status==="blocked")return {key:"infra:"+infra.name,dept:"ground",name:infra.name,cost:infra.cost||0,title:"No money for "+infra.name};
   const p=(o.projects||[]).find(p=>p.status==="paused");
   if(p)return {key:"build:"+p.id,dept:"ground",id:p.id,name:p.name,title:"Work stopped on "+p.name+": no cash to pay the builders"};
   return null;
@@ -1700,6 +1705,28 @@ function stuckDossier(game,x,base){
       situation:{text:"Wage bill "+eur(E.payroll(c))+" a week, room for "+eur(room)+" more. He needs either more room, a cheaper profile or another line where the money goes further.",kpis:[["Wage room",eur(room)+"/wk",""],["Wage policy",({flat:"Hold payroll",half:"Half the room",full:"All the room"})[pay]||pay,""],["Who we sign",E.RECRUITMENT_POLICIES[prof]?.name||prof,locked?"locked by the members":""]]},
       people:[headCard(s,"technical","\"I can't buy a better "+posName(d.pos).toLowerCase()+" with what I have. Tell me what you want me to do.\"",opts[0].label),headCard(s,"finance","\"Every euro on wages is a euro the reserve does not have.\"","Leave it")],
       options:opts};}
+  const prices={label:"Raise bar and ticket prices",effects:[T_("More money every home match",true),T_("Members' trust down",false)],next:"Prices go up from the next home match.",prices:true};
+  const lean={label:"Lean budgets until it is paid for",effects:[T_("Cash freed every week",true),T_("Heads with staff lose trust",false)],next:"Department wages go; the money builds up.",plan:"lean"};
+  if(d.key.startsWith("market:")){
+    const prof=s.owner.recruitmentPolicy||"balanced",locked=(g.locks?.["technical.profile"]||0)>o.day;let plan=null;try{plan=E.squadPlan(s);}catch(e){}
+    const other=(plan?.positions||[]).filter(x=>x.pos!==d.pos&&x.pos!=="GK").sort((a,b)=>(a.depth-a.target)-(b.depth-b.target))[0];
+    const opts=[];
+    if(!locked)for(const k of ["balanced","experience","youth"].filter(k=>k!==prof).slice(0,2))opts.push({label:"Widen the search: "+E.RECRUITMENT_POLICIES[k].name.toLowerCase(),effects:[T_("More players qualify",true),T_("A different kind of player",false)],next:"He searches again with the new profile.",act:{type:"mandate",dept:"technical",key:"profile",value:k}});
+    if(other)opts.push({label:"Strengthen "+posName(other.pos).toLowerCase()+"s instead",effects:[T_("A line with more choice",true),T_(posName(d.pos)+" stays as it is",false)],next:"He reviews the "+posName(other.pos).toLowerCase()+" line.",review:other.pos});
+    opts.push({label:"Leave it: keep looking quietly",effects:[T_("No change",true),T_("The weak line stays",false)],next:"He keeps an eye on the market."});
+    return {...base,from:headLabel(s,"technical"),summary:"Nobody on the market we can reach is both an improvement and the kind of player you told him to sign.",
+      situation:{text:"Your recruitment profile is "+(E.RECRUITMENT_POLICIES[prof]?.name||prof).toLowerCase()+(locked?", locked by the members.":". A wider profile brings more names; another line may have more choice."),kpis:[["Who we sign",E.RECRUITMENT_POLICIES[prof]?.name||prof,locked?"locked":""],["Line",posName(d.pos),""]]},
+      people:[headCard(s,"technical","\"The profile you gave me rules out everyone I could get. Loosen it, or let me look elsewhere.\"",opts[0].label)],options:opts};}
+  if(d.key.startsWith("hire:")){const k=d.key.slice(5),pl=executivePlans(game).find(x=>x.key===k);
+    return {...base,from:headLabel(s,k),summary:"He has found someone to hire, but paying the wage would take cash below the reserve.",
+      situation:{text:"The club keeps a reserve plus four weeks of pay for every new hire. "+(pl?.gap?"He is "+eur(pl.gap)+" short.":"Cash is too close to the reserve."),kpis:[["Cash now",eur(c.finance.cash),""],["Short by",eur(pl?.gap||0),""],["Wage",eur(pl?.wage||0)+"/wk",""]]},
+      people:[headCard(s,k,"\"I have the person. I do not have the money. What do you want?\"",prices.label),headCard(s,"finance","\"The reserve is there for a reason.\"","Pause the hire")],
+      options:[prices,{label:"Pause the hire for four weeks",effects:[T_("Cash stays safe",true),T_("The department stays short",false)],next:"He asks again in four weeks.",hold:k,stamp:pl?.stamp},
+        {label:"Leave it: he waits for the cash",effects:[T_("No change",true),T_("He keeps asking",false)],next:"He hires once cash allows."}]};}
+  if(d.key.startsWith("infra:"))return {...base,from:headLabel(s,"ground"),summary:"His plan for "+d.name+" is ready, but the club cannot pay for it now.",
+      situation:{text:"The plan costs "+eur(d.cost)+". He can start as soon as the budget allows it.",kpis:[["Cost",eur(d.cost),""],["Cash now",eur(c.finance.cash),""]]},
+      people:[headCard(s,"ground","\"The plan is ready. Find me the money or tell me to wait.\"",lean.label),headCard(s,"finance","\"Not from the reserve.\"","Wait")],
+      options:[lean,prices,{label:"Wait until the money is there",effects:[T_("No change",true),T_("Nothing gets built yet",false)],next:"He starts once the budget allows it."}]};
   if(d.key.startsWith("build:")){
     const p=(o.projects||[]).find(p=>p.id===d.id);
     return {...base,from:headLabel(s,"ground"),summary:"The contractor stopped work on "+d.name+" because the club could not pay this week.",
@@ -1842,8 +1869,10 @@ function caseResolve(game,id,choice,auto=false){
     if(op.act)govAct(game,op.act);
     if(op.review){try{W.apply(game,{type:"sporting-review",pos:op.review});}catch(e){news(s,{title:"The review could not start",text:e.message,kind:"staff",dept:"technical"});}}
     if(op.plan)govAct(game,{type:"budget-plan",plan:op.plan});
-    if(op.hold)setCapital(s,{id:op.hold,mode:"hold"});
-    if(!op.act&&!op.review&&!op.plan&&!op.hold)mem(x.dept,-2,"You left me stuck");else mem(x.dept,3,"You gave me a way out");}
+    if(op.hold&&x.data.key.startsWith("build:"))setCapital(s,{id:op.hold,mode:"hold"});
+    if(op.hold&&x.data.key.startsWith("hire:")){try{headOrder(game,{dept:op.hold,order:"hold",stamp:op.stamp});}catch(e){}}
+    if(op.prices){try{setPolicy(s,"bar","high");}catch(e){}try{setTickets(s,"premium");}catch(e){}trustShift(s,-1,"Prices raised to pay for the club's plans");}
+    if(!op.act&&!op.review&&!op.plan&&!op.hold&&!op.prices)mem(x.dept,-2,"You left me stuck");else mem(x.dept,3,"You gave me a way out");}
   if(x.kind==="runway"){if(choice===0)govAct(game,{type:"budget-plan",plan:"lean"});if(choice===1){try{setPolicy(s,"bar","high");}catch(e){}try{setTickets(s,"premium");}catch(e){}trustShift(s,-1,"Prices raised to stop the losses");}}
   if(x.kind==="youth"){if(choice===0){let ok=true;try{W.apply(game,{type:"development-review",id:d.id});}catch(e){ok=false;news(s,{title:"The review could not start",text:e.message,kind:"staff",dept:"youth"});}if(ok){mem("youth",4,"You asked for a review of "+d.name);mem("firstteam",-3,"You asked me to play "+d.name);}}
     if(choice===1){mem("youth",-4,"You left "+d.name+" on the bench");mem("firstteam",2,"You left selection to me");}}

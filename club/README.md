@@ -262,6 +262,17 @@ Tested: `node --check`; `node tests/decision-integrity.test.cjs` (new, day-zero 
 
 Tested: `node --check`; one browser load at 390 px of the day-zero Office, and one tap on the action bar opening the season-target decision. No page errors. No simulation run.
 
+## Continue and the weekly report (26 Dec, owner: "a fixed next-week / continue button, as in Football Manager, and a weekly report; start simple")
+- **A fixed Continue button** sits top right in the header on every tab.
+  - It plays on to the next stop: a match, a required decision or Sunday. It uses the existing `chairStep("continue")`, so the calendar and the match queue are unchanged.
+  - A required decision turns it amber ("Decide") and opens that decision.
+  - A match day turns it into "Kick off".
+  - A deadline that is not required is left to the club, with a toast that says so.
+- **The weekly report** opens each Sunday: cash, vote and league position for the week, results, what happened (department reports, filtered for routine lines), what needs you, and a Continue button.
+- **Office** no longer has its own action bar. Pre-season setup is a checklist on Office instead (season target, budget, mandates, direction, promise). Anything left open is decided by the heads.
+
+Tested: `node --check`; one browser run at 390 px: start, one Continue press to Sunday 5 July, the weekly report opened, no page errors. No longer simulation.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

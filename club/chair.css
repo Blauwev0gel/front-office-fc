@@ -337,3 +337,13 @@ body{background:linear-gradient(125deg,#102f28,#081f1d 62%);min-height:100svh}
 .oBar .wkGo{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--lime);color:var(--pine);font:700 18px/1.15 var(--display);text-transform:uppercase;min-height:52px;border:0;border-radius:2px;padding:8px 14px;text-align:left}
 .oBar .later{display:block;width:100%;background:none;border:0;color:#cfe3d8;font-size:13px;text-decoration:underline;margin-top:6px;min-height:32px}
 @media(min-width:900px){.oBar{left:50%;transform:translateX(-50%);max-width:720px}}
+/* Continue: one fixed button in the header, as in manager games */
+.contWrap{display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-left:auto}
+.contWrap time{font:700 13px/1 var(--display);color:var(--lime);letter-spacing:.02em;border:0;padding:0}
+.contBtn{background:var(--lime);color:var(--pine);border:0;border-radius:2px;font:800 17px/1 var(--display);text-transform:uppercase;padding:10px 14px;min-height:44px;min-width:112px;box-shadow:0 2px 0 #a2c02f;cursor:pointer}
+.contBtn.must{background:#ffc45a;box-shadow:0 2px 0 #c98f22}
+.contBtn:active{transform:translateY(1px)}
+.wkR{padding:0 4px 16px}.wkR .oRow{background:var(--card);border:1px solid var(--line);border-radius:4px;margin-bottom:6px}
+.contBig{display:flex;justify-content:space-between;width:100%;margin-top:14px;background:var(--lime);color:var(--pine);font:800 19px/1 var(--display);text-transform:uppercase;min-height:52px;border:0;border-radius:2px;padding:0 16px;align-items:center}
+.office{padding-bottom:24px}
+#hud .who{min-width:0;flex:1}#hud .who b{font-size:clamp(18px,5.4vw,30px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}

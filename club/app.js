@@ -156,7 +156,7 @@ function renderHud(){
   $("hud").innerHTML=`<div class="in"><div class="r1">
     ${clubShield(49)}
     <div class="who"><b>${esc(v.club)}</b><span>Season ${v.seasonNo} &nbsp; / &nbsp; ${tab==="club"?"Chairman":"Week "+week().number}</span></div>
-    <time>${fmt(v.date)}<br>${v.date.slice(0,4)}</time></div>
+    <div class="contWrap"><time>${fmt(v.date)} ${v.date.slice(0,4)}</time>${contButton()}</div></div>
     <div class="meters">
       <button class="meter" data-tab="finance"><small>Cash ›</small><b>${eur(v.money.cash)}</b></button>
       <button class="meter" data-open="${enc({kind:"dept",key:"members",tab:"vote"})}"><small>Re-election</small><b>${vote}%</b></button>
@@ -1441,6 +1441,37 @@ function competition(){
  }).join("")}</div>`;
 }
 
+// ---------------------------------------------------------------- continue: one fixed button, a weekly report
+// Like a manager game: Continue plays on to the next stop (a match, a required decision or Sunday).
+// A non-required deadline is left to the club. Each Sunday the week's report opens.
+function contState(){const w=week(),stop=C.calendarStop(game),needs=P().inbox.needs,issue=needs.find(x=>x.id===stop?.id);
+ if(stop?.required&&issue)return {label:"Decide",issue};
+ if(w.phase==="preview")return {label:"Kick off"};
+ return {label:"Continue"};}
+function contButton(){if(!game||v?.ended)return "";const st=contState();return `<button class="contBtn ${st.issue?"must":""}" data-cont="1">${esc(st.label)} <span aria-hidden="true">›</span></button>`;}
+function openIssue(x){const dest=x.dossier?{kind:"case",id:x.id}:x.planner?{kind:"budget"}:x.mandates?{kind:"mandates"}:x.meeting?{kind:"meeting"}:null;if(dest){sheet=dest;renderSheet();}else{tab="inbox";sheet=null;render();}}
+function continueGame(){
+ if(busy||week().phase==="match")return;
+ const st=contState();if(st.issue)return openIssue(st.issue);
+ const before=week().editions?.[0]?.day||null,stop=C.calendarStop(game);
+ if(stop){try{C.chairStep(game,"defer",stop.id);const n=P().inbox.needs.find(x=>x.id===stop.id);if(n)toast("Left to the club: "+n.title);}catch(e){}}
+ advanceWeek("continue");
+ const ed=week().editions?.[0];
+ if(ed&&ed.day!==before&&ed.day===v.date&&week().phase!=="match"){sheet={kind:"weekly"};renderSheet();}
+}
+function weeklySheet(){const w=week(),ed=w.editions?.[0];if(!ed)return `<div class="top"><h2>No report yet</h2><button class="x" data-close aria-label="Close">✕</button></div>`;
+ const prev=w.editions?.[1]?.day||"0000",{needs,feed}=P().inbox;
+ const ROUTINE=/scheduled payroll and operating settlement|summer progress review|^Football meeting/i;
+ const events=feed.filter(f=>f.date>prev&&f.date<=ed.day&&!ROUTINE.test(f.title)&&f.kind!=="match").slice(0,8);
+ const played=v.table.find(r=>r.me)?.p;
+ return `<div class="top"><div><span class="small soft">Week ${w.number-1} · to ${fmt(ed.day)}</span><h2 style="margin:2px 0 0">Weekly report</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="wkR">
+   <div class="oDelta"><span>Cash<b class="${ed.cash<0?"neg":""}">${ed.cash>=0?"+":""}${eur(ed.cash)}</b></span><span>Vote<b class="${ed.vote<0?"neg":""}">${ed.vote>=0?"+":""}${ed.vote} pts</b></span><span>League<b>${played?ordn(v.rank):"—"}</b></span></div>
+   <h3 class="sh">Results</h3>${ed.scores.length?ed.scores.map(x=>`<p class="oLine">⚽ ${esc(x)}</p>`).join(""):`<p class="oLine soft">No matches this week.</p>`}
+   <h3 class="sh">What happened</h3>${events.map(f=>`<p class="oLine">${avatar(C.DEPTS[f.dept]?f.dept:"club",22)} <span>${esc(f.title)}${f.text?`<small class="soft" style="display:block">${esc(String(f.text).slice(0,140))}</small>`:""}</span></p>`).join("")||`<p class="oLine soft">A quiet week. Your heads got on with their work.</p>`}
+   <h3 class="sh">Needs you</h3>${needs.length?needs.slice(0,4).map(x=>officeRow(`data-close-open="${enc(x.dossier?{kind:"case",id:x.id}:x.planner?{kind:"budget"}:x.mandates?{kind:"mandates"}:x.meeting?{kind:"meeting"}:{kind:"inbox"})}"`,"pin",x.id==="desk:ambition"?"Agree the season target with the board":x.title,(x.from||"The club")+(x.days!=null?" · "+(x.days<=0?"today":x.days+" days left"):""),"risk")).join(""):`<p class="oLine soft">Nothing. Continue when you are ready.</p>`}
+   <button class="wkGo contBig" data-cont="1">${esc(contState().label)} <span>→</span></button>
+  </div>`;}
 // ---------------------------------------------------------------- office: the blueprint's three questions
 // What am I trying to achieve? What has changed since I acted? What can I look into or change now?
 // One primary action at the bottom always says what happens next. Matchday phases keep their own screen.
@@ -1503,11 +1534,12 @@ function office(){
   officeRow(`data-open="${enc({kind:"chair"})}"`,"people","Members · "+low.name+" "+low.mood+"/100",low.why?.[0]?low.why[0].text:low.wants,low.mood<45?"risk":""),
   officeBrief()];
  return `<div class="office">${homeFixture(N,"Next match")}${localTable()}
+  ${(()=>{const su=seasonSetup();if(!su.length||su.every(x=>x.done))return "";return `<h2 class="oH">Season setup · ${su.filter(x=>x.done).length} of ${su.length}</h2><div class="oList">${su.map(x=>x.done?`<div class="oRow ok"><span class="oIc">✓</span><span class="oTx"><b>${esc(x.label)}</b><small>Done</small></span></div>`:`<button class="oRow risk" ${x.open}><span class="oIc">${oic("plan")}</span><span class="oTx"><b>${esc(x.label)}</b><small>Open it, or press Continue and your heads use their own judgement</small></span><span class="oGo">›</span></button>`).join("")}</div>`;})()}
   <h2 class="oH">What you are aiming for</h2><div class="oList">${goals.join("")}</div>
   <h2 class="oH">Since last week</h2><div class="oCard">${changed}</div>
   <h2 class="oH">Look into now</h2><div class="oList">${look.join("")}</div>
   <div class="oLinks"><button data-tab="inbox">Inbox${needs.length?" ("+needs.length+")":""}</button><button data-tab="depts" data-view="directors">Directors</button><button data-tab="plan" data-view="legacy">History</button></div>
-  ${officeAction()}</div>`;
+</div>`;
 }
 function home(){
   const w=week(),phase=w.phase,{T,line,m,lead,update}=M_("week",()=>C.weekReport(game)),N=mweek().next;
@@ -1652,7 +1684,8 @@ function renderSheet(){
   if(replay)return;
   if(!sheet){$("layer").innerHTML="";return;}
   let body="";
-  if(sheet.kind==="diary")body=diaryDay(sheet.date);
+  if(sheet.kind==="weekly")body=weeklySheet();
+  else if(sheet.kind==="diary")body=diaryDay(sheet.date);
   else if(sheet.kind==="dept"&&sheet.key==="technical"){body=techRoom(sheet.tab);}
   else if(sheet.kind==="junior"){body=juniorSheet(sheet.id);}
   else if(sheet.kind==="player"){body=playerCard(sheet.id);}
@@ -1719,7 +1752,7 @@ function renderEnd(){
 
 // ---------------------------------------------------------------- input
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-fund],[data-price],[data-preview],[data-brief],[data-week],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-rtab],[data-player],[data-pstep],[data-preset],[data-mstep],[data-mpreset],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
+  const b=e.target.closest("[data-cont],[data-close-open],[data-fund],[data-price],[data-preview],[data-brief],[data-week],[data-tab],[data-open],[data-act],[data-run],[data-dept],[data-more],[data-rtab],[data-player],[data-pstep],[data-preset],[data-mstep],[data-mpreset],[data-close],[data-veil],[data-restart],[data-endmatch],[data-skip],[data-fix],#watchBox");if(!b)return;
   if(b.dataset.price){ticketChoice=b.dataset.price;return render();}
   if(b.dataset.preview!=null||b.dataset.brief!=null){
     if(b.dataset.preview!=null)sheet.preview=Number(b.dataset.preview);
@@ -1731,6 +1764,8 @@ document.addEventListener("click",e=>{
     return;
   }
   if(replay&&b.dataset.fix!=null&&!replay.done)return;
+  if(b.dataset.cont)return continueGame();
+  if(b.dataset.closeOpen){const d=JSON.parse(decodeURIComponent(b.dataset.closeOpen));if(d.kind==="inbox"){sheet=null;tab="inbox";return render();}sheet=d;return renderSheet();}
   if(b.dataset.week)return advanceWeek(b.dataset.week,b.dataset.value);
   if(b.dataset.veil!=null&&e.target!==b)return;
   if(b.dataset.tab){

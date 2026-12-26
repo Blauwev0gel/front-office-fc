@@ -9,7 +9,7 @@ let C=window.FrontOfficeClub;
 const checkStart=window.location?.search==="?checkStart";
 const $=id=>document.getElementById(id);
 const CLUB="1874 Northwich",SPEEDS=[0,900,320,80];
-let data=null,game=null,v=null,tab="club",sheet=null,lastSave=0,busy=false,replay=null,floats=[],seenPause=new Set();
+let saveFailed=false,data=null,game=null,v=null,tab="club",sheet=null,lastSave=0,busy=false,replay=null,floats=[],seenPause=new Set();
 const eur=n=>(n<0?"−€":"€")+Math.abs(Math.round(n)).toLocaleString("en-GB");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc=o=>encodeURIComponent(JSON.stringify(o));
@@ -21,7 +21,7 @@ const ICON={bar:"🍺",kiosk:"🍔",shop:"👕",turnstiles:"🎟️",floodlights
 
 // ---------------------------------------------------------------- save (IndexedDB)
 const DB={open(){return new Promise((ok,no)=>{const r=indexedDB.open("northwich-chairman",1);r.onupgradeneeded=()=>r.result.createObjectStore("saves");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
-  async put(g){if(checkStart)return;try{const db=await this.open();await new Promise((ok,no)=>{const t=db.transaction("saves","readwrite");t.objectStore("saves").put(g,"current");t.oncomplete=ok;t.onerror=()=>no(t.error);});}catch(e){console.warn("save failed",e);toast("Save failed. Keep this tab open and check browser storage.");}},
+  async put(g){if(checkStart)return;try{const db=await this.open();await new Promise((ok,no)=>{const t=db.transaction("saves","readwrite");t.objectStore("saves").put(g,"current");t.oncomplete=ok;t.onerror=()=>no(t.error);});}catch(e){console.warn("save failed",e);saveFailed=true;toast("Could not save your career: "+(e?.message||"storage unavailable")+". Keep this tab open.");return;}saveFailed=false;},
   async get(){try{const db=await this.open();return await new Promise((ok,no)=>{const r=db.transaction("saves").objectStore("saves").get("current");r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error);});}catch(e){return null;}},
   async clear(){if(checkStart)return;try{const db=await this.open();db.transaction("saves","readwrite").objectStore("saves").delete("current");}catch(e){}}};
 function save(){if(checkStart)return Promise.resolve();lastSave=v?.day||0;return DB.put(game);}

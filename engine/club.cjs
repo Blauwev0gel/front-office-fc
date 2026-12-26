@@ -1631,7 +1631,7 @@ function headCard(s,k,quote,want){const p=personOf(s,k),h=s.ops.gov?.heads[k];re
 function boardCard(b,quote,want){return {key:"board",name:b.name,role:"Board member · "+(STANCES[b.stance]||"").split(":")[0].toLowerCase(),trust:round(b.support),quote,want};}
 function openCase(s,kind,dept,data,days=10){const o=s.ops,g=o.gov;const id="case:"+kind+":"+o.nextId++;g.cases.push({id,kind,dept,created:o.day,due:o.day+days,data});g.caseLog[kind]=o.day;if(data.key)g.caseLog[kind+":"+data.key]=o.day;
   news(s,{title:caseTitle(s,{kind,data}),text:"A dossier is waiting for you.",kind:"meeting",dept});return id;}
-function caseTitle(s,x){const d=x.data;return ({alliance:d.title,motion:"Members' motion: "+d.title,council:"The schools ask for pitch time",clash:d.title,storm:"After "+d.what+": the town talks",dissent:d.name+" questions your direction",poach:d.club+" want "+d.name,youth:d.name+" is not getting minutes",bottleneck:d.asset==="bar"?"The bar is too small for the crowd":"Queues at the turnstiles",runway:"Cash falls below the floor in "+(d.week?d.week+(d.week===1?" week":" weeks"):"a few weeks"),promise:"The season promise"})[x.kind]||"A matter for you";}
+function caseTitle(s,x){const d=x.data;return ({alliance:d.title,motion:"Members' motion: "+d.title,council:"The schools ask for pitch time",clash:d.title,storm:"After "+d.what+": the town talks",dissent:d.name+" questions your direction",poach:d.club+" want "+d.name,youth:d.name+" is not getting minutes",bottleneck:d.asset==="bar"?"The bar is too small for the crowd":"Queues at the turnstiles",runway:"Cash falls below the floor in "+(d.week?d.week+(d.week===1?" week":" weeks"):"a few weeks"),promise:"The season promise",stuck:d.title})[x.kind]||"A matter for you";}
 const MOTIONS={
   prices:{title:"cap ticket prices",dept:"commercial",check:(s,c)=>(c.ticketing?.policy||"balanced")!=="accessible"&&E.supporterOverview(c,s.year).sentiment<62,apply:s=>{E.decideTicketing(s,"accessible");},lock:"commercial.tickets",text:"Ticket prices are the members' price of belonging. We move that the club keeps them at the accessible level this season."},
   pitch:{title:"girls' teams first on our pitch",dept:"women",check:(s)=>womenWeek(s).short>0,apply:s=>setPolicy(s,"pitch","community"),lock:"ground.pitch",text:"Our girls train on council pitches while ours is rented out. We move that our own teams come first."},
@@ -1648,6 +1648,8 @@ function govCases(game){
   if((last3.length===3&&last3.every(f=>f==="L")||form.filter(f=>f==="L").length>=4)&&caseCool(g,"storm",35,d))openCase(s,"storm","media",{what:last3.every(f=>f==="L")?"three defeats in a row":"four defeats in five",form:form.join(" ")},7);
   // The season promise: in the summer, before the league starts.
   if(s.phase==="summer"&&!promiseState(s)&&!g.cases.some(x=>x.kind==="promise")&&d>=3)return void openCase(s,"promise","members",{year:s.year},21);
+  // A department is stuck: its head comes to you with ways out instead of only reporting it.
+  {const k=stuckNow(game);if(k&&!g.cases.some(x=>x.kind==="stuck"&&x.data.key===k.key)&&caseCool(g,"stuck:"+k.key,21,d))return void openCase(s,"stuck",k.dept,k,10);}
   if(d%7!==3)return;
   // A matchday bottleneck: what the crowd cannot get, and what fixing it pays back.
   if(caseCool(g,"bottleneck",42,d)){const b=bottleneck(s);if(b&&b.lost>=250)return void openCase(s,"bottleneck",b.asset==="bar"?"commercial":"ground",{key:b.asset,asset:b.asset},14);}
@@ -1671,10 +1673,49 @@ function govCases(game){
   if(caseCool(g,"youth",56,d)){try{const pl=E.pathwayStatus(s).plans.find(p=>p.status==="Behind target");const active=Object.values(s.owner.developmentReviews||{}).some(r=>r.status==="active");if(pl&&!active)openCase(s,"youth","youth",{key:pl.id,id:pl.id,name:pl.name||own(s).players.find(q=>q.id===pl.id)?.name||"A young player",minutes:pl.minutes,expected:pl.expected},10);}catch(e){}}
 }
 const T_=(t,good)=>({text:t,good});
+// ---------------------------------------------------------------- stuck departments
+// When a head cannot do the job (no affordable signing, building stopped for cash), it becomes a dossier
+// that he brings to the chairman with concrete ways out. Each way out is a real action on the world.
+function stuckNow(game){
+  const s=game.world,o=s.ops,c=own(s);let desk=null;try{desk=E.recruitmentDesk(s);}catch(e){}
+  const b=desk?.brief;
+  if(b&&b.status==="blocked"&&/affordable|budget|cash/i.test(b.blocker||""))return {key:"recruit:"+b.pos,dept:"technical",pos:b.pos,title:"No affordable "+posName(b.pos).toLowerCase()+": the search is stuck",blocker:b.blocker};
+  const p=(o.projects||[]).find(p=>p.status==="paused");
+  if(p)return {key:"build:"+p.id,dept:"ground",id:p.id,name:p.name,title:"Work stopped on "+p.name+": no cash to pay the builders"};
+  return null;
+}
+function posName(p){return ({GK:"Goalkeeper",DF:"Defender",MF:"Midfielder",FW:"Forward"})[p]||p;}
+function stuckDossier(game,x,base){
+  const s=game.world,o=s.ops,c=own(s),d=x.data,g=o.gov;
+  if(d.key.startsWith("recruit:")){
+    const room=round(tdPlanRoom(game)),pay=g.mandates.technical?.payroll||"half",prof=s.owner.recruitmentPolicy||"balanced",locked=(g.locks?.["technical.profile"]||0)>o.day;
+    let plan=null;try{plan=E.squadPlan(s);}catch(e){}
+    const other=(plan?.positions||[]).filter(x=>x.pos!==d.pos&&x.pos!=="GK").sort((a,b)=>(a.depth-a.target)-(b.depth-b.target))[0];
+    const opts=[];
+    if(pay!=="full")opts.push({label:"Give him the full wage room",effects:[T_("More wage room for signings",true),T_("Higher wage bill",false)],next:"He looks again with the bigger budget.",act:{type:"mandate",dept:"technical",key:"payroll",value:"full"}});
+    if(prof!=="youth"&&!locked)opts.push({label:"Look for younger, cheaper players",effects:[T_("Cheaper targets",true),T_("Less ready to play now",false)],next:"Recruitment switches to talent development.",act:{type:"mandate",dept:"technical",key:"profile",value:"youth"}});
+    if(other)opts.push({label:"Strengthen "+posName(other.pos).toLowerCase()+"s instead",effects:[T_("A line where money goes further",true),T_(posName(d.pos)+" stays as it is",false)],next:"He reviews the "+posName(other.pos).toLowerCase()+" line.",review:other.pos});
+    opts.push({label:"Leave it: we play with what we have",effects:[T_("No extra cost",true),T_("The weak line stays",false)],next:"He stops looking until the next window."});
+    return {...base,from:headLabel(s,"technical"),summary:"He has looked at every "+posName(d.pos).toLowerCase()+" on the market who would improve us. None fits our cash or wage budget.",
+      situation:{text:"Wage bill "+eur(E.payroll(c))+" a week, room for "+eur(room)+" more. He needs either more room, a cheaper profile or another line where the money goes further.",kpis:[["Wage room",eur(room)+"/wk",""],["Wage policy",({flat:"Hold payroll",half:"Half the room",full:"All the room"})[pay]||pay,""],["Who we sign",E.RECRUITMENT_POLICIES[prof]?.name||prof,locked?"locked by the members":""]]},
+      people:[headCard(s,"technical","\"I can't buy a better "+posName(d.pos).toLowerCase()+" with what I have. Tell me what you want me to do.\"",opts[0].label),headCard(s,"finance","\"Every euro on wages is a euro the reserve does not have.\"","Leave it")],
+      options:opts};}
+  if(d.key.startsWith("build:")){
+    const p=(o.projects||[]).find(p=>p.id===d.id);
+    return {...base,from:headLabel(s,"ground"),summary:"The contractor stopped work on "+d.name+" because the club could not pay this week.",
+      situation:{text:"Work restarts by itself once cash covers a week of building. You can free money now or put the project on hold.",kpis:[["Cash now",eur(c.finance.cash),""],["Work left",(p?.left??"?")+" days",""]]},
+      people:[headCard(s,"ground","\"Every week the site stands still costs us. Find the money or tell me to stop.\"","Lean budgets"),headCard(s,"finance","\"We cannot pay builders and wages from the same empty account.\"","Hold the project")],
+      options:[{label:"Lean budgets to pay the builders",effects:[T_("Cash freed every week",true),T_("Heads with staff lose trust",false)],next:"Department wages go; the builders return when the cash is there.",plan:"lean"},
+        {label:"Put the project on hold",effects:[T_("No more building cost",true),T_("Nothing gets finished",false)],next:"You can restart it from the ground screen.",hold:d.id},
+        {label:"Wait until the money comes in",effects:[T_("Work restarts by itself",true),T_("Weeks lost",false)],next:"Work resumes once cash covers a week."}]};}
+  return null;
+}
+function tdPlanRoom(game){try{return E.squadPlan(game.world).wageRoom||0;}catch(e){return 0;}}
 function caseDossier(game,x){
   const s=game.world,o=s.ops,g=o.gov,c=own(s),d=x.data;
   const base={id:x.id,kind:x.kind,dept:x.dept,title:caseTitle(s,x),days:Math.max(0,x.due-o.day),chain:[]};
   if(x.kind==="alliance")return allianceDossier(s,base);
+  if(x.kind==="stuck")return stuckDossier(game,x,base);
   if(x.kind==="motion"){const M=MOTIONS[d.key],vote=clamp(round(30+(60-s.owner.confidence)*.9+(M.dept==="women"?8:0)),5,95);const h=g.heads[M.dept];
     return {...base,from:d.mover+", member",summary:M.text,situation:{text:M.text,kpis:[["Members",String(o.members.count),""],["Expected support",vote+"%","if it goes to a vote"],["Members' trust",round(s.owner.confidence)+"/100",""]]},
       people:[{key:"outside",name:d.mover,role:"Member, mover of the motion",quote:"\""+M.text+"\"",want:"Accept"},headCard(s,M.dept,M.dept==="commercial"?"\"Bind my hands and I cannot run the bar or the gate.\"":"\"This is what we have been asking for.\"",M.dept==="commercial"?"Oppose":"Accept"),...g.board.filter(b=>b.stance==="community"||b.stance==="prudent").slice(0,2).map(b=>boardCard(b,b.stance==="community"?"\"The members are right.\"":"\"Every promise has a price.\"",b.stance==="community"?"Accept":"Oppose"))],
@@ -1797,6 +1838,12 @@ function caseResolve(game,id,choice,auto=false){
     if(choice===2)leave();}
   if(x.kind==="bottleneck"){if(op.act)act(game,op.act);else mem(d.asset==="bar"?"commercial":"ground",-3,"You left the "+(d.asset==="bar"?"bar":"gates")+" as they are");}
   if(x.kind==="promise"){promiseMake(s,op.key);}
+  if(x.kind==="stuck"){
+    if(op.act)govAct(game,op.act);
+    if(op.review){try{W.apply(game,{type:"sporting-review",pos:op.review});}catch(e){news(s,{title:"The review could not start",text:e.message,kind:"staff",dept:"technical"});}}
+    if(op.plan)govAct(game,{type:"budget-plan",plan:op.plan});
+    if(op.hold)setCapital(s,{id:op.hold,mode:"hold"});
+    if(!op.act&&!op.review&&!op.plan&&!op.hold)mem(x.dept,-2,"You left me stuck");else mem(x.dept,3,"You gave me a way out");}
   if(x.kind==="runway"){if(choice===0)govAct(game,{type:"budget-plan",plan:"lean"});if(choice===1){try{setPolicy(s,"bar","high");}catch(e){}try{setTickets(s,"premium");}catch(e){}trustShift(s,-1,"Prices raised to stop the losses");}}
   if(x.kind==="youth"){if(choice===0){let ok=true;try{W.apply(game,{type:"development-review",id:d.id});}catch(e){ok=false;news(s,{title:"The review could not start",text:e.message,kind:"staff",dept:"youth"});}if(ok){mem("youth",4,"You asked for a review of "+d.name);mem("firstteam",-3,"You asked me to play "+d.name);}}
     if(choice===1){mem("youth",-4,"You left "+d.name+" on the bench");mem("firstteam",2,"You left selection to me");}}

@@ -273,6 +273,22 @@ Tested: `node --check`; one browser load at 390 px of the day-zero Office, and o
 
 Tested: `node --check`; one browser run at 390 px: start, one Continue press to Sunday 5 July, the weekly report opened, no page errors. No longer simulation.
 
+## Stuck departments come to the chairman (26 Dec, owner: "it says nothing is possible, but nobody comes to me and no clear solution is offered")
+- **A new dossier kind, `stuck` (`engine/club.cjs`: `stuckNow`, `stuckDossier`).** When a head cannot do his job, he brings it to you as a dossier with real ways out, instead of only logging a blocker. The check runs daily, with at most one open per situation and a 21-day cool-down.
+  - **Recruitment blocked** (no affordable improvement within cash or the wage budget). The technical director offers:
+    - give him the full wage room (payroll mandate);
+    - look for younger, cheaper players (recruitment profile, unless the members locked it);
+    - strengthen another line instead (a sporting review of that line);
+    - leave it.
+  - **Building stopped for lack of cash.** The head of ground offers:
+    - lean budgets;
+    - put the project on hold;
+    - wait for the money.
+  - If you do not answer, the last option happens at the deadline. Answering with a way out earns the head's trust; leaving him stuck costs a little.
+- **On the Deals tab,** a blocked search no longer says "Stuck. Free wage room…". It says the director has come to you, with a "Hear his proposals" button that opens the dossier.
+
+Tested: `node --check`; `tests/stuck-dossier.test.cjs` (2 checks on the day-zero fixture: the dossier appears in the inbox, more wage room changes the mandate, hold really holds the project) and `tests/decision-integrity.test.cjs`. Not tested: that the trigger fires at the right moment in a played season (no simulation run), the full suite.
+
 ## Not tested / known limits
 
 - `tests/engine-data.test.cjs` needs `data/world.json`; the OpenFootballBase release named in `data/README.md` returned 404, so this test was **not run** after the cap change.

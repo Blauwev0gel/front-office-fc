@@ -1,218 +1,327 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pulse · a club and its town</title>
-<meta name="claude:search" content="A 3D football club owner game where every resident of the town is a data point. Set prices, run programmes in districts and build the ground, then watch individual people walk to your stadium on matchday and see why others stay home.">
+<meta name="claude:search" content="A 3D football club owner game. Every resident of the town is a little walking person with an age, income and feeling about your club. Run the squad, the ground, the town programmes and the money through simple tabs, then watch people walk to your stadium on matchday.">
 <style>
-:root{--ink:#f3f1e8;--soft:#9fb0aa;--bg:#0c1714;--card:#13221e;--line:#24372f;--club:#d6fc53}
+:root{--ink:#f3f1e8;--soft:#9fb0aa;--bg:#0c1714;--card:#13221e;--deep:#0c1714;--line:#24372f;--club:#d6fc53;--bad:#ff8a5c}
 *{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
 canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-#hud{position:fixed;top:0;left:0;right:0;display:flex;gap:10px;align-items:center;padding:10px 12px;background:linear-gradient(#0c1714ee,#0c171400);pointer-events:none}
-#hud>*{pointer-events:auto}#hud .t{flex:1}#hud b{display:block;font:800 20px/1.1 "Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em}#hud small{color:var(--soft)}
 button{font:inherit;color:inherit;cursor:pointer}
-.go{background:var(--club);color:#0c1714;border:0;font:800 16px "Arial Narrow",sans-serif;text-transform:uppercase;padding:12px 14px;border-radius:3px}
-.go:disabled{opacity:.4}
-#panel{position:fixed;z-index:2;left:0;right:0;bottom:0;max-height:46vh;overflow:auto;background:var(--card);border-top:1px solid var(--line);padding:12px 14px 16px;border-radius:14px 14px 0 0}
-@media(min-width:900px){#panel{left:auto;top:70px;bottom:12px;right:12px;width:360px;max-height:none;border-radius:10px;border:1px solid var(--line)}}
-h2{margin:0 0 6px;font:800 22px/1.1 "Arial Narrow",sans-serif;text-transform:uppercase}
-.k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.k div{background:#0c1714;border-radius:6px;padding:8px}.k b{display:block;font:800 22px "Arial Narrow",sans-serif}.k small{color:var(--soft);font-size:12px}
-.bar{height:8px;background:#0c1714;border-radius:4px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:var(--club)}
-.stack{display:flex;height:14px;border-radius:4px;overflow:hidden;margin:6px 0}.stack i{display:block;height:100%}
+#hud{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;gap:10px;align-items:center;padding:10px 12px;background:linear-gradient(#0c1714f0,#0c171400);pointer-events:none}
+#hud>*{pointer-events:auto}#hud .t{flex:1}#hud b{display:block;font:800 20px/1.1 "Arial Narrow",sans-serif;text-transform:uppercase}#hud small{color:var(--soft)}
+.go{background:var(--club);color:#0c1714;border:0;font:800 16px "Arial Narrow",sans-serif;text-transform:uppercase;padding:12px 14px;border-radius:3px}.go:disabled{opacity:.45}
+#panel{position:fixed;z-index:2;left:0;right:0;bottom:0;height:52vh;display:flex;flex-direction:column;background:var(--card);border-top:1px solid var(--line);border-radius:14px 14px 0 0}
+#panel.min{height:auto}#panel.min #pb{display:none}
+@media(min-width:900px){#panel{left:auto;top:64px;bottom:12px;right:12px;width:400px;height:auto;border-radius:10px;border:1px solid var(--line)}}
+#grab{display:block;width:100%;height:18px;background:none;border:0;padding:0;position:relative}#grab::after{content:"";position:absolute;left:50%;top:7px;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:var(--line)}@media(min-width:900px){#grab{display:none}}
+#pb{flex:1;overflow:auto;padding:12px 14px 16px}
+#tabs{display:flex;border-top:1px solid var(--line)}#tabs button{flex:1;background:none;border:0;padding:9px 2px 11px;font-size:12px;color:var(--soft);position:relative}#tabs button.on{color:var(--club);font-weight:700}
+#tabs i{position:absolute;top:4px;right:18%;background:var(--bad);color:#000;font-style:normal;font-size:10px;font-weight:800;border-radius:8px;padding:0 5px}
+h2{margin:0 0 6px;font:800 22px/1.1 "Arial Narrow",sans-serif;text-transform:uppercase}h3{margin:16px 0 6px;font:800 15px "Arial Narrow",sans-serif;text-transform:uppercase;color:var(--soft)}
+.k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.k div{background:var(--deep);border-radius:6px;padding:8px}.k b{display:block;font:800 21px "Arial Narrow",sans-serif}.k small{color:var(--soft);font-size:12px}
+.bar{height:7px;background:var(--deep);border-radius:4px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:var(--club)}
+.stack{display:flex;height:12px;border-radius:4px;overflow:hidden;margin:6px 0}.stack i{display:block;height:100%}
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--soft)}.leg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:var(--c)}
-.act{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-top:8px;padding:10px 12px;background:#0c1714;border:1px solid var(--line);border-radius:6px;text-align:left}
-.act small{display:block;color:var(--soft)}.act em{font-style:normal;font-weight:700;white-space:nowrap}
-.dots{display:flex;gap:3px;margin:6px 0}.dots i{width:14px;height:14px;border-radius:3px;background:#24372f}
-.soft{color:var(--soft)}.back{background:none;border:0;color:var(--soft);padding:0;margin-bottom:6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-top:6px;padding:9px 11px;background:var(--deep);border:1px solid var(--line);border-radius:6px;text-align:left}
+.row small{display:block;color:var(--soft)}.row em{font-style:normal;font-weight:700;white-space:nowrap}.row .sub{flex:1}
+.row.on{border-color:var(--club)}button.row:disabled{opacity:.45}
+.btn{background:var(--club);color:#0c1714;border:0;border-radius:4px;padding:7px 10px;font-weight:700;font-size:13px;white-space:nowrap}.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}.btn:disabled{opacity:.4}
+.pos{display:inline-block;width:26px;font-size:11px;font-weight:800;color:var(--soft)}
+.rt{font:800 18px "Arial Narrow",sans-serif;width:30px;text-align:right}
+.mail{border-left:3px solid var(--bad)}
+.soft{color:var(--soft)}.neg{color:var(--bad)}.pos2{color:var(--club)}.back{background:none;border:0;color:var(--soft);padding:0;margin-bottom:6px}
+.dots{display:flex;gap:3px;margin:6px 0}.dots i{width:14px;height:14px;border-radius:3px}
+table{width:100%;border-collapse:collapse;font-size:13px}td{padding:5px 4px;border-top:1px solid var(--line)}td:nth-child(n+3){text-align:right}tr.me td{color:var(--club);font-weight:700}
+.chart{display:flex;align-items:flex-end;gap:2px;height:70px;margin:8px 0}.chart i{flex:1;background:var(--club);border-radius:2px 2px 0 0;min-height:2px}.chart i.n{background:var(--bad)}
 .lbl{position:fixed;z-index:1;transform:translate(-50%,-50%);background:#0c1714cc;border:1px solid var(--line);color:var(--ink);font-size:12px;font-weight:700;padding:3px 8px;border-radius:10px;white-space:nowrap}
-#start{position:fixed;inset:0;background:#0c1714f2;display:grid;place-items:center;padding:20px;z-index:5}
+#start{position:fixed;inset:0;background:#0c1714f4;display:grid;place-items:center;padding:20px;z-index:9}
 #start>div{max-width:440px}#start h1{font:800 46px/1 "Arial Narrow",sans-serif;text-transform:uppercase;margin:0 0 12px}
-#start input{width:100%;font:inherit;font-size:18px;padding:12px;background:#13221e;border:1px solid var(--line);color:var(--ink);border-radius:4px;margin:6px 0 12px}
+#start input{width:100%;font:inherit;font-size:18px;padding:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:4px;margin:6px 0 12px}
 .sw{display:flex;gap:10px;margin:6px 0 16px}.sw button{width:44px;height:44px;border-radius:50%;border:3px solid transparent}.sw button.on{border-color:#fff}
-#flash{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font:800 64px "Arial Narrow",sans-serif;text-shadow:0 4px 20px #000;pointer-events:none;text-align:center}
-#flash small{display:block;font-size:18px}
+#flash{position:fixed;z-index:4;left:50%;top:22%;transform:translate(-50%,-50%);font:800 56px "Arial Narrow",sans-serif;text-shadow:0 4px 20px #000;pointer-events:none;text-align:center;white-space:nowrap}
+#flash small{display:block;font-size:17px}
+#toast{position:fixed;z-index:5;left:50%;top:76px;transform:translateX(-50%);background:#0c1714ee;border:1px solid var(--line);padding:8px 12px;border-radius:6px;font-size:14px}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="hud"><div class="t"><b id="hn">Club</b><small id="hs"></small></div><button class="go" id="next">Matchday ›</button></div>
-<div id="panel"></div><div id="labels"></div><div id="flash"></div>
+<div id="hud"><div class="t"><b id="hn">Club</b><small id="hs"></small></div><button class="go" id="next">Continue ›</button></div>
+<div id="panel"><button id="grab" data-a="min" aria-label="Show or hide the panel"></button><div id="pb"></div><div id="tabs"></div></div><div id="labels"></div><div id="flash"></div><div id="toast" hidden></div>
 <div id="start"><div><h1>Pulse</h1>
-<p>A town of 1,200 people. Each one has an age, an income, a street and a feeling about your club. You run the club. On matchday you watch who comes, and you can ask anyone why they stayed home.</p>
+<p>A town of 1,200 people. Each one has an age, an income, a street and a feeling about your club. You own the club: the squad, the ground, the money and the town's goodwill. On matchday you watch who walks to your ground.</p>
 <label>Your club<input id="cn" value="Saltworks FC" maxlength="26"></label>
 <div>Colours</div><div class="sw" id="sw"></div>
 <button class="go" id="found" style="width:100%">Found the club</button>
-<p class="soft" style="font-size:12px">Prototype · fictional town and league</p></div></div>
+<p class="soft" style="font-size:12px">Prototype · fictional town, clubs and players</p></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>{
 const $=id=>document.getElementById(id),esc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
-const eur=n=>(n<0?"−€":"€")+Math.abs(Math.round(n)).toLocaleString("en-GB"),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-let seed=Date.now()%1e9;const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
-// ---------------------------------------------------------------- the town as data
+const eur=n=>(n<0?"−€":"€")+Math.abs(Math.round(n)).toLocaleString("en-GB"),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),ord=n=>n+(["th","st","nd","rd"][(n%100>10&&n%100<14)?0:n%10]||"th");
+let seed=Date.now()%1e9;const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648,pick=a=>a[Math.floor(rnd()*a.length)];
+const FN=["Sam","Jo","Alex","Chris","Pat","Lee","Kim","Dan","Mo","Ellie","Tom","Ruth","Ali","Jack","Grace","Owen","Nia","Ray","Beth","Ken","Luke","Ryan","Jamie","Kyle","Liam","Callum","Ben","Josh","Harry","Connor"],LN=["Hale","Moss","Platt","Riley","Shaw","Booth","Dunn","Carr","Lowe","Pye","Hurst","Webb","Kerr","Royle","Oakes","Marsh","Fenton","Barlow","Dale","Walsh"];
+const name=()=>pick(FN)+" "+pick(LN);
+// ================================================================ the town: every resident a person
 const DISTRICTS=[
- {name:"Old Town",inc:.45,ages:[.1,.15,.35,.4],aff:.42},
- {name:"Saltworks",inc:.28,ages:[.2,.25,.4,.15],aff:.36},
- {name:"Riverside",inc:.72,ages:[.15,.2,.45,.2],aff:.18},
- {name:"New Estate",inc:.4,ages:[.35,.25,.35,.05],aff:.14},
+ {name:"Old Town",inc:.45,ages:[.1,.15,.35,.4],aff:.42},{name:"Saltworks",inc:.28,ages:[.2,.25,.4,.15],aff:.36},
+ {name:"Riverside",inc:.72,ages:[.15,.2,.45,.2],aff:.18},{name:"New Estate",inc:.4,ages:[.35,.25,.35,.05],aff:.14},
  {name:"Hillside",inc:.85,ages:[.15,.1,.45,.3],aff:.12}];
-const AGE=["Child","Young adult","Adult","Retired"],FN=["Sam","Jo","Alex","Chris","Pat","Lee","Kim","Dan","Mo","Ellie","Tom","Ruth","Ali","Jack","Grace","Owen","Nia","Ray","Beth","Ken"],LN=["Hale","Moss","Platt","Riley","Shaw","Booth","Dunn","Carr","Lowe","Pye","Hurst","Webb"];
-const COLS=["#d6fc53","#ff5a4f","#4fb3ff","#ffb02e"];
-const REASON={came:["Came","#d6fc53"],price:["Priced out","#ff8a5c"],interest:["Not interested","#56676a"],room:["No room","#b58cff"],away:["Away game","#24372f"]};
-let S,people=[],sel=null,busy=false;
-function makeTown(){people=[];DISTRICTS.forEach((d,di)=>{const a=di/DISTRICTS.length*Math.PI*2+.4;d.cx=Math.cos(a)*34;d.cz=Math.sin(a)*34;d.houses=[];
-  for(let h=0;h<34;h++){const r=Math.sqrt(rnd())*11,t=rnd()*6.283;d.houses.push({x:d.cx+Math.cos(t)*r,z:d.cz+Math.sin(t)*r,h:1.2+rnd()*(d.inc>.6?2.6:1.4)});}
-  for(let i=0;i<240;i++){let u=rnd(),age=0;while(age<3&&u>d.ages[age]){u-=d.ages[age];age++;}const ho=d.houses[i%34];
-   people.push({id:people.length,d:di,age,inc:clamp(d.inc+(rnd()-.5)*.4,0,1),aff:clamp(d.aff+(rnd()-.5)*.35+(age===3?.08:0),0,1),hx:ho.x+(rnd()-.5)*2.2,hz:ho.z+(rnd()-.5)*2.2,log:[],name:FN[Math.floor(rnd()*20)]+" "+LN[Math.floor(rnd()*12)]});}});}
+const AGE=["Child","Young adult","Adult","Retired"],SKIN=["#f1c9a5","#e0ac7e","#c68a5a","#8d5a3a","#5c3a24"],CLOTH=["#5d6d7e","#7a6a58","#4f6b5a","#8a8f99","#6b5a7a","#3f5566","#9a7a5a"];
+const REASON={came:["Came","#d6fc53"],price:["Priced out","#ff8a5c"],interest:["Not interested","#56676a"],room:["No room","#b58cff"]};
+let S,people=[];
 const fan=p=>p.aff>=.5;
-// ---------------------------------------------------------------- league
-const OPP=["Winsford","Middlewich","Sandbach","Nantwich","Frodsham","Knutsford","Congleton","Alsager","Helsby"];
-function newSeason(){S.table=[{name:S.club,me:1,str:0,pts:0,p:0,gd:0},...OPP.map(n=>({name:n,str:40+S.tierBoost+rnd()*14,pts:0,p:0,gd:0}))];
- S.fix=[];const n=S.table.length,idx=[...Array(n).keys()];for(let r=0;r<n-1;r++){for(let i=0;i<n/2;i++){const a=idx[i],b=idx[n-1-i];if(a===0||b===0)S.fix.push(r%2?(a===0?{opp:b,home:1}:{opp:a,home:0}):(a===0?{opp:b,home:0}:{opp:a,home:1}));}idx.splice(1,0,idx.pop());}
- S.fix=S.fix.concat(S.fix.map(f=>({opp:f.opp,home:1-f.home})));S.round=0;}
-function pois(x){let k=0,p=Math.exp(-x),s=p,u=rnd();while(u>s&&k<8){k++;p*=x/k;s+=p;}return k;}
-function rank(){return S.table.slice().sort((a,b)=>b.pts-a.pts||b.gd-a.gd).findIndex(t=>t.me)+1;}
-// ---------------------------------------------------------------- decisions
+function makeTown(){people=[];DISTRICTS.forEach((d,di)=>{const a=di/DISTRICTS.length*Math.PI*2+.4;d.ax=Math.cos(a);d.az=Math.sin(a);d.cx=d.ax*58;d.cz=d.az*58;d.houses=[];
+  for(let h=0;h<34;h++){const r=6+Math.sqrt(rnd())*13,t=rnd()*6.283;d.houses.push({x:d.cx+Math.cos(t)*r,z:d.cz+Math.sin(t)*r,h:2.2+rnd()*(d.inc>.6?3.5:2),ry:rnd()*3});}
+  for(let i=0;i<240;i++){let u=rnd(),age=0;while(age<3&&u>d.ages[age]){u-=d.ages[age];age++;}const ho=d.houses[i%34];
+   people.push({id:people.length,d:di,age,inc:clamp(d.inc+(rnd()-.5)*.4,0,1),aff:clamp(d.aff+(rnd()-.5)*.35+(age===3?.08:0),0,1),hx:ho.x+(rnd()-.5)*5,hz:ho.z+(rnd()-.5)*5,log:[],name:name(),
+    skin:pick(SKIN),cloth:pick(CLOTH),path:[],wait:rnd()*4,y:0,ry:0,mode:"idle"});}});
+ for(const p of people){p.x=p.hx;p.z=p.hz;}}
+// ================================================================ the club
+const TIERS=["County League","Northern League One","Northern Premier","National North","National League"];
+const POS=["GK","DF","MF","FW"],XI={GK:1,DF:4,MF:4,FW:2};
+const FAC={
+ stand:{name:"Stands",what:l=>FAC.stand.cap[l]+" seats",cap:[250,450,700,1000,1300],cost:[0,9000,22000,45000,80000],weeks:[0,4,6,8,10],up:[60,120,220,360,520]},
+ bar:{name:"Clubhouse bar",what:l=>"€"+FAC.bar.spend[l]+" spent per fan",spend:[1,2.5,4,6],cost:[0,5000,14000,32000],weeks:[0,3,4,6],up:[20,60,110,180]},
+ shop:{name:"Club shop",what:l=>l?"€"+FAC.shop.rate[l]+" per fan a week":"No shop",rate:[0,.4,.9,1.6],cost:[0,4000,12000,28000],weeks:[0,2,4,5],up:[0,40,80,140]},
+ training:{name:"Training ground",what:l=>["A public park","Own pitch","Floodlit pitches","Training centre"][l]+" · young players improve faster",cost:[0,6000,18000,40000],weeks:[0,3,5,8],up:[0,50,120,220]},
+ youth:{name:"Youth academy",what:l=>["None","Sunday sessions","Youth teams","Academy"][l]+" · better kids each summer",cost:[0,3000,10000,26000],weeks:[0,2,4,6],up:[0,40,100,180]}};
 const PROGS=[
- {k:"kids",name:"Kids' coaching sessions",cost:400,text:"Children and parents in this district warm to the club",fx:p=>p.age===0?.12:p.age===2?.05:0},
+ {k:"kids",name:"Kids' coaching sessions",cost:400,text:"Children and parents warm to the club",fx:p=>p.age===0?.12:p.age===2?.05:0},
  {k:"vets",name:"Old players' evening",cost:250,text:"The retired remember why they loved it",fx:p=>p.age===3?.1:0},
- {k:"biz",name:"Business breakfast",cost:300,text:"Higher earners take notice; sponsors follow",fx:p=>p.inc>.6?.08:0},
+ {k:"biz",name:"Business breakfast",cost:300,text:"Higher earners notice; sponsors follow",fx:p=>p.inc>.6?.08:0},
  {k:"door",name:"Door-to-door ticket drive",cost:150,text:"A nudge for people who were almost coming",fx:p=>p.aff>.35&&p.aff<.55?.07:0}];
-function runProg(di,k){const P=PROGS.find(x=>x.k===k);if(S.cash<P.cost)return toast("Not enough cash");if(S.done[di+k])return toast("Already run here this month");
- S.cash-=P.cost;S.done[di+k]=1;let moved=0;for(const p of people)if(p.d===di){const b=P.fx(p);if(b){const was=fan(p);p.aff=clamp(p.aff+b*(.6+rnd()*.8),0,1);if(!was&&fan(p))moved++;}}
- toast(P.name+": "+moved+" new fans in "+DISTRICTS[di].name);paint();render();}
-function sign(){const c=2500+S.squad*400;if(S.cash<c)return toast("Not enough cash");S.cash-=c;S.squad++;S.wages+=60;toast("New player signed · squad "+S.squad);render();}
-function expand(){const c=6000+S.cap*6;if(S.cash<c)return toast("Not enough cash");S.cash-=c;S.cap+=200;buildStands();toast("Stands expanded to "+S.cap);render();}
-function price(d){S.price=clamp(S.price+d,2,20);render();}
-// ---------------------------------------------------------------- matchday
-function wants(p){if(p.age===0){const adults=S.lastCame?.[p.d]||0;if(adults<3)return "interest";}
+function mkPlayer(pos,base,age){const a=age??(17+Math.floor(rnd()*17)),r=Math.round(clamp(base+(rnd()-.5)*12-(a<20?4:0),25,90));return {id:++S.pid,name:name(),pos,age:a,rat:r,pot:a<23?r+Math.round(rnd()*14):r,wage:wageOf(r),listed:false};}
+const wageOf=r=>Math.max(15,Math.round((r-32)*6/5)*5);
+function value(p){return Math.max(500,Math.round((Math.max(0,p.rat-28)**2*30*(p.age<23?1.4:p.age>30?.55:1))/100)*100);}
+function lineup(){const by={};for(const k of POS)by[k]=S.squad.filter(p=>p.pos===k).sort((a,b)=>b.rat-a.rat).slice(0,XI[k]);return by;}
+function strength(){const L=lineup(),xi=Object.values(L).flat();return xi.length?xi.reduce((s,p)=>s+p.rat,0)/11:30;}
+function tierBase(t){return 38+t*6;}
+function refreshMarket(n){const b=strength();for(let i=0;i<n;i++){S.market.shift();}while(S.market.length<7)S.market.push(mkPlayer(pick(POS),b+(rnd()-.35)*12));}
+// ================================================================ league
+const TOWNS=["Winsford","Middlewich","Sandbach","Nantwich","Frodsham","Knutsford","Congleton","Alsager","Helsby","Lymm","Tarporley","Malpas","Disley","Poynton","Audlem","Kelsall","Goostrey","Elworth"];
+function newSeason(){const names=TOWNS.slice().sort(()=>rnd()-.5).slice(0,9).map(n=>n+pick([" Town"," Athletic"," United"," Rovers"]));
+ S.table=[{name:S.club,me:1,str:0,pts:0,p:0,w:0,d:0,l:0,gd:0},...names.map(n=>({name:n,str:tierBase(S.tier)+(rnd()-.5)*12,pts:0,p:0,w:0,d:0,l:0,gd:0}))];
+ const n=10,idx=[...Array(n).keys()],R=[];for(let r=0;r<n-1;r++){const pr=[];for(let i=0;i<n/2;i++){const a=idx[i],b=idx[n-1-i];pr.push(r%2?[b,a]:[a,b]);}R.push(pr);idx.splice(1,0,idx.pop());}
+ S.rounds=R.concat(R.map(r=>r.map(([a,b])=>[b,a])));S.round=0;S.form=[];S.inbox=S.inbox.filter(m=>!m.season);
+ const sp=[{n:"Hale's Garage",w:250+S.tier*150,t:"A local family firm. Safe and liked."},{n:"QuickBet",w:500+S.tier*280,t:"Pays double, but families and the retired dislike a betting logo.",bad:1}];
+ mail({season:1,title:"Shirt sponsor for the season",text:"Two firms want the front of the shirt.",opts:sp.map(s=>({label:s.n+" · "+eur(s.w)+"/week",sub:s.t,fn:()=>{S.sponsor=s;if(s.bad)for(const p of people)if(p.age===0||p.age===3||p.age===2&&rnd()<.4)p.aff=clamp(p.aff-.06,0,1);news("New shirt sponsor: "+s.n);}}))});}
+function mine(){const me=0,pr=S.rounds[S.round]?.find(p=>p.includes(me));return pr?{home:pr[0]===me,opp:pr[0]===me?pr[1]:pr[0]}:null;}
+function sorted(){return S.table.slice().sort((a,b)=>b.pts-a.pts||b.gd-a.gd);}
+function rank(){return sorted().findIndex(t=>t.me)+1;}
+function pois(x){let k=0,p=Math.exp(-x),s=p,u=rnd();while(u>s&&k<8){k++;p*=x/k;s+=p;}return k;}
+function record(t,g,h){t.p++;t.gd+=g-h;if(g>h){t.w++;t.pts+=3;}else if(g===h){t.d++;t.pts++;}else t.l++;}
+// ================================================================ inbox and news
+function mail(m){m.id=++S.mid;m.week=S.week;S.inbox.push(m);}
+function news(t){S.news.unshift({w:S.week,t});S.news.length=Math.min(S.news.length,30);}
+function answer(id,i){const m=S.inbox.find(x=>x.id===id);if(!m)return;S.inbox=S.inbox.filter(x=>x!==m);m.opts[i].fn?.();render();}
+// ================================================================ one week
+function wants(p){if(p.age===0&&(S.kidsCame?.[p.d]||0)<4)return "interest";
  const form=S.form.slice(-4).reduce((s,r)=>s+(r==="W"?.04:r==="L"?-.04:0),0);
- const interest=p.aff+form;if(interest<.42+rnd()*.12)return "interest";
- const afford=4+p.inc*16;if(S.price>afford)return "price";return "came";}
-function matchday(){if(busy)return;const f=S.fix[S.round];if(!f)return;busy=true;$("next").disabled=true;
- const opp=S.table[f.opp];let came=[];
- for(const p of people)p.r=f.home?wants(p):"away";
- if(f.home){let w=people.filter(p=>p.r==="came").sort((a,b)=>b.aff-a.aff);w.slice(S.cap/ (S.cap>0?1:1)).forEach(p=>{});
-  w.forEach((p,i)=>{if(i>=S.cap)p.r="room";});came=w.slice(0,S.cap);S.lastCame=DISTRICTS.map((_,di)=>came.filter(p=>p.d===di&&p.age>0).length);}
- const myStr=44+S.tierBoost+S.squad*1.6+(f.home?Math.min(4,came.length/100):0);
- const d=(myStr-opp.str)/12,us=pois(clamp(1.3+d*.5,.2,4)),them=pois(clamp(1.1-d*.45,.15,4));
- const res=us>them?"W":us<them?"L":"D";
- // the rest of the round
- const others=S.table.filter((t,i)=>!t.me&&i!==f.opp);for(let i=0;i<others.length-1;i+=2){const a=others[i],b=others[i+1],x=pois(1.3+(a.str-b.str)/24),y=pois(1.1+(b.str-a.str)/24);a.p++;b.p++;a.gd+=x-y;b.gd+=y-x;a.pts+=x>y?3:x===y?1:0;b.pts+=y>x?3:x===y?1:0;}
- const me=S.table[0];for(const [t,g,h] of [[me,us,them],[opp,them,us]]){t.p++;t.gd+=g-h;t.pts+=g>h?3:g===h?1:0;}
- S.form.push(res);
- const gate=came.length*S.price,bar=came.length*2.2,spons=150+people.filter(p=>p.inc>.6&&fan(p)).length*6;
+ if(p.aff+form<.42+rnd()*.12)return "interest";if(S.price>4+p.inc*16)return "price";return "came";}
+let busy=false;
+function advance(){if(busy||S.over)return;const m=mine();if(!m)return;
+ const open=S.inbox.filter(x=>x.must);if(open.length){tab="club";render();return toast("Decide first: "+open[0].title);}
+ busy=true;$("next").disabled=true;S.week++;
+ const L={gate:0,bar:0,shop:0,sponsor:S.sponsor?.w||0,prize:0,wages:-S.squad.reduce((s,p)=>s+p.wage,0),upkeep:-Object.keys(FAC).reduce((s,k)=>s+FAC[k].up[S.fac[k]],0)};
+ const opp=S.table[m.opp];let came=[];
+ for(const p of people)p.r=null;
+ if(m.home){for(const p of people)p.r=wants(p);const w=people.filter(p=>p.r==="came").sort((a,b)=>b.aff-a.aff),cap=FAC.stand.cap[S.fac.stand];
+  w.forEach((p,i)=>{if(i>=cap)p.r="room";});came=w.slice(0,cap);S.kidsCame=DISTRICTS.map((_,di)=>came.filter(p=>p.d===di&&p.age===2).length);
+  L.gate=came.length*S.price;L.bar=Math.round(came.length*FAC.bar.spend[S.fac.bar]);}
+ L.shop=Math.round(people.filter(fan).length*FAC.shop.rate[S.fac.shop]);
+ const my=strength()+(m.home?2+Math.min(3,came.length/150):0),os=opp.str+(m.home?0:2),d=(my-os)/8;
+ const us=pois(clamp(1.3+d*.5,.15,4.5)),them=pois(clamp(1.15-d*.45,.15,4.5)),res=us>them?"W":us<them?"L":"D";
+ for(const [a,b] of S.rounds[S.round])if(a!==0&&b!==0){const A=S.table[a],B=S.table[b],x=pois(1.3+(A.str-B.str)/16),y=pois(1.1+(B.str-A.str)/16);record(A,x,y);record(B,y,x);}
+ record(S.table[0],us,them);record(opp,them,us);S.form.push(res);S.round++;
  const before=people.filter(fan).length;
- // feelings move
- for(const p of people){const c=p.r==="came";let dv=res==="W"?(c?.045:.012):res==="L"?(c?-.025:-.012):(c?.012:0);
-  if(p.r==="price")dv-=.015;if(p.r==="room")dv-=.02;p.aff=clamp(p.aff+dv*(.5+rnd()),0,1);p.log.push(p.r);if(p.log.length>12)p.log.shift();}
- DISTRICTS.forEach((dd,di)=>{const g=people.filter(p=>p.d===di),avg=g.reduce((s,p)=>s+p.aff,0)/g.length;g.forEach(p=>p.aff+= (avg-p.aff)*.04);});
- S.cash+=gate+bar+spons-S.wages-180;S.round++;
- S.last={home:f.home,opp:opp.name,us,them,res,came:came.length,gate,bar,spons,costs:S.wages+180,newFans:people.filter(fan).length-before,reasons:Object.fromEntries(Object.keys(REASON).map(k=>[k,people.filter(p=>p.r===k).length]))};
- if(S.round%4===0)S.done={};
- animate(f.home?came:[],()=>{flash(`${us} – ${them}<small>${f.home?"":"at "}${esc(opp.name)} · ${came.length?came.length+" came":"away"}</small>`,res);paint();
-  setTimeout(()=>{walkHome(()=>{busy=false;$("next").disabled=false;if(S.round>=S.fix.length)seasonEnd();else if(S.cash<-3000)over();render();});},1600);});
+ for(const p of people){const c=p.r==="came";let dv=res==="W"?(c?.045:.012):res==="L"?(c?-.025:-.012):(c?.012:0);if(p.r==="price")dv-=.012;if(p.r==="room")dv-=.02;
+  p.aff=clamp(p.aff+dv*(.5+rnd()),0,1);if(m.home){p.log.push(p.r);if(p.log.length>10)p.log.shift();}}
+ DISTRICTS.forEach((_,di)=>{const g=people.filter(p=>p.d===di),avg=g.reduce((s,p)=>s+p.aff,0)/g.length;g.forEach(p=>p.aff+=(avg-p.aff)*.03);});
+ // squad: training and form
+ for(const p of S.squad){if(p.age<24&&p.rat<p.pot)p.rat=Math.min(p.pot,p.rat+(.04+S.fac.training*.05)*rnd()*2);if(p.age>30)p.rat-=.03*rnd()*2;}
+ // construction
+ if(S.build&&--S.build.left<=0){S.fac[S.build.k]=S.build.lvl;news(FAC[S.build.k].name+" finished: "+FAC[S.build.k].what(S.build.lvl));S.build=null;build3D();}
+ // transfer offers, organically from the squad
+ for(const p of S.squad){if(S.inbox.some(x=>x.pid===p.id))continue;const ch=p.listed?.35:(p.rat>strength()+4?.05:0);if(rnd()<ch){const bid=Math.round(value(p)*(.75+rnd()*.5)/100)*100,club=pick(TOWNS)+" "+pick(["Town","United","Athletic"]);
+  mail({pid:p.id,title:club+" bid for "+p.name,text:`${eur(bid)} for your ${p.pos} (rating ${Math.round(p.rat)}, age ${p.age}). Valued at about ${eur(value(p))}.`,opts:[{label:"Accept "+eur(bid),fn:()=>{S.squad=S.squad.filter(x=>x!==p);S.cash+=bid;S.ledgerT+=bid;news(p.name+" sold to "+club+" for "+eur(bid));}},{label:"Reject",fn:()=>{}}]});}}
+ S.inbox=S.inbox.filter(x=>!x.pid||S.week-x.week<3);
+ refreshMarket(2);
+ const inc=L.gate+L.bar+L.shop+L.sponsor,out=L.wages+L.upkeep;S.cash+=inc+out;L.transfers=S.ledgerT;L.other=S.ledgerO;S.ledgerT=0;S.ledgerO=0;
+ S.ledger.push({w:S.week,...L,cash:S.cash});if(S.ledger.length>40)S.ledger.shift();
+ S.last={home:m.home,opp:opp.name,us,them,res,came:came.length,cap:FAC.stand.cap[S.fac.stand],newFans:people.filter(fan).length-before,L};
+ news(`${res} ${us}–${them} ${m.home?"vs":"at"} ${opp.name}${m.home?" · "+came.length+" came":""}`);
+ if(S.week%4===0)S.done={};
+ tab="club";sel=null;render();
+ matchScene(came,us,them,res,()=>{busy=false;$("next").disabled=false;
+  if(S.cash<-6000){S.over=true;sheet=`<h2>The bank stepped in</h2><p>${esc(S.club)} ran out of money in season ${S.season}.</p><button class="go" data-a="reload" style="width:100%">Start again</button>`;}
+  else if(S.round>=S.rounds.length)seasonEnd();render();});}
+function seasonEnd(){const r=rank(),up=r<=2,down=r>=9&&S.tier>0,prize=[0,6000,4000,3000,2200,1600,1200,900,700,500,300][r]*(1+S.tier*.6);
+ S.cash+=prize;S.hist.push(`Season ${S.season}: ${ord(r)} in ${TIERS[S.tier]}${up?" · promoted":down?" · relegated":""}`);
+ if(up&&S.tier===4){S.over=true;sheet=`<h2>League football!</h2><p>${esc(S.club)} reached the Football League in ${S.season} seasons.</p><button class="go" data-a="reload" style="width:100%">Play again</button>`;return;}
+ const gone=[];for(const p of S.squad){p.age++;if(p.age>34){gone.push(p.name);}}S.squad=S.squad.filter(p=>p.age<=34);
+ const kids=[];for(let i=0;i<2+S.fac.youth;i++){const k=mkPlayer(pick(POS),30+S.fac.youth*5+S.tier*2,16+Math.floor(rnd()*2));k.pot=k.rat+8+S.fac.youth*5+Math.round(rnd()*10);k.wage=15;kids.push(k);}
+ S.squad.push(...kids);
+ sheet=`<h2>${up?"Promoted!":down?"Relegated":"Season over"}</h2><p>${ord(r)} in ${TIERS[S.tier]}. Prize money ${eur(prize)}.</p><p>${people.filter(fan).length} people in town now call themselves fans.</p>
+  ${gone.length?`<p class="soft">Retired: ${esc(gone.join(", "))}</p>`:""}<p class="soft">From the youth set-up: ${kids.map(k=>esc(k.name)+" ("+k.pos+", "+k.age+")").join(", ")}</p><button class="go" data-a="close" style="width:100%">Next season</button>`;
+ S.season++;if(up)S.tier++;if(down)S.tier--;newSeason();}
+// ================================================================ actions
+function act(a,el){const d=el.dataset;
+ if(a==="tab"){tab=d.t;sel=null;mark();panelMin=false;}
+ if(a==="answer")answer(+d.id,+d.i);
+ if(a==="price")S.price=clamp(S.price+(+d.v),2,25);
+ if(a==="sign"){const p=S.market.find(x=>x.id==d.id),fee=value(p);if(S.cash<fee)return toast("Not enough cash");if(S.squad.length>=24)return toast("Squad is full (24)");S.cash-=fee;S.ledgerT-=fee;S.market=S.market.filter(x=>x!==p);S.squad.push(p);news("Signed "+p.name+" for "+eur(fee));toast("Signed "+p.name);}
+ if(a==="list"){const p=S.squad.find(x=>x.id==d.id);p.listed=!p.listed;toast(p.listed?p.name+" is on the transfer list":p.name+" taken off the list");}
+ if(a==="release"){const p=S.squad.find(x=>x.id==d.id),c=p.wage*8;S.cash-=c;S.ledgerO-=c;S.squad=S.squad.filter(x=>x!==p);news("Released "+p.name+" ("+eur(c)+" pay-off)");selP=null;}
+ if(a==="player")selP=+d.id;if(a==="unplayer")selP=null;
+ if(a==="build"){const k=d.k,l=S.fac[k]+1,c=FAC[k].cost[l];if(S.build)return toast("One building project at a time");if(S.cash<c)return toast("Not enough cash");S.cash-=c;S.ledgerO-=c;S.build={k,lvl:l,left:FAC[k].weeks[l],total:FAC[k].weeks[l]};news("Work started: "+FAC[k].name);build3D();}
+ if(a==="district"){sel={type:"district",id:+d.d};mark();}
+ if(a==="clear"){sel=null;mark();}
+ if(a==="prog"){const di=+d.d,P=PROGS.find(x=>x.k===d.k);if(S.cash<P.cost)return toast("Not enough cash");S.cash-=P.cost;S.ledgerO-=P.cost;S.done[di+P.k]=1;let moved=0;
+  for(const p of people)if(p.d===di){const b=P.fx(p);if(b){const was=fan(p);p.aff=clamp(p.aff+b*(.6+rnd()*.8),0,1);if(!was&&fan(p))moved++;}}toast(P.name+": "+moved+" new fans in "+DISTRICTS[di].name);paintPeople();}
+ if(a==="close")sheet=null;if(a==="reload")location.reload();if(a==="min")panelMin=!panelMin;
  render();}
-function seasonEnd(){const r=rank(),up=r<=2;S.hist.push(`Season ${S.season}: ${r}${["th","st","nd","rd"][r<4?r:0]}${up?" · promoted":""}`);
- sheetHTML=`<h2>${up?"Promoted!":"Season over"}</h2><p>${esc(S.club)} finished ${r} of 10. ${people.filter(fan).length} people in town now call themselves fans.</p><button class="go" id="ns" style="width:100%">Next season</button>`;
- S.season++;if(up)S.tierBoost+=7;newSeason();}
-function over(){sheetHTML=`<h2>The bank stepped in</h2><p>The club ran out of money in season ${S.season}.</p><button class="go" onclick="location.reload()" style="width:100%">Start again</button>`;}
-let sheetHTML=null;
-// ---------------------------------------------------------------- panel
-function hud(){const f=S.fix[S.round];$("hn").textContent=S.club;$("hs").textContent=`Season ${S.season} · ${S.round}/${S.fix.length} · ${rank()} of 10 · ${eur(S.cash)}`;
- $("next").textContent=f?(f.home?"Home vs ":"Away at ")+S.table[f.opp].name.split(" ")[0]+" ›":"…";}
-function stackBar(list){const t=list.length||1,c={};for(const p of list)c[p.r||"interest"]=(c[p.r||"interest"]||0)+1;
- return `<div class="stack">${Object.keys(REASON).filter(k=>c[k]).map(k=>`<i style="width:${c[k]/t*100}%;background:${REASON[k][1]}"></i>`).join("")}</div><div class="leg">${Object.keys(REASON).filter(k=>c[k]).map(k=>`<span style="--c:${REASON[k][1]}">${REASON[k][0]} ${c[k]}</span>`).join("")}</div>`;}
-function render(){hud();const P=$("panel");
- if(sheetHTML){P.innerHTML=sheetHTML;sheetHTML=null;const b=$("ns");if(b)b.onclick=()=>render();return;}
- if(sel?.type==="person"){const p=people[sel.id],D=DISTRICTS[p.d];
-  P.innerHTML=`<button class="back" data-a="clear">‹ Town</button><h2>${esc(p.name)}</h2><p class="soft">${AGE[p.age]} · ${D.name} · ${p.inc<.35?"low":p.inc<.65?"middle":"high"} income</p>
-  <small class="soft">Feeling about ${esc(S.club)}</small><div class="bar"><i style="width:${p.aff*100}%"></i></div><small>${Math.round(p.aff*100)} / 100 · ${fan(p)?"a fan":"not a fan yet"}</small>
-  <p style="margin:12px 0 2px">Last matchdays</p><div class="dots">${p.log.map(r=>`<i title="${REASON[r][0]}" style="background:${REASON[r][1]}"></i>`).join("")||'<span class="soft">No matches yet</span>'}</div>
-  <p>${voice(p)}</p>`;return;}
- if(sel?.type==="district"){const di=sel.id,D=DISTRICTS[di],g=people.filter(p=>p.d===di),fans=g.filter(fan).length,avg=g.reduce((s,p)=>s+p.aff,0)/g.length;
-  P.innerHTML=`<button class="back" data-a="clear">‹ Town</button><h2>${D.name}</h2>
-  <div class="k"><div><b>${g.length}</b><small>people</small></div><div><b>${fans}</b><small>fans</small></div><div><b>${S.last?.home?g.filter(p=>p.r==="came").length:"–"}</b><small>came last home game</small></div></div>
-  <small class="soft">Average feeling</small><div class="bar"><i style="width:${avg*100}%"></i></div>
-  ${S.last?.home?`<p style="margin:10px 0 0">Last home game</p>${stackBar(g)}`:""}
-  <p class="soft" style="margin:10px 0 0">${["Children","Young adults","Adults","Retired"].map((n,a)=>{const x=g.filter(p=>p.age===a);return n+" "+x.filter(fan).length+"/"+x.length;}).join(" · ")} fans · tap a dot to ask someone</p>
-  ${PROGS.map(x=>`<button class="act" data-a="prog" data-d="${di}" data-k="${x.k}" ${S.done[di+x.k]?"disabled style=opacity:.4":""}><span>${x.name}<small>${x.text}</small></span><em>${eur(x.cost)}</em></button>`).join("")}`;return;}
- const L=S.last,fans=people.filter(fan).length;
- P.innerHTML=`${L?`<h2>${L.res==="W"?"Won":L.res==="L"?"Lost":"Drew"} ${L.us}–${L.them} ${L.home?"vs":"at"} ${esc(L.opp)}</h2>
-  ${L.home?`<div class="k"><div><b>${L.came}</b><small>came · ${S.cap} seats</small></div><div><b>${eur(L.gate+L.bar)}</b><small>gate and bar</small></div><div><b class="${L.newFans<0?"":""}">${L.newFans>=0?"+":""}${L.newFans}</b><small>fans in town</small></div></div>${stackBar(people)}`:`<p class="soft">Away game. ${L.newFans>=0?"+":""}${L.newFans} fans in town.</p>`}`
-  :`<h2>${esc(S.club)}</h2><p class="soft">${fans} of ${people.length} people are fans. Tap a district or a person to see the data. Then play your first matchday.</p>`}
-  <div class="k"><div><b>${fans}</b><small>fans in town</small></div><div><b>${eur(S.cash)}</b><small>cash · −${eur(S.wages+180)}/wk</small></div><div><b>${S.squad}</b><small>squad level</small></div></div>
-  <button class="act" data-a="price"><span>Ticket price<small>Who can afford it depends on their income</small></span><em><span data-a="p-" style="padding:6px 10px">−</span> €${S.price} <span data-a="p+" style="padding:6px 10px">+</span></em></button>
-  <button class="act" data-a="sign"><span>Sign a player<small>Stronger team, +€60/week wages</small></span><em>${eur(2500+S.squad*400)}</em></button>
-  <button class="act" data-a="expand"><span>Expand the stands<small>+200 seats (now ${S.cap})</small></span><em>${eur(6000+S.cap*6)}</em></button>
-  ${S.hist.length?`<p class="soft">${S.hist.join("<br>")}</p>`:""}`;}
-function voice(p){const l=p.log[p.log.length-1];if(!l)return `<i>"${p.aff>.5?"I'll be there Saturday.":p.aff>.3?"Might go, if they start winning.":"Football? Not really my thing."}"</i>`;
- return `<i>"${{came:p.aff>.7?"Wouldn't miss it. Best afternoon of the week.":"Decent day out. We'll see.",price:`€${S.price} is too much for me. I'd come at €${Math.floor(4+p.inc*16)}.`,interest:p.age===0?"Nobody from round here takes me.":p.aff>.35?"Nearly went. If they win a few, maybe.":"Football? Not really my thing.",room:"Queued and couldn't get in. Not doing that again.",away:"They were away."}[l]}"</i>`;}
-$("panel").onclick=e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=e.target.dataset.a||b.dataset.a;
- if(a==="clear"){sel=null;mark();render();}if(a==="p-")price(-1);if(a==="p+")price(1);if(a==="sign")sign();if(a==="expand")expand();if(a==="prog")runProg(+b.dataset.d,b.dataset.k);};
-function toast(t){const f=$("flash");f.innerHTML=`<small style="font-size:16px;background:#0c1714dd;padding:8px 12px;border-radius:6px">${esc(t)}</small>`;f.style.color="";clearTimeout(f.t);f.t=setTimeout(()=>f.innerHTML="",2200);}
-function flash(h,res){const f=$("flash");f.innerHTML=h;f.style.color=res==="W"?"var(--club)":res==="L"?"#ff8a5c":"#fff";clearTimeout(f.t);f.t=setTimeout(()=>f.innerHTML="",2600);}
-// ---------------------------------------------------------------- 3D
-let renderer,scene,camera,dots,stands=[],marker,tmp=new THREE.Object3D(),col=new THREE.Color(),grey=new THREE.Color("#8fa0a2"),club;
-let cam={th:.7,ph:.9,r:innerWidth<900?150:110},seats=[];
+// ================================================================ interface
+let tab="club",sel=null,selP=null,sheet=null,panelMin=false;
+const TABS=[["club","Club"],["team","Team"],["ground","Ground"],["town","Town"],["money","Money"],["league","League"]];
+function render(){const m=mine();$("hn").textContent=S.club;$("hs").textContent=`${TIERS[S.tier]} · S${S.season} wk ${S.round}/18 · ${ord(rank())} · ${eur(S.cash)}`;
+ $("next").textContent=S.over?"—":m?(m.home?"Home: ":"Away: ")+S.table[m.opp].name.split(" ")[0]+" ›":"…";
+ const due=S.inbox.length;$("tabs").innerHTML=TABS.map(([k,n])=>`<button data-a="tab" data-t="${k}" class="${tab===k&&!sel?"on":""}">${n}${k==="club"&&due?`<i>${due}</i>`:""}</button>`).join("");
+ $("panel").classList.toggle("min",panelMin);
+ $("pb").innerHTML=sheet||(sel?.type==="person"?personView():sel?.type==="district"?districtView():VIEWS[tab]());}
+function stackBar(list){const t=list.length||1,c={};for(const p of list)if(p.r)c[p.r]=(c[p.r]||0)+1;const ks=Object.keys(REASON).filter(k=>c[k]);
+ return `<div class="stack">${ks.map(k=>`<i style="width:${c[k]/t*100}%;background:${REASON[k][1]}"></i>`).join("")}</div><div class="leg">${ks.map(k=>`<span style="--c:${REASON[k][1]}">${REASON[k][0]} ${c[k]}</span>`).join("")}</div>`;}
+const VIEWS={
+ club(){const L=S.last,fans=people.filter(fan).length,m=mine();
+  return `${S.inbox.map(x=>`<div class="row mail" style="display:block"><b>${esc(x.title)}</b><small>${esc(x.text)}</small>${x.opts.map((o,i)=>`<button class="row" data-a="answer" data-id="${x.id}" data-i="${i}"><span class="sub">${esc(o.label)}${o.sub?`<small>${esc(o.sub)}</small>`:""}</span><em>›</em></button>`).join("")}</div>`).join("")}
+  ${L?`<h2>${L.res==="W"?"Won":L.res==="L"?"Lost":"Drew"} ${L.us}–${L.them} ${L.home?"vs":"at"} ${esc(L.opp)}</h2>${L.home?`<div class="k"><div><b>${L.came}</b><small>came · ${L.cap} seats</small></div><div><b>${eur(L.L.gate+L.L.bar)}</b><small>gate and bar</small></div><div><b>${L.newFans>=0?"+":""}${L.newFans}</b><small>fans in town</small></div></div>${stackBar(people)}`:`<p class="soft">Away game · ${L.newFans>=0?"+":""}${L.newFans} fans in town</p>`}`:`<h2>${esc(S.club)}</h2><p class="soft">Founded today. ${fans} of 1,200 people already like the idea. Tap a person or a district in the town to see the data.</p>`}
+  <div class="k"><div><b>${fans}</b><small>fans in town</small></div><div><b>${Math.round(strength())}</b><small>team strength · league avg ${tierBase(S.tier)}</small></div><div><b>${ord(rank())}</b><small>of 10</small></div></div>
+  ${m?`<div class="row"><span class="sub">Next: ${m.home?"home to":"away at"} ${esc(S.table[m.opp].name)}<small>Their strength about ${Math.round(S.table[m.opp].str)}</small></span></div>`:""}
+  <h3>News</h3>${S.news.slice(0,6).map(n=>`<div class="soft" style="font-size:13px">Wk ${n.w} · ${esc(n.t)}</div>`).join("")||'<div class="soft">Nothing yet.</div>'}`;},
+ team(){if(selP){const p=S.squad.find(x=>x.id===selP);if(p)return `<button class="back" data-a="unplayer">‹ Squad</button><h2>${esc(p.name)}</h2><p class="soft">${p.pos} · age ${p.age} · ${eur(p.wage)}/week</p>
+   <div class="k"><div><b>${Math.round(p.rat)}</b><small>rating</small></div><div><b>${p.age<24?Math.round(p.pot):"–"}</b><small>potential</small></div><div><b>${eur(value(p))}</b><small>value</small></div></div>
+   <button class="row" data-a="list" data-id="${p.id}"><span class="sub">${p.listed?"Take off the transfer list":"Put on the transfer list"}<small>Clubs will start bidding</small></span><em>›</em></button>
+   <button class="row" data-a="release" data-id="${p.id}"><span class="sub">Release him<small>Pay off 8 weeks' wages</small></span><em>${eur(p.wage*8)}</em></button>`;}
+  const L=lineup(),xi=new Set(Object.values(L).flat().map(p=>p.id)),wages=S.squad.reduce((s,p)=>s+p.wage,0);
+  return `<h2>Squad</h2><div class="k"><div><b>${Math.round(strength())}</b><small>best XI</small></div><div><b>${S.squad.length}</b><small>players</small></div><div><b>${eur(wages)}</b><small>wages / week</small></div></div>
+  ${POS.map(k=>S.squad.filter(p=>p.pos===k).sort((a,b)=>b.rat-a.rat).map(p=>`<button class="row ${xi.has(p.id)?"on":""}" data-a="player" data-id="${p.id}"><span class="pos">${p.pos}</span><span class="sub">${esc(p.name)}${p.listed?" · listed":""}<small>age ${p.age} · ${eur(p.wage)}/wk${p.age<24&&p.pot>p.rat+2?" · improving":""}</small></span><span class="rt">${Math.round(p.rat)}</span></button>`).join("")).join("")}
+  <h3>Available players</h3>${S.market.map(p=>`<div class="row"><span class="pos">${p.pos}</span><span class="sub">${esc(p.name)}<small>age ${p.age} · ${eur(p.wage)}/wk · fee ${eur(value(p))}</small></span><span class="rt">${p.rat}</span><button class="btn" data-a="sign" data-id="${p.id}">Sign</button></div>`).join("")}`;},
+ ground(){return `<h2>The ground</h2>
+  <div class="row"><span class="sub">Ticket price<small>Each person decides by their income</small></span><em><button class="btn ghost" data-a="price" data-v="-1">−</button> €${S.price} <button class="btn ghost" data-a="price" data-v="1">+</button></em></div>
+  ${S.build?`<div class="row" style="display:block"><b>Building: ${FAC[S.build.k].name}</b><small class="soft">${S.build.left} weeks to go</small><div class="bar"><i style="width:${(1-S.build.left/S.build.total)*100}%"></i></div></div>`:""}
+  ${Object.entries(FAC).map(([k,f])=>{const l=S.fac[k],n=f.cost[l+1];return `<div class="row"><span class="sub"><b>${f.name}</b> · level ${l}<small>${f.what(l)}</small>${n?`<small>Next: ${f.what(l+1)} · ${f.weeks[l+1]} weeks · upkeep ${eur(f.up[l+1])}/wk</small>`:""}</span>${n?`<button class="btn" data-a="build" data-k="${k}" ${S.build?"disabled":""}>${eur(n)}</button>`:"<em>Max</em>"}</div>`;}).join("")}`;},
+ town(){return `<h2>The town</h2><p class="soft">1,200 people. Tap a district, or tap anyone walking around to ask them.</p>
+  ${DISTRICTS.map((D,di)=>{const g=people.filter(p=>p.d===di),f=g.filter(fan).length;return `<button class="row" data-a="district" data-d="${di}"><span class="sub">${D.name}<small>${f} fans of ${g.length} · ${D.inc>.6?"well-off":D.inc<.35?"working class":"mixed"}</small><div class="bar"><i style="width:${f/g.length*100}%"></i></div></span><em>›</em></button>`;}).join("")}`;},
+ money(){const l=S.ledger[S.ledger.length-1],max=Math.max(1,...S.ledger.map(x=>Math.abs(x.cash)));
+  const rows=l?[["Gate",l.gate],["Bar",l.bar],["Shop",l.shop],["Sponsor",l.sponsor],["Wages",l.wages],["Upkeep",l.upkeep],["Transfers",l.transfers],["Building and programmes",l.other]].filter(r=>r[1]):[];
+  return `<h2>Money</h2><div class="k"><div><b class="${S.cash<0?"neg":""}">${eur(S.cash)}</b><small>cash</small></div><div><b>${eur(S.sponsor?.w||0)}</b><small>sponsor / week</small></div><div><b>${eur(-S.squad.reduce((s,p)=>s+p.wage,0)-Object.keys(FAC).reduce((s,k)=>s+FAC[k].up[S.fac[k]],0))}</b><small>fixed costs / week</small></div></div>
+  <h3>Cash over time</h3><div class="chart">${S.ledger.map(x=>`<i class="${x.cash<0?"n":""}" style="height:${Math.abs(x.cash)/max*100}%"></i>`).join("")||'<span class="soft">After the first week.</span>'}</div>
+  ${l?`<h3>Last week</h3><table>${rows.map(([n,v])=>`<tr><td>${n}</td><td></td><td class="${v<0?"neg":""}">${v>0?"+":""}${eur(v)}</td></tr>`).join("")}</table>`:""}<p class="soft" style="font-size:12px">Below −€6,000 the bank takes over.</p>`;},
+ league(){const T=sorted(),f=[];for(let r=S.round;r<Math.min(S.round+5,S.rounds.length);r++){const pr=S.rounds[r].find(p=>p.includes(0));f.push((pr[0]===0?"H ":"A ")+S.table[pr[0]===0?pr[1]:pr[0]].name);}
+  return `<h2>${TIERS[S.tier]}</h2><p class="soft">Top 2 go up${S.tier?", bottom 2 go down":""}.</p><table>${T.map((t,i)=>`<tr class="${t.me?"me":""}"><td>${i+1}</td><td style="text-align:left">${esc(t.name)}</td><td>${t.p}</td><td>${t.gd>0?"+":""}${t.gd}</td><td><b>${t.pts}</b></td></tr>`).join("")}</table>
+  <h3>Next fixtures</h3>${f.map(x=>`<div class="soft" style="font-size:13px">${esc(x)}</div>`).join("")}${S.hist.length?`<h3>History</h3>${S.hist.map(h=>`<div style="font-size:13px">${esc(h)}</div>`).join("")}`:""}`;}};
+function districtView(){const di=sel.id,D=DISTRICTS[di],g=people.filter(p=>p.d===di),fans=g.filter(fan).length,avg=g.reduce((s,p)=>s+p.aff,0)/g.length;
+ return `<button class="back" data-a="clear">‹ Back</button><h2>${D.name}</h2>
+ <div class="k"><div><b>${g.length}</b><small>people</small></div><div><b>${fans}</b><small>fans</small></div><div><b>${S.last?.home?g.filter(p=>p.r==="came").length:"–"}</b><small>came last home game</small></div></div>
+ <small class="soft">Average feeling about the club</small><div class="bar"><i style="width:${avg*100}%"></i></div>
+ ${S.last?.home?`<h3>Last home game</h3>${stackBar(g)}`:""}
+ <p class="soft" style="font-size:13px">${["Children","Young adults","Adults","Retired"].map((n,a)=>{const x=g.filter(p=>p.age===a);return n+" "+x.filter(fan).length+"/"+x.length;}).join(" · ")} are fans</p>
+ <h3>Programmes</h3>${PROGS.map(x=>`<button class="row" data-a="prog" data-d="${di}" data-k="${x.k}" ${S.done[di+x.k]?"disabled":""}><span class="sub">${x.name}<small>${S.done[di+x.k]?"Done this month":x.text}</small></span><em>${eur(x.cost)}</em></button>`).join("")}`;}
+function personView(){const p=people[sel.id],D=DISTRICTS[p.d],l=p.log[p.log.length-1];
+ const say=!l?(p.aff>.5?"I'll be there Saturday.":p.aff>.3?"Might go, if they start winning.":"Football? Not really my thing."):{came:p.aff>.7?"Wouldn't miss it. Best afternoon of the week.":"Decent day out. We'll see.",price:`€${S.price} is too much for me. I'd come at €${Math.floor(4+p.inc*16)}.`,interest:p.age===0?"Nobody from round here takes me.":p.aff>.35?"Nearly went. If they win a few, maybe.":"Football? Not really my thing.",room:"Queued and couldn't get in. Not doing that again."}[l];
+ return `<button class="back" data-a="clear">‹ Back</button><h2>${esc(p.name)}</h2><p class="soft">${AGE[p.age]} · ${D.name} · ${p.inc<.35?"low":p.inc<.65?"middle":"high"} income</p>
+ <small class="soft">Feeling about ${esc(S.club)}</small><div class="bar"><i style="width:${p.aff*100}%"></i></div><small>${Math.round(p.aff*100)} / 100 · ${fan(p)?"a fan":"not a fan yet"}</small>
+ <h3>Last home games</h3><div class="dots">${p.log.map(r=>`<i title="${REASON[r][0]}" style="background:${REASON[r][1]}"></i>`).join("")||'<span class="soft">None yet</span>'}</div>
+ <p><i>"${esc(say)}"</i></p><button class="row" data-a="district" data-d="${p.d}"><span class="sub">See ${D.name}</span><em>›</em></button>`;}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&!b.disabled)act(b.dataset.a,b);});
+function toast(t){const n=$("toast");n.textContent=t;n.hidden=false;clearTimeout(n.t);n.t=setTimeout(()=>n.hidden=true,2400);}
+function flash(h,c){const f=$("flash");f.innerHTML=h;f.style.color=c||"#fff";}
+// ================================================================ 3D world
+let renderer,scene,camera,bodies,heads,marker,site=[],tmp=new THREE.Object3D(),col=new THREE.Color(),club,seats=[];
+let cam={th:.7,ph:.9,r:innerWidth<900?190:140};
+const GATE=16,ROAD=26;
 function init3D(){renderer=new THREE.WebGLRenderer({canvas:$("c"),antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));
- scene=new THREE.Scene();scene.background=new THREE.Color("#0c1714");scene.fog=new THREE.Fog("#0c1714",90,190);
- camera=new THREE.PerspectiveCamera(45,1,.1,500);
- scene.add(new THREE.HemisphereLight("#cfe8ff","#1a2a20",.75));const sun=new THREE.DirectionalLight("#ffe7c4",.8);sun.position.set(40,80,30);scene.add(sun);
- const ground=new THREE.Mesh(new THREE.CircleGeometry(80,64),new THREE.MeshLambertMaterial({color:"#1b2b23"}));ground.rotation.x=-Math.PI/2;scene.add(ground);
- const pitch=new THREE.Mesh(new THREE.PlaneGeometry(14,9),new THREE.MeshLambertMaterial({color:"#2f7a3c"}));pitch.rotation.x=-Math.PI/2;pitch.position.y=.02;scene.add(pitch);
- const lines=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(13,8)),new THREE.LineBasicMaterial({color:"#e8f5e0"}));lines.rotation.x=-Math.PI/2;lines.position.y=.04;scene.add(lines);
- // roads to districts
- DISTRICTS.forEach(d=>{const len=Math.hypot(d.cx,d.cz),road=new THREE.Mesh(new THREE.PlaneGeometry(1.4,len-12),new THREE.MeshLambertMaterial({color:"#2a3a33"}));road.rotation.x=-Math.PI/2;road.rotation.z=-Math.atan2(d.cz,d.cx)+Math.PI/2;road.position.set(d.cx/2,.01,d.cz/2);scene.add(road);});
- // houses
- const hg=new THREE.BoxGeometry(1.6,1,1.6),houses=new THREE.InstancedMesh(hg,new THREE.MeshLambertMaterial(),DISTRICTS.length*34);let i=0;
- DISTRICTS.forEach(d=>d.houses.forEach(h=>{tmp.position.set(h.x,h.h/2,h.z);tmp.scale.set(1,h.h,1);tmp.rotation.y=rnd()*3;tmp.updateMatrix();houses.setMatrixAt(i,tmp.matrix);houses.setColorAt(i++,col.set(d.inc>.6?"#c9c2b0":"#a8917a"));}));
- tmp.rotation.set(0,0,0);tmp.scale.set(1,1,1);scene.add(houses);
- // floodlights
- for(const [x,z] of [[-9,-7],[9,-7],[-9,7],[9,7]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,9),new THREE.MeshLambertMaterial({color:"#889"}));m.position.set(x,4.5,z);scene.add(m);const l=new THREE.Mesh(new THREE.BoxGeometry(1.2,.5,.3),new THREE.MeshBasicMaterial({color:"#fffbe0"}));l.position.set(x,9,z);scene.add(l);}
- buildStands();
- dots=new THREE.InstancedMesh(new THREE.SphereGeometry(.5,8,6),new THREE.MeshLambertMaterial(),people.length);scene.add(dots);
- for(const p of people){p.x=p.hx;p.z=p.hz;p.y=.5;}paint();place();
- marker=new THREE.Mesh(new THREE.RingGeometry(.6,.85,24),new THREE.MeshBasicMaterial({color:"#fff",side:THREE.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.visible=false;scene.add(marker);
- // labels
- $("labels").innerHTML=DISTRICTS.map((d,i)=>`<button class="lbl" data-d="${i}">${d.name}</button>`).join("");
- $("labels").onclick=e=>{const b=e.target.closest("[data-d]");if(b){sel={type:"district",id:+b.dataset.d};mark();render();}};
- controls();resize();addEventListener("resize",resize);requestAnimationFrame(loop);}
-function buildStands(){stands.forEach(s=>scene.remove(s));stands=[];seats=[];const rows=Math.ceil(S.cap/120);
- const mat=new THREE.MeshLambertMaterial({color:"#33463f"});
- for(const [w,d,x,z,ry] of [[16,1,0,-6.5,0],[16,1,0,6.5,0],[11,1,-9,0,Math.PI/2],[11,1,9,0,Math.PI/2]]){
-  for(let r=0;r<rows;r++){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.5+r*.6,d),mat);const off=r*1.0;m.position.set(x+(ry?Math.sign(x)*off:0),(.5+r*.6)/2,z+(ry?0:Math.sign(z)*off));m.rotation.y=ry;scene.add(m);stands.push(m);}}
- // seat spots: along the four stands, rows outward
- for(let r=0;r<rows;r++)for(const [len,x,z,ry] of [[15,0,-6.5,0],[15,0,6.5,0],[10,-9,0,1],[10,9,0,1]])for(let k=0;k<30;k++){const t=(k/29-.5)*len,off=r*1.0,h=.5+r*.6+.3;
-  seats.push(ry?{x:x+Math.sign(x)*off,y:h,z:t}:{x:t,y:h,z:z+Math.sign(z)*off});}}
-function paint(){for(const p of people){col.copy(grey).lerp(club,clamp((p.aff-.2)/.6,0,1));dots.setColorAt(p.id,col);}dots.instanceColor.needsUpdate=true;}
-function place(){for(const p of people){tmp.position.set(p.x,p.y,p.z);tmp.updateMatrix();dots.setMatrixAt(p.id,tmp.matrix);}dots.instanceMatrix.needsUpdate=true;}
-let walk=null;
-function animate(list,done){if(!list.length){walk=null;setTimeout(done,500);return;}
- list.forEach((p,i)=>{const s=seats[i%seats.length];p.tx=s.x+(rnd()-.5)*.3;p.ty=s.y;p.tz=s.z+(rnd()-.5)*.3;p.sx=p.x;p.sy=p.y;p.sz=p.z;p.dl=rnd()*.35;});
- walk={list,t0:performance.now(),dur:2600,done};}
-function walkHome(done){const list=people.filter(p=>p.x!==p.hx||p.z!==p.hz);if(!list.length)return done();list.forEach(p=>{p.sx=p.x;p.sy=p.y;p.sz=p.z;p.tx=p.hx;p.ty=.5;p.tz=p.hz;p.dl=rnd()*.3;});walk={list,t0:performance.now(),dur:2200,done};}
-function stepWalk(now){if(!walk)return;const T=(now-walk.t0)/walk.dur;
- for(const p of walk.list){const t=clamp((T-p.dl)/(1-p.dl),0,1),e=t<.5?2*t*t:1-(-2*t+2)**2/2;
-  // route via the road: go to the district's road end, then to the ground
-  p.x=p.sx+(p.tx-p.sx)*e;p.z=p.sz+(p.tz-p.sz)*e;p.y=p.sy+(p.ty-p.sy)*e+Math.sin(e*Math.PI)*1.5;}
- place();if(sel?.type==="person")mark();if(T>=1){const d=walk.done;walk=null;d();}}
-function mark(){if(sel?.type==="person"){const p=people[sel.id];marker.visible=true;marker.position.set(p.x,p.y-.45,p.z);}else marker.visible=false;}
+ scene=new THREE.Scene();scene.background=new THREE.Color("#0c1714");scene.fog=new THREE.Fog("#0c1714",140,300);
+ camera=new THREE.PerspectiveCamera(45,1,.5,800);
+ scene.add(new THREE.HemisphereLight("#d8ecff","#1a2a20",.8));const sun=new THREE.DirectionalLight("#ffe7c4",.75);sun.position.set(60,120,40);scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.CircleGeometry(110,64),new THREE.MeshLambertMaterial({color:"#1d2e25"}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+ const pitch=new THREE.Mesh(new THREE.PlaneGeometry(20,13),new THREE.MeshLambertMaterial({color:"#2f7a3c"}));pitch.rotation.x=-Math.PI/2;pitch.position.y=.03;scene.add(pitch);
+ const lines=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(19,12)),new THREE.LineBasicMaterial({color:"#e8f5e0"}));lines.rotation.x=-Math.PI/2;lines.position.y=.06;scene.add(lines);
+ const half=new THREE.Mesh(new THREE.PlaneGeometry(.15,12),new THREE.MeshBasicMaterial({color:"#e8f5e0"}));half.rotation.x=-Math.PI/2;half.position.y=.06;scene.add(half);
+ DISTRICTS.forEach(d=>{const len=58-14,road=new THREE.Mesh(new THREE.PlaneGeometry(2.4,len),new THREE.MeshLambertMaterial({color:"#2c3c35"}));road.rotation.x=-Math.PI/2;road.rotation.z=-Math.atan2(d.az,d.ax)+Math.PI/2;road.position.set(d.ax*(14+len/2),.02,d.az*(14+len/2));scene.add(road);});
+ const houses=new THREE.InstancedMesh(new THREE.BoxGeometry(3.4,1,3.4),new THREE.MeshLambertMaterial(),DISTRICTS.length*34),roofs=new THREE.InstancedMesh(new THREE.ConeGeometry(2.7,1.6,4),new THREE.MeshLambertMaterial(),DISTRICTS.length*34);let i=0;
+ DISTRICTS.forEach(d=>d.houses.forEach(h=>{tmp.position.set(h.x,h.h/2,h.z);tmp.scale.set(1,h.h,1);tmp.rotation.set(0,h.ry,0);tmp.updateMatrix();houses.setMatrixAt(i,tmp.matrix);houses.setColorAt(i,col.set(d.inc>.6?"#d6cfbd":"#b39a80"));
+  tmp.position.set(h.x,h.h+.8,h.z);tmp.scale.set(1,1,1);tmp.rotation.set(0,h.ry+Math.PI/4,0);tmp.updateMatrix();roofs.setMatrixAt(i,tmp.matrix);roofs.setColorAt(i++,col.set(d.inc>.6?"#5b4a44":"#7a3f33"));}));
+ scene.add(houses,roofs);
+ for(const [x,z] of [[-13,-10],[13,-10],[-13,10],[13,10]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,13),new THREE.MeshLambertMaterial({color:"#889"}));m.position.set(x,6.5,z);scene.add(m);const l=new THREE.Mesh(new THREE.BoxGeometry(1.8,.7,.4),new THREE.MeshBasicMaterial({color:"#fffbe0"}));l.position.set(x,13,z);scene.add(l);}
+ // people: a body and a head each
+ const bodyG=new THREE.CylinderGeometry(.28,.38,1.1,7);bodyG.translate(0,.55,0);const headG=new THREE.SphereGeometry(.27,8,6);headG.translate(0,1.38,0);
+ bodies=new THREE.InstancedMesh(bodyG,new THREE.MeshLambertMaterial(),people.length);heads=new THREE.InstancedMesh(headG,new THREE.MeshLambertMaterial(),people.length);
+ for(const p of people)heads.setColorAt(p.id,col.set(p.skin));scene.add(bodies,heads);paintPeople();
+ marker=new THREE.Mesh(new THREE.RingGeometry(.7,1,24),new THREE.MeshBasicMaterial({color:"#fff",side:THREE.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.visible=false;scene.add(marker);
+ build3D();
+ $("labels").innerHTML=DISTRICTS.map((d,i)=>`<button class="lbl" data-a="district" data-d="${i}">${d.name}</button>`).join("");
+ controls();resize();addEventListener("resize",resize);last=performance.now();requestAnimationFrame(loop);}
+function build3D(){site.forEach(s=>scene.remove(s));site=[];seats=[];const add=m=>{scene.add(m);site.push(m);return m;};
+ const rows=S.fac.stand+1,mat=new THREE.MeshLambertMaterial({color:"#3a4e46"}),seatMat=new THREE.MeshLambertMaterial({color:club.clone().multiplyScalar(.55)});
+ for(let r=0;r<rows;r++){const h=.6+r*.8,off=r*1.4;
+  for(const [w,x,z,ry] of [[22,0,-8.5,0],[22,0,8.5,0],[15,-12,0,1],[15,12,0,1]]){const m=add(new THREE.Mesh(new THREE.BoxGeometry(w,h,1.4),r%2?seatMat:mat));m.position.set(x+(ry?Math.sign(x)*off:0),h/2,z+(ry?0:Math.sign(z)*off));m.rotation.y=ry?Math.PI/2:0;
+   const n=Math.round(w/0.9);for(let k=0;k<n;k++){const t=(k/(n-1)-.5)*(w-1);seats.push(ry?{x:x+Math.sign(x)*off,y:h,z:t}:{x:t,y:h,z:z+Math.sign(z)*off});}}}
+ const box=(w,h,d,x,z,c)=>{const m=add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c})));m.position.set(x,h/2,z);return m;};
+ if(S.fac.bar)box(5+S.fac.bar,2+S.fac.bar*.8,4,-20,-14,"#c98f5a");
+ if(S.fac.shop)box(3+S.fac.shop,2+S.fac.shop*.5,3,20,-14,club.getStyle());
+ if(S.fac.training){const tp=add(new THREE.Mesh(new THREE.PlaneGeometry(12+S.fac.training*3,8+S.fac.training*2),new THREE.MeshLambertMaterial({color:"#3c8a45"})));tp.rotation.x=-Math.PI/2;tp.position.set(0,.03,-28);}
+ if(S.fac.youth)box(3+S.fac.youth,2,3,10,-28,"#d6cfbd");
+ if(S.build){const pos={stand:[0,-12-rows*1.4],bar:[-20,-14],shop:[20,-14],training:[0,-28],youth:[10,-28]}[S.build.k];
+  const sc=add(new THREE.Mesh(new THREE.BoxGeometry(6,5,4),new THREE.MeshBasicMaterial({color:"#ffcc33",wireframe:true})));sc.position.set(pos[0],2.5,pos[1]);
+  const crane=add(new THREE.Mesh(new THREE.BoxGeometry(.4,12,.4),new THREE.MeshLambertMaterial({color:"#ffcc33"})));crane.position.set(pos[0]+3,6,pos[1]);
+  const jib=add(new THREE.Mesh(new THREE.BoxGeometry(8,.4,.4),new THREE.MeshLambertMaterial({color:"#ffcc33"})));jib.position.set(pos[0]+1,12,pos[1]);}}
+function paintPeople(){for(const p of people){if(fan(p))col.copy(club).lerp(new THREE.Color("#ffffff"),(1-p.aff)*.3);else col.set(p.cloth).lerp(club,clamp((p.aff-.25)/.5,0,1)*.35);bodies.setColorAt(p.id,col);}
+ bodies.instanceColor.needsUpdate=true;heads.instanceColor.needsUpdate=true;}
+// movement: wander near home; on matchday walk the road to the ground and take a seat
+let scene_=null;
+function stepPeople(dt,now){for(const p of people){let moving=false;
+  if(p.path.length){const t=p.path[0],dx=t.x-p.x,dz=t.z-p.z,dist=Math.hypot(dx,dz),sp=(p.fast?13:p.age===3?1:p.age===0?2:1.5)*dt;
+   if(p.delay>0){p.delay-=dt;}else if(dist<=sp){p.x=t.x;p.z=t.z;p.path.shift();if(t.y!=null)p.sy=t.y;}else{p.x+=dx/dist*sp;p.z+=dz/dist*sp;p.ry=Math.atan2(dx,dz);moving=true;p.sy=0;}}
+  else if(p.mode==="idle"){if((p.wait-=dt)<=0){const a=rnd()*6.283,r=rnd()*5;p.path=[{x:p.hx+Math.cos(a)*r,z:p.hz+Math.sin(a)*r}];p.wait=2+rnd()*6;}}
+  let y=p.sy||0;if(moving)y+=Math.abs(Math.sin(now*.012+p.id))*.18;if(p.mode==="seat"&&scene_?.cheer>now)y+=Math.abs(Math.sin(now*.02+p.id))*.6;
+  const s=p.age===0?.7:1;tmp.position.set(p.x,y,p.z);tmp.rotation.set(0,p.ry,0);tmp.scale.set(s,s,s);tmp.updateMatrix();bodies.setMatrixAt(p.id,tmp.matrix);heads.setMatrixAt(p.id,tmp.matrix);}
+ bodies.instanceMatrix.needsUpdate=true;heads.instanceMatrix.needsUpdate=true;}
+function matchScene(came,us,them,res,done){const t0=performance.now();
+ if(!came.length){flash(`${us} – ${them}<small>away · ${res==="W"?"a win":res==="L"?"a defeat":"a draw"}</small>`,res==="W"?"var(--club)":res==="L"?"var(--bad)":"#fff");setTimeout(()=>{flash("");done();},2200);return;}
+ came.forEach((p,i)=>{const s=seats[i%seats.length],D=DISTRICTS[p.d];p.mode="go";p.fast=true;p.delay=rnd()*1.2;
+  p.path=[{x:D.ax*ROAD+(rnd()-.5)*2,z:D.az*ROAD+(rnd()-.5)*2},{x:D.ax*GATE,z:D.az*GATE},{x:s.x+(rnd()-.5)*.3,z:s.z,y:s.y}];});
+ flash(`<small>${came.length} people walking to the ground</small>`);
+ // goals revealed over the match, in a random order
+ const goals=[...Array(us).fill(1),...Array(them).fill(0)].sort(()=>rnd()-.5);let a=0,b=0;scene_={cheer:0};
+ setTimeout(()=>{came.forEach(p=>{p.mode="seat";});flash(`0 – 0<small>kick-off</small>`);
+  goals.forEach((g,i)=>setTimeout(()=>{g?a++:b++;if(g)scene_.cheer=performance.now()+1400;flash(`${a} – ${b}<small>${g?"GOAL!":"They score"}</small>`,g?"var(--club)":"var(--bad)");},(i+1)*4200/(goals.length+1)));
+  setTimeout(()=>{flash(`${us} – ${them}<small>${res==="W"?"Full time · a win!":res==="L"?"Full time · beaten":"Full time · a draw"}</small>`,res==="W"?"var(--club)":res==="L"?"var(--bad)":"#fff");
+   setTimeout(()=>{flash("");came.forEach(p=>{const D=DISTRICTS[p.d];p.mode="home";p.delay=rnd()*1.5;p.path=[{x:D.ax*GATE,z:D.az*GATE,y:0},{x:D.ax*ROAD,z:D.az*ROAD},{x:p.hx,z:p.hz}];
+     setTimeout(()=>{p.mode="idle";p.fast=false;},9000);});paintPeople();done();},1800);},4600);},5200);}
+function mark(){if(sel?.type==="person"){const p=people[sel.id];marker.visible=true;marker.position.set(p.x,(p.sy||0)+.06,p.z);}else marker.visible=false;}
 function controls(){const c=$("c");let pts=new Map(),moved=0,pinch=0;
  c.addEventListener("pointerdown",e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;});
  c.addEventListener("pointermove",e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
-  if(pts.size===1){cam.th-=dx*.006;cam.ph=clamp(cam.ph-dy*.005,.25,1.45);}else if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)cam.r=clamp(cam.r*pinch/d,25,200);pinch=d;}});
+  if(pts.size===1){cam.th-=dx*.006;cam.ph=clamp(cam.ph-dy*.005,.2,1.45);}else if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)cam.r=clamp(cam.r*pinch/d,20,260);pinch=d;}});
  const up=e=>{pts.delete(e.pointerId);pinch=0;if(moved<6&&e.type==="pointerup")pickAt(e.clientX,e.clientY);};c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
- c.addEventListener("wheel",e=>{e.preventDefault();cam.r=clamp(cam.r*(1+e.deltaY*.001),25,200);},{passive:false});}
+ c.addEventListener("wheel",e=>{e.preventDefault();cam.r=clamp(cam.r*(1+e.deltaY*.001),20,260);},{passive:false});}
 const ray=new THREE.Raycaster(),v2=new THREE.Vector2();
-function pickAt(x,y){const r=renderer.domElement.getBoundingClientRect();v2.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(v2,camera);
- const h=ray.intersectObject(dots);if(h.length){sel={type:"person",id:h[0].instanceId};}else{const g=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),new THREE.Vector3());
-  const di=g?DISTRICTS.findIndex(d=>Math.hypot(d.cx-g.x,d.cz-g.z)<13):-1;sel=di>=0?{type:"district",id:di}:null;}mark();render();}
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
-const pv=new THREE.Vector3();
-function loop(now){requestAnimationFrame(loop);stepWalk(now);
- const fy=innerWidth<900?-30:0;camera.position.set(Math.cos(cam.th)*Math.sin(cam.ph)*cam.r,Math.cos(cam.ph)*cam.r,Math.sin(cam.th)*Math.sin(cam.ph)*cam.r);camera.lookAt(0,fy,0);
+function pickAt(x,y){v2.set(x/innerWidth*2-1,-y/innerHeight*2+1);ray.setFromCamera(v2,camera);
+ let best=null,bd=1e9;const pv=new THREE.Vector3();for(const p of people){pv.set(p.x,(p.sy||0)+.9,p.z);const d=ray.ray.distanceToPoint(pv);if(d<1.1&&d<bd){bd=d;best=p;}}
+ if(best)sel={type:"person",id:best.id};else{const g=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),new THREE.Vector3());const di=g?DISTRICTS.findIndex(d=>Math.hypot(d.cx-g.x,d.cz-g.z)<21):-1;sel=di>=0?{type:"district",id:di}:sel;}
+ panelMin=false;mark();render();}
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+const pv=new THREE.Vector3();let last=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;stepPeople(dt,now);if(sel?.type==="person")mark();
+ const narrow=innerWidth<900,fy=narrow?-38:0,fx=narrow?0:28;
+ camera.position.set(fx*.5+Math.cos(cam.th)*Math.sin(cam.ph)*cam.r,Math.cos(cam.ph)*cam.r,Math.sin(cam.th)*Math.sin(cam.ph)*cam.r);camera.lookAt(fx*.5,fy,0);
  renderer.render(scene,camera);
- document.querySelectorAll(".lbl").forEach((b,i)=>{const d=DISTRICTS[i];pv.set(d.cx,6,d.cz).project(camera);b.style.left=(pv.x+1)/2*innerWidth+"px";b.style.top=(1-pv.y)/2*innerHeight+"px";b.style.display=pv.z<1?"":"none";});}
-// ---------------------------------------------------------------- start
-let pickCol=COLS[0];$("sw").innerHTML=COLS.map((c,i)=>`<button style="background:${c}" class="${i?"":"on"}" data-c="${c}" aria-label="colour ${i+1}"></button>`).join("");
+ document.querySelectorAll(".lbl").forEach((b,i)=>{const d=DISTRICTS[i];pv.set(d.cx,9,d.cz).project(camera);b.style.left=(pv.x+1)/2*innerWidth+"px";b.style.top=(1-pv.y)/2*innerHeight+"px";b.style.display=pv.z<1?"":"none";});}
+// ================================================================ start
+const COLS=["#d6fc53","#ff5a4f","#4fb3ff","#ffb02e"];let pickCol=COLS[0];
+$("sw").innerHTML=COLS.map((c,i)=>`<button style="background:${c}" class="${i?"":"on"}" data-c="${c}" aria-label="colour ${i+1}"></button>`).join("");
 $("sw").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;pickCol=b.dataset.c;[...$("sw").children].forEach(x=>x.classList.toggle("on",x===b));};
-$("found").onclick=()=>{S={club:$("cn").value.trim()||"Saltworks FC",cash:12000,price:8,cap:360,squad:1,wages:700,tierBoost:0,season:1,form:[],hist:[],done:{},last:null};
- document.documentElement.style.setProperty("--club",pickCol);club=new THREE.Color(pickCol);makeTown();newSeason();$("start").remove();init3D();render();};
-$("next").onclick=matchday;
+$("found").onclick=()=>{S={club:$("cn").value.trim()||"Saltworks FC",cash:15000,price:8,tier:0,season:1,week:0,pid:0,mid:0,squad:[],market:[],fac:{stand:0,bar:0,shop:0,training:0,youth:0},build:null,
+  sponsor:null,inbox:[],news:[],hist:[],ledger:[],ledgerT:0,ledgerO:0,done:{},last:null,form:[]};
+ for(const [pos,n] of [["GK",2],["DF",6],["MF",6],["FW",4]])for(let i=0;i<n;i++)S.squad.push(mkPlayer(pos,tierBase(0)-2));
+ refreshMarket(0);document.documentElement.style.setProperty("--club",pickCol);club=new THREE.Color(pickCol);
+ makeTown();newSeason();news(S.club+" founded");$("start").remove();init3D();render();};
+$("next").onclick=advance;
 }</script></body></html>

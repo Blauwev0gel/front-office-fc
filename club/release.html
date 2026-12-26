@@ -809,7 +809,7 @@ body{background:linear-gradient(125deg,#102f28,#081f1d 62%);min-height:100svh}
   <p id="startStatus" role="status" style="opacity:.8">Loading the football world…</p>
   <button class="btn gold" id="newBtn" disabled>Start as chairman</button>
   <button class="btn ghost" id="contBtn" hidden style="margin-left:6px">Continue</button>
-  <p style="font-size:12px;opacity:.7;margin-top:28px">OpenFootballBase (CC BY-SA / CC0) · English pyramid · EUR · <span id="buildTag">build bc151ad8 · 2026-12-26</span></p>
+  <p style="font-size:12px;opacity:.7;margin-top:28px">OpenFootballBase (CC BY-SA / CC0) · English pyramid · EUR · <span id="buildTag">build a262435b · 2026-12-26</span></p>
 </div></div>
 <header class="hud" id="hud" hidden></header>
 <main id="main" hidden></main>
@@ -5096,7 +5096,7 @@ function roomBody(k,t,R,d){
 }
 function deptRoomUI(k,tabKey){
   const {depts,pres}=P(),d=depts.find(x=>x.key===k),R=C.deptRoom(game,k,pres),tabs=[["work","🛠️","At work"],...(ROOM_TABS[k]||[]),["office","🏢","Office"]],t=tabKey&&tabs.some(x=>x[0]===tabKey)?tabKey:tabs[0][0];
-  const adv=k!=="commercial"&&d.advice.length?`<div class="rbody" style="padding-bottom:0">${d.advice.map(a=>`<div class="adv bad"><div class="txt"><b>${esc(a.title)}</b><div class="small soft">${esc(a.text)}</div>${a.act?["build","staffing"].includes(a.act.type)?`<button class="btn sm" data-open="${enc(openFor(a))}">Review · ${esc(a.label)} ›</button>`:doBtn(a.act,a.label):""}</div></div>`).join("")}</div>`:"";
+  const adv=k!=="commercial"&&d.advice.length?`<div class="rbody" style="padding-bottom:0">${d.advice.map(a=>`<div class="adv bad"><div class="txt"><b>${esc(a.title)}</b><div class="small soft">${esc(a.text)}</div>${a.act&&a.act.type==="build"?`<button class="btn sm" data-open="${enc(openFor(a))}">${esc(d.head?.name?.split(" ")[0]||"He")} proposes: ${esc(a.label)} · compare ›</button>`:`<span class="small soft">${esc(d.head?.name||"The head")} handles this within your frame.</span>`}</div></div>`).join("")}</div>`:"";
   const body=t==="work"?workTab(k,R.board):t==="office"?`<p class="small" style="margin-top:0">${esc(d.doing)}</p>${govOffice(k)}`:roomBody(k,t,R,d);
   return (k==="youth"?panorama("training","Youth development","Academy"):"")+roomHero(k,R,d)+`<div class="rtabs">${tabs.map(([tk,i,l])=>`<button class="${t===tk?"on":""}" data-rtab="${tk}">${l}</button>`).join("")}</div>`+(t==="office"?"":adv)+`<div class="rbody">${body}</div>`;
 }

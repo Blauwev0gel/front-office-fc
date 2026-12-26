@@ -713,7 +713,7 @@ function roomBody(k,t,R,d){
 }
 function deptRoomUI(k,tabKey){
   const {depts,pres}=P(),d=depts.find(x=>x.key===k),R=C.deptRoom(game,k,pres),tabs=[["work","🛠️","At work"],...(ROOM_TABS[k]||[]),["office","🏢","Office"]],t=tabKey&&tabs.some(x=>x[0]===tabKey)?tabKey:tabs[0][0];
-  const adv=k!=="commercial"&&d.advice.length?`<div class="rbody" style="padding-bottom:0">${d.advice.map(a=>`<div class="adv bad"><div class="txt"><b>${esc(a.title)}</b><div class="small soft">${esc(a.text)}</div>${a.act?["build","staffing"].includes(a.act.type)?`<button class="btn sm" data-open="${enc(openFor(a))}">Review · ${esc(a.label)} ›</button>`:doBtn(a.act,a.label):""}</div></div>`).join("")}</div>`:"";
+  const adv=k!=="commercial"&&d.advice.length?`<div class="rbody" style="padding-bottom:0">${d.advice.map(a=>`<div class="adv bad"><div class="txt"><b>${esc(a.title)}</b><div class="small soft">${esc(a.text)}</div>${a.act&&a.act.type==="build"?`<button class="btn sm" data-open="${enc(openFor(a))}">${esc(d.head?.name?.split(" ")[0]||"He")} proposes: ${esc(a.label)} · compare ›</button>`:`<span class="small soft">${esc(d.head?.name||"The head")} handles this within your frame.</span>`}</div></div>`).join("")}</div>`:"";
   const body=t==="work"?workTab(k,R.board):t==="office"?`<p class="small" style="margin-top:0">${esc(d.doing)}</p>${govOffice(k)}`:roomBody(k,t,R,d);
   return (k==="youth"?panorama("training","Youth development","Academy"):"")+roomHero(k,R,d)+`<div class="rtabs">${tabs.map(([tk,i,l])=>`<button class="${t===tk?"on":""}" data-rtab="${tk}">${l}</button>`).join("")}</div>`+(t==="office"?"":adv)+`<div class="rbody">${body}</div>`;
 }

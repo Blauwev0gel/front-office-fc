@@ -5,3 +5,4 @@ data/world.json
 *.tar.gz
 game/dist/
 club/dist/
+proto/dist/

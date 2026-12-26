@@ -1,0 +1,8 @@
+// A · The election: your season is a campaign. Four factions, one promise, the AGM decides.
+boot(v=>{const P=C.politics(game),yes=P.vote.yes;
+ const gest=[["Supporter prices",{type:"ticketing",key:"accessible"},"Old Guard and Families like it; less gate money"],["Premium prices",{type:"ticketing",key:"premium"},"More money; the terraces grumble"],["Volunteers' evening · €600",{type:"thanks"},"The people who run matchday feel valued"],["Schools and families programme · €400",{type:"outreach",key:"schools"},"Families notice; the town grows"]];
+ return topBar(v)+`<section class="meter"><small>If the AGM were today</small><b class="${yes<50?"neg":""}">${yes}%</b><div class="bar"><i style="width:${yes}%"></i><em style="left:50%"></em></div><small>50% keeps you in office</small></section>
+ <section class="factions">${P.factions.map(f=>`<div class="fac"><b>${esc(f.name)}</b><small>${f.share}% of the vote · wants ${esc(f.wants.toLowerCase())}</small><div class="bar"><i style="width:${f.mood}%;background:${f.mood<45?"#e0a21a":"#2e9b57"}"></i></div><small>${f.why?.[0]?(f.why[0].n>0?"+":"")+f.why[0].n+" "+esc(f.why[0].text):"No strong feelings yet"}${f.promised?" · you promised them":""}</small></div>`).join("")}</section>
+ <section class="card"><h3>Your promise</h3>${P.promise?`<p><b>${esc(P.promise.text)}</b></p><p class="soft">${esc(P.promise.progress?.now||"")}</p>`:`<p class="soft">Not made yet. The members expect one before the season.</p>`}</section>
+ ${needList()}
+ <h3>Gestures</h3>${gest.map(([l,a,t])=>`<button class="row" onclick='act(${JSON.stringify(a)})'><b>${l}</b><small>${t}</small></button>`).join("")}`;});

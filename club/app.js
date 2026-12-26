@@ -17,7 +17,7 @@ const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","De
 const fmt=iso=>{const d=new Date(iso+"T12:00:00Z");return DAY[d.getUTCDay()]+" "+d.getUTCDate()+" "+MON[d.getUTCMonth()];};
 function toast(t){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2800);}
 const PURPOSE={bar:"Sells drinks on matchdays and on weekday evenings. Too small and fans go thirsty: money you never see.",kiosk:"Sells food on matchdays. Every fan it can't serve is money lost.",shop:"Sells shirts and scarves to everyone who comes through the gate.",turnstiles:"Lets the crowd in. Too few gates means queues, and fans who stop coming to the bar.",floodlights:"Lights evening football. LED lights cost less to run and, with an artificial pitch, let you hire it out at night.",pitch:"Where the first team plays and where youth and women's teams can train. Grass wears out; an artificial 3G pitch can be used all week.",hall:"A room to hire out for parties, meetings and wakes: income on days without football.",solar:"Panels on the clubhouse roof cut the energy bill."};
-const ICON={bar:"🍺",kiosk:"🍔",shop:"👕",turnstiles:"🎟️",floodlights:"💡",pitch:"⚽",hall:"🎉",solar:"☀️",stand:"🏟️",facilities:"🏋️",people:"🙋",gate:"🎟️",wrench:"🔧",coin:"💶",ball:"⚽",hammer:"🔨",members:"🗳️"};
+const ICON={bar:"🍺",kiosk:"🍔",shop:"👕",turnstiles:"🎟️",floodlights:"💡",pitch:"⚽",hall:"🎉",solar:"☀️",stand:"🏟️",facilities:"🏋️",people:"🙋",gate:"🎟️",wrench:"🔧",coin:"money",ball:"⚽",hammer:"🔨",members:"vote"};
 
 // ---------------------------------------------------------------- save (IndexedDB)
 const DB={open(){return new Promise((ok,no)=>{const r=indexedDB.open("northwich-chairman",1);r.onupgradeneeded=()=>r.result.createObjectStore("saves");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
@@ -145,7 +145,7 @@ function respond(run){
 function refresh(){pcache.key=null;for(const k in memo)delete memo[k];v=C.view(game);v.clubId=game.world.owner.club;render();}
 
 // ---------------------------------------------------------------- render
-function render(){if(!v)return;if(week().phase==="match"){if(!replay)startReplay(week().queue[0]);return;}if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,finance:accounts,club:home,plan:planScreen,football:home,team:footballHub,depts:clubArchive,match:matchTab,league:worldTable})[tab]();renderSheet();}
+function render(){if(!v)return;if(week().phase==="match"){if(!replay)startReplay(week().queue[0]);return;}if(v.ended)return renderEnd();renderHud();renderNav();$("main").innerHTML=({inbox,finance:accounts,club:office,plan:planScreen,football:home,team:footballHub,depts:clubArchive,match:matchTab,league:worldTable})[tab]();renderSheet();}
 function voteToday(){return v.agmYes;}
 function ring(p,col,size=30){const r=size/2-3,c=2*Math.PI*r;return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})" stroke-linecap="round"/></svg>`;}
 function clubShield(size){
@@ -384,7 +384,7 @@ function comparison(brief){
  return `<div class="shortlist"><table><thead><tr><th>${esc(brief.pos)}</th>${targets.map(p=>`<th>${esc(p.name)}</th>`).join("")}</tr></thead><tbody>${rows.map(([label,value])=>`<tr><th>${label}</th>${targets.map(p=>`<td>${esc(value(p))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function techRoom(tabKey){
-  const T=C.technicalRoom(game,P().pres),tabs=[["work","🛠️","At work"],["squad","⚽","Squad"],["hunt","🔎","Deals"],["moves","🔁","In & out"],["contracts","📝","Contracts"],["office","🏢","Office"]],t=tabKey||"work";
+  const T=C.technicalRoom(game,P().pres),tabs=[["work","🛠️","At work"],["squad","ball","Squad"],["hunt","🔎","Deals"],["moves","🔁","In & out"],["contracts","📝","Contracts"],["office","🏢","Office"]],t=tabKey||"work";
   const run=(r,text,cls="",dis=false)=>`<button class="btn sm ${cls}" data-run="${enc(r)}" ${dis?"disabled":""}>${esc(text)}</button>`;
   const bar=(v,max=100,col="var(--good)")=>`<div class="mbar"><i style="width:${Math.max(2,Math.min(100,v/max*100))}%;background:${col}"></i></div>`;
   const hero=`<div class="hero"><div class="hbadge hface">${sface(T.td.name,"technical",74,T.td.age||48)}</div><div class="hinfo"><span class="kick">Technical director</span><b>${esc(T.td.name)}</b>
@@ -424,7 +424,7 @@ function techRoom(tabKey){
         <div class="pc-st"><div><small>Fee</small><b>${x.fee?eur(x.fee):"free"}</b></div><div><small>Wage</small><b>€${x.wage}/wk</b></div><div><small>A year</small><b>${eur(x.annual)}</b></div></div>
         <div class="pc-scout">${x.scout?.watching?`👁️ A scout is watching (${x.scout.observations} seen)`:x.scout?`🔭 ${esc(x.scout.outlook)}${bar(x.scout.confidence,100,"#6a4fb0")}<small>${x.scout.confidence}% sure · ${esc(x.scout.scout||"")}</small>`:`<span class="soft">Not scouted yet</span>`}</div>
         ${chosen?`<span class="badge">Chosen: the TD negotiates</span>`:""}</div></div>`;};
-    const dirs={balanced:"⚖️",youth:"🌱",promotion:"🏆",experience:"🎖️",trading:"💹"};
+    const dirs={balanced:"⚖️",youth:"🌱",promotion:"target",experience:"🎖️",trading:"💹"};
     const files=game.world.ops.dealFiles||[];
     body=`${panorama("training","Technical director · "+T.td.name,"Recruitment")}
       ${b?.targets?.length>1?comparison(b):""}<h3 class="sh">Negotiations · ${esc(T.td.name)}</h3>
@@ -577,15 +577,15 @@ function gauge(p,col,big,small){const r=70,L=Math.PI*r,f=Math.max(0,Math.min(1,p
   return `<svg viewBox="0 0 180 112" class="gauge" role="img" aria-label="${esc(big)} ${esc(small)}"><path d="M20 96 A70 70 0 0 1 160 96" fill="none" stroke="var(--chip)" stroke-width="16" stroke-linecap="round"/><path d="M20 96 A70 70 0 0 1 160 96" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${L*f} ${L}"/><text x="90" y="84" text-anchor="middle" class="g1">${esc(big)}</text><text x="90" y="104" text-anchor="middle" class="g2">${esc(small)}</text></svg>`;}
 const runB=(r,text,cls="",dis=false)=>`<button class="btn sm ${cls}" data-run="${enc(r)}" ${dis?"disabled":""}>${esc(text)}</button>`;
 const ROOM_TABS={
-  firstteam:[["squad","👥","Squad"],["match","⚽","Matchday"],["table","📊","League"],["coach","📣","Coach"]],
+  firstteam:[["squad","people","Squad"],["match","⚽","Matchday"],["table","📊","League"],["coach","📣","Coach"]],
   scouting:[["watch","👁️","Watchlist"],["network","🔭","Scouts"]],
   youth:[["academy","🌱","Academy"],["league","📊","U18 league"]],
   medical:[["room","🩺","Treatment"]],
   women:[["teams","⭐","Teams"],["pitch","🟩","Pitch time"]],
-  commercial:[["money","💷","Matchday"],["sponsors","🤝","Sponsors"],["prices","🎟️","Prices"]],
+  commercial:[["money","💷","Matchday"],["sponsors","promise","Sponsors"],["prices","🎟️","Prices"]],
   media:[["reach","📣","Reach"],["news","📰","Headlines"]],
   ground:[["ground","🏟️","Ground"],["grading","✅","Grading"]],
-  members:[["support","🏟️","Supporters"],["vote","🗳️","The vote"],["town","🏘️","Identity"]],
+  members:[["support","🏟️","Supporters"],["vote","vote","The vote"],["town","🏘️","Identity"]],
   volunteers:[["rota","🙋","Rota"]],
   finance:[["forecast","🔮","Forecast"],["money","🏦","Money"],["history","📈","History"]]};
 const OFFICE_SKIP={firstteam:["coach"],youth:["curriculum"],women:["team"],commercial:["tickets","policy"],media:["campaign"],volunteers:["thanks"]};
@@ -668,7 +668,7 @@ function roomBody(k,t,R,d){
     if(t==="money"){const m=R.match;if(!m)return `<div class="card small soft">No home match yet. After the first one you see what every outlet took.</div>`;const mx=Math.max(...m.lines.map(l=>Math.abs(l.value)),1);
       return `<h3 class="sh" style="margin-top:0">Last home match: v ${esc(m.opponent)}</h3><div class="card">${m.lines.map(l=>`<div class="wf"><span>${esc(l.label.replace(" (tickets, engine)",""))}<small>${esc(l.note||"")}</small></span>${mbar(Math.abs(l.value),mx,l.value<0?"var(--bad)":DCOL.commercial)}<b style="color:${l.value<0?"var(--bad)":"inherit"}">${eur(l.value)}</b></div>`).join("")}</div>
         ${kpis([["Sales missed",eur(R.lost),"too few served",R.lost>150?"var(--bad)":null],["Service",R.service+"%",R.queue?"queues at the gates":"no queues"],["Fans' mood",Math.round(R.fans.sentiment)+"/100",R.fans.seasonTickets+" season tickets"]])}`;}
-    if(t==="sponsors")return `<button class="wkAlt" data-tab="plan" data-view="invest">Project sponsorship · compare offers ›</button>${partnerUI()}${kpis([["Sponsorship a year",eur(R.annual),"From "+eur(seasonData().base.annual)+" on "+fmt(seasonData().base.date)]])}<div class="pcards">${R.sponsors.map(sp=>`<div class="pcard"><div class="pc-top" style="background:${DCOL.commercial}"><span class="pc-r" style="font-size:22px">${sp.slot==="shirt"?"👕":"🤝"}</span><span class="pc-pos">${esc(sp.slot)}</span></div><div class="pc-b"><b>${esc(sp.name)}</b><div class="pc-st"><div><small>A year</small><b>${eur(sp.annual)}</b></div><div><small>Until</small><b>${sp.end}</b></div></div>${sp.renewal?`<span class="small" style="color:var(--good)">Signed next: ${esc(sp.renewal.name)}, ${eur(sp.renewal.annual)} a year to ${sp.renewal.end}</span>`:""}</div></div>`).join("")||`<p class="small soft">No sponsor contracts.</p>`}</div><p class="small soft">Renewals start after the current contract.</p>`;
+    if(t==="sponsors")return `<button class="wkAlt" data-tab="plan" data-view="invest">Project sponsorship · compare offers ›</button>${partnerUI()}${kpis([["Sponsorship a year",eur(R.annual),"From "+eur(seasonData().base.annual)+" on "+fmt(seasonData().base.date)]])}<div class="pcards">${R.sponsors.map(sp=>`<div class="pcard"><div class="pc-top" style="background:${DCOL.commercial}"><span class="pc-r" style="font-size:22px">${sp.slot==="shirt"?"👕":"promise"}</span><span class="pc-pos">${esc(sp.slot)}</span></div><div class="pc-b"><b>${esc(sp.name)}</b><div class="pc-st"><div><small>A year</small><b>${eur(sp.annual)}</b></div><div><small>Until</small><b>${sp.end}</b></div></div>${sp.renewal?`<span class="small" style="color:var(--good)">Signed next: ${esc(sp.renewal.name)}, ${eur(sp.renewal.annual)} a year to ${sp.renewal.end}</span>`:""}</div></div>`).join("")||`<p class="small soft">No sponsor contracts.</p>`}</div><p class="small soft">Renewals start after the current contract.</p>`;
     if(t==="prices"){const T=v.ticketing,Po=v.policyOptions.bar;
       return `<h3 class="sh" style="margin-top:0">Ticket prices</h3><div class="dirs">${T.options.map(o_=>{const cur=T.current===o_.key;return `<button class="dir ${cur?"on":""}" ${cur?"":`data-act="${enc({type:"ticketing",key:o_.key})}"`}><span style="font-size:24px">🎟️</span><b>${esc(o_.name)} · €${o_.price}</b><small>crowd about ${o_.crowd}</small></button>`;}).join("")}</div>
         <h3 class="sh">${esc(Po.label)}</h3><div class="dirs">${Object.entries(Po.options).map(([pk,l])=>{const cur=v.policies.bar===pk,pv=cur?null:C.preview(game,{type:"policy",key:"bar",value:pk});return `<button class="dir ${cur?"on":""}" ${cur?"":`data-act="${enc({type:"policy",key:"bar",value:pk})}"`}><span style="font-size:24px">🍺</span><b>${esc(l)}</b>${pv?chips(pv.chips):`<small>now</small>`}</button>`;}).join("")}</div>`;}
@@ -808,7 +808,7 @@ function movesTab(){
     <h3 class="sh">Around the league</h3>${T.ticker.length?T.ticker.map(t=>`<div class="lrow"><span>${esc(t.player)} <small>${t.age??""} · ${t.rating}</small></span><small>${esc(t.from)} → ${esc(t.to)}</small><b>${t.fee?eur(t.fee):"free"}</b></div>`).join(""):`<p class="small soft">No moves in this league yet.</p>`}`;
 }
 // ---------------------------------------------------------------- dossiers: the context behind every decision
-const KIND_ICON={bottleneck:"🍺",runway:"📉",desk:"📁","desk-sign":"✍️","desk-grant":"🏛️","desk-target":"🎯","desk-money":"💶",motion:"✋",council:"🏫",clash:"⚔️",storm:"📰",dissent:"🪑",poach:"🧲",youth:"🌱",perf:"🎯"};
+const KIND_ICON={bottleneck:"🍺",runway:"📉",desk:"📁","desk-sign":"✍️","desk-grant":"🏛️","desk-target":"🎯","desk-money":"money",motion:"✋",council:"🏫",clash:"⚔️",storm:"📰",dissent:"🪑",poach:"🧲",youth:"🌱",perf:"🎯"};
 function caseCard(x,back){const d=x.dossier,col=DCOL[x.dept]||DCOL.club;
   return `<button class="casec" style="--dc:${col}" data-open="${enc({kind:"case",id:x.id,back:back||null})}"><span class="cico">${KIND_ICON[d.kind]||"📁"}</span><div class="cbody"><span class="ctag">Dossier · ${esc(C.DEPTS[x.dept]?.name||"The club")}${x.days!=null?` · <em>${x.days<=0?"today":x.days+" days"}</em>`:""}</span><b>${esc(x.title)}</b><span>${esc(x.text||"")}</span><span class="cwho">${(d.people||[]).slice(0,4).map(p=>`<i title="${esc(p.name)}">${p.key==="outside"?fanface(p.name,24):sface(p.name,p.key,24)}</i>`).join("")}<small>${(d.people||[]).length} people involved · ${d.options.length} options</small></span></div><span class="btn sm gold">Open</span></button>`;}
 function findDossier(id){
@@ -1441,6 +1441,74 @@ function competition(){
  }).join("")}</div>`;
 }
 
+// ---------------------------------------------------------------- office: the blueprint's three questions
+// What am I trying to achieve? What has changed since I acted? What can I look into or change now?
+// One primary action at the bottom always says what happens next. Matchday phases keep their own screen.
+const OI={target:'<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 4a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>',promise:'<path d="M3 12l4-4 5 3 5-3 4 4-9 7z"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="M15 9l-2 5-4 1 2-5z"/>',vote:'<path d="M4 11h16v9H4zM8 11l3-7 6 3-2 4"/>',pin:'<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',ball:'<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/>',money:'<rect x="3" y="6" width="18" height="12" rx="1"/><circle cx="12" cy="12" r="3"/>',people:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M15 14c3 0 6 2 6 5"/>',plan:'<path d="M5 3h10l4 4v14H5zM9 11h6M9 15h6"/>'};
+const oic=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${OI[k]||OI.pin}</svg>`;
+function officeRow(attrs,icon,title,detail,state=""){return `<button class="oRow ${state}" ${attrs}><span class="oIc" aria-hidden="true">${oic(icon)}</span><span class="oTx"><b>${esc(title)}</b><small>${esc(detail)}</small></span><span class="oGo" aria-hidden="true">›</span></button>`;}
+// The blueprint's opening loop: ambitions and constraints, then budgets and mandates.
+function seasonSetup(){const s=game.world,g=s.ops.gov||{},lg=s.clubs[v.clubId].league,started=(s.playedRounds?.[lg]||0)>0;if(s.phase!=="summer"||started)return [];
+ const {needs}=P().inbox,promise=needs.find(x=>x.dossier?.kind==="promise"),amb=needs.find(x=>x.id==="desk:ambition"),c=C.strategyDesk(game).current;
+ return [
+  {label:"Agree the season target",done:!amb,open:amb?`data-open="${enc({kind:"case",id:amb.id})}"`:""},
+  {label:"Set the budget plan",done:!!g.planSet,open:`data-open="${enc({kind:"budget"})}"`},
+  {label:"Set your heads' mandates",done:!!g.mandatesSet,open:`data-open="${enc({kind:"mandates"})}"`},
+  {label:"Choose a club direction",done:!!(c&&!c.completed),open:`data-tab="plan" data-view="aim"`},
+  {label:"Make the season promise",done:!!pol().promise,open:promise?`data-open="${enc({kind:"case",id:promise.id})}"`:`data-open="${enc({kind:"chair"})}"`}];}
+function officeAction(){
+ const w=week(),N=mweek().next,{needs}=P().inbox,stop=C.calendarStop(game),issue=needs.find(x=>x.id===stop?.id);
+ const days=C.sundayIn(game.world),sun=new Date(v.date+"T12:00:00Z");sun.setUTCDate(sun.getUTCDate()+days);
+ if(stop&&issue){const dest=issue.dossier?{kind:"case",id:issue.id}:issue.planner?{kind:"budget"}:issue.mandates?{kind:"mandates"}:issue.meeting?{kind:"meeting"}:null;
+  const open=dest?`data-open="${enc(dest)}"`:`data-tab="inbox"`;
+  return `<div class="oBar"><small>${stop.required?"Time stops until you decide":"Deadline "+(issue.days<=0?"today":"in "+issue.days+" days")}</small><button class="wkGo" ${open}>Decide: ${esc(issue.title)} <span>→</span></button>${stop.required?"":`<button class="later" data-week="defer" data-value="${esc(stop.id)}">Leave it to the club and play on</button>`}</div>`;}
+ const setup=seasonSetup(),todo=setup.find(x=>!x.done);
+ const toMatch=N&&N.days<=days;
+ if(todo){const done=setup.filter(x=>x.done).length;
+  return `<div class="oBar"><small>Season setup · ${done} of ${setup.length} done · or play on and your heads use their own judgement</small><button class="wkGo" ${todo.open}>${esc(todo.label)} <span>→</span></button><button class="later" data-week="continue">${esc(toMatch?"Play on to "+fmt(N.date)+" · "+(N.home?"":"at ")+N.opponent:"Play on to "+fmt(sun.toISOString().slice(0,10)))}</button></div>`;}
+ const label=toMatch?"Play on to "+fmt(N.date)+" · "+(N.home?"":"at ")+N.opponent:"Play on to "+fmt(sun.toISOString().slice(0,10));
+ return `<div class="oBar"><small>${toMatch?(N.friendly?"Friendly":"League match")+" · "+(N.days<=0?"today":N.days===1?"tomorrow":"in "+N.days+" days"):"Nothing needs you this week"}</small><button class="wkGo" data-week="continue">${esc(label)} <span>→</span></button></div>`;
+}
+function office(){
+ const w=week();if(w.phase==="preview"||w.phase==="reaction")return home();
+ const N=mweek().next,{needs,feed}=P().inbox,stop=C.calendarStop(game),Q=pol(),T=M_("week",()=>C.weekReport(game)).T,p=plan();
+ const played=v.table.find(r=>r.me)?.p,edition=w.editions?.[0];
+ // 1. What am I trying to achieve?
+ const target=game.world.owner.objective?.target,onTrack=!played?"":v.rank<=target?"ok":"risk";
+ const pr=Q.promise,c=C.strategyDesk(game).current;
+ const goals=[
+  officeRow(`data-tab="league"`,"target","Board target · "+(v.objective||"—"),played?ordn(v.rank)+" now after "+played+" games":"The league starts "+(N&&!N.friendly?fmt(N.date):"after pre-season"),onTrack),
+  pr&&pr.key!=="none"?officeRow(`data-open="${enc({kind:"chair"})}"`,"promise","Your promise · "+pr.text,(pr.progress?.now||"")+" · judged at the AGM",pr.progress?.ok?"ok":"risk")
+   :officeRow(needs.find(x=>x.dossier?.kind==="promise")?`data-open="${enc({kind:"case",id:needs.find(x=>x.dossier?.kind==="promise").id})}"`:`data-open="${enc({kind:"chair"})}"`,"promise","Season promise",pr?"No promise this season":"Not made yet · the members expect one before the season",pr?"":"risk"),
+  c&&!c.completed?officeRow(`data-tab="plan" data-view="aim"`,"compass","Club direction · "+c.name,(()=>{const t=c.targets.find(x=>x.actual<x.target)||c.targets[0],val=n=>t.unit==="€"?eur(n):n+t.unit;return t.label+" · "+val(t.actual)+" of "+val(t.target);})())
+   :officeRow(`data-tab="plan" data-view="aim"`,"compass","Club direction · not set",eur(p.room)+" safe to invest · compare six approaches","risk"),
+  officeRow(`data-open="${enc({kind:"chair"})}"`,"vote","Re-election · "+v.agmYes+"% would vote for you","50% needed at the AGM · lowest: "+Q.factions.slice().sort((a,b)=>a.mood-b.mood)[0].name,v.agmYes>=55?"ok":"risk")];
+ // 2. What has changed since I acted?
+ const since=new Date(v.date+"T12:00:00Z");since.setUTCDate(since.getUTCDate()-7);const sinceIso=since.toISOString().slice(0,10);
+ const ROUTINE=/scheduled payroll and operating settlement|summer progress review|^Monthly department report|^Football meeting/i;
+ const cash=v.money.cash-(w.cash??v.money.cash),vote=v.agmYes-(w.vote??v.agmYes);
+ const scores=(w.scores.length?w.scores:edition?.day>=sinceIso?edition.scores:[])||[];
+ const events=feed.filter(f=>f.date>=sinceIso&&!ROUTINE.test(f.title)&&f.kind!=="match").slice(0,4);
+ const changed=`<div class="oDelta"><span>Cash this week<b class="${cash<0?"neg":""}">${cash>=0?"+":""}${eur(cash)}</b></span><span>Vote this week<b class="${vote<0?"neg":""}">${vote>=0?"+":""}${vote} pts</b></span><span>Cash now<b>${eur(v.money.cash)}</b></span></div>
+  ${scores.map(x=>`<p class="oLine">⚽ ${esc(x)}</p>`).join("")}${events.map(f=>`<p class="oLine">${avatar(C.DEPTS[f.dept]?f.dept:"club",22)} ${esc(f.title)}</p>`).join("")||(!scores.length?`<p class="oLine soft">A quiet week so far.</p>`:"")}`;
+ // 3. What can I look into or change now?
+ const worst=(T.lines||[]).slice().sort((a,b)=>b.rank/b.clubs-a.rank/a.clubs)[0];
+ const low=Q.factions.slice().sort((a,b)=>a.mood-b.mood)[0];
+ const waiting=needs.filter(x=>x.id!==stop?.id&&!w.seen.includes(x.id));
+ const look=[
+  ...waiting.slice(0,3).map(x=>{const dest=x.dossier?{kind:"case",id:x.id}:x.planner?{kind:"budget"}:x.mandates?{kind:"mandates"}:x.meeting?{kind:"meeting"}:null;
+    return officeRow(dest?`data-open="${enc(dest)}"`:`data-tab="inbox"`,"pin",x.id==="desk:ambition"?"Agree the season target with the board":x.title,(x.from||"The club")+(x.days!=null?" · "+(x.days<=0?"today":x.days+" days left"):""),"risk");}),
+  worst?officeRow(`data-open="${enc({kind:"dept",key:"technical",tab:"squad"})}"`,"ball","Squad · weakest: "+worst.name,ordn(worst.rank)+" of "+worst.clubs+" in the league · "+worst.depth+" of "+worst.target+" players"):"",
+  officeRow(`data-tab="finance"`,"money","Money · lowest point "+eur(p.low.cash),fmt(p.low.date)+" · reserve "+eur(p.floor),p.low.cash<p.floor?"risk":""),
+  officeRow(`data-open="${enc({kind:"chair"})}"`,"people","Members · "+low.name+" "+low.mood+"/100",low.why?.[0]?low.why[0].text:low.wants,low.mood<45?"risk":""),
+  officeBrief()];
+ return `<div class="office">${homeFixture(N,"Next match")}${localTable()}
+  <h2 class="oH">What you are aiming for</h2><div class="oList">${goals.join("")}</div>
+  <h2 class="oH">Since last week</h2><div class="oCard">${changed}</div>
+  <h2 class="oH">Look into now</h2><div class="oList">${look.join("")}</div>
+  <div class="oLinks"><button data-tab="inbox">Inbox${needs.length?" ("+needs.length+")":""}</button><button data-tab="depts" data-view="directors">Directors</button><button data-tab="plan" data-view="legacy">History</button></div>
+  ${officeAction()}</div>`;
+}
 function home(){
   const w=week(),phase=w.phase,{T,line,m,lead,update}=M_("week",()=>C.weekReport(game)),N=mweek().next;
   const {needs,feed}=P().inbox;
@@ -1525,7 +1593,7 @@ function clubArchive(){
  return bar+`<div class="weekBoard">${campus()}<div class="campRoutes"><button data-tab="finance">Finances ›</button><button data-open="${venueLink("commercial","sponsors")}">Sponsors ›</button></div>${planLink("Investment plan",eur(plan().room)+" safe to commit · projects and budget")}${plots()}${directory([["commercial","work","Commercial"],["members","support","Supporters"],["members","vote","Members"],["media","reach","Media"],["volunteers","rota","Volunteers"]])}<button class="directorLink" data-tab="depts" data-view="directors">All departments · staff and trust ›</button></div>`;
 }
 // ---------------------------------------------------------------- the paper, stories and honours
-const STORY_ICON={politics:"🗳️",debut:"🌱",servant:"🎖️",newman:"✍️",drought:"🏜️",injury:"🩹",run:"🔥",slump:"🌧️",record:"📈",race:"👟",match:"⚽"};
+const STORY_ICON={politics:"vote",debut:"🌱",servant:"🎖️",newman:"✍️",drought:"🏜️",injury:"🩹",run:"🔥",slump:"🌧️",record:"📈",race:"👟",match:"⚽"};
 function anyFace(id,size){if(!id)return "";const p=wall().find(x=>x.id===id);return p?pface(p,size):Faces.face(id,{size,kit:"#777"});}
 function frontPage(P,small){const L=P.latest;if(!L)return small?"":`<div class="paper"><div class="mast">${esc(P.name)}</div><p class="small" style="margin:8px 0 0">The first edition comes out after our first league match.</p></div>`;
   return `<div class="paper"><div class="mast">${esc(P.name)}<small>No. ${L.no} · ${fmt(L.date)}</small></div>

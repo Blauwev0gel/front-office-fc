@@ -137,20 +137,29 @@ function dlv(s,k){return s.ops.depts?.[k]?.level||0;}
 // What a crowd of `att` brings in around the gate, with today's ground, people and prices.
 // Used by the matchday itself and by every preview, so a preview is the same sum.
 const groundGroups={kiosk:"families",bar:"business",turnstiles:"oldguard"};
+function pledgeQuote(game,asset,target){
+  const s=game.world,o=s.ops,plan=o.groundPlan;
+  if(!Object.hasOwn(groundGroups,asset)||plan&&(!plan.done||plan.year===s.year))return null;
+  const q=quote(s,asset,target);
+  if(!q?.days||q.active)return null;
+  const att=Math.max(1,crowd(s)),cap=x=>x.gates?x.gates*260:x.serves;
+  const assets={...o.assets,[asset]:{...o.assets[asset],level:q.level,condition:100}};
+  const projected=takings({...s,ops:{...o,assets}},att);
+  const served=pledgeServed(asset,projected);
+  return {...q,group:FACTIONS[groundGroups[asset]].name,before:cap(level(s,asset)),after:cap(ASSETS[asset].levels[q.level]),
+    served,att,required:Math.ceil(att*.9),short:Math.max(0,projected.need.total-projected.have)};
+}
+function pledgeServed(asset,t){
+  return Math.floor(asset==="turnstiles"?Math.min(t.att,t.gates*260)*t.staffing:asset==="bar"?t.barServe:t.kioskServe);
+}
 function groundPlan(game){
   const s=game.world,o=s.ops,c=own(s),plan=o.groundPlan,att=Math.max(1,crowd(s)),t=takings(s,att);
-  const choices=[];
-  if(!plan||(plan.done&&plan.year!==s.year))for(const asset of Object.keys(groundGroups)){
-    const q=quote(s,asset);
-    if(!q||q.max||q.active)continue;
-    const cap=x=>x.gates?x.gates*260:x.serves;
-    choices.push({...q,group:FACTIONS[groundGroups[asset]].name,before:cap(level(s,asset)),after:cap(ASSETS[asset].levels[q.level])});
-  }
+  const choices=Object.keys(groundGroups).map(asset=>pledgeQuote(game,asset)).filter(Boolean);
   return {att,short:Math.max(0,t.need.total-available(s)),cash:c.finance.cash,floor:floorOf(s),choices,plan,
     build:o.projects.find(x=>x.id===plan?.id)};
 }
 function launchGround(game,a){
-  const s=game.world,q=groundPlan(game).choices.find(x=>x.asset===a.asset);
+  const s=game.world,q=pledgeQuote(game,a.asset,a.level);
   if(!q||q.cost!==a.cost||(a.level!=null&&q.level!==a.level))throw Error("Review the latest quote");
   const p=startProject(s,{asset:q.asset,level:q.level,funding:a.funding==="loan"?"loan":"cash"});
   s.ops.groundPlan={id:p.id,asset:q.asset,name:p.name,group:q.group,year:s.year,results:[],crew:false};
@@ -159,7 +168,7 @@ function launchGround(game,a){
 function judgeGround(s,t,paid){
   const o=s.ops,p=o.groundPlan;
   if(!p||!p.open||p.done||!t.att)return;
-  const served=p.asset==="turnstiles"?Math.min(t.att,t.gates*260)*t.staffing:p.asset==="bar"?t.barServe:t.kioskServe;
+  const served=pledgeServed(p.asset,t);
   const ok=Math.floor(served)>=.9*t.att;
   p.results.push({date:o.date,att:t.att,served:Math.floor(served),ok,paid});
   if(p.results.length===3){
@@ -185,7 +194,7 @@ function takings(s,att,extra=0){
 // One home match: the engine settled the gate; this settles the rest of the day.
 // Matchday service is independent of prices and spending per customer.
 function outletCover(t){
-  return Math.floor(100*Math.min(t.barServe,t.kioskServe)/Math.max(1,t.att));
+  return Math.floor(100*Math.floor(Math.min(t.barServe,t.kioskServe))/Math.max(1,t.att));
 }
 function retailReview(s,name,wait){
   const o=s.ops,att=crowd(s),t=takings(s,att);
@@ -1446,13 +1455,16 @@ function caseDossier(game,x){
     const opts=levels.map(x=>({label:"Build: "+x.q.name+" ("+eur(x.q.cost)+")",effects:[T_((bar?"Serves "+x.serves:x.gates+" gates")+" · about "+eur(x.back)+" more a match",true),T_("Pays back in about "+x.pay+" home matches",x===best?true:null),T_(cash-floorOf(s)>=x.q.cost?"Cash −"+eur(x.q.cost)+" over "+x.q.days+" days":"Takes cash below the floor",false)],next:"Work starts now; paid as it goes.",act:{type:"build",asset:b.asset,level:x.q.level}}));
     if(bank.ok)opts.push({label:"Build "+best.q.name+" with a bank loan",effects:[T_("No cash now",true),T_("7.5% over 8 years",false)],next:"Work starts now; repayments every week.",act:{type:"build",asset:b.asset,level:best.q.level,funding:"loan"}});
     for(const opt of opts)opt.label+=" · no pledge";
-    const commitment=groundPlan(game).choices.find(q=>q.asset===b.asset);
-    if(commitment)for(const funding of ["cash","loan"]){
+    for(const option of levels){
+      const commitment=pledgeQuote(game,b.asset,option.q.level);
+      if(!commitment)continue;
+      for(const funding of ["cash","loan"]){
       if(funding==="loan"&&!bankDecision(s,commitment.cost).ok)continue;
       opts.push({label:commitment.name+" · public pledge · "+(funding==="loan"?"loan":"cash"),
-        effects:[T_(eur(commitment.cost)+" · "+commitment.days+" days",false),T_(commitment.group+" judge service across three home league games",null)],
+        effects:[T_(eur(commitment.cost)+" · "+commitment.days+" days",false),T_(commitment.served+" expected · "+commitment.required+" required by "+commitment.group,commitment.served>=commitment.required)],
         next:"Serve 90% at two of three games to gain support. Failure costs support.",
         act:{type:"ground-plan",asset:b.asset,level:commitment.level,cost:commitment.cost,funding}});
+      }
     }
     opts.push({label:"Not now",effects:[T_(eur(b.lost)+" lost every home match",false),T_((bar?"Commercial":"Ground")+" −3 trust",false)],next:"It comes back in six weeks if nothing changes.",act:null});
     return {...base,from:headLabel(s,bar?"commercial":"ground"),summary:bar?(att-round(t.barServe))+" of "+att+" fans go without a drink: "+eur(b.lost)+" a match.":t.gates+" gates for "+att+" fans: people miss kick-off.",
@@ -2758,5 +2770,5 @@ function chairStep(game,command,value){
   }
 }
 
-return {commercialDesk,executivePlans,audiencePlan,audienceResult,officeDevelopment,academyRead,seasonRoom,capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
+return {pledgeQuote,commercialDesk,executivePlans,audiencePlan,audienceResult,officeDevelopment,academyRead,seasonRoom,capital,groundPlan,calendarStop,sundayIn,chairStep,weekState,weekReport,minuteNote,politics,FACTIONS,paper,stories,honours,matchWeek,matchReport,squadWall,playerStory,forecast,cases:g=>(g.world.ops?.gov?.cases||[]).map(x=>caseDossier(g,x)).filter(Boolean),DEPTS,LEVEL_NAMES,departments,deptDetail,technicalRoom,deptRoom,meetingView,govView,budgetPlanner,mandatePlanner,MANDATES,PLANS,transfers:g=>transferBoard(g.world),workBoard:(g,k,pres)=>workBoard(g.world,k,pres||engineView(g)),growthLoop:g=>growthLoop(g.world),inbox,respond,markRead,engineView,womenWeek:g=>womenWeek(g.world),preview:(g,opt)=>preview(g.world,opt),advice:g=>advice(g.world),version,ASSETS,FACILITIES,POLICIES,STAFF,IDENTITY,init,newGame,tick,act,startFacility,answer:(game,id,key)=>act(game,{type:"answer",id,key}),view,money:g=>money(g.world),identity:g=>identity(g.world),needs:(g,att)=>needs(g.world,att),bankDecision:(g,n)=>bankDecision(g.world,n),quote:(g,k,to)=>quote(g.world,k,to)};
 });

@@ -39,7 +39,7 @@ assert.equal(plan(saved).state,"request");
 // Use isolated home receipts with the real settlement routine, without running a season.
 const fs=require("node:fs"),{createRequire}=require("node:module");
 const path=require.resolve("../engine/club.cjs"),mod={exports:{}};
-new Function("module","require",fs.readFileSync(path,"utf8").replace("return {commercialDesk,","return {matchday,commercialDesk,"))(mod,createRequire(path));
+new Function("module","require",fs.readFileSync(path,"utf8").replace("return {pledgeQuote,commercialDesk,","return {matchday,pledgeQuote,commercialDesk,"))(mod,createRequire(path));
 for(const [i,attendance] of [120,180,900].entries()){
  d.world.ops.day+=7;
  mod.exports.matchday(d.world,{}, {a:ids[1],attendance,gate:1000,capacity:2000,hg:0,ag:0});
@@ -48,3 +48,10 @@ const review=C.commercialDesk(d).reviews[0];
 assert.equal(review.results.length,3);assert.equal(review.hits,2);assert.ok(review.done);
 assert.equal(plan(d).state,"request");
 console.log("Service, revenue, funding, hiring and three home receipts passed");
+const larger=copy(),club=larger.world.clubs[ids[0]];
+club.fans={...club.fans,homeGames:1,attendance:526};larger.world.ops.volunteers.count=60;
+const small=C.pledgeQuote(larger,"bar",1),big=C.pledgeQuote(larger,"bar",2);
+assert.equal(small.required,474);assert.equal(small.served,350);assert.equal(big.served,526);
+C.act(larger,{type:"ground-plan",asset:"bar",level:2,cost:big.cost});
+assert.equal(larger.world.ops.projects[0].level,2);
+assert.equal(C.pledgeQuote(larger,"kiosk",1),null);

@@ -769,13 +769,13 @@ function retailPanel(){
  ${d.reviews.length>1?`<details><summary>Other reviews (${d.reviews.length-1})</summary>${d.reviews.slice(1).map(log).join("")}</details>`:""}</div>`;
 }
 function buildChoices(a,o,bank){
- const base={asset:a.key,level:o.level},pledge=C.groundPlan(game).choices.find(q=>q.asset===a.key&&q.level===o.level);
+ const base={asset:a.key,level:o.level},pledge=C.pledgeQuote(game,a.key,o.level);
  const build=(funding,label)=>doBtn({...base,type:"build",funding},label,"ghost",funding==="loan"&&!bank.ok);
  const promise=funding=>doBtn({...base,type:"ground-plan",cost:o.cost,funding},funding==="loan"?"Pledge · bank loan":"Pledge · pay daily","gold");
  const eligible=["bar","kiosk","turnstiles"].includes(a.key);
  return (eligible?"<p>Build without a public pledge</p>":"")+build("cash","Build · pay daily")+" "+build("loan",bank.ok?"Bank loan":"Bank says no")+
  (o.grant?" "+build("grant","Apply for "+eur(o.grant)+" grant"):"")+
- (pledge?`<p><b>Promise ${esc(pledge.group)} a result</b><br>Serve 90% here at two of three home league games. One pledge per season. Failure costs support.</p>${promise("cash")} ${bank.ok?promise("loan"):""}`:eligible?"<p>Public pledge unavailable for this option.</p>":"");
+ (pledge?`<p><b>Promise ${esc(pledge.group)} a result</b><br>Serve 90% here at two of three home league games. One pledge per season. Failure costs support.</p><p class="pledgeForecast ${pledge.served<pledge.required?"miss":""}"><b>${pledge.served<pledge.required?"Below target":"On target"} · ${pledge.served} served</b><br>${pledge.required} needed at ${pledge.att} fans${pledge.short?" · "+pledge.short+" jobs vacant":""}</p>${promise("cash")} ${bank.ok?promise("loan"):""}`:eligible?"<p>Public pledge unavailable for this option.</p>":"");
 }
 function diaryDay(date){
  const gap=Math.round((Date.parse(date)-Date.parse(v.date))/86400000),o=game.world.ops,n=mweek().next;
@@ -1126,7 +1126,7 @@ function groundChoice(){
   ${choices.map(q=>`<details><summary style="padding:14px 0"><b>${esc(q.name)} · ${eur(q.cost)}</b><br>${esc(q.group)} · ${q.before} → ${q.after} places</summary>
   <p>${q.asset==="kiosk"?"Families want food before the second half.":q.asset==="bar"?"Local traders want more sales on matchdays.":"Long queues outside the gates are costing us goodwill. An extra gate needs another steward."}</p>
   <p>${q.days} days · ${eur(q.cost/q.days)} per day. Cash after cost alone ${eur(cash-q.cost)}${cash-q.cost<floor?" · below reserve":""}. Work can stall if cash runs out.</p>
-  <p>${q.after<att*.9?"Even fully staffed, this falls short at the expected crowd.":"Capacity fits the forecast if staffed."}</p>
+  <p>${q.served<q.required?"Below target with current staffing.":"On target with current staffing."}</p>
   <button class="wkGo" data-open="${enc({kind:"asset",key:q.asset})}">Compare funding &amp; pledge ›</button></details>`).join("")}</details>`;
   if(!p)return "";
   const last=p.results.at(-1),hits=p.results.filter(x=>x.ok).length;

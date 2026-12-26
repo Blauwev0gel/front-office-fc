@@ -214,3 +214,5 @@ body{background:linear-gradient(125deg,#102f28,#081f1d 62%);min-height:100svh}
 .outlets>button:not(.btn){display:block;text-align:left;width:100%;min-height:46px;border:0;border-bottom:1px solid #cadbd5;background:#f4f6ee;color:#12352f;font:700 17px var(--display);padding:9px;margin-top:5px}
 .outlets p{margin:10px 0}
 .outlets summary{padding:12px 0}
+.pledgeForecast{padding:10px;background:#e6f3de;color:#153d26;border-left:4px solid #147743}
+.pledgeForecast.miss{background:#fff1dc;color:#773800;border-color:#b95310}
